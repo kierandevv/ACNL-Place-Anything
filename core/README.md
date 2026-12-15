@@ -44,3 +44,7 @@ Only the Windows host executable was run.
 ## Pocket workflow tests
 
 Build core/pocket_test.cpp with the same host compiler flags as core/test.cpp. It checks the two localized action mappings, unchanged Cancel and non-label rows, all 16 placement directions and opposite rotations. These tests do not execute the game hooks.
+
+## Preview tests
+
+Build preview_test.cpp alongside the other standalone tests using the same compiler flags. It exercises two reservations, tile conflicts, repeated selection, rollback, reset and the 20-step flight adjustment. pocket_test.cpp checks both boundaries of each of the 16 yaw sectors. These tests cannot confirm a game-side animation or actor lifetime.

@@ -4,13 +4,27 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Desktop TV visible after Display and movement. Interaction pending | Pending |
+| EUR Welcome amiibo 1.5 | TV and lamp visible together. Animation, north and east targets confirmed. TV interaction failed | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
 ## Required placement workflow
 
 The mod enables native pocket placement automatically. Open inventory outdoors, choose a piece and select Display to place it in front of the player. Keep ordinary drops separate. A VapeCord menu, hotkey or item spawner must never be required to place furniture. The next test must begin in pockets.
+
+## From preview to normal placement
+
+The R6 TV appeared instantly, stayed in pockets and could not be picked up or turned. Every subsequent Display stopped, even for another item. The one-request flag caused that lockout independently of inventory handling.
+
+| Order | Work | Acceptance check |
+|---|---|---|
+| 1 | Native placement animation, facing and two simultaneous previews | Compare the throw, landing, growth, sound and player movement with indoor Display. Face north, east, south and west. Verify that the first candidate is the adjacent tile in front. Place the TV and chair on distinct tiles without restarting. Both stay visible. |
+| 2 | Pickup and reuse | Use the ordinary pickup button near a preview. Remove its model, shadow and collision together. Reuse the freed slot immediately. Never give a second copy of a borrowed item. |
+| 3 | Inventory transfer and recovery | After a confirmed spawn, remove exactly the selected copy and refresh its icon. Preserve customization. Failed placement keeps the original. Pickup returns it exactly once. Full pockets leave the piece outside. Verify save, reload, transitions and interruption recovery before enabling permanent removal. |
+| 4 | Interaction | Toggle the TV and lamp, sit and stand from the chair. Check that interaction and pickup target the intended object. |
+| 5 | Grab and move | Grab from each side, push or pull one tile and release. Reject blocked moves. Check model, shadow and collision together. |
+| 6 | Rotation, later | Match the indoor turn gesture through all four orientations. Check the rotated footprint and access before committing. |
+| 7 | More than two objects | Measure heap and frame time before raising the active limit. Verify repeated placement and pickup across a town visit without restarting. |
 
 ## Milestones
 
@@ -24,9 +38,10 @@ The mod enables native pocket placement automatically. Open inventory outdoors, 
 - [x] Confirm native village module loading and TV actor creation. The tester reported collision and shadow with no visible model.
 - [x] Trace the missing TV to flat model coordinates in a curved village scene. Apply the native camera-relative transform only to the tracked model.
 - [x] Confirm the desktop TV casing and stand render outside and remain visible after player movement in Azahar 2127.1.
-- [ ] **Current gate** — [Test on Azahar](test.md). Check camera alignment, TV power, paper tiger and pine chair on separate boots. Test entering and leaving a building. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
+- [x] Verify the throw height correction, two visible models, north and east placement and refusal at 2/2 without enlarging the pool.
+- [ ] **Current gate** — [Test on Azahar](test.md). Check south and west targets, chair placement and indoor animation timing. Test entering and leaving a building. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
-- [ ] Extend pocket placement with preview, terrain and access checks, rotation, pickup and rollback. Commit inventory only after confirmed initialization. Test full pockets, failed loads and room changes.
+- [ ] Complete pickup, inventory transfer, interaction and later rotation as detailed above. Add terrain and access checks.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.

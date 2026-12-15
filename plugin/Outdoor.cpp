@@ -1,6 +1,6 @@
 #include "core/game_api/Game.hpp"
 #include "core/HUD.hpp"
-#include "placement.hpp"
+#include "preview.hpp"
 #include "pocket.hpp"
 #include "stage.hpp"
 #include "render.hpp"
@@ -13,21 +13,22 @@ Hook choiceHook, labelHook, actionHook;
 constexpr u32 factory=0x68FFC4, manager=0x94F320, pool=0x98AF24, table=0x9C7A14;
 struct Arg { u32 item; u8 x,z,rotation,layer,type,padding[3]; };
 static_assert(sizeof(Arg)==12);
-Arg request{};
-acnl_outdoor::Registry<1> records;
+Arg requests[outdoor::previewSlots]{};
+outdoor::Previews previews{};
 u32 choiceOwner=0, selected=0;
-bool attempted=false;
+
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Limit, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked };
+                   NoManager, Full, Invalid, Sent, Refused, Borrowed, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
-    "Furniture pool unavailable", "No actor headroom", "Selection changed",
-    "Actor requested. Item kept.", "Game declined actor", "Restart for another preview",
+    "Furniture pool unavailable", "Preview pool full", "Selection changed",
+    "Preview requested. Item kept.", "Game declined actor", "Already previewing this pocket",
     "Large furniture pending", "Wall furniture pending",
     "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete", "Furniture module not linked"
 };
+std::atomic<u32> facing{0}, origin{0}, destination{0};
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
 bool matches(u32 address,u32 value) {
     u32 observed;
@@ -42,16 +43,46 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
-Hook matrixHook;
+Hook matrixHook, throwHook;
 using outdoor::Transform;
 struct PreviewTrace {
-    std::atomic<u32> actor{0}, matrices{0};
+    std::atomic<u32> actor{0}, matrices{0}, flight{0};
     std::atomic<int> x{0}, y{0}, z{0}, cx{0}, cy{0}, cz{0};
-} trace;
+} traces[previewSlots];
+// The factory may start the throw before returning its actor pointer.
+unsigned creating=previewSlots;
 
-bool isPreview(u32 actor) {
-    return actor && actor==trace.actor.load() && (progress.load()&15)==15 &&
-        *reinterpret_cast<const u32*>(actor+0x5E4)==request.item;
+PreviewTrace* findPreview(u32 actor) {
+    if (!actor || (progress.load()&15)!=15) return nullptr;
+    for (unsigned i=0;i<previewSlots;++i)
+        if (actor==traces[i].actor.load() &&
+            *reinterpret_cast<const u32*>(actor+0x5E4)==requests[i].item) return &traces[i];
+    return nullptr;
+}
+
+// BsFtrMgr owns three 48-byte flying items. Touch only the empty entry
+// populated by this exact throw, on the game thread.
+void throwItem(const u32* item,const float* target) {
+    auto original=reinterpret_cast<void(*)(const u32*,const float*)>(0x690CF8);
+    auto trace=findPreview(reinterpret_cast<u32>(item)-0x5E4);
+    if (!trace && creating<previewSlots && (progress.load()&15)==15 &&
+        *item==requests[creating].item && target &&
+        reinterpret_cast<u32>(target)==reinterpret_cast<u32>(item)+0x1B0)
+        trace=&traces[creating];
+    if (!trace) return original(item,target);
+    const u32 mgr=*reinterpret_cast<const u32*>(manager);
+    if (!mgr || mgr!=managerPtr.load()) return original(item,target);
+    u32 entry=mgr+0x410;
+    const u32 end=entry+3*0x30;
+    while (entry<end && (*reinterpret_cast<const u16*>(entry+0x28)&0x7fff)!=0x7ffe)
+        entry+=0x30;
+    original(item,target);
+    trace->flight=1;
+    if (entry==end || *reinterpret_cast<const u32*>(entry+0x28)!=*item) return;
+    const auto coords=PlayerClass::GetInstance()->GetCoordinates();
+    if (coords && outdoor::liftFlight(coords[1],*reinterpret_cast<const u8*>(entry+0x2C),
+                                     *reinterpret_cast<float*>(entry+4),
+                                     *reinterpret_cast<float*>(entry+0x1C))) trace->flight=2;
 }
 
 // Intercept only the main furniture model, after the game builds its 3x4
@@ -59,7 +90,9 @@ bool isPreview(u32 actor) {
 void modelMatrix(u32 node,const Transform* source) {
     auto original=reinterpret_cast<void(*)(u32,const Transform*)>(0x4EDB98);
     u32 actor=node-0x1B4;
-    if (!isPreview(actor)) return original(node,source);
+    auto tracked=findPreview(actor);
+    if (!tracked) return original(node,source);
+    auto& trace=*tracked;
     // EUR MakeWorldCurveMatrix with zero yaw. The input already includes
     // furniture rotation and animation. Keep all physics in map space.
     const float pivot[]={source->m[3],source->m[7],source->m[11]};
@@ -77,14 +110,16 @@ void modelMatrix(u32 node,const Transform* source) {
     }
     original(node,&model);
 }
-void reportRender() {
-    static u32 frames=0;
+void reportRender(PreviewTrace& trace,unsigned index) {
+    static u32 ticks[previewSlots]={}, previous[previewSlots]={};
+    auto& frames=ticks[index];
     const u32 actor=trace.actor.load();
+    if (actor!=previous[index]) { previous[index]=actor; frames=0; }
     if (!actor || frames>=150) return;
     ++frames;
     if (frames!=15 && frames!=60 && frames!=150) return;
-    auto text=Utils::Format("Curve %u actor %08X matrices %u | map %d %d %d | scene %d %d %d\n",
-        frames,actor,trace.matrices.load(),trace.x.load(),trace.y.load(),trace.z.load(),
+    auto text=Utils::Format("Curve %u actor %08X matrices %u flight %u | map %d %d %d | scene %d %d %d\n",
+        frames,actor,trace.matrices.load(),trace.flight.load(),trace.x.load(),trace.y.load(),trace.z.load(),
         trace.cx.load(),trace.cy.load(),trace.cz.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
@@ -95,7 +130,8 @@ void reportRender() {
 const StageInfo* moduleInfo(u32 stage) {
     auto info=reinterpret_cast<const StageInfo*(*)(u32)>(0x5B47F0)(stage);
     static StageInfo village;
-    trace.actor.store(0);
+    for (auto& trace:traces) trace.actor.store(0);
+    previews=outdoor::Previews{};
     progress.store(0);
     netSpace=dllSpace=route=tvTable=tvMethod=0;
     if (reinterpret_cast<u32>(info)!=outdoor::villageInfo || info->modules)
@@ -181,13 +217,13 @@ u32 fieldForFurniture() {
 }
 
 void report() {
-    reportRender();
+    for (unsigned i=0;i<previewSlots;++i) reportRender(traces[i],i);
     u32 code=event.exchange(None);
     if (!code) return;
-    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X net %X | TV %08X fn %08X\n",
+    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X net %X | TV %08X fn %08X | yaw %04X from %08X to %08X\n",
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
-        route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load());
+        route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
     HUD::Notify(messages[code]);
@@ -195,6 +231,21 @@ void report() {
 
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x691280,0xEBFCC717) &&
+        matches(0x691294,0xE1D012BE) &&
+        matches(0x691298,0xE2802014) &&
+        matches(0x6920BC,0xEBF213BA) &&
+        matches(0x571D44,0xE2840B01) &&
+        matches(0x571D48,0xE2800F79) &&
+        matches(0x571C50,0xE2811FE5) &&
+        matches(0x571D50,0xEB047BE8) &&
+        matches(0x690D10,0xE2830E41) &&
+        matches(0x690D14,0xEA000A2C) &&
+        matches(0x69362C,0xE5C4002C) &&
+        matches(0x693658,0xED842A01) &&
+        matches(0x6936D8,0xEDC40A07) &&
+        matches(0x865570,0x14) &&
+        matches(0x85F168,0x41800000) &&
         matches(0x570578,0xEBFDF586) && matches(0x570574,0xE2840F6D) &&
         matches(0x52D988,0xE92D4030) && matches(0x52D99C,0xEBFFFFCF) &&
         matches(0x52D954,0xEB08BE06) && matches(0x573E7C,0xEB054742) &&
@@ -232,6 +283,7 @@ Event eligible(const u32* item) {
 // both translated rows and its own Cancel entry, with no extra array writes.
 u32 offer(u32 window,const u32* item) {
     choiceOwner=0;
+    facing=origin=destination=0;
     const u32 normal=reinterpret_cast<u32(*)(u32,const u32*)>(0x26E890)(window,item);
     if (normal || !inTown()) return normal;
     Event check=eligible(item);
@@ -257,11 +309,11 @@ bool clearCell(void* map,uint16_t x,uint16_t z) {
 }
 Event preview(u32 owner) {
     if (!inTown()) return Busy;
-    if (attempted) return Limit;
     const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
     if (slot>=16) return Invalid;
     auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
     if (!item || *item!=selected || eligible(item)!=Listed) return Invalid;
+    if (previews.borrowed(slot,*item)) return Borrowed;
     blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
     if (!Process::Read32(manager,mgr) || !Process::Read32(pool,size) ||
@@ -282,22 +334,41 @@ Event preview(u32 owner) {
         occupied+=entry!=0;
     }
     used=occupied;
-    if (occupied+1>=count) return Full;
-    auto player=PlayerClass::GetInstance();
-    u32 x,z,map=Game::GetCurrentMap();
-    if (!map || !player->GetWorldCoords(&x,&z) || x>=96 || z>=80) return Blocked;
-    auto pos=outdoor::front(x,z,player->GetRotation());
+    unsigned reserved=0;
+    for (const auto& trace:traces) reserved+=trace.actor.load()!=0;
+    if (occupied>=count || reserved>=count) return Full;
+    if (occupied!=reserved) return Unready;
+    // Match FindPlaceOfPlayer. VapeCord GetRotation reads +0x2C (pitch).
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    const u32 map=Game::GetCurrentMap();
+    if (!player || !map) return Blocked;
+    int x,z;
+    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&x,&z,player+0x14);
+    if (x<16 || z<16 || x>=96 || z>=80) return Blocked;
+    const u16 yaw=*reinterpret_cast<const u16*>(player+0x2E);
+    const auto pos=outdoor::front(x,z,yaw);
+    facing=yaw;
+    origin=(u32(x)<<16)|u32(z);
+    destination=(u32(pos.x)<<16)|u32(pos.z);
     if (pos.x<16 || pos.z<16 || pos.x>=96 || pos.z>=80) return Blocked;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
     size_t index;
-    if (records.place({*item,u16(pos.x),u16(pos.z),1,1,pos.rotation},field,index)
-        !=acnl_outdoor::Result::ok) return Blocked;
-    request={*item,u8(pos.x),u8(pos.z),pos.rotation,0,0,{}};
-    attempted=true;
-    // Same game thread as indoor PlaceFurniture. No inventory clear or field write.
-    const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&request);
+    if (!previews.reserve(slot,{*item,u16(pos.x),u16(pos.z),1,1,pos.rotation},field,index))
+        return Blocked;
+    // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
+    requests[index]={*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}};
+    auto& trace=traces[index];
+    trace.matrices=0;
+    trace.flight=0;
+    creating=index;
+    const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
+    creating=previewSlots;
+    if (!actor) {
+        previews.cells.remove(index);
+        return Refused;
+    }
     trace.actor.store(actor);
-    return actor ? Sent : Refused;
+    return Sent;
 }
 void putDown(u32 owner) {
     auto secondary=reinterpret_cast<u8*>(owner+0x1E9C);
@@ -317,6 +388,7 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    throwHook.Initialize(0x571D50,reinterpret_cast<u32>(&throwItem)).SetFlags(USE_LR_TO_RETURN);
     matrixHook.Initialize(0x570578,reinterpret_cast<u32>(&modelMatrix)).SetFlags(USE_LR_TO_RETURN);
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
@@ -326,7 +398,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook};
     unsigned installed=0;
     for (auto hook:hooks) {

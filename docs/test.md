@@ -5,11 +5,11 @@
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.
 
 1. Look for **Pocket Display enabled**. The plugin starts automatically. You should never need to open the VapeCord menu to place anything.
-2. Start with the desktop TV to repeat the crash case. On another boot try the paper tiger. On a separate boot put an ordinary, unwrapped, single-tile chair in your pockets. For example, take a pine chair from storage. Confirm ordinary indoor actions are unchanged.
-3. Stand still in the main village facing a clear, flat grassy tile away from water, cliffs, paths, events, villagers and buildings. The prototype checks only item occupancy and locks. It cannot detect every obstruction.
-4. Open pockets and select the test item. Photograph the choices. **Display** requests the actual furniture model. **Put on Ground** is the normal leaf drop. The labels may vary by language. Cancel and check that a tool has its usual actions.
-5. Select the same piece again and choose **Display**. Close pockets. Record the notification, whether a model appears in front of you, and whether the item remains in pockets. The current preview intentionally keeps the item. A nonzero factory result does not prove successful loading.
-6. If visible, check collision, sit, stand, then walk away and return. Check clipping. After those checks, enter a building and return. The prototype does not reload the chair. Avoid moving or picking it up. **Quit without saving.** Restart to try another actor request.
+2. Use the desktop TV and pine chair from separate pockets. Keep both in their original slots. Stand on clear, level ground away from buildings, water and villagers. The current checks cover item occupancy, locks and preview overlap only.
+3. Choose **Pockets → desktop TV → Display**. **Put on Ground** should remain the ordinary leaf drop. Watch the upper screen during placement. Compare the launch, arc, landing, sound and furniture growth with indoor Display. Check whether the player moves normally afterward.
+4. Try Display again from the same pocket. Expect **Already previewing this pocket**. Move to a different clear tile and choose **Pockets → pine chair → Display**. Both pieces should remain visible and solid. Check TV power and chair entry and exit separately. Avoid moving items between pockets.
+5. A third eligible piece should report **Preview pool full**. Both originals should remain in pockets. Pickup, rotation and permanent inventory removal are pending.
+6. Walk into a building and return. Expect the previews to disappear. Check that another Display works after the village reloads. **Quit without saving.**
 7. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
 ## Install or revert
@@ -38,7 +38,7 @@ Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an o
 | Pool read failed / Pool allocation failed | A game memory read failed or the pool buffer was null. |
 | Town setup incomplete / Unexpected pool size | The full startup sequence or two-block layout was not observed. |
 | Game declined actor | The factory returned zero. |
-| Actor requested | The factory returned a pointer. Check appearance and interactions separately. |
+| Preview requested | The factory returned a pointer. Check appearance and interactions separately. |
 
 ## Reading the village setup log
 
@@ -64,6 +64,13 @@ Stay offline from startup until exit. The route field reports 0 if the Ftr reque
 
 ## Outdoor model regression
 
-On a fresh boot, face clear level ground and use **Pockets → desktop TV → Display**. Close pockets and walk around the TV. Tilt the camera and return to the normal view. Check that the model stays on the shadow, blocks movement in the same place and faces the expected direction. Check A separately for power. Quit without saving. Repeat on separate boots with the paper tiger and pine chair. Record chair entry and exit separately from visibility.
+On a fresh boot, face clear level ground and use **Pockets → desktop TV → Display**. Close pockets and walk around the TV. Tilt the camera and return to the normal view. Check that the model stays on the shadow, blocks movement in the same place and faces the expected direction. Check A separately for power. Quit without saving. Use a separate run for the paper tiger. Record chair entry and exit separately from visibility.
 
-R6 writes Curve samples at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
+R7 writes Curve samples for each tracked actor at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
+
+
+For R7, flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. The slot count is sampled before each request, so expect 0/2 and then 1/2.
+
+### Facing regression
+
+Face north before opening pockets and select Display. The furniture should appear one tile north. Turn around on the same tile and display another item to the south. Check east and west on a separate visit. A filled target must reject the request without using a slot. In the result line, from and to each pack X in the first four hex digits and Z in the last four. Yaw 0000 increases Z, 4000 increases X, 8000 decreases Z and C000 decreases X.
