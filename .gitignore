@@ -1,0 +1,11 @@
+/refs/
+/local/
+*.3gx
+*.bin
+*.elf
+*.app
+*.3ds
+*.cci
+*.cia
+*.dat
+__pycache__/

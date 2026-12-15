@@ -1,0 +1,42 @@
+# Outdoor placement registry
+
+This C++11 header tracks rectangular ground space for one map in RAM. It does
+not spawn actors, modify inventory, read the furniture catalog or save a town.
+The game adapter must supply verified item data, convert coordinates and
+check the placement rules for the current area.
+
+Use one `acnl_outdoor::Registry<N>` per loaded map. For example,
+`Registry<128>` occupies at most 1,536 bytes on the tested compilers. This
+example measures only the records. Models, animations, sound and actor
+instances need a separate measured budget. No heap allocation is required.
+Position checks cost at most two scans of N slots plus one callback per
+covered cell, only when placing or moving.
+
+- Use zero-based coordinates in consistent grid units. Width and height
+  are unrotated positive lengths. Absolute quarter turns 1 and 3 swap them.
+  Convert the game's pivot to the minimum corner before calling.
+- Supply a read-only `Map::clear` callback that returns true only for known
+  usable cells. Avoid reentering the registry. The callback must ignore
+  the moving actor. Registered rectangles are checked separately.
+- `place` returns a slot index on success. `move` checks the entire new
+  rectangle before modifying the slot. Failed operations preserve all records.
+  If spawning fails, remove the reserved slot before consuming inventory.
+  Clear references when removing a slot because indices are reused.
+- The item field is an opaque 32-bit value. Never serialize raw struct bytes.
+  The registry lacks layering for objects on tables or walls, furniture state,
+  terrain height, interaction zones and pathfinding. It cannot establish
+  whether a player can approach or use the object. Run on one thread.
+
+## Tests
+
+From the project root in PowerShell with GCC on PATH, keep assertions enabled.
+
+```powershell
+g++ -std=c++11 -Wall -Wextra -Werror -O2 core/test.cpp -o "$env:TEMP/acnl-registry-test.exe"
+& "$env:TEMP/acnl-registry-test.exe"
+```
+
+The tests cover invalid dimensions, rotation, map edges, overflow, obstacles,
+overlap, adjacent rectangles, failed moves, slot exhaustion and reuse.
+The same test source also compiled for devkitARM with ARMv6K hard-float flags.
+Only the Windows host executable was run.

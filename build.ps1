@@ -1,0 +1,35 @@
+param([string]$Drive = 'Q')
+$ErrorActionPreference = 'Stop'
+if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
+$driveName = "${Drive}:"
+$repo = Join-Path $PSScriptRoot 'refs/Vapecord-ACNL-Plugin'
+$env:Path = "C:\Program Files\Git\cmd;$env:Path"
+if ((git -C $repo rev-parse HEAD) -ne '31257966100051f3ae134f6dea3786f400d310d2') { throw 'See README for required VapeCord revision' }
+if (Test-Path "$driveName\") { throw 'Choose a free drive letter with -Drive' }
+subst $driveName $PSScriptRoot
+if ($LASTEXITCODE) { throw 'Could not map build directory' }
+try {
+    Copy-Item "$PSScriptRoot/plugin/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
+    Copy-Item "$PSScriptRoot/core/placement.hpp" "$repo/include/placement.hpp" -Force
+    $main = (git -C $repo show HEAD:src/main.cpp) -join "`n"
+    if (!$main.Contains('InitMenu(menu);')) { throw 'Unexpected VapeCord entry point' }
+    $main.Replace('InitMenu(menu);', "InitMenu(menu);`n        extern void AddOutdoor(PluginMenu*);`n        AddOutdoor(menu);") | Set-Content "$repo/src/main.cpp" -Encoding utf8NoBOM
+    $makefile = (git -C $repo show HEAD:Makefile) -join "`n"
+    ($makefile -replace '(?m)^\s*@3gxtool .*$', "`n`t@echo Packaging in PowerShell") | Set-Content "$repo/Makefile" -Encoding utf8NoBOM
+    Push-Location $repo
+    try {
+        python tools/localization/json_to_bin.py
+        if ($LASTEXITCODE) { throw 'Localization failed' }
+        $env:DEVKITPRO = '/opt/devkitpro'
+        $env:DEVKITARM = '/opt/devkitpro/devkitARM'
+        $path = '/' + $Drive.ToLower() + '/refs/Vapecord-ACNL-Plugin'
+        # Package via the native executable so MSYS need not invoke 3gxtool.
+        & C:/devkitPro/msys2/usr/bin/bash.exe -lc "export PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:`$PATH; cd $path && make DEVMODE=0 -j8"
+        if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
+        & C:/devkitPro/tools/bin/3gxtool.exe -s -d Vapecord_Public.elf Vapecord-ACNL-Plugin.plgInfo PlaceAnything.3gx
+        if ($LASTEXITCODE) { throw 'Packaging failed' }
+        New-Item -ItemType Directory -Force "$PSScriptRoot/local" | Out-Null
+        Copy-Item PlaceAnything.3gx "$PSScriptRoot/local/PlaceAnything.3gx" -Force
+    } finally { Pop-Location }
+} finally { subst $driveName /D }
+

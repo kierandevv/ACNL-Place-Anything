@@ -1,0 +1,25 @@
+# Progress and acceptance criteria
+
+Scope agreed 15 December 2026. Target the latest official updates on original and Welcome amiibo titles in Europe, North America, Japan and Korea. Pre-update executables are out of scope. Verify the actual version and executable for each title. [Title IDs and VapeCord considerations](vapecord.md)
+
+| Target | Azahar | Physical 3DS |
+|---|---|---|
+| EUR Welcome amiibo 1.5 | Lab build installed locally, awaiting play test | Pending |
+| EUR original 1.5 | Needs profile comparison | Second test target |
+| USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
+
+## Milestones
+
+- [x] Locate manager, allocation path, factory and native slot count in the EUR update by static analysis.
+- [x] Test an allocation-free rectangular placement registry on Windows and compile for ARM.
+- [x] Build a single VapeCord plugin with a manager inspector and one-shot native chair request.
+- [ ] **Current gate** — [Test on Azahar](test.md). Record occupancy before and after. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
+- [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
+- [ ] Implement a pocket placement command with preview, terrain and access checks, rotation, pickup and rollback. Commit inventory only after confirmed initialization. Test full pockets, failed loads and room changes.
+- [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
+- [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
+- [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
+- [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Resolve outdoor wall support and layered placements. Require per-item evidence before claiming full coverage.
+- [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
+
+No release has been requested. Maintain the table as observations arrive.
