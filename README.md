@@ -8,7 +8,9 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-On EUR Welcome amiibo 1.5 in Azahar, Display supports three single-cell floor pieces per village visit at a time. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
+On EUR Welcome amiibo 1.5 in Azahar, Display supports up to three pieces at a time. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
+
+The **common bed** is the first two-tile trial. Walk into its long side to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y. To move or turn the bed, pick it up and display it again facing the desired direction. All other supported pieces use a single tile.
 
 **Temporary placement uses one free dresser slot per piece.** Display moves the exact item from pockets to the last available dresser slot while the model is outside. Pickup returns it to the original pocket or another empty one. Full pockets leave the piece outside. Leaving the village removes the model and tries to return the item. Check the dresser if it cannot return. Avoid editing the dresser or inventory through other plugins. These placements do not persist across room changes or restarts.
 
@@ -16,7 +18,7 @@ Face a landed piece and tap **A** to interact. The fan stops and restarts. The d
 
 To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 
-**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
+**Hold A** facing a landed single-tile piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
 
 Other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 

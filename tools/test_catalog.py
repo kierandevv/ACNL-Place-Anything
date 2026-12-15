@@ -18,6 +18,12 @@ class CatalogTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.audit(b'')
 
+    def test_two_cell_trial(self):
+        self.assertEqual(catalog.gate(35, 4, 1, 0x2C81), 'two-cell trial')
+        self.assertEqual(catalog.gate(35, 4, 2, 0x2C81), 'large')
+        self.assertEqual(catalog.gate(35, 0x40, 1, 0x2C81), 'wall')
+        self.assertEqual(catalog.gate(35, 4, 1, 0x2C82), 'large')
+
     def test_rows(self):
         # Synthetic records only. No game files needed for this test.
         data = bytearray((catalog.LAST - 0x2000 + 1) * 30)

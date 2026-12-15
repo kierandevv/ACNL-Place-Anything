@@ -57,7 +57,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Classify all 1,773 IDs in the local furniture range by placement eligibility. Track the eight observed items separately in the [catalog checklist](test.md#catalog-checklist).
 - [x] Reject the common bed before spawning. Test front sitting, standing and pickup with green and ranch chairs.
 - [x] Match all 20 footprint layouts and centers to the EUR tables on the host. Test blocked second tiles, turns into the player and rejected moves without changing the old reservation.
-- [ ] Support two-cell furniture. Check both tiles and their elevations on placement, rotation and movement. Verify the actor pivot and pickup from either half before enabling beds.
+- [x] Enable the common bed as a two-cell trial. Verify the pivot, lie down, get up, pick up from either half and reject overlaps in both placement orders.
+- [ ] Test bed entry and exit in every orientation and near obstacles. Add two-cell movement and rotation with clearance checks before extending support to other large items.
 - [ ] Add terrain and access checks.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.

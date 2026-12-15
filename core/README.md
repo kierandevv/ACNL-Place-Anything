@@ -57,7 +57,7 @@ if ($LASTEXITCODE) { throw 'Compilation failed' }
 ./local/preview_test.exe local/eur.bin
 ~~~
 
-The test reads the native count and signed offsets for each of five shapes and four rotations. It compares each cell and the mean center against the host geometry. Other checks reject a turn onto the player and a blocked second tile, and ensure a failed move keeps the old reservation. The plugin still limits placement to one cell.
+The test reads the native count and signed offsets for each of five shapes and four rotations. It compares each cell and the mean center against the host geometry. Other checks reject a turn onto the player and a blocked second tile, and ensure a failed move keeps the old reservation. The common bed is the only two-cell trial in the plugin.
 
 Build preview_test.cpp alongside the other standalone tests using the same compiler flags. It exercises three reservations and refusal at capacity, tile conflicts, rollback, reset and the 20-step flight adjustment. pocket_test.cpp checks both boundaries of each of the 16 yaw sectors. These tests cannot confirm a game-side animation or actor lifetime.
 

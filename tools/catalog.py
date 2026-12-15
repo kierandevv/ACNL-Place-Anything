@@ -14,18 +14,20 @@ OBSERVED = {
     0x2A28: 'green lamp | switch state changed, illumination unverified',
     0x2BA3: 'paper tiger | repeated animation and pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
-    0x2C81: 'common bed | large furniture refused',
+    0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
     0x2C7B: 'fan | stopped and restarted',
     0x2F28: 'desktop TV | scheduled picture, push, pull and pickup',
 }
 
 
-def gate(kind, mounting, shape):
+def gate(kind, mounting, shape, item=0):
     # EUR .code 748374 and 7481CC, followed by Outdoor.cpp eligible().
     if not 0 < kind < 0x56:
         return 'invalid'
     if mounting >> 4 in (4, 5):
         return 'wall'
+    if item == 0x2C81 and (shape & 15) == 1:
+        return 'two-cell trial'
     return 'large' if shape & 15 else 'candidate'
 
 
@@ -38,7 +40,7 @@ def audit(data):
         record = data[offset:offset + 30]
         if record[10] != 5:
             raise ValueError(f'Unexpected category for {item:04X}')
-        status = gate(record[17], record[25], record[23])
+        status = gate(record[17], record[25], record[23], item)
         rows.append((f'{item:04X}', status, OBSERVED.get(item, 'untested')))
     return rows
 

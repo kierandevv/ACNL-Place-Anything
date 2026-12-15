@@ -21,7 +21,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -32,7 +32,8 @@ const char* messages[] = {
     "Returned to pockets", "Furniture still loading",
     "No empty dresser slot", "Pockets full", "Check dresser", "Furniture left in dresser",
     "Switch activated", "Interaction pending", "Switch declined",
-    "Sit requested", "Seat unavailable", "Ready to move or turn", "Turning", "Pushing", "Pulling", "Cannot move here"
+    "Sit requested", "Seat unavailable", "Ready to move or turn", "Turning", "Pushing", "Pulling", "Cannot move here",
+    "Walk into the long side to lie down"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -375,13 +376,16 @@ bool inTown() {
     return Game::GetRoom()==0 && !Game::IsRoomLoading() && !Game::IsGameSaving() &&
            Game::GetGameMode()==Game::OFFLINE && Game::GetOnlinePlayerCount()==0;
 }
-Event eligible(const u32* item) {
+Event eligible(const u32* item,u8* shape=nullptr) {
     if (!item || (*item&0xffff)<0x29DF || (*item&0xffff)>0x30CB) return Invalid;
     if (!reinterpret_cast<u32(*)(const u32*)>(0x30B798)(item)) return Invalid;
     if (reinterpret_cast<u32(*)(const u32*)>(0x303C5C)(item)) return Wall;
     auto param=reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
     if (!param) return Invalid;
-    return outdoor::footprintCells(param[0x17])==1 ? Listed : Large;
+    if (shape) *shape=param[0x17]&15;
+    const auto count=outdoor::footprintCells(param[0x17]);
+    if (count==2 && (*item&0xffff)==0x2C81) return Listed;
+    return count==1 ? Listed : Large;
 }
 // Replace only the pocket menu's two-choice predicate. The game constructs
 // both translated rows and its own Cancel entry, with no extra array writes.
@@ -452,7 +456,7 @@ int facingPreview(u32 player) {
         !facingCell(player,target)) return -1;
     for (unsigned i=0;i<previewSlots;++i) {
         auto piece=previews.cells.get(i);
-        if (piece && target.x==piece->x && target.z==piece->y) return i;
+        if (piece && piece->covers(target.x,target.z)) return i;
     }
     return -1;
 }
@@ -537,6 +541,11 @@ bool press(u32 player,u32 checkOnly) {
     const u32 actor=i<0 ? 0 : readyActor(i);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
+    if ((requests[i].item&0xffff)==0x2C81) {
+        itemId=0x2C81;
+        event=Bed;
+        return true;
+    }
     if (!grip.player) {
         grip.player=player;
         grip.actor=actor;
@@ -547,6 +556,8 @@ bool press(u32 player,u32 checkOnly) {
 }
 
 Event turnPiece(unsigned i,u32 actor,int delta) {
+    auto bounds=previews.cells.get(i);
+    if (!bounds || bounds->width!=1 || bounds->height!=1) return MoveBlocked;
     auto& piece=requests[i];
     auto yaw=reinterpret_cast<const u16*>(actor+0x2E);
     auto target=reinterpret_cast<u16*>(actor+0x608);
@@ -582,6 +593,14 @@ bool levelTile(int x,int z,float height) {
     return true;
 }
 
+bool levelFootprint(const acnl_outdoor::Placement& p,float ground) {
+    if (p.x<16 || p.y<16 || p.endX()>96 || p.endY()>80) return false;
+    for (unsigned z=p.y;z<p.endY();++z)
+        for (unsigned x=p.x;x<p.endX();++x)
+            if (!levelTile(x,z,ground)) return false;
+    return true;
+}
+
 Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     auto& piece=requests[i];
     const int x=piece.x+dx,z=piece.z+dz;
@@ -592,10 +611,13 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
         *reinterpret_cast<const u32*>(actor+0x684)!=1) return MoveBlocked;
     auto pending=previews.cells;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
-    if (pending.move(i,x,z,piece.rotation,field)!=acnl_outdoor::Result::ok) return Blocked;
+    auto bounds=previews.cells.get(i);
+    if (!bounds || bounds->width!=1 || bounds->height!=1 ||
+        bounds->x+dx<16 || bounds->y+dz<16 ||
+        pending.move(i,bounds->x+dx,bounds->y+dz,piece.rotation,field)!=acnl_outdoor::Result::ok) return Blocked;
     const auto pos=reinterpret_cast<const float*>(actor+0x14);
-    if (pos[0]!=piece.x*32+16 || pos[2]!=piece.z*32+16 ||
-        !levelTile(x,z,pos[1])) return MoveBlocked;
+    if (pos[0]!=bounds->centerX() || pos[2]!=bounds->centerZ() ||
+        !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
     // Match the native slide target. The actor owns interpolation,
     // its registration and the final collision transform.
     struct Slide { float x,y,z; u16 yaw; };
@@ -653,8 +675,10 @@ bool input(u32 player) {
     if (gesture==Gesture::push || gesture==Gesture::pull) {
         const u32 cell=origin.load();
         auto& step=grip.retreat;
-        const auto& piece=requests[i];
-        if (!step.start(piece.x,piece.z,cell>>16,cell&65535)) event=MoveBlocked;
+        const u32 contact=destination.load();
+        const auto bounds=previews.cells.get(i);
+        if (!bounds || !bounds->covers(contact>>16,contact&65535) ||
+            !step.start(contact>>16,contact&65535,cell>>16,cell&65535)) event=MoveBlocked;
         else if (gesture==Gesture::push) {
             const auto result=slide(i,gripActor,-step.dx,-step.dz,false);
             event=result;
@@ -668,7 +692,7 @@ bool input(u32 player) {
             auto pending=previews.cells;
             const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
             const float ground=*reinterpret_cast<const float*>(player+0x18);
-            if (map && x>=16 && z>=16 &&
+            if (map && x>=16 && z>=16 && bounds->width==1 && bounds->height==1 &&
                 pending.move(i,x,z,0,field)==acnl_outdoor::Result::ok &&
                 pending.move(i,step.x,step.z,0,field)==acnl_outdoor::Result::ok &&
                 levelTile(x,z,ground) && levelTile(step.x,step.z,ground)) {
@@ -720,7 +744,8 @@ Event preview(u32 owner) {
     const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
     if (slot>=16) return Invalid;
     auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
-    if (!item || *item!=selected || eligible(item)!=Listed) return Invalid;
+    u8 shape=0;
+    if (!item || *item!=selected || eligible(item,&shape)!=Listed) return Invalid;
     const auto inventory=storage();
     for (const auto& loan:loans)
         if (loan.owner && !loan.intact(inventory)) return Changed;
@@ -756,11 +781,14 @@ Event preview(u32 owner) {
     const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     const u32 map=Game::GetCurrentMap();
     outdoor::Target pos{};
-    if (!map || !facingCell(player,pos) ||
-        !levelTile(pos.x,pos.z,*reinterpret_cast<const float*>(player+0x18))) return Blocked;
+    if (!map || !facingCell(player,pos)) return Blocked;
+    acnl_outdoor::Placement bounds{};
+    const u32 cell=origin.load();
+    if (!outdoor::footprint(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,bounds) ||
+        !levelFootprint(bounds,*reinterpret_cast<const float*>(player+0x18))) return Blocked;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
     size_t index;
-    if (!previews.reserve(slot,{*item,u16(pos.x),u16(pos.z),1,1,pos.rotation},field,index))
+    if (!previews.reserve(slot,bounds,field,index))
         return Blocked;
     // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
     requests[index]={*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}};

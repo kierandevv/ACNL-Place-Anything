@@ -31,7 +31,11 @@ python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin'
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --csv > local/catalog.csv
 ~~~
 
-The local sample contains 1,126 single-cell candidates, 528 larger pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for eight items, including a refused bed. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
+The local sample contains 1,126 single-cell candidates, one two-cell trial, 527 other large pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for eight items. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
+
+## Common bed trial
+
+Face south on level ground with the tile ahead and its western neighbor empty. Display the common bed. Walk into the long side, then move the stick north to get up. Try to place a TV on the foot half. Confirm the TV stays in pockets. Face the foot half and press Y. Place the TV there and try the bed again from the original spot. The bed should stay in pockets even when the pillow tile is clear. Clear the TV and repeat pickup at the pillow end. Direct bed rotation, pushing and pulling remain disabled.
 
 ## Install or revert
 
