@@ -22,11 +22,21 @@ To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Wa
 
 Other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 
-**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Back up your town and quit without saving.
+**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Village TV support also uses 484 KiB from the offline network heap. Back up your town and quit without saving.
 
-VapeCord currently loads the hooks automatically and provides diagnostics. It is a build dependency, not a placement interface. The previous lab menu has been removed.
+The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
 
 [Progress and test matrix](docs/plan.md) · [Azahar test](docs/test.md) · [Engine findings](docs/engine.md) · [VapeCord compatibility](docs/vapecord.md) · [Placement tests](core/README.md)
+
+## Run the checks
+
+With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the seven host suites in a temporary directory, runs the catalog tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
+
+~~~powershell
+python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --vapecord refs/Vapecord-ACNL-Plugin
+~~~
+
+The game input can be a matching update or its extracted executable. These checks complement the [Azahar tests](docs/test.md).
 
 ## Build on Windows
 

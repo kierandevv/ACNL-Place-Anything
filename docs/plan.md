@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Display, Y pickup, pocket return, reuse and house entry verified. Three simultaneous pieces and fan switching verified. Pine chair sit and stand verified. TV picture verified. Sound and lamp partial | Pending |
+| EUR Welcome amiibo 1.5 | Three active pieces, Y pickup, pocket recovery, fan, three chairs, paper tiger, common bed and scheduled TV picture tested. Sound and lamp partial | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -49,7 +49,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
 - [ ] Add player grab and backward movement animations. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
-- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test entering and leaving a building. Verify rendering, collision, other seat types, side access, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
+- [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
+- [x] Check the pinned VapeCord Move Furniture addresses against all 18 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
+- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, saving on disposable copies and optional VapeCord conflicts.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
 - [x] Verify full dresser refusal and two simultaneous returns on room exit in Azahar.

@@ -22,7 +22,7 @@ $hash = (Get-FileHash -LiteralPath $build).Hash
 if ((Get-FileHash "$SD/Vapecord/Data/language.bin").Hash -ne '8311A6CCDD73CD4056278FBFCFAC6E9B7303B8512C19ACC4610F6B131FB76720') {
     throw 'Expected VapeCord language.bin matching the pinned build.'
 }
-if ($active -eq $hash) { Write-Output 'Lab already active.'; return }
+if ($active -eq $hash) { Write-Output 'Place Anything build already installed.'; return }
 if ($Action -eq 'Check') { Write-Output 'Plugin and language files found. No files changed.'; return }
 if (Test-Path -LiteralPath $backup) {
     if ((Get-FileHash $backup).Hash -ne $active) { throw 'Existing backup differs. Restore first.' }
@@ -33,4 +33,4 @@ if (Test-Path -LiteralPath $backup) {
 Set-Content -LiteralPath $marker -Value $hash
 Copy-Item -LiteralPath $build -Destination $plugin -Force
 if ((Get-FileHash $plugin).Hash -ne $hash) { throw 'Install failed.' }
-Write-Output 'Lab enabled. Run ./azahar.ps1 Restore after testing.'
+Write-Output 'Place Anything enabled. Run ./azahar.ps1 Restore after testing.'
