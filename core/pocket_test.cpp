@@ -1,0 +1,24 @@
+#include "pocket.hpp"
+#include <cassert>
+
+int main() {
+    using namespace outdoor;
+    Choice display{1,0,1,22,0,0,0,2};
+    Choice wall{1,0,1,49,0,0,42,2};
+    Choice quit{1,0,1,11,0,0,41,1};
+    Choice other{0,0,1,22,0,0,0,2};
+    remap(display); remap(wall); remap(quit); remap(other);
+    assert(display.label==22 && display.action==42);
+    assert(wall.label==15 && wall.action==0);
+    assert(quit.label==11 && quit.action==41 && other.action==0);
+    for (unsigned n=0;n<16;++n) {
+        auto t=front(40,40,n<<12);
+        assert(t.x>=39 && t.x<=41 && t.z>=39 && t.z<=41);
+        assert((t.x!=40 || t.z!=40) && t.rotation<4);
+        auto opposite=front(40,40,((n+8)%16)<<12);
+        assert(t.x+opposite.x==80 && t.z+opposite.z==80);
+        assert((t.rotation+2)%4==opposite.rotation);
+    }
+    assert(front(40,40,0).z==41 && front(40,40,0x4000).x==41);
+    assert(front(40,40,0x8000).z==39 && front(40,40,0xC000).x==39);
+}

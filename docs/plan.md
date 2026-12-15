@@ -4,18 +4,23 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Lab build installed locally, awaiting play test | Pending |
+| EUR Welcome amiibo 1.5 | First lab attempt failed. Pocket build awaiting test | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
+
+## Required placement workflow
+
+The mod enables native pocket placement automatically. Open inventory outdoors, choose a piece and select Display to place it in front of the player. Keep ordinary drops separate. A VapeCord menu, hotkey or item spawner must never be required to place furniture. The next test must begin in pockets.
 
 ## Milestones
 
 - [x] Locate manager, allocation path, factory and native slot count in the EUR update by static analysis.
 - [x] Test an allocation-free rectangular placement registry on Windows and compile for ARM.
 - [x] Build a single VapeCord plugin with a manager inspector and one-shot native chair request.
-- [ ] **Current gate** — [Test on Azahar](test.md). Record occupancy before and after. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
+- [x] Replace the diagnostic menu with an automatic pocket Display action. Host tests cover action mapping and direction. In-game verification pending.
+- [ ] **Current gate** — [Test on Azahar](test.md). Record menu labels and placement log. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
-- [ ] Implement a pocket placement command with preview, terrain and access checks, rotation, pickup and rollback. Commit inventory only after confirmed initialization. Test full pockets, failed loads and room changes.
+- [ ] Extend pocket placement with preview, terrain and access checks, rotation, pickup and rollback. Commit inventory only after confirmed initialization. Test full pockets, failed loads and room changes.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.

@@ -1,8 +1,16 @@
 # ACNL Place Anything
 
-The goal is to place ordinary furniture in town and use it as you would in a house. The first experiment asks the game's own furniture factory to create a lab chair. It does not replace a public works model.
+## Player workflow
 
-**Development build, untested in game.** Only European Welcome amiibo 1.5 on Azahar has a spawn experiment. It may crash, return nothing, or create a chair without working interactions. It has no pickup, persistence or inventory integration. Use an offline disposable town. Do not save during the experiment or install on hardware yet.
+**Open pockets outdoors → select your furniture → choose Display.** This is the game's localized indoor placement command. The mod should enable it automatically, with no need to open VapeCord, enter an item ID, use a hotkey or select a spawn position. Face the space where the furniture should go. **Put on Ground** should still drop the item normally.
+
+The intended finished behavior is the same as indoors. Successful placement moves the selected piece out of pockets, retains its customization and supports interaction, movement, pickup and persistence. A failed placement must leave the item in pockets. Normal indoor and non-furniture actions must remain intact.
+
+## Development status
+
+The EUR Welcome amiibo 1.5 Azahar prototype adds Display for eligible single-cell floor furniture. It asks the native actor factory to preview one piece per boot. **The prototype deliberately keeps the item in pockets.** There is no persistence or pickup yet. Appearance, interaction, menu operation and stability are unverified in game. Back up your town, stay offline and quit without saving.
+
+VapeCord currently loads the hooks automatically and provides diagnostics. It is a build dependency, not a placement interface. The previous lab menu has been removed.
 
 [Progress and test matrix](docs/plan.md) · [Azahar test](docs/test.md) · [Engine findings](docs/engine.md) · [VapeCord compatibility](docs/vapecord.md) · [Placement tests](core/README.md)
 

@@ -1,31 +1,39 @@
-# First Azahar test
+# Pocket placement test on Azahar
 
-Use EUR Welcome amiibo **0004000000198F00** with the 1.5 update. Back up the full town before starting. Use a disposable copy when possible. The plugin switch itself only backs up the existing .3gx file. VapeCord may update its own settings and backups.
+## Test the player workflow
 
-1. Close Azahar. From this project in PowerShell 7, check the installed update and VapeCord files. The commands assume the standard Windows user directory and a single profile.
-   ~~~powershell
-   $sd = "$env:APPDATA/Azahar/sdmc"
-   $update = Get-Item "$sd/Nintendo 3DS/*/*/title/0004000e/00198f00/content/00000000.app"
-   python tools/verify.py $update.FullName
-   ./azahar.ps1 Check
-   ~~~
-2. Stop on any mismatch. With a working VapeCord setup, run **./azahar.ps1 Enable**. This backs up Vapecord_Public.3gx beside the plugin under a non-plugin extension and activates the combined build. A second .3gx in the folder will block switching.
-3. Cold boot with the 3GX loader enabled. Decline version overrides. Keep cheats including Move Furniture off. Confirm that a normal indoor chair works. Open the main VapeCord menu and select **Place Anything - lab**. Photograph the stage, manager, slots and block size.
-4. Go outdoors in the main village. Stand still in a clear, flat grassy area away from water, cliffs, paths, doors, events, NPCs and buildings. Leave the tile immediately east and its surroundings clear. The prototype only checks for an empty, unlocked item cell. It cannot detect every obstruction.
-5. Open the same entry. Record the values. Cancel for a read-only check. To test spawning, accept once and immediately close the menu. The request expires in 15 seconds. Reopen the entry after a few seconds and record its status. Restart the game for another attempt.
-6. If a chair appears, check for a solid footprint, sit from the front, stand, walk away and come back. Check shadows and clipping. Only after those checks, enter a building and return. The test does not recreate the chair after unloading. Avoid pickup, moving, multiplayer and saving. Quit without saving.
-7. Close Azahar and run **./azahar.ps1 Restore** to bring back the previous plugin. Restore before activating a newer build.
+Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.
 
-## What to report
+1. Look for **Pocket Display enabled**. The plugin starts automatically. You should never need to open the VapeCord menu to place anything.
+2. Put an ordinary, unwrapped, single-tile chair in your pockets. For example, take a pine chair from storage. Confirm ordinary indoor actions are unchanged.
+3. Stand still in the main village facing a clear, flat grassy tile away from water, cliffs, paths, events, villagers and buildings. The prototype checks only item occupancy and locks. It cannot detect every obstruction.
+4. Open pockets and select the chair. Photograph the choices. **Display** requests the actual furniture model. **Put on Ground** is the normal leaf drop. The labels may vary by language. Cancel and check that a tool has its usual actions.
+5. Select the chair again and choose **Display**. Close pockets. Record the notification, whether a model appears in front of you, and whether the item remains in pockets. The current preview intentionally keeps the item. A nonzero factory result does not prove successful loading.
+6. If visible, check collision, sit, stand, then walk away and return. Check clipping. After those checks, enter a building and return. The prototype does not reload the chair. Avoid moving or picking it up. **Quit without saving.** Restart to try another actor request.
+7. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
-Send both menu photos, the Azahar build, what happened after confirming, whether sitting and standing worked and what happened at the doorway. If it crashed, record the last action, exception PC and LR, and the relevant end of the Azahar log. Omit personal paths and save data.
+## Install or revert
 
-| Status | Meaning |
+With Azahar closed, run in PowerShell 7 from the project root. These commands assume a standard Windows profile and a working matching VapeCord install. Back up the entire town separately. The switch script backs up only the plugin.
+
+~~~powershell
+$sd = "$env:APPDATA/Azahar/sdmc"
+$update = Get-Item "$sd/Nintendo 3DS/*/*/title/0004000e/00198f00/content/00000000.app"
+python tools/verify.py $update.FullName
+./azahar.ps1 Check
+~~~
+
+Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an older development build is active, run **./azahar.ps1 Restore** before enabling the new build. Restore also returns to the previous custom plugin after testing.
+
+## Diagnostics
+
+| Observation | Interpretation |
 |---|---|
-| Unsupported code or unavailable pool | An instruction, data check or read failed. Do not force it. |
-| Ready without a prompt | One of the emulator, town, manager, room, network, save or capacity checks failed. |
-| Waiting for manager | The update hook has yet to handle the request. |
-| Cancelled | The scene, target or timing check failed. |
-| Factory returned null | The native factory declined the request. |
-| Actor requested | A pointer was returned. Loading, rendering and interaction still need observation. |
-
+| No log | Check plugin loading, version and SD file access. |
+| Unsupported game or emulator / Hook conflict | The inventory feature did not activate. |
+| Only a normal drop option | Verify the item is unwrapped and a single-cell floor piece. Check the log for a wall or large item exclusion. |
+| Display available | The menu predicate ran. Confirm both choices appeared. |
+| Clear the tile ahead | Check the adjacent cell, locks and map bounds. |
+| Furniture pool unavailable | Report slot count and block size. The factory was not called. |
+| Game declined actor | The factory returned zero. |
+| Actor requested | The factory returned a pointer. Check appearance and interactions separately. |

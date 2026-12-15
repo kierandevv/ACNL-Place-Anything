@@ -11,6 +11,7 @@ if ($LASTEXITCODE) { throw 'Could not map build directory' }
 try {
     Copy-Item "$PSScriptRoot/plugin/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
     Copy-Item "$PSScriptRoot/core/placement.hpp" "$repo/include/placement.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
     $main = (git -C $repo show HEAD:src/main.cpp) -join "`n"
     if (!$main.Contains('InitMenu(menu);')) { throw 'Unexpected VapeCord entry point' }
     $main.Replace('InitMenu(menu);', "InitMenu(menu);`n        extern void AddOutdoor(PluginMenu*);`n        AddOutdoor(menu);") | Set-Content "$repo/src/main.cpp" -Encoding utf8NoBOM
@@ -32,4 +33,3 @@ try {
         Copy-Item PlaceAnything.3gx "$PSScriptRoot/local/PlaceAnything.3gx" -Force
     } finally { Pop-Location }
 } finally { subst $driveName /D }
-

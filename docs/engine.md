@@ -19,8 +19,20 @@
 
 The actor table contains 40 size words at 0x846E3C. The largest is 2,936 bytes, rounded to 2,944. The expected village work pool is 111,872 bytes. This is shared capacity. It excludes models, textures, animation, sound and other heaps. Four free slots after a test placement is a provisional guard, not a measured safe limit.
 
-## Experiment
+## Inventory integration
 
-The lab entry checks selected instructions and literals at runtime. The offline verifier checks the entire file hash. After explicit confirmation it hooks the manager update and attempts one factory call on the game thread. Its 12-byte argument contains the raw lab chair ID 0x2B42, x, z, orientation zero, ground layer, default type and padding. The request uses a static buffer and one registry slot. Position, scene, room, item cell, locks, offline status and capacity are checked again before dispatch. The hook stays installed until exit, forwarding the original update. No field item or inventory mutation is explicitly requested.
+The previous lab build produced no visible chair when the tester pressed A. There was no trace establishing whether the callback, manager update or factory ran. The new build removes that menu and deferred request. It hooks the normal single-player inventory path automatically.
 
-**Unknowns.** A returned pointer can precede initialization. The game may require a backing field entry or an indoor module for rendering or interaction. Empty ground does not prove usable terrain. The game may modify state internally. There is no runtime proof of actor lifetime, seating, performance or save safety. The first test intentionally limits exposure to a single request per boot.
+In [BsMenuItem](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsMenuItem.cpp), BuildChoices picks the labels, State_SelectWait maps secondary action 42 to PutDown with a flag, and Action_PutDown selects throwing or displaying. E1 confirms the following EUR sites.
+
+| Site | Function in the prototype |
+|---|---|
+| 0x19C07C | Call the original two-choice predicate. For eligible single-cell furniture in the offline village, ask the game to build both rows. |
+| 0x19C490 | Copy a 32-byte choice before SetItem. For that outdoor menu only, pair label 22 (Display) with secondary action 42, and replace label 49 with 15 (Put on Ground) using action 0. Preserve Cancel. |
+| 0x19EE88 | Observe the native action 42 conversion and flag at menu offset 0x1E9C. This site is checked, not overwritten. |
+| 0x19ADE0 | Intercept PutDown. Pass normal actions through. For the secondary outdoor choice re-read slot +0xCC through the item window +0x1EC0 and check item identity before requesting an actor. |
+| 0x8166C4 | Return to the native main inventory state with the member function pair at 0x84A3DC. |
+
+The preview follows the game's 16 near offsets and faces the piece back toward the player. It keeps the selected item word and uses ground layer zero. It bypasses the indoor inventory-clear step. The game thread sends result codes to a plugin callback for HUD and SD logging. Slot counts are sampled at placement only. The prototype has no retries after calling the factory.
+
+**Unknowns.** A returned pointer can precede initialization. The game may require a field entry or indoor module to render or interact. Map item clearance cannot establish walkability, and map writes by the game itself have not been ruled out. The experiment limits exposure to a single actor request per boot. Confirm the menu and native dispatch on Azahar before expanding coverage.

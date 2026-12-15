@@ -40,3 +40,7 @@ The tests cover invalid dimensions, rotation, map edges, overflow, obstacles,
 overlap, adjacent rectangles, failed moves, slot exhaustion and reuse.
 The same test source also compiled for devkitARM with ARMv6K hard-float flags.
 Only the Windows host executable was run.
+
+## Pocket workflow tests
+
+Build core/pocket_test.cpp with the same host compiler flags as core/test.cpp. It checks the two localized action mappings, unchanged Cancel and non-label rows, all 16 placement directions and opposite rotations. These tests do not execute the game hooks.

@@ -1,125 +1,153 @@
 #include "core/game_api/Game.hpp"
+#include "core/HUD.hpp"
 #include "placement.hpp"
+#include "pocket.hpp"
 #include <atomic>
 
 namespace CTRPluginFramework {
 namespace {
-constexpr u32 calc = 0x693838, create = 0x68FFC4;
-constexpr u32 manager = 0x94F320, pool = 0x98AF24, table = 0x9C7A14;
-constexpr u32 stage = 0x95733A;
-constexpr u32 labChair = 0x2B42;
-Hook tick;
-Clock deadline;
-enum State : u32 { Idle, Pending, Running, Rejected, Requested, Cancelled };
-std::atomic<u32> state{Idle};
-static_assert(std::atomic<u32>::is_always_lock_free);
-struct Arg {
-    u32 item;
-    u8 x, z, rotation, layer, type, padding[3];
-};
-static_assert(sizeof(Arg) == 12);
-Arg chair{};
-u32 expectedManager, expectedMap;
+Hook choiceHook, labelHook, actionHook;
+constexpr u32 factory=0x68FFC4, manager=0x94F320, pool=0x98AF24, table=0x9C7A14;
+struct Arg { u32 item; u8 x,z,rotation,layer,type,padding[3]; };
+static_assert(sizeof(Arg)==12);
+Arg request{};
 acnl_outdoor::Registry<1> records;
+u32 choiceOwner=0, selected=0;
+bool attempted=false;
 
-bool matches(u32 address, u32 value) {
+enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
+                   NoManager, Full, Invalid, Sent, Refused, Limit, Large, Wall };
+const char* messages[] = {
+    "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
+    "Display available", "Clear the tile ahead", "Offline town only",
+    "Furniture pool unavailable", "No actor headroom", "Selection changed",
+    "Actor requested. Item kept.", "Game declined actor", "Restart for another preview",
+    "Large furniture pending", "Wall furniture pending"
+};
+std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
+void report() {
+    u32 code=event.exchange(None);
+    if (!code) return;
+    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u\n",
+        messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load());
+    File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
+    file.Write(text.data(),text.size());
+    HUD::Notify(messages[code]);
+}
+
+bool matches(u32 address,u32 value) {
     u32 observed;
-    return Process::Read32(address, observed) && observed == value;
+    return Process::Read32(address,observed) && observed==value;
 }
 bool profile() {
-    return Process::GetTitleID() == 0x0004000000198F00ULL &&
-        matches(create, 0xE92D40F8) && matches(create+12, 0xE5907004) &&
-        matches(0x690070, 0xEBFBAD25) && matches(0x690078, manager-4) &&
-        matches(0x690564, pool) && matches(0x4E9720, table) &&
-        matches(0x2F73B8, stage-2) && matches(0x88919C, 38) &&
-        matches(calc+8, 0xE2804E41) && (tick.IsEnabled() || matches(calc, 0xE92D40F0));
+    return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x19C07C,0xEB034A03) && matches(0x19C490,0xEB112001) &&
+        matches(0x19ADE0,0xE92D4070) && matches(0x19EE88,0xE350002A) &&
+        matches(0x19AE0C,0xEB1624A1) && matches(0x84A3DC,0x19CC34) &&
+        matches(0x8166C4,0xE92D47F0) && matches(0x19C09C,0xE3A02016) &&
+        matches(0x19C0C4,0xE3A02031) && matches(0x19C0AC,0xE3A0002A) &&
+        matches(factory,0xE92D40F8) && matches(0x690070,0xEBFBAD25) &&
+        matches(0x690078,manager-4) && matches(0x690564,pool) &&
+        matches(0x4E9720,table) && matches(0x88919C,38);
 }
-struct Snapshot { u32 mgr, size, count, buffer, used; u8 room; };
-bool inspect(Snapshot& s) {
-    if (!profile() || !Process::Read8(stage,s.room) ||
-        !Process::Read32(manager,s.mgr) || !Process::Read32(pool,s.size) ||
-        !Process::Read32(pool+4,s.count) || !Process::Read32(pool+8,s.buffer) ||
-        s.count > 50) return false;
-    s.used = 0;
-    for (u32 i=0; i<s.count; ++i) {
+bool inTown() {
+    return Game::GetRoom()==0 && !Game::IsRoomLoading() && !Game::IsGameSaving() &&
+           Game::GetGameMode()==Game::OFFLINE && Game::GetOnlinePlayerCount()==0;
+}
+Event eligible(const u32* item) {
+    if (!item || (*item&0xffff)<0x29DF || (*item&0xffff)>0x30CB) return Invalid;
+    if (!reinterpret_cast<u32(*)(const u32*)>(0x30B798)(item)) return Invalid;
+    if (reinterpret_cast<u32(*)(const u32*)>(0x303C5C)(item)) return Wall;
+    auto param=reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
+    if (!param) return Invalid;
+    return (param[0x17]&15)>1 ? Large : Listed;
+}
+// Replace only the pocket menu's two-choice predicate. The game constructs
+// both translated rows and its own Cancel entry, with no extra array writes.
+u32 offer(u32 window,const u32* item) {
+    choiceOwner=0;
+    const u32 normal=reinterpret_cast<u32(*)(u32,const u32*)>(0x26E890)(window,item);
+    if (normal || !inTown()) return normal;
+    Event check=eligible(item);
+    if (check==Invalid) return normal;
+    itemId.store(*item&0xffff);
+    event.store(check);
+    if (check!=Listed) return normal;
+    selected=*item;
+    choiceOwner=window-0x1EC0;
+    return 1;
+}
+void setChoice(u32 menu,int index,const outdoor::Choice* source) {
+    using Set=void(*)(u32,int,const outdoor::Choice*);
+    auto original=reinterpret_cast<Set>(0x5E449C);
+    if (!choiceOwner || menu!=choiceOwner+0xE0) return original(menu,index,source);
+    outdoor::Choice row=*source;
+    outdoor::remap(row);
+    original(menu,index,&row);
+}
+bool clearCell(void* map,uint16_t x,uint16_t z) {
+    auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
+    return item && item->ID==0x7FFE && Game::GetLockedSpotIndex(x,z,0)==0xFFFFFFFF;
+}
+Event preview(u32 owner) {
+    if (!inTown()) return Busy;
+    if (attempted) return Limit;
+    const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
+    if (slot>=16) return Invalid;
+    auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
+    if (!item || *item!=selected || eligible(item)!=Listed) return Invalid;
+    u32 mgr,size,count,buffer;
+    if (!Process::Read32(manager,mgr) || !Process::Read32(pool,size) ||
+        !Process::Read32(pool+4,count) || !Process::Read32(pool+8,buffer)) return NoManager;
+    blocks=count;
+    blockBytes=size;
+    if (!mgr || !buffer || count!=38 || size!=2944) return NoManager;
+    u32 occupied=0;
+    for (u32 i=0;i<count;++i) {
         u32 entry;
-        if (!Process::Read32(table+i*4,entry)) return false;
-        s.used += entry != 0;
+        if (!Process::Read32(table+4*i,entry)) return NoManager;
+        occupied+=entry!=0;
     }
-    return true;
+    used=occupied;
+    if (occupied+4>=count) return Full;
+    auto player=PlayerClass::GetInstance();
+    u32 x,z,map=Game::GetCurrentMap();
+    if (!map || !player->GetWorldCoords(&x,&z) || x>=96 || z>=80) return Blocked;
+    auto pos=outdoor::front(x,z,player->GetRotation());
+    if (pos.x<16 || pos.z<16 || pos.x>=96 || pos.z>=80) return Blocked;
+    const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
+    size_t index;
+    if (records.place({*item,u16(pos.x),u16(pos.z),1,1,pos.rotation},field,index)
+        !=acnl_outdoor::Result::ok) return Blocked;
+    request={*item,u8(pos.x),u8(pos.z),pos.rotation,0,0,{}};
+    attempted=true;
+    // Same game thread as indoor PlaceFurniture. No inventory clear or field write.
+    return reinterpret_cast<u32(*)(const Arg*)>(factory)(&request) ? Sent : Refused;
 }
-bool ready(const Snapshot& s) {
-    return s.room == 0 && s.mgr && s.buffer && s.size == 2944 &&
-        s.count == 38 && s.used + 4 < s.count &&
-        !Game::IsRoomLoading() && !Game::IsGameSaving() &&
-        Game::GetGameMode() == Game::OFFLINE && Game::GetOnlinePlayerCount() == 0;
-}
-bool empty(void*, uint16_t x, uint16_t z) {
-    auto item = Game::GetItemAtWorldCoords(x,z,expectedMap);
-    return item && item->ID == 0x7FFE && Game::GetLockedSpotIndex(x,z,0) == 0xFFFFFFFF;
-}
-// Run once on the manager's game thread. Never call the actor factory from the menu.
-u32 onCalc(u32 self) {
-    u32 expected = Pending;
-    if (state.load() == Pending && state.compare_exchange_strong(expected, Running)) {
-        Snapshot s{};
-        u32 result = Cancelled;
-        u32 x=0,z=0;
-        if (deadline.GetElapsedTime() < Seconds(15) && self == expectedManager &&
-            inspect(s) && ready(s) && s.mgr == self && Game::GetCurrentMap() == expectedMap &&
-            PlayerClass::GetInstance()->GetWorldCoords(&x,&z) && x+1 == chair.x &&
-            z == chair.z && empty(nullptr,chair.x,chair.z)) {
-            using CreateActor = u32 (*)(const Arg*);
-            result = reinterpret_cast<CreateActor>(create)(&chair) ? Requested : Rejected;
-        }
-        state.store(result);
-    }
-    return HookContext::GetCurrent().OriginalFunction<u32,u32>(self);
-}
-void outdoor(MenuEntry*) {
-    Snapshot s{};
-    if (!inspect(s)) {
-        MessageBox("Place Anything", "Unsupported code or unavailable pool.")();
-        return;
-    }
-    const char* labels[] = {"Ready","Waiting for manager","Running","Factory returned null",
-                            "Actor requested","Cancelled"};
-    u32 pending = Pending;
-    if (state.load() == Pending && deadline.GetElapsedTime() >= Seconds(15))
-        state.compare_exchange_strong(pending, Cancelled);
-    auto status = state.load();
-    auto summary = Utils::Format("Stage %02X   Manager %08X\nSlots %u/%u   Block %u B\n%s",
-        unsigned(s.room),s.mgr,s.used,s.count,s.size,labels[status]);
-    if (status != Idle || !System::IsCitra() || !ready(s)) {
-        MessageBox("Place Anything", summary)();
-        return;
-    }
-    u32 x=0,z=0;
-    expectedManager = s.mgr;
-    expectedMap = Game::GetCurrentMap();
-    if (!expectedMap || !PlayerClass::GetInstance()->GetWorldCoords(&x,&z) ||
-        x<16 || x>=94 || z<16 || z>=80 || !empty(nullptr,x+1,z)) {
-        MessageBox("Place Anything", summary+"\nNeed a clear tile to the east.")();
-        return;
-    }
-    if (!MessageBox("Experimental chair",summary+"\nTry one lab chair one tile east?\nMay crash. Use a test town only.\nQuit without saving.",DialogType::DialogYesNo)()) return;
-    const acnl_outdoor::Map map{96,80,empty,nullptr};
-    size_t slot = 0;
-    if (records.place({labChair,u16(x+1),u16(z),1,1,0},map,slot) != acnl_outdoor::Result::ok)
-        return;
-    chair = {labChair,u8(x+1),u8(z),0,0,0,{}};
-    tick.InitializeForMitm(calc,reinterpret_cast<u32>(&onCalc));
-    if (tick.Enable() != HookResult::Success) {
-        records.remove(slot);
-        MessageBox("Furniture update hook unavailable.")();
-        return;
-    }
-    deadline.Restart();
-    state.store(Pending);
+void putDown(u32 owner) {
+    auto secondary=reinterpret_cast<u8*>(owner+0x1E9C);
+    if (!choiceOwner || choiceOwner!=owner || !*secondary || Game::GetRoom()!=0)
+        return HookContext::GetCurrent().OriginalFunction<void,u32>(owner);
+    *secondary=0;
+    choiceOwner=0;
+    event.store(preview(owner));
+    // Return to State_Main using the native pointer-to-member pair.
+    reinterpret_cast<void(*)(u32,u32,u32)>(0x8166C4)(owner+0xA4,0x19CC34,0);
 }
 }
 void AddOutdoor(PluginMenu* menu) {
-    if (Process::GetTitleID() == 0x0004000000198F00ULL)
-        menu->Append(new MenuEntry("Place Anything - lab", nullptr, outdoor));
+    menu->Callback(report);
+    if (!profile()) { event=Unsupported; return; }
+    actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
+    labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
+    choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
+    if (actionHook.Enable()!=HookResult::Success || labelHook.Enable()!=HookResult::Success ||
+        choiceHook.Enable()!=HookResult::Success) {
+        if (labelHook.IsEnabled()) labelHook.Disable();
+        if (actionHook.IsEnabled()) actionHook.Disable();
+        event=Failed;
+        return;
+    }
+    event=Supported;
 }
 }
