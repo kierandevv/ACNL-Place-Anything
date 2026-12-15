@@ -5,7 +5,7 @@
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.
 
 1. Look for **Pocket Display enabled**. The plugin starts automatically. You should never need to open the VapeCord menu to place anything.
-2. Start with a paper tiger to repeat the failed test. On a separate boot put an ordinary, unwrapped, single-tile chair in your pockets. For example, take a pine chair from storage. Confirm ordinary indoor actions are unchanged.
+2. Start with the desktop TV to repeat the crash case. On another boot try the paper tiger. On a separate boot put an ordinary, unwrapped, single-tile chair in your pockets. For example, take a pine chair from storage. Confirm ordinary indoor actions are unchanged.
 3. Stand still in the main village facing a clear, flat grassy tile away from water, cliffs, paths, events, villagers and buildings. The prototype checks only item occupancy and locks. It cannot detect every obstruction.
 4. Open pockets and select the chair. Photograph the choices. **Display** requests the actual furniture model. **Put on Ground** is the normal leaf drop. The labels may vary by language. Cancel and check that a tool has its usual actions.
 5. Select the chair again and choose **Display**. Close pockets. Record the notification, whether a model appears in front of you, and whether the item remains in pockets. The current preview intentionally keeps the item. A nonzero factory result does not prove successful loading.
@@ -52,6 +52,12 @@ Cold boot from the game list. Do not reload an emulator state. First verify the 
 | 08 | Reached the furniture manager field scan and skipped it |
 | 10 | Unexpected process or command layout |
 | 20 | Skipped non-offline stage |
-| 40 | Module request missing during village build |
+| 40 | Module request or linked TV reference missing during village build |
 
 The expected first placement attempt has setup 0F, two slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
+
+## Module link diagnostics
+
+After a cold boot select the desktop TV in pockets and choose Display on clear terrain. If the game reports **Furniture module not linked**, stop the test and keep the log. That message means the guard prevented a factory call. A successful link still needs a visibility and interaction check.
+
+The route field records whether the Ftr buffer request was observed (0 unseen, 1 original heap, 2 stage heap). DLL and stage show the largest aligned blocks in hexadecimal bytes when sampled. TV and fn show the import and first initialization method. A table value of 007B1C68 or 007B1C70 indicates an unresolved import. Check the emulator log for ModuleFtr loading during the village transition, after the last unload. A load earlier in player selection does not count.

@@ -3,6 +3,7 @@
 #include "placement.hpp"
 #include "pocket.hpp"
 #include "stage.hpp"
+#include "module.hpp"
 #include <atomic>
 
 namespace CTRPluginFramework {
@@ -17,14 +18,14 @@ u32 choiceOwner=0, selected=0;
 bool attempted=false;
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Limit, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready };
+                   NoManager, Full, Invalid, Sent, Refused, Limit, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
     "Furniture pool unavailable", "No actor headroom", "Selection changed",
     "Actor requested. Item kept.", "Game declined actor", "Restart for another preview",
     "Large furniture pending", "Wall furniture pending",
-    "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete"
+    "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete", "Furniture module not linked"
 };
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
 bool matches(u32 address,u32 value) {
@@ -34,8 +35,9 @@ bool matches(u32 address,u32 value) {
 using outdoor::StageInfo;
 using outdoor::Command;
 using outdoor::previewSlots;
-Hook moduleHook, buildHook, capacityHook, fieldHook;
+Hook loadHook, moduleHook, buildHook, capacityHook, fieldHook;
 std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
+std::atomic<u32> tvTable{0}, tvMethod{0}, stageSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
@@ -45,12 +47,46 @@ const StageInfo* moduleInfo(u32 stage) {
     auto info=reinterpret_cast<const StageInfo*(*)(u32)>(0x5B47F0)(stage);
     static StageInfo village;
     progress.store(0);
+    stageSpace=dllSpace=route=tvTable=tvMethod=0;
     if (reinterpret_cast<u32>(info)!=outdoor::villageInfo || info->modules)
         return info;
     village=*info;
     village.modules=outdoor::campModules;
     progress.store(ModuleRequested);
     return &village;
+}
+
+// Use the existing loader, including its unload path. Only the source
+// buffer changes heap. The loader keeps that heap at request + 0xCC.
+u32 largestBlock(u32 heap) {
+    u32 vtable,method;
+    if (!heap || !Process::Read32(heap,vtable) ||
+        !Process::Read32(vtable+0x40,method) || method<0x100000 || method>=0x83A000)
+        return 0;
+    return reinterpret_cast<u32(*)(u32,int)>(method)(heap,4096);
+}
+u32 loadModule(u32 job,u32 path,u32 heap,u32 align) {
+    u32 name, stageHeap;
+    if ((progress.load()&ModuleRequested) && align==4096 &&
+        Process::Read32(job+0xF0,name) && name && matches(name,0x727446) &&
+        Process::Read32(0x952C48,stageHeap)) {
+        dllSpace=largestBlock(heap);
+        stageSpace=largestBlock(stageHeap);
+        route=1;
+        if (outdoor::useStageBuffer(true,0x727446,align,stageSpace.load())) {
+            heap=stageHeap;
+            route=2;
+        }
+    }
+    return reinterpret_cast<u32(*)(u32,u32,u32,u32)>(0x56A4A4)(job,path,heap,align);
+}
+bool furnitureLinked() {
+    u32 ptr=0,method=0;
+    bool valid=Process::Read32(outdoor::tvImport,ptr) && outdoor::linkedTable(ptr) &&
+        Process::Read32(ptr+8,method) && outdoor::linkedMethod(method);
+    tvTable=ptr;
+    tvMethod=method;
+    return valid;
 }
 
 u32 buildStage(const StageInfo* info,u32 functions,u32 ran) {
@@ -63,6 +99,10 @@ u32 buildStage(const StageInfo* info,u32 functions,u32 ran) {
     }
     if (Game::GetGameMode()!=Game::OFFLINE) {
         progress.fetch_or(ModeSkipped);
+        return run(info,functions,ran);
+    }
+    if (!furnitureLinked()) {
+        progress.fetch_or(MissingModule);
         return run(info,functions,ran);
     }
     Command commands[4]{};
@@ -98,9 +138,10 @@ u32 fieldForFurniture() {
 void report() {
     u32 code=event.exchange(None);
     if (!code) return;
-    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X\n",
+    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X stage %X | TV %08X fn %08X\n",
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
-        progress.load(),managerPtr.load(),poolPtr.load());
+        progress.load(),managerPtr.load(),poolPtr.load(),
+        route.load(),dllSpace.load(),stageSpace.load(),tvTable.load(),tvMethod.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
     HUD::Notify(messages[code]);
@@ -108,6 +149,9 @@ void report() {
 
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x6A4C84,0xEBFB1606) && matches(0x6A4C68,0xE5972004) &&
+        matches(0x56A2F8,0xE58420CC) && matches(0x7F1FC4,0xE59FC03C) &&
+        matches(0x956404,0x7F1FA0) && matches(0x5206A0,0xE12FFF33) &&
         matches(0x6A4944,0xEBFC3FA9) && matches(0x6A4948,0xE5908010) &&
         matches(0x5B4778,0xEBFFFCA9) && matches(0x690268,0xEBFC98AE) &&
         matches(0x68FA38,0xEB0057C1) && matches(0x95735C,outdoor::villageInfo) &&
@@ -177,6 +221,7 @@ Event preview(u32 owner) {
     poolPtr=buffer;
     blocks=count;
     blockBytes=size;
+    if (!furnitureLinked()) return NotLinked;
     if (!mgr) return NoManager;
     if ((progress.load()&15)!=15) return Unready;
     if (!buffer) return NoBuffer;
@@ -217,6 +262,7 @@ void putDown(u32 owner) {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
     buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
     capacityHook.Initialize(0x690268,reinterpret_cast<u32>(&capacity)).SetFlags(USE_LR_TO_RETURN);
@@ -224,7 +270,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&fieldHook,&capacityHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook};
     unsigned installed=0;
     for (auto hook:hooks) {
