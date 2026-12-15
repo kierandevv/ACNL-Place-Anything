@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Display, Y pickup, pocket return, reuse and house entry verified. TV interaction pending | Pending |
+| EUR Welcome amiibo 1.5 | Display, Y pickup, pocket return, reuse and house entry verified. Three simultaneous pieces and fan switching verified. TV and lamp partial | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -41,7 +41,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify the throw height correction, two visible models, north and east placement and refusal at 2/2 without enlarging the pool.
 - [x] Remove the desktop TV using Y. Reuse the same tile and actor block for the pine chair.
 - [x] Move the exact item into a free dresser slot during temporary placement. Confirm the pocket empties, Y restores the TV, another Display works and house entry returns it to pockets.
-- [ ] **Current gate** — [Test on Azahar](test.md). Check south and west targets, chair placement and indoor animation timing. Test entering and leaving a building. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
+- [x] Verify south and west placement, three simultaneous pieces, refusal at capacity and reuse of the third slot. Test fan stop and restart and log TV and lamp state changes.
+- [ ] Confirm TV picture and sound, visible lamp lighting and player interaction animations.
+- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test entering and leaving a building. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [ ] Verify occupied original slots, full pockets and full storage in-game. Complete interaction and later rotation as detailed above. Add terrain and access checks.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.

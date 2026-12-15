@@ -16,6 +16,22 @@ inline bool linkedMethod(uint32_t ptr) {
     return ptr>=0x100000 && ptr<0x10000000 && (ptr&~1u)!=unresolved &&
            (ptr&~1u)!=unresolved+8;
 }
+// Two-state TV, Switch and the class observed on the green lamp.
+// Offsets are relative to the relocated EUR ModuleFtr mapping.
+inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method) {
+    if (!linkedTable(tv)) return 0;
+    const uint32_t base=tv-0x2ACD4;
+    if ((vtable==tv && method==base+0x1C954) ||
+        (vtable==base+0x2B764 && method==base+0x1E434) ||
+        (vtable==base+0x25BB4 && method==base+0x46FC)) return 2;
+    if (vtable==base+0x26E08 && method==base+0x684C) return 3;
+    return 0;
+}
+inline int nextPower(unsigned states,unsigned current) {
+    // Switch2 enters coast-down (2) and returns to 0 on its own.
+    if (current>1 || (states!=2 && states!=3)) return -1;
+    return current ? (states==3 ? 2 : 0) : 1;
+}
 // The EUR image creates two adjacent child heaps in one fixed reservation.
 // Thumb MOVS r4, #units followed by LSLS r4, r4, #15.
 constexpr uint32_t dllSite=0x100048, netSite=0x1000BC;

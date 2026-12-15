@@ -129,3 +129,17 @@ The player pointer from 0x2FBAC8 has pockets at +0x6BD0 and 180 regular dresser 
 Y checks owner and dresser contents before returning the piece, preferring the original pocket. Full pockets reject pickup. A hook at 0x691228 in manager finalization attempts to return the remaining items before module teardown. Full pockets or a changed player leave them in storage. There is no separate save file and no address retained across stage loads. Do not use external inventory edits. Saving while objects are out, interrupted transitions, dresser access from outside and multiplayer remain unverified.
 
 **Azahar 2127.1, copied EUR WA town.** The first Y test stopped TV 2F28 and pine chair 2BC7 reused the same block and tile (65,68). With transfer enabled, the TV icon disappeared after the landing animation. After Y, the same pocket again identified desktop TV. A second Display emptied it again. Entering the house restored the TV and its ordinary indoor Display and Quit menu. This run used a local touch-to-button test adapter. The distributed source contains no test controls.
+
+### R9 — native A interactions and allocation measurements
+
+In the EUR WA outdoor player action path, intercept the call at 0x67BA58. Delegate to 0x68988C for unrelated input. A and Y share the same facing, player, registration, item, process and landing checks. A check-only query must never toggle an item. The actual press resolves virtual method +0x98 from a recognized relocated ModuleFtr table and checks the implementation before dispatch. The actor stores its state at +0x834. Unknown tables and methods receive no calls from the plugin.
+
+| Test item | Table and method relative to ModuleFtr | Azahar observation |
+|---|---|---|
+| Desktop TV | 0x2ACD4 and 0x1C954 | A changed 0 to 1. A screen change alone does not establish working scheduled broadcasts or sound. |
+| Green lamp | 0x2B764 and 0x1E434 | A changed 1 to 0 and back to 1. The shade appeared bright in both states. Outdoor light emission needs investigation. |
+| Fan | 0x26E08 and 0x684C | Switch2 has a third state. Its update at +0x69F4 reduces the speed and returns to state 0. Ignore additional presses during spin-down. |
+
+With two slots reserved, the green lamp alone gave a largest aligned stage block of 0x3B5A4 bytes and a mean model update interval of 33,424 microseconds. Adding the fan gave 0x3B5A4 and 33,425 microseconds. The timer spans 59 intervals on the emulated system clock. It measures model updates, not host rendering cost. A sample of zero means unavailable. The stage heap has already reserved the banks by placement time. Each extra slot needs a 2,944-byte work block and a model bank configured for 96,000 bytes plus graphics resources. The largest block is not total free memory or a VRAM measurement.
+
+**Three-slot trial, copied town in Azahar 2127.1.** The fan, pine chair and desktop TV rendered together. Fan state went from 1 to 2, settled at 0 and restarted at 1. Its oscillation stopped and resumed. TV state changed from 0 to 1 and back to 0. A fourth Display left the green lamp in pockets. Y returned the TV, then the lamp occupied the same tile and actor block while the other two pieces remained visible. The largest sampled block fell by 102,400 bytes to 0x225A4. The TV and replacement lamp each averaged 33,424 microseconds between model updates. Keep the limit at three pending more memory and transition tests. No hardware conclusion follows from this test.

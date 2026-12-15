@@ -21,7 +21,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -30,8 +30,10 @@ const char* messages[] = {
     "Large furniture pending", "Wall furniture pending",
     "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete", "Furniture module not linked",
     "Returned to pockets", "Furniture still loading",
-    "No empty dresser slot", "Pockets full", "Check dresser", "Furniture left in dresser"
+    "No empty dresser slot", "Pockets full", "Check dresser", "Furniture left in dresser",
+    "Switch activated", "Interaction pending", "Switch declined"
 };
+std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
 bool matches(u32 address,u32 value) {
@@ -47,10 +49,11 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
-Hook matrixHook, throwHook, pickupHook, unloadHook;
+Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook;
 using outdoor::Transform;
 struct PreviewTrace {
-    std::atomic<u32> actor{0}, matrices{0}, flight{0};
+    std::atomic<u32> actor{0}, matrices{0}, flight{0}, intervalUs{0}, stageFree{0};
+    u64 start=0;
     std::atomic<int> x{0}, y{0}, z{0}, cx{0}, cy{0}, cz{0};
 } traces[previewSlots];
 // The factory may start the throw before returning its actor pointer.
@@ -91,6 +94,7 @@ void throwItem(const u32* item,const float* target) {
 
 // Intercept only the main furniture model, after the game builds its 3x4
 // matrix. Never write actor position, collision, shadow or map data.
+u32 largestBlock(u32 heap);
 void modelMatrix(u32 node,const Transform* source) {
     auto original=reinterpret_cast<void(*)(u32,const Transform*)>(0x4EDB98);
     u32 actor=node-0x1B4;
@@ -110,7 +114,13 @@ void modelMatrix(u32 node,const Transform* source) {
         trace.cx=outdoor::fixed(model.m[3]);
         trace.cy=outdoor::fixed(model.m[7]);
         trace.cz=outdoor::fixed(model.m[11]);
-        ++trace.matrices;
+        unsigned frame=++trace.matrices;
+        if (frame==1) trace.start=svcGetSystemTick();
+        if (frame==60) {
+            trace.intervalUs=u32((svcGetSystemTick()-trace.start)*1000000ULL/(59ULL*268123480));
+            u32 heap=0;
+            if (Process::Read32(0x952C48,heap)) trace.stageFree=largestBlock(heap);
+        }
     }
     original(node,&model);
 }
@@ -125,6 +135,9 @@ void reportRender(PreviewTrace& trace,unsigned index) {
     auto text=Utils::Format("Curve %u actor %08X matrices %u flight %u | map %d %d %d | scene %d %d %d\n",
         frames,actor,trace.matrices.load(),trace.flight.load(),trace.x.load(),trace.y.load(),trace.z.load(),
         trace.cx.load(),trace.cy.load(),trace.cz.load());
+    if (frames==150)
+        text+=Utils::Format("Stage block %X | model update interval %u us\n",
+                            trace.stageFree.load(),trace.intervalUs.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
 }
@@ -136,6 +149,7 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
+    used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
     progress.store(0);
     netSpace=dllSpace=route=tvTable=tvMethod=0;
@@ -229,6 +243,9 @@ void report() {
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
         route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
+    if (code==Switched || code==NoSwitch || code==Declined)
+        text+=Utils::Format("Switch table %08X method %08X state %04X\n",
+                            actionTable.load(),actionMethod.load(),actionState.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
     HUD::Notify(messages[code]);
@@ -242,6 +259,10 @@ bool profile() {
         matches(0x26DBFC,0xE92D4070) &&
         matches(0x6CC8D0,0xE35400B4) &&
         matches(0x691228,0xEBF96CDA) &&
+        matches(0x67BA58,0xEB00378B) &&
+        matches(0x67BA50,0xE1A01007) &&
+        matches(0x68988C,0xE92D4FF0) &&
+        matches(0x4E7A74,0xE590C098) &&
         matches(0x677D5C,0xEBFFA1FE) &&
         matches(0x677D54,0xE58D4004) &&
         matches(0x69160C,0xEBFA3964) &&
@@ -361,42 +382,88 @@ void unload(u32 anim) {
     reinterpret_cast<void(*)(u32)>(0x4EC598)(anim);
 }
 
+int facingPreview(u32 player) {
+    outdoor::Target target{};
+    if ((progress.load()&15)!=15 || !inTown() ||
+        player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        !facingCell(player,target)) return -1;
+    for (unsigned i=0;i<previewSlots;++i) {
+        auto piece=previews.cells.get(i);
+        if (piece && target.x==piece->x && target.z==piece->y) return i;
+    }
+    return -1;
+}
+
+u32 readyActor(unsigned i) {
+    auto& trace=traces[i];
+    const u32 actor=trace.actor.load();
+    if (!actor || !registered(actor) || findPreview(actor)!=&trace ||
+        trace.matrices.load()<30 || *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
+        *reinterpret_cast<const u8*>(actor+0xF)) return 0;
+    return actor;
+}
+
+// Outdoor A branch. Use the actor's own state transition with the same
+// sentinel arguments as its initializer. No ModuleIndoor action dispatch.
+bool press(u32 player,u32 checkOnly) {
+    auto original=reinterpret_cast<bool(*)(u32,u32)>(0x68988C);
+    int i=facingPreview(player);
+    if (i<0) return original(player,checkOnly);
+    const u32 actor=readyActor(i);
+    if (!actor) return original(player,checkOnly);
+    const u32 vt=*reinterpret_cast<const u32*>(actor);
+    u32 method=0;
+    const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
+        outdoor::powerStates(tvTable.load(),vt,method) : 0;
+    const bool supported=states && matches(method,0xE92D4070) &&
+        matches(method+0x10,0xE3540000|states) &&
+        matches(method+0x50,0x15C54834);
+    if (checkOnly) return supported || original(player,checkOnly);
+    actionTable=vt;
+    actionMethod=method;
+    itemId=requests[i].item&0xffff;
+    actionState=0xffff;
+    if (!supported) {
+        event=NoSwitch;
+        return original(player,checkOnly);
+    }
+    auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
+    const u32 before=*state;
+    const int next=outdoor::nextPower(states,before);
+    if (next<0) return true;
+    bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
+    actionState=(before<<8)|*state;
+    event=ok && *state==next ? Switched : Declined;
+    return true;
+}
+
 // Only the outdoor RequestPickUpAt call from TryStartPickUp. The original
 // path owns all other items, players, tools and check-only requests.
 bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     using Native=bool(*)(u32,int,int,u32,u32,u32);
     auto original=reinterpret_cast<Native>(0x66055C);
-    outdoor::Target target{};
-    if ((progress.load()&15)!=15 || !inTown() ||
-        player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
-        !facingCell(player,target)) return original(player,x,z,a,b,checkOnly);
-    for (unsigned i=0;i<previewSlots;++i) {
-        const auto piece=previews.cells.get(i);
-        if (!piece || target.x!=piece->x || target.z!=piece->y) continue;
-        if (checkOnly) return true;
-        auto& trace=traces[i];
-        const u32 actor=trace.actor.load();
-        itemId=piece->item&0xffff;
-        if (!actor || !registered(actor) || findPreview(actor)!=&trace ||
-            trace.matrices.load()<30 || *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
-            *reinterpret_cast<const u8*>(actor+0xF)) {
-            event=WaitForActor;
-            return true;
-        }
-        auto result=loans[i].restore(storage());
-        if (result!=outdoor::Return::ok) {
-            event=result==outdoor::Return::full ? PocketsFull : Changed;
-            return true;
-        }
-        // ProcessManager finalizes asynchronously. The table count below
-        // prevents reusing the pool until the game unregisters this actor.
-        reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
-        trace.actor.store(0);
-        previews.cells.remove(i);
-        event=Removed;
+    int i=facingPreview(player);
+    if (i<0) return original(player,x,z,a,b,checkOnly);
+    if (checkOnly) return true;
+    const u32 actor=readyActor(i);
+    itemId=requests[i].item&0xffff;
+    if (!actor) {
+        event=WaitForActor;
         return true;
     }
-    return original(player,x,z,a,b,checkOnly);
+    auto result=loans[i].restore(storage());
+    if (result!=outdoor::Return::ok) {
+        event=result==outdoor::Return::full ? PocketsFull : Changed;
+        return true;
+    }
+    // ProcessManager finalizes asynchronously. The table count below
+    // prevents reusing the pool until the game unregisters this actor.
+    reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
+    traces[i].actor.store(0);
+    previews.cells.remove(i);
+    --used;
+    event=Removed;
+    return true;
 }
 
 Event preview(u32 owner) {
@@ -447,6 +514,7 @@ Event preview(u32 owner) {
     requests[index]={*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}};
     auto& trace=traces[index];
     trace.matrices=0;
+    trace.intervalUs=trace.stageFree=0;
     trace.flight=0;
     creating=index;
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
@@ -461,6 +529,7 @@ Event preview(u32 owner) {
         return Invalid;
     }
     trace.actor.store(actor);
+    used=occupied+1;
     reinterpret_cast<void(*)(u32,u32)>(0x26DBFC)(owner+0x1EC0,slot);
     return Sent;
 }
@@ -482,6 +551,7 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
     pickupHook.Initialize(0x677D5C,reinterpret_cast<u32>(&pickup)).SetFlags(USE_LR_TO_RETURN);
     throwHook.Initialize(0x571D50,reinterpret_cast<u32>(&throwItem)).SetFlags(USE_LR_TO_RETURN);
@@ -494,7 +564,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook};
     unsigned installed=0;
     for (auto hook:hooks) {

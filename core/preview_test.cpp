@@ -11,7 +11,9 @@ int main() {
     assert(state.reserve(14,{1,20,20,1,1,0},map,a));
     assert(!state.reserve(12,{2,20,20,1,1,0},map,b));
     assert(state.reserve(12,{2,21,20,1,1,0},map,b) && a!=b);
-    assert(!state.reserve(10,{3,22,20,1,1,0},map,b));
+    size_t c=previewSlots;
+    assert(state.reserve(10,{3,22,20,1,1,0},map,c) && c!=a && c!=b);
+    assert(!state.reserve(11,{4,23,20,1,1,0},map,c));
     assert(state.cells.remove(b)==acnl_outdoor::Result::ok);
     assert(!state.cells.get(b) && state.cells.get(a));
     assert(state.reserve(12,{1,21,20,1,1,0},map,b));

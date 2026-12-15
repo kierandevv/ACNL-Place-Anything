@@ -5,10 +5,10 @@
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.
 
 1. Look for **Pocket Display enabled**. The plugin starts automatically. You should never need to open the VapeCord menu to place anything.
-2. Start with an unwrapped desktop TV and pine chair, at least two empty dresser slots and clear level ground. Avoid buildings, water, trees and villagers. Placement checks map bounds, occupancy, locks and preview overlap only.
+2. Start with an unwrapped desktop TV and pine chair, a fan, a green lamp, at least three empty dresser slots and clear level ground. Avoid buildings, water, trees and villagers. Placement checks map bounds, occupancy, locks and preview overlap only.
 3. Choose **Pockets → desktop TV → Display**. Check the leaf arc, landing and growth. The selected pocket should become empty. **Put on Ground** remains the ordinary leaf drop.
-4. Close pockets. Wait for landing, face the TV from one tile away and press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile.
-5. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. A third request should report **Preview pool full**. Pick up one and try the third again.
+4. Close pockets. Wait for landing, face the TV from one tile away and press **A** twice with a pause. Check the picture and sound separately. Press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile.
+5. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Place a third piece, then try a fourth. Expect **Preview pool full** and an unchanged pocket. Pick up one and try the fourth again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
 6. Enter a building with a piece still outside. Check that the item is back in pockets, or in the dresser if pockets filled. Verify the usual indoor choices. Return outdoors and check another Display. **Quit without saving.**
 7. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 

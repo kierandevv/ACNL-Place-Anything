@@ -32,6 +32,10 @@ def verify(code):
         0x26DBFC: 0xE92D4070,
         0x6CC8D0: 0xE35400B4,
         0x691228: 0xEBF96CDA,
+        0x67BA58: 0xEB00378B,
+        0x67BA50: 0xE1A01007,
+        0x68988C: 0xE92D4FF0,
+        0x4E7A74: 0xE590C098,
         0x677D5C: 0xEBFFA1FE,
         0x677D54: 0xE58D4004,
         0x69160C: 0xEBFA3964,
@@ -80,7 +84,7 @@ def verify(code):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, preview work pool {block*2} B'
+    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, preview work pool {block*3} B'
 
 
 if __name__ == '__main__':

@@ -13,7 +13,7 @@ struct Command {
 static_assert(sizeof(StageInfo)==20 && sizeof(Command)==8, "Stage ABI");
 constexpr uint32_t villageInfo=0x88A508, villageList=0xAC2888;
 constexpr uint32_t campManager=0xAC2AD0, campModules=0x88B534;
-constexpr unsigned previewSlots=2;
+constexpr unsigned previewSlots=3;
 
 // RunCommands walks the array synchronously. Keep the native entries and
 // split the process list after the outdoor view manager, as in the campground.

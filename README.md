@@ -8,11 +8,13 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-On EUR Welcome amiibo 1.5 in Azahar, Display supports two single-cell floor pieces per village visit at a time. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
+On EUR Welcome amiibo 1.5 in Azahar, Display supports three single-cell floor pieces per village visit at a time. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
 
 **Temporary placement uses one free dresser slot per piece.** Display moves the exact item from pockets to the last available dresser slot while the model is outside. Pickup returns it to the original pocket or another empty one. Full pockets leave the piece outside. Leaving the village removes the model and tries to return the item. Check the dresser if it cannot return. Avoid editing the dresser or inventory through other plugins. These placements do not persist across room changes or restarts.
 
-TV interaction, movement, rotation, sitting and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
+Face a landed piece and press **A** to try its switch. The fan stops and restarts. The desktop TV and green lamp change state, but broadcasts, audio and outdoor lighting still need verification.
+
+Grabbing, movement, rotation, sitting and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 
 **Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Back up your town and quit without saving.
 

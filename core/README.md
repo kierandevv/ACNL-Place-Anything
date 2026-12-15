@@ -47,6 +47,6 @@ Build core/pocket_test.cpp with the same host compiler flags as core/test.cpp. I
 
 ## Preview tests
 
-Build preview_test.cpp alongside the other standalone tests using the same compiler flags. It exercises two reservations, tile conflicts, rollback, reset and the 20-step flight adjustment. pocket_test.cpp checks both boundaries of each of the 16 yaw sectors. These tests cannot confirm a game-side animation or actor lifetime.
+Build preview_test.cpp alongside the other standalone tests using the same compiler flags. It exercises three reservations and refusal at capacity, tile conflicts, rollback, reset and the 20-step flight adjustment. pocket_test.cpp checks both boundaries of each of the 16 yaw sectors. These tests cannot confirm a game-side animation or actor lifetime.
 
 loan_test.cpp checks exact item words, a changed owner, a changed dresser slot, non-default appearance, identical copies, a filled original pocket, completely full pockets, full storage and repeated pickup. The inventory logic uses fixed-size records and scans the dresser only during placement.
