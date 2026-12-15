@@ -8,7 +8,7 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-The EUR Welcome amiibo 1.5 Azahar prototype adds Display for eligible single-cell floor furniture. It asks the native actor factory to preview one piece per boot. **The prototype deliberately keeps the item in pockets.** There is no persistence or pickup yet. Appearance, interaction, menu operation and stability are unverified in game. Back up your town, stay offline and quit without saving.
+The EUR Welcome amiibo 1.5 Azahar prototype adds Display for eligible single-cell floor furniture. It asks the native actor factory to preview one piece per boot. **The prototype deliberately keeps the item in pockets.** There is no persistence or pickup yet. The first pocket test confirmed the menu and action dispatch. Placement stopped at an unavailable furniture pool. The revised stage setup still needs in-game testing for loading, appearance, interaction and stability. Back up your town, stay offline and quit without saving.
 
 VapeCord currently loads the hooks automatically and provides diagnostics. It is a build dependency, not a placement interface. The previous lab menu has been removed.
 

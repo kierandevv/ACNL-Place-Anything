@@ -2,6 +2,7 @@
 #include "core/HUD.hpp"
 #include "placement.hpp"
 #include "pocket.hpp"
+#include "stage.hpp"
 #include <atomic>
 
 namespace CTRPluginFramework {
@@ -16,31 +17,103 @@ u32 choiceOwner=0, selected=0;
 bool attempted=false;
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Limit, Large, Wall };
+                   NoManager, Full, Invalid, Sent, Refused, Limit, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
     "Furniture pool unavailable", "No actor headroom", "Selection changed",
     "Actor requested. Item kept.", "Game declined actor", "Restart for another preview",
-    "Large furniture pending", "Wall furniture pending"
+    "Large furniture pending", "Wall furniture pending",
+    "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete"
 };
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
+bool matches(u32 address,u32 value) {
+    u32 observed;
+    return Process::Read32(address,observed) && observed==value;
+}
+using outdoor::StageInfo;
+using outdoor::Command;
+using outdoor::previewSlots;
+Hook moduleHook, buildHook, capacityHook, fieldHook;
+std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
+enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
+                  LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
+
+// The caller at 6A4944 reads only Info::modules. Keep every other stage
+// lookup untouched, including the village field and transition data.
+const StageInfo* moduleInfo(u32 stage) {
+    auto info=reinterpret_cast<const StageInfo*(*)(u32)>(0x5B47F0)(stage);
+    static StageInfo village;
+    progress.store(0);
+    if (reinterpret_cast<u32>(info)!=outdoor::villageInfo || info->modules)
+        return info;
+    village=*info;
+    village.modules=outdoor::campModules;
+    progress.store(ModuleRequested);
+    return &village;
+}
+
+u32 buildStage(const StageInfo* info,u32 functions,u32 ran) {
+    auto run=reinterpret_cast<u32(*)(const StageInfo*,u32,u32)>(0x5B3A24);
+    if (reinterpret_cast<u32>(info)!=outdoor::villageInfo || Game::GetRoom()!=0)
+        return run(info,functions,ran);
+    if (!(progress.load()&ModuleRequested)) {
+        progress.fetch_or(MissingModule);
+        return run(info,functions,ran);
+    }
+    if (Game::GetGameMode()!=Game::OFFLINE) {
+        progress.fetch_or(ModeSkipped);
+        return run(info,functions,ran);
+    }
+    Command commands[4]{};
+    if (functions!=0x957884 || !matches(outdoor::campManager,238) ||
+        !matches(outdoor::campManager+4,0) || !matches(outdoor::villageList,87) ||
+        !matches(outdoor::villageList+8,108) ||
+        !outdoor::extend(*info,reinterpret_cast<const Command*>(info->commands),commands)) {
+        progress.fetch_or(LayoutMismatch);
+        return run(info,functions,ran);
+    }
+    StageInfo town=*info;
+    town.count=4;
+    town.commands=reinterpret_cast<u32>(commands);
+    progress.fetch_or(ManagerRequested);
+    return run(&town,functions,ran);
+}
+
+u32 capacity(u32 stage) {
+    if (stage==0 && (progress.load()&ManagerRequested)) {
+        progress.fetch_or(Sized);
+        return previewSlots;
+    }
+    return reinterpret_cast<u32(*)(u32)>(0x5B6528)(stage);
+}
+u32 fieldForFurniture() {
+    if (Game::GetRoom()==0 && (progress.load()&ManagerRequested)) {
+        progress.fetch_or(ScanSkipped);
+        return 0;
+    }
+    return reinterpret_cast<u32(*)()>(0x6A5944)();
+}
+
 void report() {
     u32 code=event.exchange(None);
     if (!code) return;
-    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u\n",
-        messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load());
+    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X\n",
+        messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
+        progress.load(),managerPtr.load(),poolPtr.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
     HUD::Notify(messages[code]);
 }
 
-bool matches(u32 address,u32 value) {
-    u32 observed;
-    return Process::Read32(address,observed) && observed==value;
-}
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x6A4944,0xEBFC3FA9) && matches(0x6A4948,0xE5908010) &&
+        matches(0x5B4778,0xEBFFFCA9) && matches(0x690268,0xEBFC98AE) &&
+        matches(0x68FA38,0xEB0057C1) && matches(0x95735C,outdoor::villageInfo) &&
+        matches(0x88B534,0x95B690) && matches(0x88B538,1) &&
+        matches(0x95B690,0x928590) && matches(0x928590,0x727446) &&
+        matches(0x88B524,0x90000) && matches(0x88B528,0xAC2AC0) &&
         matches(0x19C07C,0xEB034A03) && matches(0x19C490,0xEB112001) &&
         matches(0x19ADE0,0xE92D4070) && matches(0x19EE88,0xE350002A) &&
         matches(0x19AE0C,0xEB1624A1) && matches(0x84A3DC,0x19CC34) &&
@@ -96,20 +169,26 @@ Event preview(u32 owner) {
     if (slot>=16) return Invalid;
     auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
     if (!item || *item!=selected || eligible(item)!=Listed) return Invalid;
+    blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
     if (!Process::Read32(manager,mgr) || !Process::Read32(pool,size) ||
-        !Process::Read32(pool+4,count) || !Process::Read32(pool+8,buffer)) return NoManager;
+        !Process::Read32(pool+4,count) || !Process::Read32(pool+8,buffer)) return Unreadable;
+    managerPtr=mgr;
+    poolPtr=buffer;
     blocks=count;
     blockBytes=size;
-    if (!mgr || !buffer || count!=38 || size!=2944) return NoManager;
+    if (!mgr) return NoManager;
+    if ((progress.load()&15)!=15) return Unready;
+    if (!buffer) return NoBuffer;
+    if (count!=previewSlots || size!=2944) return WrongSize;
     u32 occupied=0;
-    for (u32 i=0;i<count;++i) {
+    for (u32 i=0;i<38;++i) {
         u32 entry;
-        if (!Process::Read32(table+4*i,entry)) return NoManager;
+        if (!Process::Read32(table+4*i,entry)) return Unreadable;
         occupied+=entry!=0;
     }
     used=occupied;
-    if (occupied+4>=count) return Full;
+    if (occupied+1>=count) return Full;
     auto player=PlayerClass::GetInstance();
     u32 x,z,map=Game::GetCurrentMap();
     if (!map || !player->GetWorldCoords(&x,&z) || x>=96 || z>=80) return Blocked;
@@ -138,15 +217,23 @@ void putDown(u32 owner) {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
+    buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
+    capacityHook.Initialize(0x690268,reinterpret_cast<u32>(&capacity)).SetFlags(USE_LR_TO_RETURN);
+    fieldHook.Initialize(0x68FA38,reinterpret_cast<u32>(&fieldForFurniture)).SetFlags(USE_LR_TO_RETURN);
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    if (actionHook.Enable()!=HookResult::Success || labelHook.Enable()!=HookResult::Success ||
-        choiceHook.Enable()!=HookResult::Success) {
-        if (labelHook.IsEnabled()) labelHook.Disable();
-        if (actionHook.IsEnabled()) actionHook.Disable();
-        event=Failed;
-        return;
+    Hook* hooks[]={&fieldHook,&capacityHook,&moduleHook,&buildHook,
+                   &actionHook,&labelHook,&choiceHook};
+    unsigned installed=0;
+    for (auto hook:hooks) {
+        if (hook->Enable()!=HookResult::Success) {
+            while (installed) hooks[--installed]->Disable();
+            event=Failed;
+            return;
+        }
+        ++installed;
     }
     event=Supported;
 }

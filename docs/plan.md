@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | First lab attempt failed. Pocket build awaiting test | Pending |
+| EUR Welcome amiibo 1.5 | Display confirmed. Village manager experiment pending | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -17,8 +17,9 @@ The mod enables native pocket placement automatically. Open inventory outdoors, 
 - [x] Locate manager, allocation path, factory and native slot count in the EUR update by static analysis.
 - [x] Test an allocation-free rectangular placement registry on Windows and compile for ARM.
 - [x] Build a single VapeCord plugin with a manager inspector and one-shot native chair request.
-- [x] Replace the diagnostic menu with an automatic pocket Display action. Host tests cover action mapping and direction. In-game verification pending.
-- [ ] **Current gate** — [Test on Azahar](test.md). Record menu labels and placement log. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
+- [x] Replace the diagnostic menu with an automatic pocket Display action. Host tests cover action mapping and direction. The tester confirmed Display appeared and could be selected.
+- [x] Trace the empty pool to missing village setup. Add the campground furniture module and process to the experimental village load path. Verify the command sequence on the host.
+- [ ] **Current gate** — [Test on Azahar](test.md). Check town load, setup 0F, two blocks, paper tiger rendering and clean building transitions before testing a chair. Verify rendering, collision, sitting, standing, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [ ] Extend pocket placement with preview, terrain and access checks, rotation, pickup and rollback. Commit inventory only after confirmed initialization. Test full pockets, failed loads and room changes.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.

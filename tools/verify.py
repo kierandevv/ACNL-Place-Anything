@@ -26,6 +26,10 @@ def verify(code):
     def words(address, count=1):
         return struct.unpack_from(f'<{count}I', code, address-0x100000)
     for address, value in {
+        0x6A4944: 0xEBFC3FA9, 0x6A4948: 0xE5908010, 0x5B4778: 0xEBFFFCA9,
+        0x690268: 0xEBFC98AE, 0x68FA38: 0xEB0057C1, 0x95735C: 0x88A508,
+        0x88B534: 0x95B690, 0x88B538: 1, 0x95B690: 0x928590, 0x928590: 0x727446,
+        0x88B524: 0x90000, 0x88B528: 0xAC2AC0, 0x690588: 96000,
         0x19C07C: 0xEB034A03, 0x19C490: 0xEB112001, 0x19ADE0: 0xE92D4070,
         0x19EE88: 0xE350002A, 0x19AE0C: 0xEB1624A1, 0x84A3DC: 0x19CC34,
         0x8166C4: 0xE92D47F0, 0x19C09C: 0xE3A02016, 0x19C0C4: 0xE3A02031,
@@ -35,12 +39,15 @@ def verify(code):
     }.items():
         if words(address)[0] != value:
             raise ValueError(f'Profile mismatch at {address:#x}')
+    if words(0x88A508,5) != (2,0x88B3F0,0,0x88B400,0) or words(0x88B3F0,4) != (
+            0x10002,0x95A8F4,0xF0000,0xAC2888):
+        raise ValueError('Unexpected village stage layout')
     sizes = words(0x846E3C, 40)
     block = (max(sizes)+31) & ~31
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, town pool {block*village} B'
+    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, preview work pool {block*2} B'
 
 
 if __name__ == '__main__':

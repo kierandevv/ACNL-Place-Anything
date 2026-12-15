@@ -17,7 +17,7 @@
 | Furniture factory | 0x68FFC4 | Reads placement type +8, checks stage and capacity, selects process via item field +0x11 and calls 0x57B50C |
 | Inventory call site | 0x1A01AC | Direct branch with link to factory. USA factory is 0x690F8C. No global region delta assumed |
 
-The actor table contains 40 size words at 0x846E3C. The largest is 2,936 bytes, rounded to 2,944. The expected village work pool is 111,872 bytes. This is shared capacity. It excludes models, textures, animation, sound and other heaps. Four free slots after a test placement is a provisional guard, not a measured safe limit.
+The actor table contains 40 size words at 0x846E3C. The largest is 2,936 bytes, rounded to 2,944. At the table limit of 38 the work pool would occupy 111,872 bytes. The table specifies a limit, and does not allocate memory. See the village experiment below for the revised budget.
 
 ## Inventory integration
 
@@ -36,3 +36,18 @@ In [BsMenuItem](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e
 The preview follows the game's 16 near offsets and faces the piece back toward the player. It keeps the selected item word and uses ground layer zero. It bypasses the indoor inventory-clear step. The game thread sends result codes to a plugin callback for HUD and SD logging. Slot counts are sampled at placement only. The prototype has no retries after calling the factory.
 
 **Unknowns.** A returned pointer can precede initialization. The game may require a field entry or indoor module to render or interact. Map item clearance cannot establish walkability, and map writes by the game itself have not been ruled out. The experiment limits exposure to a single actor request per boot. Confirm the menu and native dispatch on Azahar before expanding coverage.
+
+## Village startup experiment
+
+**R1, tester observation.** The first pocket build showed Display and reached the pool guard for a paper tiger (2BA3) and common bed (2C81). Both log lines had 0/0 slots and a zero block size. That version did not distinguish missing pointers from read failures. It never called the actor factory on those attempts. The bed reaching this guard also means the shape filter alone cannot guarantee a one-cell footprint. Keep testing to known small items.
+
+**S2, stage definitions.** The [village list](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/stage/stage_Data.cpp#L2187-L2203) omits the furniture manager. Both [outdoor campground lists](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/stage/stage_Data.cpp#L2282-L2305) include it between the outdoor view manager and structure manager. Their module lists request Ftr. A missing initialization path explains R1, subject to a new runtime test.
+
+**EUR changes.** Call sites are checked before hooking. The plugin leaves the original stage table intact.
+
+* At 0x6A4944 the module loader receives a copy of village info with the campground's Ftr module list. This requests loading. It does not prove the module loaded.
+* At 0x5B4778 the offline village build runs four synchronous commands. Preserve the player command, run the outdoor view manager, run the campground's process 238 with zero argument, then run all 14 remaining village entries. The native stage owns initialization and teardown. The test rejects a changed process layout.
+* At 0x690268 the manager requests two blocks only in the extended village. The nominal 38-entry pointer table is unchanged. The plugin permits a single request with an empty table. Two work blocks take 5,888 bytes. Two model banks request 192,000 bytes and the common heap requests 35,840 bytes. Graphics banks, module code, TV resources, allocator overhead and other allocations are additional. Actual free memory and frame time remain unknown.
+* At 0x68FA38 the initial furniture scan gets a null field in the extended village. This avoids interpreting dropped objects as furnishings. Other field users and indoor initialization keep their normal lookup.
+
+No in-game success is recorded for the new path yet. Use only the offline emulator. Stage loading runs before any placement request, so a failure at the town loading screen is relevant even if pockets never open.
