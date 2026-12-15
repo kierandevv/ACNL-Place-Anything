@@ -10,6 +10,9 @@ subst $driveName $PSScriptRoot
 if ($LASTEXITCODE) { throw 'Could not map build directory' }
 try {
     Copy-Item "$PSScriptRoot/plugin/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
+    # Copy-Item preserves timestamps. A newer object from a different
+    # overlay must never survive a switch back to the normal source.
+    (Get-Item "$repo/src/Outdoor.cpp").LastWriteTimeUtc = [DateTime]::UtcNow
     Copy-Item "$PSScriptRoot/core/placement.hpp" "$repo/include/placement.hpp" -Force
     Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
     Copy-Item "$PSScriptRoot/core/stage.hpp" "$repo/include/stage.hpp" -Force
@@ -36,6 +39,9 @@ try {
         # Package via the native executable so MSYS need not invoke 3gxtool.
         & C:/devkitPro/msys2/usr/bin/bash.exe -lc "export PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:`$PATH; cd $path && make DEVMODE=0 -j8"
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
+        $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
+        if ($LASTEXITCODE -or !($symbols -match 'CTRPluginFramework::AddOutdoor\(') -or
+            ($symbols -match 'labTouch|testTouch')) { throw 'Unexpected outdoor build symbols' }
         & C:/devkitPro/tools/bin/3gxtool.exe -s -d Vapecord_Public.elf Vapecord-ACNL-Plugin.plgInfo PlaceAnything.3gx
         if ($LASTEXITCODE) { throw 'Packaging failed' }
         New-Item -ItemType Directory -Force "$PSScriptRoot/local" | Out-Null

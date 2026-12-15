@@ -3,6 +3,16 @@
 
 int main() {
     using namespace outdoor;
+    for (int i=0;i<4;++i) {
+        auto chair=front(40,40,i<<14);
+        float seat[]={0,112,0};
+        assert(!seatAnchor(chair,chair.x,chair.z,31,seat));
+        assert(!seatAnchor(chair,40,40,33,seat));
+        assert(seatAnchor(chair,40,40,31,seat));
+        assert(approach(chair.rotation)==i<<14);
+        assert(seat[0]+(chair.x-40)*24==chair.x*32+16 && seat[1]==112);
+        assert(seat[2]+(chair.z-40)*24==chair.z*32+16);
+    }
     Choice display{1,0,1,22,0,0,0,2};
     Choice wall{1,0,1,49,0,0,42,2};
     Choice quit{1,0,1,11,0,0,41,1};

@@ -14,7 +14,9 @@ On EUR Welcome amiibo 1.5 in Azahar, Display supports three single-cell floor pi
 
 Face a landed piece and press **A** to try its switch. The fan stops and restarts. The desktop TV and green lamp change state, but broadcasts, audio and outdoor lighting still need verification.
 
-Grabbing, movement, rotation, sitting and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
+To sit on the **pine chair**, approach its front and press **A** or walk into it. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
+
+Grabbing, movement, rotation, other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 
 **Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Back up your town and quit without saving.
 

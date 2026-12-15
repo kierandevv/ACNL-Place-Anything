@@ -18,6 +18,18 @@ inline void remap(Choice& c) {
 }
 
 struct Target { int x, z; uint8_t rotation; };
+// Action 121 takes the approach angle and turns 180 degrees at the seat.
+inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }
+// The game advances along that approach by reach minus seven units.
+inline bool seatAnchor(Target chair,int px,int pz,float reach,float* out) {
+    if (chair.rotation>3 || !(reach>=7 && reach<=32)) return false;
+    const int dx[]={0,1,0,-1}, dz[]={1,0,-1,0};
+    const int x=dx[chair.rotation],z=dz[chair.rotation];
+    if (px!=chair.x+x || pz!=chair.z+z) return false;
+    out[0]=chair.x*32+16+x*(reach-7);
+    out[2]=chair.z*32+16+z*(reach-7);
+    return true;
+}
 inline Target front(int x, int z, uint16_t angle) {
     static const int8_t dx[] = {0,1,1,1,1,1,1,0,0,-1,-1,-1,-1,-1,-1,0};
     static const int8_t dz[] = {1,1,1,0,0,-1,-1,-1,-1,-1,-1,0,0,1,1,1};

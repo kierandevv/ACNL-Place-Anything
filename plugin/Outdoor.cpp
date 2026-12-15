@@ -21,7 +21,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -31,7 +31,8 @@ const char* messages[] = {
     "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete", "Furniture module not linked",
     "Returned to pockets", "Furniture still loading",
     "No empty dresser slot", "Pockets full", "Check dresser", "Furniture left in dresser",
-    "Switch activated", "Interaction pending", "Switch declined"
+    "Switch activated", "Interaction pending", "Switch declined",
+    "Sit requested", "Seat unavailable"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -243,6 +244,8 @@ void report() {
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
         route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
+    if (code==Seat || code==SeatBusy)
+        text+=Utils::Format("Seat height %u reach x100 %u\n",actionTable.load(),actionMethod.load());
     if (code==Switched || code==NoSwitch || code==Declined)
         text+=Utils::Format("Switch table %08X method %08X state %04X\n",
                             actionTable.load(),actionMethod.load(),actionState.load());
@@ -260,6 +263,12 @@ bool profile() {
         matches(0x6CC8D0,0xE35400B4) &&
         matches(0x691228,0xEBF96CDA) &&
         matches(0x67BA58,0xEB00378B) &&
+        matches(0x5C4E40,0xE92D40F8) &&
+        matches(0x5C4EA0,0xEB02E6A8) &&
+        matches(0x67E998,0xE3A01079) &&
+        matches(0x768CE4,0xE92D4070) &&
+        matches(0x768D2C,0xD3A00010) &&
+        matches(0x66A720,0x94DF14) &&
         matches(0x67BA50,0xE1A01007) &&
         matches(0x68988C,0xE92D4FF0) &&
         matches(0x4E7A74,0xE590C098) &&
@@ -411,6 +420,27 @@ bool press(u32 player,u32 checkOnly) {
     if (i<0) return original(player,checkOnly);
     const u32 actor=readyActor(i);
     if (!actor) return original(player,checkOnly);
+    const Arg& piece=requests[i];
+    if ((piece.item&0xffff)==0x2BC7) {
+        const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
+        float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
+        const u32 cell=origin.load();
+        const float reach=*reinterpret_cast<const float*>(0x94DF14);
+        // Room parameters can be absent in town. SetChairDistAt then uses 16.
+        const bool ready=(height==0 || height==16) && outdoor::seatAnchor({piece.x,piece.z,piece.rotation},
+                cell>>16,cell&65535,reach,seat);
+        if (checkOnly) return ready || original(player,checkOnly);
+        actionTable=height;
+        actionMethod=outdoor::fixed(reach);
+        itemId=piece.item&0xffff;
+        if (!ready) {
+            event=SeatBusy;
+            return original(player,checkOnly);
+        }
+        using Sit=bool(*)(const float*,u32,u32,u32);
+        event=reinterpret_cast<Sit>(0x5C4E40)(seat,outdoor::approach(piece.rotation),0,0) ? Seat : SeatBusy;
+        return true;
+    }
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
     const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
