@@ -3,16 +3,15 @@
 #include <cmath>
 using namespace outdoor;
 int main() {
-    Transform m={{0,0,-1,400,0,1,0,0,1,0,0,784}};
-    Transform before=m;
-    assert(alignFloor(m,32,32) && m.m[7]==32);
-    for(int i=0;i<12;++i) if(i!=7) assert(m.m[i]==before.m[i]);
-    assert(!alignFloor(m,32,32));
-    assert(!alignFloor(m,64,32));
-    assert(!alignFloor(m,16,16));
-    assert(!alignFloor(m,248,248));
-    assert(!alignFloor(m,NAN,0));
-    assert(collapsed({0,0,0}) && collapsed({.01f,.01f,.01f}));
-    assert(!collapsed({1,1,1}) && !collapsed({0,1,0}) && !collapsed({NAN,0,0}));
-    assert(fixed(32)==3200 && fixed(NAN)==-2147483647);
+    const Transform flat={{0,0,-1,2480,0,1,0,112,1,0,0,1776}};
+    const Transform tilt={{1,0,0,2480,0,0,-1,-469,0,1,0,-213}};
+    const Transform expected={{0,0,-1,2480,-1,0,0,-469,0,1,0,-213}};
+    const Transform curved=curveModel(flat,tilt);
+    const Transform level={{1,0,0,2480,0,1,0,112,0,0,1,1776}};
+    const Transform unchanged=curveModel(flat,level);
+    for(int i=0;i<12;++i) {
+        assert(curved.m[i]==expected.m[i]);
+        assert(unchanged.m[i]==flat.m[i]);
+    }
+    assert(fixed(-469)==-46900 && fixed(NAN)==-2147483647);
 }
