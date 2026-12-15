@@ -1,14 +1,93 @@
 #include "preview.hpp"
 #include <cassert>
 #include <cmath>
+#include <fstream>
 using namespace outdoor;
-int main() {
+
+// Optional independent comparison with the user's verified EUR executable.
+static void checkTable(const char* path) {
+    std::ifstream code(path,std::ios::binary);
+    assert(code);
+    auto word=[&](uint32_t address) {
+        assert(address>=0x100000);
+        code.seekg(address-0x100000);
+        unsigned char v[4];
+        code.read(reinterpret_cast<char*>(v),4);
+        assert(code);
+        return uint32_t(v[0]) | uint32_t(v[1])<<8 | uint32_t(v[2])<<16 | uint32_t(v[3])<<24;
+    };
+    for (unsigned shape=0;shape<5;++shape) {
+        const unsigned table=word(0x952A08+4*shape);
+        const unsigned count=word(table+16)&255;
+        assert(count==footprintCells(shape));
+        for (unsigned turn=0;turn<4;++turn) {
+            acnl_outdoor::Placement p{};
+            assert(footprint(1,shape,30,30,turn,10,10,p));
+            const unsigned offsets=word(table+4*turn);
+            bool cells[3][3]={};
+            int sumX=0,sumZ=0;
+            for (unsigned i=0;i<count;++i) {
+                int x=int32_t(word(offsets+8*i)), z=int32_t(word(offsets+8*i+4));
+                assert(x>=-1 && x<=1 && z>=-1 && z<=1);
+                assert(!cells[z+1][x+1]);
+                cells[z+1][x+1]=true;
+                sumX+=32*(30+x)+16;
+                sumZ+=32*(30+z)+16;
+            }
+            assert(p.centerX()*int(count)==sumX && p.centerZ()*int(count)==sumZ);
+            for (int x=29;x<=31;++x) for (int z=29;z<=31;++z)
+                assert(p.covers(x,z)==cells[z-29][x-29]);
+        }
+    }
+}
+
+int main(int argc,char** argv) {
+    if (argc==2) checkTable(argv[1]);
+    acnl_outdoor::Placement p{};
+    assert(!footprint(1,5,20,20,0,0,0,p));
+    assert(!footprint(1,0,20,20,4,0,0,p));
+    assert(!footprint(1,1,0,20,2,0,0,p));
+    assert(!footprint(1,1,20,0,1,0,0,p));
+    assert(!footprint(1,1,65535,20,0,0,0,p));
+    assert(footprint(1,1,20,20,0,20,19,p));
+    assert(p.covers(20,20) && p.covers(21,20) && !p.covers(22,20));
+    assert(!footprint(1,1,20,20,1,20,19,p)); // would turn into player
+    assert(p.covers(21,20)); // rejected rotation preserved old bounds
+    assert(footprint(1,1,20,20,1,19,20,p));
+    assert(p.covers(20,19) && !p.covers(21,20));
+    for (unsigned shape=0;shape<5;++shape) for (unsigned turn=0;turn<4;++turn) {
+        assert(footprint(1,shape,20,20,turn,10,10,p));
+        assert(p.width*p.height==footprintCells(shape) && p.covers(20,20));
+        for (int x=19;x<=21;++x) for (int z=19;z<=21;++z) {
+            acnl_outdoor::Placement q{};
+            assert(footprint(1,shape,20,20,turn,x,z,q)!=p.covers(x,z));
+        }
+    }
     const unsigned expected[]={1,2,4,6,9};
     for (unsigned n=0;n<256;++n) {
         unsigned shape=n&15;
         assert(footprintCells(n)==(shape<5 ? expected[shape] : 0));
     }
     const acnl_outdoor::Map map{96,80,[](void*,uint16_t x,uint16_t){return x!=18;},nullptr};
+    {
+        acnl_outdoor::Registry<2> grid;
+        size_t bed=2,other=2;
+        using acnl_outdoor::Result;
+        assert(footprint(0x2C81,1,19,20,2,20,20,p));
+        assert(grid.place(p,map,bed)==Result::blocked && bed==2);
+        assert(footprint(0x2C81,1,20,20,2,20,19,p));
+        assert(grid.place(p,map,bed)==Result::ok);
+        assert(grid.place({2,19,20,1,1,0},map,other)==Result::occupied);
+        assert(grid.place({2,20,21,1,1,0},map,other)==Result::ok);
+        assert(footprint(0x2C81,1,20,20,3,20,19,p));
+        assert(grid.move(bed,p.x,p.y,3,map)==Result::occupied);
+        assert(grid.get(bed)->covers(19,20) && grid.get(bed)->covers(20,20));
+        assert(grid.remove(other)==Result::ok);
+        assert(grid.move(bed,p.x,p.y,3,map)==Result::ok);
+        assert(!grid.get(bed)->covers(19,20) && grid.get(bed)->covers(20,21));
+        assert(grid.move(bed,20,79,3,map)==Result::outside);
+        assert(grid.get(bed)->covers(20,21));
+    }
     Previews state{};
     size_t a=previewSlots,b=previewSlots;
     assert(!state.reserve(16,{1,20,20,1,1,0},map,a));

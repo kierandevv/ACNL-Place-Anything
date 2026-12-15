@@ -56,6 +56,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Trigger two paper tiger animations on the same actor, confirm both resets and recover the piece with Y.
 - [x] Classify all 1,773 IDs in the local furniture range by placement eligibility. Track the eight observed items separately in the [catalog checklist](test.md#catalog-checklist).
 - [x] Reject the common bed before spawning. Test front sitting, standing and pickup with green and ranch chairs.
+- [x] Match all 20 footprint layouts and centers to the EUR tables on the host. Test blocked second tiles, turns into the player and rejected moves without changing the old reservation.
 - [ ] Support two-cell furniture. Check both tiles and their elevations on placement, rotation and movement. Verify the actor pivot and pickup from either half before enabling beds.
 - [ ] Add terrain and access checks.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.

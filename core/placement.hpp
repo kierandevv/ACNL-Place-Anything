@@ -12,6 +12,11 @@ struct Placement {
 
     uint32_t endX() const { return uint32_t(x) + (quarterTurns & 1 ? height : width); }
     uint32_t endY() const { return uint32_t(y) + (quarterTurns & 1 ? width : height); }
+    bool covers(int tx,int ty) const {
+        return tx>=x && ty>=y && uint32_t(tx)<endX() && uint32_t(ty)<endY();
+    }
+    int centerX() const { return int(x+endX())*16; }
+    int centerZ() const { return int(y+endY())*16; }
 };
 
 struct Map {

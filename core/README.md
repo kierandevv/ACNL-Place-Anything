@@ -47,6 +47,18 @@ Build core/pocket_test.cpp with the same host compiler flags as core/test.cpp. I
 
 ## Preview tests
 
+With a matching extracted EUR WA 1.5 executable, run the optional geometry check after the ordinary tests.
+
+~~~powershell
+python tools/verify.py local/eur.bin
+if ($LASTEXITCODE) { throw 'Check the executable revision' }
+g++ -std=c++11 -Wall -Wextra -Werror -O2 core/preview_test.cpp -o local/preview_test.exe
+if ($LASTEXITCODE) { throw 'Compilation failed' }
+./local/preview_test.exe local/eur.bin
+~~~
+
+The test reads the native count and signed offsets for each of five shapes and four rotations. It compares each cell and the mean center against the host geometry. Other checks reject a turn onto the player and a blocked second tile, and ensure a failed move keeps the old reservation. The plugin still limits placement to one cell.
+
 Build preview_test.cpp alongside the other standalone tests using the same compiler flags. It exercises three reservations and refusal at capacity, tile conflicts, rollback, reset and the 20-step flight adjustment. pocket_test.cpp checks both boundaries of each of the 16 yaw sectors. These tests cannot confirm a game-side animation or actor lifetime.
 
 loan_test.cpp checks exact item words, a changed owner, a changed dresser slot, non-default appearance, identical copies, a filled original pocket, completely full pockets, full storage and repeated pickup. The inventory logic uses fixed-size records and scans the dresser only during placement.

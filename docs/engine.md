@@ -211,3 +211,9 @@ At 01:00 the presenter gave way to program 0x06. The animation address changed a
 The search in BsFtrMgr::FindPlace checks one anchor for either shape 0 or shape 1. That is not the collision footprint. EUR FtrUnits at 0x4E8C84 obtains the shape from 0x3054E0. GetNum at 0x74541C reads byte +16 of the record selected from 0x952A08. The five counts are 1, 2, 4, 6 and 9. For shape 1, the second tile lies east, north, west or south of the anchor for rotations 0 through 3. The common bed 2C81 uses shape 1. Only shape 0 fits the current reservation, rotation and slide paths. This moves 388 entries out of the original 1,514 candidates. The executable verifier checks the five counts and host tests cover all 256 shape bytes.
 
 **Azahar checks.** The common bed produced Large furniture pending with no slot used. A green chair 2A24 south of the player seated them facing north. A ranch chair 29EF east of the player seated them facing west. Both logged height 0 and reach 31, accepted a stick exit and returned via Y. The temporary test pockets existed only in the isolated emulator session, which closed without saving.
+
+### Footprints and model centers
+
+The registry uses the minimum corner. The game passes an anchor tile that may be anywhere in the rectangle. Convert the anchor again for each orientation before checking coverage. EUR GetCenter at 0x7452F0 averages the tile centers. On level ground the horizontal coordinates equal the sum of the minimum and exclusive maximum tile indices times 16 on each axis.
+
+The optional host comparison passed all 20 layouts against the local executable, including the six-cell shape with a shifted anchor. A two-cell piece can move its center by half a tile on each axis during a quarter turn around its anchor. The current single-cell turn changes yaw only. Confirm how the native routine handles that displacement, terrain height and the area crossed during the turn before enabling it outdoors.
