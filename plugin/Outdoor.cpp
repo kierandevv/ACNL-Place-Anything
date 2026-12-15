@@ -179,6 +179,29 @@ u32 largestBlock(u32 heap) {
         return 0;
     return reinterpret_cast<u32(*)(u32,int)>(method)(heap,4096);
 }
+// Keep the original stage decision. The game owns the resulting heap
+// and destroys it with the stage. Never redirect the indoor buffers.
+Hook soundHook, audio0, audio1;
+u32 soundStage=0;
+bool soundSetup(u32 mask,u32 stage) {
+    const bool original=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    soundStage=0;
+    if (original || !matches(0x952CA4,0) || !matches(outdoor::netSite,outdoor::adjustedNet)) return original;
+    u32 net=0;
+    if (Process::Read32(0x952CA8,net) &&
+        outdoor::villageSound(mask,stage,Game::GetGameMode()==Game::OFFLINE,largestBlock(net)))
+        soundStage=reinterpret_cast<u32(*)(u32,u32)>(0x10C4B5)(net,outdoor::soundBytes);
+    return original;
+}
+bool tvAudio(u32 alloc,u32 bytes,u32 parent,u32 name,u32 direction,u32 locked) {
+    u32 net=0;
+    if (soundStage && matches(0x952CA4,soundStage) &&
+        matches(0x952C48,parent) && Process::Read32(0x952CA8,net) &&
+        outdoor::routeAudio(bytes,largestBlock(net)))
+        parent=net;
+    return reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C)(alloc,bytes,parent,name,direction,locked);
+}
+
 u32 loadModule(u32 job,u32 path,u32 heap,u32 align) {
     u32 name, netHeap;
     if ((progress.load()&ModuleRequested) && align==4096 &&
@@ -265,6 +288,15 @@ void report() {
 
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x611968,0xEBF39695) &&
+        matches(0x10C4B4,0x4605B530) &&
+        matches(0x10C4EC,0x00140000) &&
+        matches(0x10C504,0x00952C44) &&
+        matches(0x343084,0xEBFF5174) &&
+        matches(0x3430BC,0xEBFF5166) &&
+        matches(0x31765C,0xE92D41F0) &&
+        matches(0x611854,0xE59F02E0) &&
+        matches(0x342EF8,0xEB09003B) &&
         matches(0x1A010C,0xEB056E6D) &&
         matches(0x1A0114,0xE2866EBD) &&
         matches(0x1A01D4,0xEB033688) &&
@@ -756,6 +788,9 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
+    audio0.Initialize(0x343084,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
+    audio1.Initialize(0x3430BC,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
@@ -770,7 +805,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&soundHook,&audio0,&audio1,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook};
     unsigned installed=0;
     for (auto hook:hooks) {

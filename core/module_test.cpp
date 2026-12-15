@@ -2,6 +2,14 @@
 #include <cassert>
 using namespace outdoor;
 int main() {
+    assert(villageSound(0x200016,0,true,0x180000));
+    assert(!villageSound(0x200016,0,true,0x17FFFF));
+    assert(!villageSound(0x200016,0,false,0x180000));
+    assert(!villageSound(0x200016,3,true,0x180000));
+    assert(!villageSound(0x26,0,true,0x180000));
+    assert(routeAudio(0xC800,0x110000));
+    assert(!routeAudio(0xC800,0x10FFFF));
+    assert(!routeAudio(0x6800,0x110000));
     assert(powerStates(0xC9DCD4,0xC99E08,0xC7984C)==3);
     assert(powerStates(0xC9DCD4,0xC9DCD4,0xC8F954)==2);
     assert(nextPower(2,0)==1 && nextPower(2,1)==0);

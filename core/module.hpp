@@ -2,6 +2,18 @@
 #include <stdint.h>
 
 namespace outdoor {
+// Reserve both native sound banks and both TV buffers inside the
+// existing offline net heap, leaving at least 1 MiB of headroom.
+constexpr uint32_t soundBytes=0x60000;
+constexpr uint32_t tvBuffer=0xC800;
+inline bool villageSound(uint32_t mask,uint32_t stage,bool offline,uint32_t available) {
+    return offline && stage==0 && mask==0x200016 && available>=0x180000;
+}
+inline bool routeAudio(uint32_t bytes,uint32_t available) {
+    return bytes==tvBuffer && available>=0x110000;
+}
+static_assert(soundBytes+2*tvBuffer<=0x80000,"TV exceeds offline allowance");
+
 // EUR WA 1.5 static.crs relocates the TV constructor's literal to the
 // ModuleFtr read-only segment at +0x7CCC with an eight-byte addend.
 constexpr uint32_t tvImport = 0x7F2008;
