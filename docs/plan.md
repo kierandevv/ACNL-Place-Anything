@@ -43,7 +43,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Move the exact item into a free dresser slot during temporary placement. Confirm the pocket empties, Y restores the TV, another Display works and house entry returns it to pockets.
 - [x] Verify south and west placement, three simultaneous pieces, refusal at capacity and reuse of the third slot. Test fan stop and restart and log TV and lamp state changes.
 - [x] Play a scheduled desktop TV broadcast outdoors, toggle off, enter and leave the house, verify heap recovery and pick up a playing TV.
-- [ ] Confirm audible TV sound, visible lamp lighting and player interaction animations. Test a program boundary and multiple TVs.
+- [x] Watch the outdoor TV change programs without another tap at 00:57 on Friday.
+- [ ] Confirm audible TV sound, visible lamp lighting and player interaction animations. Test multiple TVs.
 - [x] Sit on the pine chair from the front with A and by walking. Stand, pick up, check the pocket name and verify Put on Ground still drops a leaf.
 - [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
@@ -53,6 +54,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
 - [x] Verify full dresser refusal and two simultaneous returns on room exit in Azahar.
 - [x] Trigger two paper tiger animations on the same actor, confirm both resets and recover the piece with Y.
+- [x] Classify all 1,773 IDs in the local furniture range by placement eligibility. Track the eight observed items separately in the [catalog checklist](test.md#catalog-checklist).
+- [x] Reject the common bed before spawning. Test front sitting, standing and pickup with green and ranch chairs.
+- [ ] Support two-cell furniture. Check both tiles and their elevations on placement, rotation and movement. Verify the actor pivot and pickup from either half before enabling beds.
 - [ ] Add terrain and access checks.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.

@@ -3,6 +3,8 @@
 
 int main() {
     using namespace outdoor;
+    assert(frontSeat(0x2BC7) && frontSeat(0x2A24) && frontSeat(0x29EF));
+    assert(!frontSeat(0x2C81) && !frontSeat(0x2A25) && !frontSeat(0x2F28));
     for (int i=0;i<4;++i) {
         auto chair=front(40,40,i<<14);
         Retreat step{};

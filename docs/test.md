@@ -21,6 +21,18 @@ Use an unsaved copy. Display the green lamp with exactly one other pocket empty.
 
 For a room change, display two different pieces. Fill only the first original pocket, leave one spare slot and enter the house. Check that the second item returned to its original slot and the first used the spare. With no spare, verify the first remains in the dresser. With a full dresser, Display should refuse before spawning anything.
 
+## Catalog checklist
+
+Use the matching local RomFS table. The tool checks its SHA-256 and refuses other revisions. From the project root in PowerShell 7, substitute your own path.
+
+~~~powershell
+python tools/test_catalog.py
+python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin'
+python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --csv > local/catalog.csv
+~~~
+
+The local sample contains 1,126 single-cell candidates, 528 larger pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for eight items, including a refused bed. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
+
 ## Install or revert
 
 With Azahar closed, run in PowerShell 7 from the project root. These commands assume a standard Windows profile and a working matching VapeCord install. Back up the entire town separately. The switch script backs up only the plugin.

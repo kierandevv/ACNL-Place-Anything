@@ -197,3 +197,17 @@ In the isolated emulator a test fixture filled unused dresser slots in memory, l
 For item 2BA3 the relocated table is ModuleFtr + 0x2709C and the state method is +0x6D18. A short tap requests state 1 from idle. The native update checks for animation completion and asks for state 0. The request at EUR 0x4E7A14 normally requires room flag 8, absent in town. This left the first experiment without a confirmed second activation.
 
 Route the completion request directly to the validated actor method only for a tracked, active paper tiger in the offline village with both sentinel arguments. Leave other requests on the game's original path. The game still decides when the animation finishes. The isolated build logged two transitions from 0 to 1, each followed by a successful reset to 0. The head moved, Y returned the item and the desktop TV occupied the same tile afterward.
+
+### Catalog baseline and broadcast transition
+
+The local Item.bin contains 1,773 consecutive kind-5 entries in 29DF through 30CB. For this revision, start at item 2000 with 30-byte records. The EUR helpers at 0x748374 and 0x7481CC require a class from 1 through 0x55 at byte 17 and identify wall mounting from high nibble 4 or 5 at byte 25. R14 accepted shape 0 or 1 from the low nibble of byte 23 after that filter. R15 accepts only shape 0. Offsets here are decimal. These filters say nothing about model cost or whether an actor requires an indoor service. See tools/catalog.py for the hash and tools/test_catalog.py for synthetic cases.
+
+After picking up the paper tiger, the desktop TV played program 0x0C on the same tile. Around 00:57 Friday it changed to 0x13 without input. The image changed from an animated cat to a presenter. The image samples continued changing, the audio flags changed from 0100 to 0101 and the largest aligned network block remained 0x1638B8.
+
+At 01:00 the presenter gave way to program 0x06. The animation address changed and the largest network block was still 0x1638B8.
+
+### R15 footprint correction
+
+The search in BsFtrMgr::FindPlace checks one anchor for either shape 0 or shape 1. That is not the collision footprint. EUR FtrUnits at 0x4E8C84 obtains the shape from 0x3054E0. GetNum at 0x74541C reads byte +16 of the record selected from 0x952A08. The five counts are 1, 2, 4, 6 and 9. For shape 1, the second tile lies east, north, west or south of the anchor for rotations 0 through 3. The common bed 2C81 uses shape 1. Only shape 0 fits the current reservation, rotation and slide paths. This moves 388 entries out of the original 1,514 candidates. The executable verifier checks the five counts and host tests cover all 256 shape bytes.
+
+**Azahar checks.** The common bed produced Large furniture pending with no slot used. A green chair 2A24 south of the player seated them facing north. A ranch chair 29EF east of the player seated them facing west. Both logged height 0 and reach 31, accepted a stick exit and returned via Y. The temporary test pockets existed only in the isolated emulator session, which closed without saving.

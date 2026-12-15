@@ -14,7 +14,7 @@ On EUR Welcome amiibo 1.5 in Azahar, Display supports three single-cell floor pi
 
 Face a landed piece and tap **A** to interact. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The paper tiger nods and resets for another tap. The green lamp changes state. Audible TV sound and visible outdoor lighting still need verification.
 
-To sit on the **pine chair**, approach its front and press **A** or walk into it. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
+To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 
 **Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
 

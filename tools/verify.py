@@ -112,6 +112,9 @@ def verify(code):
     if words(0x88A508,5) != (2,0x88B3F0,0,0x88B400,0) or words(0x88B3F0,4) != (
             0x10002,0x95A8F4,0xF0000,0xAC2888):
         raise ValueError('Unexpected village stage layout')
+    counts = tuple(words(address+16)[0] & 255 for address in words(0x952A08, 5))
+    if counts != (1, 2, 4, 6, 9):
+        raise ValueError('Unexpected furniture footprints')
     sizes = words(0x846E3C, 40)
     block = (max(sizes)+31) & ~31
     village, _, _, home = words(0x88919C, 4)

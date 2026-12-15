@@ -55,6 +55,10 @@ struct Retreat {
     }
 };
 struct Target { int x, z; uint8_t rotation; };
+// Only standard one-cell front-entry seats verified in the EUR profile.
+inline bool frontSeat(uint16_t item) {
+    return item==0x2BC7 || item==0x2A24 || item==0x29EF;
+}
 // Action 121 takes the approach angle and turns 180 degrees at the seat.
 inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }
 // The game advances along that approach by reach minus seven units.

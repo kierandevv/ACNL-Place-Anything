@@ -381,7 +381,7 @@ Event eligible(const u32* item) {
     if (reinterpret_cast<u32(*)(const u32*)>(0x303C5C)(item)) return Wall;
     auto param=reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
     if (!param) return Invalid;
-    return (param[0x17]&15)>1 ? Large : Listed;
+    return outdoor::footprintCells(param[0x17])==1 ? Listed : Large;
 }
 // Replace only the pocket menu's two-choice predicate. The game constructs
 // both translated rows and its own Cancel entry, with no extra array writes.
@@ -489,7 +489,7 @@ bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
 void interact(u32 player,unsigned i,u32 actor) {
     const Arg& piece=requests[i];
-    if ((piece.item&0xffff)==0x2BC7) {
+    if (outdoor::frontSeat(piece.item&0xffff)) {
         const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
         float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
         const u32 cell=origin.load();

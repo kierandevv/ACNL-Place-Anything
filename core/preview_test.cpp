@@ -3,6 +3,11 @@
 #include <cmath>
 using namespace outdoor;
 int main() {
+    const unsigned expected[]={1,2,4,6,9};
+    for (unsigned n=0;n<256;++n) {
+        unsigned shape=n&15;
+        assert(footprintCells(n)==(shape<5 ? expected[shape] : 0));
+    }
     const acnl_outdoor::Map map{96,80,[](void*,uint16_t x,uint16_t){return x!=18;},nullptr};
     Previews state{};
     size_t a=previewSlots,b=previewSlots;

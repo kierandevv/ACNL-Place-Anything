@@ -3,6 +3,14 @@
 #include "stage.hpp"
 
 namespace outdoor {
+// FtrUnits::GetNum uses the footprint table, not the number of
+// candidate anchors inspected by FindPlace. Shape 1 spans two cells.
+inline unsigned footprintCells(uint8_t shapeByte) {
+    constexpr uint8_t cells[]={1,2,4,6,9};
+    const unsigned shape=shapeByte&15;
+    return shape<5 ? cells[shape] : 0;
+}
+
 // Active cells have the same indices as the native request records.
 struct Previews {
     acnl_outdoor::Registry<previewSlots> cells;
