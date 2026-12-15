@@ -58,6 +58,20 @@ The test reached manager setup. See R2 for the subsequent crash. Use only the of
 
 **E2, static reconstruction.** The update's static.crs assigns the literal at 0x7F2008 to ModuleFtr segment 1 offset 0x7CCC plus 8. The constructor for process 201 at 0x7F1FA0 reads this literal at 0x7F1FC4. The observed table address 0x7B1C70 equals the unresolved stub 0x7B1C68 plus 8. The game read the method at offset 8 from that table. The word at 0x7B1C78 is 0xE1A04000, exactly the invalid PC and R3 reported after BLX R3 at 0x5206A0. Use the matching updated static.crs for this comparison. The original cartridge has different relocations.
 
-**Experiment.** The module request alone did not establish linkage. Before extending village processes and again before calling the factory, check that the TV import has the expected relocated alignment and a readable plausible method. This is one sentinel for the entire module. It cannot guarantee that all furniture dependencies resolve. If it fails, skip the preview and keep the item.
+**Previous experiment, superseded.** The module request alone did not establish linkage. Before extending village processes and again before calling the factory, check that the TV import has the expected relocated alignment and a readable plausible method. This is one sentinel for the entire module. It cannot guarantee that all furniture dependencies resolve. If it fails, skip the preview and keep the item.
 
 Heap pressure is a hypothesis. The default DLL heap is 0x1B8000 bytes. ModuleFtr's file size is 0x48000. At the village loader call 0x6A4C84 only the Ftr file request may use the stage heap. Require a 4096-byte aligned allocation request and a largest allocatable block of at least the file size plus 1 MiB. The latter is a provisional margin. Keep the native loader for file reads, relocation and release. Check stage memory lifetime, graphics memory, transition behavior and repeated loads before any hardware trial.
+
+## Native module memory experiment
+
+**R3, EUR WA Azahar.** Both the desktop TV and fan reported setup 41, route 2 and TV 007B1C70. The guard skipped creation. The largest aligned block in DLLHeap was 0x400A8, which is 32,600 bytes short of the 0x48000 file. StageHeap had 0xD37534 bytes available, but the link remained unresolved. The log did not identify the exact loader failure. At 0x34BC84 the loader calculates its mapping relative to the normal memory block beginning at 0x08000000. This is a reason to keep the file in the native heap.
+
+**Current test.** The EUR WA emulator plugin uses the pre-start callback and checks both heap pointers are still null. The startup code at 0x100048 loads the DLL size in units of 0x8000. The NetHeap literal is at 0x1000BC. The plugin first verifies the smaller network setting, then adjusts the module setting. It restores the network setting if the module instruction stays unchanged. All changes are in process memory. The previous stage-buffer redirect is removed.
+
+| Reservation | Original | Experiment |
+|---|---|---|
+| DLLHeap | 0x1B8000 | 0x1C8000 |
+| NetHeap | 0x215800 | 0x205800 |
+| NoDevice root | 0x3CD800 | 0x3CD800 |
+
+The revised split applies throughout the process, including the title screen. It does not guarantee that every module will link or that background network services have enough memory. The guard remains enabled. Test offline only. Validate menu startup, room transitions, free blocks and normal play before considering a hardware port. Host tests in core/module_test.cpp check arithmetic, the failed-write path, pre-existing heap pointers, repeat attempts and the previous invalid TV reference.

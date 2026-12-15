@@ -37,7 +37,7 @@ using outdoor::Command;
 using outdoor::previewSlots;
 Hook loadHook, moduleHook, buildHook, capacityHook, fieldHook;
 std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
-std::atomic<u32> tvTable{0}, tvMethod{0}, stageSpace{0}, dllSpace{0}, route{0};
+std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
@@ -47,7 +47,7 @@ const StageInfo* moduleInfo(u32 stage) {
     auto info=reinterpret_cast<const StageInfo*(*)(u32)>(0x5B47F0)(stage);
     static StageInfo village;
     progress.store(0);
-    stageSpace=dllSpace=route=tvTable=tvMethod=0;
+    netSpace=dllSpace=route=tvTable=tvMethod=0;
     if (reinterpret_cast<u32>(info)!=outdoor::villageInfo || info->modules)
         return info;
     village=*info;
@@ -56,8 +56,7 @@ const StageInfo* moduleInfo(u32 stage) {
     return &village;
 }
 
-// Use the existing loader, including its unload path. Only the source
-// buffer changes heap. The loader keeps that heap at request + 0xCC.
+// Keep the native loader and its original page-aligned DLL heap.
 u32 largestBlock(u32 heap) {
     u32 vtable,method;
     if (!heap || !Process::Read32(heap,vtable) ||
@@ -66,17 +65,13 @@ u32 largestBlock(u32 heap) {
     return reinterpret_cast<u32(*)(u32,int)>(method)(heap,4096);
 }
 u32 loadModule(u32 job,u32 path,u32 heap,u32 align) {
-    u32 name, stageHeap;
+    u32 name, netHeap;
     if ((progress.load()&ModuleRequested) && align==4096 &&
-        Process::Read32(job+0xF0,name) && name && matches(name,0x727446) &&
-        Process::Read32(0x952C48,stageHeap)) {
+        Process::Read32(job+0xF0,name) && name && matches(name,0x727446)) {
         dllSpace=largestBlock(heap);
-        stageSpace=largestBlock(stageHeap);
-        route=1;
-        if (outdoor::useStageBuffer(true,0x727446,align,stageSpace.load())) {
-            heap=stageHeap;
-            route=2;
-        }
+        if (Process::Read32(0x952CA8,netHeap)) netSpace=largestBlock(netHeap);
+        route=matches(outdoor::dllSite,outdoor::expandedInstruction) &&
+              matches(outdoor::netSite,outdoor::adjustedNet) ? 3 : 1;
     }
     return reinterpret_cast<u32(*)(u32,u32,u32,u32)>(0x56A4A4)(job,path,heap,align);
 }
@@ -138,10 +133,10 @@ u32 fieldForFurniture() {
 void report() {
     u32 code=event.exchange(None);
     if (!code) return;
-    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X stage %X | TV %08X fn %08X\n",
+    auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X net %X | TV %08X fn %08X\n",
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
-        route.load(),dllSpace.load(),stageSpace.load(),tvTable.load(),tvMethod.load());
+        route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
     HUD::Notify(messages[code]);
@@ -258,6 +253,10 @@ void putDown(u32 owner) {
     // Return to State_Main using the native pointer-to-member pair.
     reinterpret_cast<void(*)(u32,u32,u32)>(0x8166C4)(owner+0xA4,0x19CC34,0);
 }
+}
+void PrepareOutdoorMemory() {
+    if (!profile()) return;
+    outdoor::reserveModules(matches,[](u32 site,u32 value) { Process::Patch(site,value); });
 }
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);

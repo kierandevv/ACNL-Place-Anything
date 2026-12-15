@@ -8,7 +8,7 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-The EUR Welcome amiibo 1.5 Azahar prototype adds Display for eligible single-cell floor furniture. It asks the native actor factory to preview one piece per boot. **The prototype deliberately keeps the item in pockets.** There is no persistence or pickup yet. The first pocket test confirmed the menu and action dispatch. Placement stopped at an unavailable furniture pool. The next build reached the actor factory but crashed on a desktop TV after the furniture module unloaded. The latest build checks the module link and tries a separate allocation for its file buffer. This change still needs an Azahar test. Back up your town, stay offline and quit without saving.
+The EUR Welcome amiibo 1.5 Azahar prototype adds Display for eligible single-cell floor furniture. It asks the native actor factory to preview one piece per boot. **The prototype deliberately keeps the item in pockets.** There is no persistence or pickup yet. The first pocket test confirmed the menu and action dispatch. Placement stopped at an unavailable furniture pool. The next build reached the actor factory but crashed on a desktop TV after the furniture module unloaded. The link guard blocked the same failure with the stage buffer experiment. The current Azahar experiment uses the normal module heap with 64 KiB reassigned from the network heap at startup. **Stay offline for the entire session.** This change still needs a cold boot test. Back up your town, stay offline and quit without saving.
 
 VapeCord currently loads the hooks automatically and provides diagnostics. It is a build dependency, not a placement interface. The previous lab menu has been removed.
 
@@ -16,7 +16,7 @@ VapeCord currently loads the hooks automatically and provides diagnostics. It is
 
 ## Build on Windows
 
-Use PowerShell 7, Python 3, Git for Windows and devkitPro under C:\devkitPro with devkitARM, libctru, 3gxtool and [VapeCord's CTRPF fork](https://github.com/RedShyGuy/Vapecord-ACNL-Plugin#build-on-windows). Use a dedicated checkout under refs. The script regenerates its Makefile, src/main.cpp, localization and overlay files. It temporarily maps the project to Q to handle spaces in its path. Pass -Drive R if Q is occupied.
+Use PowerShell 7, Python 3, Git for Windows and devkitPro under C:\devkitPro with devkitARM, libctru, 3gxtool and [VapeCord's CTRPF fork](https://github.com/RedShyGuy/Vapecord-ACNL-Plugin#build-on-windows). Use a dedicated checkout under refs. The script regenerates its Makefile, src/main.cpp, src/platform/ctrpf/Plugin_Patches.cpp, localization and overlay files. It temporarily maps the project to Q to handle spaces in its path. Pass -Drive R if Q is occupied.
 
 ~~~powershell
 git clone https://github.com/RedShyGuy/Vapecord-ACNL-Plugin.git refs/Vapecord-ACNL-Plugin

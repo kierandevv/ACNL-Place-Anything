@@ -14,6 +14,10 @@ try {
     Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
     Copy-Item "$PSScriptRoot/core/stage.hpp" "$repo/include/stage.hpp" -Force
     Copy-Item "$PSScriptRoot/core/module.hpp" "$repo/include/module.hpp" -Force
+    $patchPath = 'src/platform/ctrpf/Plugin_Patches.cpp'
+    $patches = (git -C $repo show "HEAD:$patchPath") -join "`n"
+    if (!$patches.Contains('Address::LoadRegion();')) { throw 'Missing pre-start callback' }
+    $patches.Replace('Address::LoadRegion();', "Address::LoadRegion();`n        extern void PrepareOutdoorMemory();`n        PrepareOutdoorMemory();") | Set-Content "$repo/$patchPath" -Encoding utf8NoBOM
     $main = (git -C $repo show HEAD:src/main.cpp) -join "`n"
     if (!$main.Contains('InitMenu(menu);')) { throw 'Unexpected VapeCord entry point' }
     $main.Replace('InitMenu(menu);', "InitMenu(menu);`n        extern void AddOutdoor(PluginMenu*);`n        AddOutdoor(menu);") | Set-Content "$repo/src/main.cpp" -Encoding utf8NoBOM
