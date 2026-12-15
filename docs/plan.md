@@ -51,7 +51,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test entering and leaving a building. Verify rendering, collision, other seat types, side access, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
-- [ ] Verify full dresser refusal and multiple simultaneous returns on room exit in Azahar. Add terrain and access checks.
+- [x] Verify full dresser refusal and two simultaneous returns on room exit in Azahar.
+- [x] Trigger two paper tiger animations on the same actor, confirm both resets and recover the piece with Y.
+- [ ] Add terrain and access checks.
 - [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.

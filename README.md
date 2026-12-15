@@ -12,7 +12,7 @@ On EUR Welcome amiibo 1.5 in Azahar, Display supports three single-cell floor pi
 
 **Temporary placement uses one free dresser slot per piece.** Display moves the exact item from pockets to the last available dresser slot while the model is outside. Pickup returns it to the original pocket or another empty one. Full pockets leave the piece outside. Leaving the village removes the model and tries to return the item. Check the dresser if it cannot return. Avoid editing the dresser or inventory through other plugins. These placements do not persist across room changes or restarts.
 
-Face a landed piece and press **A** to try its switch. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The green lamp changes state. Audible TV sound and visible outdoor lighting still need verification.
+Face a landed piece and tap **A** to interact. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The paper tiger nods and resets for another tap. The green lamp changes state. Audible TV sound and visible outdoor lighting still need verification.
 
 To sit on the **pine chair**, approach its front and press **A** or walk into it. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 

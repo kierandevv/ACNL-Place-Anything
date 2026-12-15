@@ -50,7 +50,7 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
-Hook inputHook;
+Hook inputHook, resetHook;
 struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
@@ -289,6 +289,7 @@ void report() {
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
         matches(0x611968,0xEBF39695) &&
+        matches(0x4E7A14,0xE92D40F0) && matches(0x4E7A50,0x0A000029) &&
         matches(0x10C4B4,0x4605B530) &&
         matches(0x10C4EC,0x00140000) &&
         matches(0x10C504,0x00952C44) &&
@@ -466,6 +467,24 @@ u32 readyActor(unsigned i) {
     return actor;
 }
 
+// The animation completion request normally requires an indoor room.
+// Forward only the tracked paper tiger's reset to its own state handler.
+bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
+    if (next==0 && a==~0u && b==~0u && findPreview(actor) &&
+        *reinterpret_cast<const u16*>(actor+0x5E4)==0x2BA3 && inTown() &&
+        *reinterpret_cast<const u8*>(actor+0x834)==1 && furnitureLinked()) {
+        const u32 vt=*reinterpret_cast<const u32*>(actor);
+        u32 method=0;
+        if (Process::Read32(vt+0x98,method) &&
+            outdoor::powerStates(tvTable.load(),vt,method,0x2BA3)==2 &&
+            matches(method,0xE92D4070) && matches(method+0x10,0xE3540002) &&
+            matches(method+0x50,0x15C54834))
+            return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
+    }
+    return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32,u32,u32>(
+        actor,next,a,b,c,d,e);
+}
+
 // Outdoor A branch. Use the actor's own state transition with the same
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
 void interact(u32 player,unsigned i,u32 actor) {
@@ -492,7 +511,7 @@ void interact(u32 player,unsigned i,u32 actor) {
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
     const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
-        outdoor::powerStates(tvTable.load(),vt,method) : 0;
+        outdoor::powerStates(tvTable.load(),vt,method,piece.item&0xffff) : 0;
     const bool supported=states && matches(method,0xE92D4070) &&
         matches(method+0x10,0xE3540000|states) &&
         matches(method+0x50,0x15C54834);
@@ -506,7 +525,7 @@ void interact(u32 player,unsigned i,u32 actor) {
     }
     auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
     const u32 before=*state;
-    const int next=outdoor::nextPower(states,before);
+    const int next=outdoor::nextPower(states,before,piece.item&0xffff);
     if (next<0) return;
     bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
     actionState=(before<<8)|*state;
@@ -787,6 +806,7 @@ void AddOutdoor(PluginMenu* menu) {
     soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
     audio0.Initialize(0x343084,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
     audio1.Initialize(0x3430BC,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
+    resetHook.InitializeForMitm(0x4E7A14,reinterpret_cast<u32>(&resetAnimation));
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
@@ -802,7 +822,7 @@ void AddOutdoor(PluginMenu* menu) {
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&soundHook,&audio0,&audio1,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
-                   &actionHook,&labelHook,&choiceHook};
+                   &actionHook,&labelHook,&choiceHook,&resetHook};
     unsigned installed=0;
     for (auto hook:hooks) {
         if (hook->Enable()!=HookResult::Success) {

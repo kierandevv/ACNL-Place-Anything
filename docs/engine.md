@@ -188,4 +188,12 @@ In an isolated copy of the town, Friday shortly after midnight, program 0x0C pla
 
 A green lamp stayed outside when all 16 pockets were full and still accepted a switch request. After freeing only the last pocket, Y returned it there. The menu identified the green lamp and the 100 Bells occupying its original pocket were untouched.
 
-On room exit an earlier piece with a blocked pocket could take the original pocket of a later one. Return all pieces with available original pockets first, then use remaining free slots. Keep unmatched items in the dresser. The host test checks every 16-slot occupancy combination with three distinct pieces, verifies existing items stay unchanged and counts each piece across pockets and dresser. The multi-piece room exit still needs in-game confirmation.
+On room exit an earlier piece with a blocked pocket could take the original pocket of a later one. Return all pieces with available original pockets first, then use remaining free slots. Keep unmatched items in the dresser. The host test checks every 16-slot occupancy combination with three distinct pieces, verifies existing items stay unchanged and counts each piece across pockets and dresser.
+
+In the isolated emulator a test fixture filled unused dresser slots in memory, leaving two available. Paper tiger and desktop TV occupied both slots. Display on the pine chair reported **No empty dresser slot** and left the chair untouched. After 100 Bells occupied the tiger's pocket, house entry produced the bottom row 20AC, 2BC7, 2A28, 2C7B, 2F28, 2BA3. The TV retained its original slot, the tiger took the last pocket and the dresser had free space again. The indoor menu identified the paper tiger and its native Display still placed it on the floor. The fixture is excluded from normal builds.
+
+### R14 paper tiger
+
+For item 2BA3 the relocated table is ModuleFtr + 0x2709C and the state method is +0x6D18. A short tap requests state 1 from idle. The native update checks for animation completion and asks for state 0. The request at EUR 0x4E7A14 normally requires room flag 8, absent in town. This left the first experiment without a confirmed second activation.
+
+Route the completion request directly to the validated actor method only for a tracked, active paper tiger in the offline village with both sentinel arguments. Leave other requests on the game's original path. The game still decides when the animation finishes. The isolated build logged two transitions from 0 to 1, each followed by a successful reset to 0. The head moved, Y returned the item and the desktop TV occupied the same tile afterward.

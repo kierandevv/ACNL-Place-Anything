@@ -15,6 +15,8 @@ Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader
 
 ## Inventory recovery checks
 
+Display the paper tiger on a clear tile and close pockets. Tap A briefly, watch its head, wait for the animation to finish, then repeat. Pick it up with Y and place a different item in the same space.
+
 Use an unsaved copy. Display the green lamp with exactly one other pocket empty. Withdraw 100 Bells into the lamp's former pocket and 1,000 Bells into the other. Y should report **Pockets full** and leave the lamp usable. Put away only the 1,000 Bells. Y should return the lamp to that free slot. Verify both the lamp name and the untouched 100 Bells.
 
 For a room change, display two different pieces. Fill only the first original pocket, leave one spare slot and enter the house. Check that the second item returned to its original slot and the first used the spare. With no spare, verify the first remains in the dresser. With a full dresser, Display should refuse before spawning anything.
