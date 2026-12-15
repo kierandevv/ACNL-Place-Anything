@@ -21,6 +21,18 @@ Use an unsaved copy. Display the green lamp with exactly one other pocket empty.
 
 For a room change, display two different pieces. Fill only the first original pocket, leave one spare slot and enter the house. Check that the second item returned to its original slot and the first used the spare. With no spare, verify the first remains in the dresser. With a full dresser, Display should refuse before spawning anything.
 
+## Checking a disposable save
+
+Use isolated copies only. Close the emulator before copying the complete town directory. In one experiment, start with the desktop TV in pockets, display it and use Save and continue. Verify the piece returns to the original pocket. Display it again, use Save and quit and load the same resident from the title screen. Check the TV name and the empty outdoor tile. Leave other pockets and storage unchanged throughout.
+
+Compare two distinct saves of that same town. The script is read-only and prints no resident names or item contents.
+
+~~~powershell
+python tools/check_recovery.py local/before/garden_plus.dat local/after/garden_plus.dat
+~~~
+
+It checks two CRC32C regions for each of four player records and compares all pocket words, appearance bytes and regular dresser items. It rejects identical inputs since they cannot demonstrate a new save. Intentional inventory changes will also fail this comparison. It does not verify the rest of the town or prove that interrupted writes are recoverable.
+
 ## Catalog checklist
 
 Use the matching local RomFS table. The tool checks its SHA-256 and refuses other revisions. From the project root in PowerShell 7, substitute your own path.
@@ -56,12 +68,12 @@ Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an o
 |---|---|
 | No log | Check plugin loading, version and SD file access. |
 | Unsupported game or emulator / Hook conflict | The inventory feature did not activate. |
-| Only a normal drop option | Verify the item is unwrapped and a single-cell floor piece. Check the log for a wall or large item exclusion. |
+| Only a normal drop option | Verify the item is unwrapped and a single-cell floor piece or the common bed. Check the log for a wall or large item exclusion. |
 | Display available | The menu predicate ran. Confirm both choices appeared. |
 | Clear the tile ahead | Check the adjacent cell, locks and map bounds. |
 | Furniture pool unavailable | The manager pointer was null. Check the setup mask below. |
 | Pool read failed / Pool allocation failed | A game memory read failed or the pool buffer was null. |
-| Town setup incomplete / Unexpected pool size | The full startup sequence or two-block layout was not observed. |
+| Town setup incomplete / Unexpected pool size | The full startup sequence or three-block layout was not observed. |
 | Game declined actor | The factory returned zero. |
 | Displayed. Y to pick up. | The factory accepted the request and the item moved to the dresser. Verify appearance separately. |
 | Furniture still loading | Wait for the animation to finish, then try Y again. |
@@ -77,13 +89,13 @@ Cold boot from the game list. Do not reload an emulator state. First verify the 
 |---|---|
 | 01 | Requested Ftr from the stage module loader |
 | 02 | Submitted the expanded village process list |
-| 04 | Reached the two-slot allocation request |
+| 04 | Reached the three-slot allocation request |
 | 08 | Reached the furniture manager field scan and skipped it |
 | 10 | Unexpected process or command layout |
 | 20 | Skipped non-offline stage |
 | 40 | Module request or linked TV reference missing during village build |
 
-The expected first placement attempt has setup 0F, two slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
+The expected first placement attempt has setup 0F, three slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
 
 ## Module link diagnostics
 
@@ -97,7 +109,7 @@ On a fresh boot, face clear level ground and use **Pockets → desktop TV → Di
 
 The plugin writes Curve samples for each tracked actor at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
 
-Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. The slot count is sampled before each request, so expect 0/2 and then 1/2.
+Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. Successful Display lines should show 1/3, 2/3 and then 3/3 when placing three pieces in succession. The fourth should be refused.
 
 ### Facing regression
 

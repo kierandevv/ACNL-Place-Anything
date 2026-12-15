@@ -64,7 +64,7 @@ def main():
     if args.catalog:
         rows = catalog.audit(args.catalog.read_bytes())
         print(f'Catalog verified, {len(rows)} entries')
-    subprocess.run([sys.executable, ROOT / 'tools/test_catalog.py'], check=True)
+    subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', ROOT / 'tools'], check=True)
     with tempfile.TemporaryDirectory(prefix='acnl-check-') as directory:
         path = Path(directory)
         if args.game:

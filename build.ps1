@@ -41,7 +41,8 @@ try {
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
         if ($LASTEXITCODE -or !($symbols -match 'CTRPluginFramework::AddOutdoor\(') -or
-            ($symbols -match 'labTouch|testTouch')) { throw 'Unexpected outdoor build symbols' }
+            ($symbols -match 'labTouch|testTouch') -or
+            ($symbols -match 'labStart')) { throw 'Unexpected outdoor build symbols' }
         & C:/devkitPro/tools/bin/3gxtool.exe -s -d Vapecord_Public.elf Vapecord-ACNL-Plugin.plgInfo PlaceAnything.3gx
         if ($LASTEXITCODE) { throw 'Packaging failed' }
         New-Item -ItemType Directory -Force "$PSScriptRoot/local" | Out-Null

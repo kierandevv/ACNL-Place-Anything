@@ -51,7 +51,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Add player grab and backward movement animations. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check the pinned VapeCord Move Furniture addresses against all 18 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
-- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, saving on disposable copies and optional VapeCord conflicts.
+- [x] Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
+- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
 - [x] Verify full dresser refusal and two simultaneous returns on room exit in Azahar.
