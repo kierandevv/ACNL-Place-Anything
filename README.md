@@ -16,7 +16,9 @@ Face a landed piece and press **A** to try its switch. The fan stops and restart
 
 To sit on the **pine chair**, approach its front and press **A** or walk into it. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 
-Grabbing, movement, rotation, other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
+**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
+
+Other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 
 **Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Back up your town and quit without saving.
 

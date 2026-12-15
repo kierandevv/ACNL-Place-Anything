@@ -21,7 +21,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -32,7 +32,7 @@ const char* messages[] = {
     "Returned to pockets", "Furniture still loading",
     "No empty dresser slot", "Pockets full", "Check dresser", "Furniture left in dresser",
     "Switch activated", "Interaction pending", "Switch declined",
-    "Sit requested", "Seat unavailable"
+    "Sit requested", "Seat unavailable", "Ready to move or turn", "Turning", "Pushing", "Pulling", "Cannot move here"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -50,6 +50,14 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
+Hook inputHook;
+struct Grip {
+    u32 player=0, actor=0;
+    unsigned index=0;
+    outdoor::Hold hold{};
+    outdoor::Retreat retreat{};
+    bool pulling=false;
+} grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook;
 using outdoor::Transform;
 struct PreviewTrace {
@@ -150,6 +158,7 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
+    grip=Grip{};
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
     progress.store(0);
@@ -262,6 +271,22 @@ bool profile() {
         matches(0x26DBFC,0xE92D4070) &&
         matches(0x6CC8D0,0xE35400B4) &&
         matches(0x691228,0xEBF96CDA) &&
+        matches(0x68CF20,0xE92D4FF0) &&
+        matches(0x68D474,0xE5C6191C) &&
+        matches(0x68D48C,0xE5C6891F) &&
+        matches(0x570420,0xE92D4070) &&
+        matches(0x57046C,0x15C545F8) &&
+        matches(0x83E61C,0x00571044) &&
+        matches(0x83E684,0x0056FD70) &&
+        matches(0x5710AC,0x00000608) &&
+        matches(0x56FF44,0xE1C522BE) &&
+        matches(0x6C82C8,0xEBFC1661) &&
+        matches(0x6C57C0,0xE92D4030) &&
+        matches(0x83E624,0x005715FC) &&
+        matches(0x83E68C,0x00570EF8) &&
+        matches(0x57251C,0xE58415FC) &&
+        matches(0x570FB4,0xE5882014) &&
+        matches(0x570FC4,0xE588101C) &&
         matches(0x67BA58,0xEB00378B) &&
         matches(0x5C4E40,0xE92D40F8) &&
         matches(0x5C4EA0,0xEB02E6A8) &&
@@ -408,18 +433,14 @@ u32 readyActor(unsigned i) {
     const u32 actor=trace.actor.load();
     if (!actor || !registered(actor) || findPreview(actor)!=&trace ||
         trace.matrices.load()<30 || *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
-        *reinterpret_cast<const u8*>(actor+0xF)) return 0;
+        *reinterpret_cast<const u8*>(actor+0xF) ||
+        *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return 0;
     return actor;
 }
 
 // Outdoor A branch. Use the actor's own state transition with the same
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
-bool press(u32 player,u32 checkOnly) {
-    auto original=reinterpret_cast<bool(*)(u32,u32)>(0x68988C);
-    int i=facingPreview(player);
-    if (i<0) return original(player,checkOnly);
-    const u32 actor=readyActor(i);
-    if (!actor) return original(player,checkOnly);
+void interact(u32 player,unsigned i,u32 actor) {
     const Arg& piece=requests[i];
     if ((piece.item&0xffff)==0x2BC7) {
         const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
@@ -429,17 +450,16 @@ bool press(u32 player,u32 checkOnly) {
         // Room parameters can be absent in town. SetChairDistAt then uses 16.
         const bool ready=(height==0 || height==16) && outdoor::seatAnchor({piece.x,piece.z,piece.rotation},
                 cell>>16,cell&65535,reach,seat);
-        if (checkOnly) return ready || original(player,checkOnly);
         actionTable=height;
         actionMethod=outdoor::fixed(reach);
         itemId=piece.item&0xffff;
         if (!ready) {
             event=SeatBusy;
-            return original(player,checkOnly);
+            return;
         }
         using Sit=bool(*)(const float*,u32,u32,u32);
         event=reinterpret_cast<Sit>(0x5C4E40)(seat,outdoor::approach(piece.rotation),0,0) ? Seat : SeatBusy;
-        return true;
+        return;
     }
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
@@ -448,23 +468,175 @@ bool press(u32 player,u32 checkOnly) {
     const bool supported=states && matches(method,0xE92D4070) &&
         matches(method+0x10,0xE3540000|states) &&
         matches(method+0x50,0x15C54834);
-    if (checkOnly) return supported || original(player,checkOnly);
     actionTable=vt;
     actionMethod=method;
     itemId=requests[i].item&0xffff;
     actionState=0xffff;
     if (!supported) {
         event=NoSwitch;
-        return original(player,checkOnly);
+        return;
     }
     auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
     const u32 before=*state;
     const int next=outdoor::nextPower(states,before);
-    if (next<0) return true;
+    if (next<0) return;
     bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
     actionState=(before<<8)|*state;
     event=ok && *state==next ? Switched : Declined;
+}
+
+bool press(u32 player,u32 checkOnly) {
+    const int i=facingPreview(player);
+    const u32 actor=i<0 ? 0 : readyActor(i);
+    if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
+    if (checkOnly) return true;
+    if (!grip.player) {
+        grip.player=player;
+        grip.actor=actor;
+        grip.index=i;
+        grip.hold=outdoor::Hold{};
+    }
     return true;
+}
+
+Event turnPiece(unsigned i,u32 actor,int delta) {
+    auto& piece=requests[i];
+    auto yaw=reinterpret_cast<const u16*>(actor+0x2E);
+    auto target=reinterpret_cast<u16*>(actor+0x608);
+    if (*reinterpret_cast<const u8*>(actor+0x5F8)!=2 ||
+        *yaw!=(piece.rotation<<14) || *reinterpret_cast<const u32*>(actor+0x684)!=1)
+        return MoveBlocked;
+    const u8 next=(piece.rotation+delta+4)&3;
+    const auto map=Game::GetCurrentMap();
+    if (!map) return Blocked;
+    auto pending=previews.cells;
+    const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
+    if (pending.move(i,piece.x,piece.z,next,field)!=acnl_outdoor::Result::ok) return Blocked;
+    u16 old=*target;
+    *target=next<<14;
+    if (!reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,3)) {
+        *target=old;
+        return MoveBlocked;
+    }
+    piece.rotation=next;
+    previews.cells=pending;
+    return Turn;
+}
+
+bool levelTile(int x,int z,float height) {
+    using RaisedOrWater=bool(*)(const float*,u32);
+    typedef float (__attribute__((pcs("aapcs-vfp"))) *Height)(const float*,u32);
+    const int offsets[][2]={{0,0},{-14,-14},{-14,14},{14,-14},{14,14}};
+    for (auto& offset:offsets) {
+        const float point[]={float(32*x+16+offset[0]),height,float(32*z+16+offset[1])};
+        if (reinterpret_cast<RaisedOrWater>(0x6C82C0)(point,0) ||
+            reinterpret_cast<Height>(0x6C57C0)(point,0)!=height) return false;
+    }
+    return true;
+}
+
+Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
+    auto& piece=requests[i];
+    const int x=piece.x+dx,z=piece.z+dz;
+    const u32 map=Game::GetCurrentMap();
+    if (!map || dx*dx+dz*dz!=1 || x<16 || z<16 ||
+        *reinterpret_cast<const u8*>(actor+0x5F8)!=2 ||
+        *reinterpret_cast<const u8*>(actor+0x7A4) ||
+        *reinterpret_cast<const u32*>(actor+0x684)!=1) return MoveBlocked;
+    auto pending=previews.cells;
+    const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
+    if (pending.move(i,x,z,piece.rotation,field)!=acnl_outdoor::Result::ok) return Blocked;
+    const auto pos=reinterpret_cast<const float*>(actor+0x14);
+    if (pos[0]!=piece.x*32+16 || pos[2]!=piece.z*32+16 ||
+        !levelTile(x,z,pos[1])) return MoveBlocked;
+    // Match the native slide target. The actor owns interpolation,
+    // its registration and the final collision transform.
+    struct Slide { float x,y,z; u16 yaw; };
+    auto target=reinterpret_cast<Slide*>(actor+0x5FC);
+    const Slide old=*target;
+    target->x=pos[0]+dx*32;
+    target->y=pos[1];
+    target->z=pos[2]+dz*32;
+    target->yaw=dx>0 ? 0x4000 : dx<0 ? 0xC000 : dz>0 ? 0 : 0x8000;
+    if (!reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,4)) {
+        *target=old;
+        return MoveBlocked;
+    }
+    previews.cells=pending;
+    piece.x=x;
+    piece.z=z;
+    destination=(u32(x)<<16)|u32(z);
+    return pull ? Pull : Push;
+}
+
+bool input(u32 player) {
+    const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
+    if (!player || player!=grip.player) return ok;
+    const unsigned i=grip.index;
+    const u32 gripActor=grip.actor;
+    auto stamp=reinterpret_cast<u8*>(player+0x90C);
+    const bool held=(stamp[15]&0x40)!=0;
+    if (!ok || !stamp[19] || (stamp[14]&~0x40) || !inTown() ||
+        traces[i].actor.load()!=gripActor) {
+        grip=Grip{};
+        return ok;
+    }
+    if (grip.pulling) {
+        auto& step=grip.retreat;
+        const auto pos=reinterpret_cast<const float*>(player+0x14);
+        if (!held || ++step.frames>30 || readyActor(i)!=gripActor) {
+            grip=Grip{};
+            return ok;
+        }
+        if (!step.clear(pos[0],pos[2])) return ok;
+        grip.pulling=false;
+        event=slide(i,gripActor,step.dx,step.dz,true);
+    }
+    if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
+        grip=Grip{};
+        return ok;
+    }
+    using outdoor::Gesture;
+    const auto gesture=grip.hold.update(held,stamp[16]);
+    itemId=requests[i].item&0xffff;
+    if (gesture==Gesture::tap) interact(player,i,gripActor);
+    if (gesture==Gesture::grab) event=Grab;
+    if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight)
+        event=turnPiece(i,gripActor,gesture==Gesture::turnLeft ? 1 : -1);
+    if (gesture==Gesture::push || gesture==Gesture::pull) {
+        const u32 cell=origin.load();
+        auto& step=grip.retreat;
+        const auto& piece=requests[i];
+        if (!step.start(piece.x,piece.z,cell>>16,cell&65535)) event=MoveBlocked;
+        else if (gesture==Gesture::push) {
+            const auto result=slide(i,gripActor,-step.dx,-step.dz,false);
+            event=result;
+            if (result==Push) {
+                grip=Grip{};
+                return ok;
+            }
+        } else {
+            const u32 map=Game::GetCurrentMap();
+            const int x=step.x+step.dx,z=step.z+step.dz;
+            auto pending=previews.cells;
+            const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
+            const float ground=*reinterpret_cast<const float*>(player+0x18);
+            if (map && x>=16 && z>=16 &&
+                pending.move(i,x,z,0,field)==acnl_outdoor::Result::ok &&
+                pending.move(i,step.x,step.z,0,field)==acnl_outdoor::Result::ok &&
+                levelTile(x,z,ground) && levelTile(step.x,step.z,ground)) {
+                grip.pulling=true;
+                return ok;
+            }
+            event=MoveBlocked;
+        }
+    }
+    if (held) {
+        // Consume the stick through the turn, including the non-idle frames.
+        for (unsigned k=0;k<14;++k) stamp[k]=0;
+        stamp[16]=stamp[17]=0;
+    } else grip=Grip{};
+    return ok;
 }
 
 // Only the outdoor RequestPickUpAt call from TryStartPickUp. The original
@@ -503,6 +675,8 @@ Event preview(u32 owner) {
     auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
     if (!item || *item!=selected || eligible(item)!=Listed) return Invalid;
     const auto inventory=storage();
+    for (const auto& loan:loans)
+        if (loan.owner && !loan.intact(inventory)) return Changed;
     if (!inventory.bag || inventory.bag->items[slot]!=selected ||
         inventory.bag->appearance[slot]) return Invalid;
     const int shelf=inventory.available();
@@ -535,7 +709,8 @@ Event preview(u32 owner) {
     const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     const u32 map=Game::GetCurrentMap();
     outdoor::Target pos{};
-    if (!map || !facingCell(player,pos)) return Blocked;
+    if (!map || !facingCell(player,pos) ||
+        !levelTile(pos.x,pos.z,*reinterpret_cast<const float*>(player+0x18))) return Blocked;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
     size_t index;
     if (!previews.reserve(slot,{*item,u16(pos.x),u16(pos.z),1,1,pos.rotation},field,index))
@@ -581,6 +756,7 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
     pickupHook.Initialize(0x677D5C,reinterpret_cast<u32>(&pickup)).SetFlags(USE_LR_TO_RETURN);
@@ -594,7 +770,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook};
     unsigned installed=0;
     for (auto hook:hooks) {

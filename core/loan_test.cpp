@@ -27,6 +27,9 @@ int main() {
     assert(a.restore(s)==Return::full && shelves[179]==item);
     inv.items[4]=emptyItem;
     assert(a.restore(s)==Return::ok && inv.items[4]==item && inv.items[14]==123);
+    assert(b.intact(s) && !a.intact(s));
+    shelves[178]=emptyItem;
+    assert(!b.intact(s));
     shelves[178]=125;
     assert(b.restore(s)==Return::changed && shelves[178]==125);
     assert(inv.items[13]==124);

@@ -44,6 +44,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify south and west placement, three simultaneous pieces, refusal at capacity and reuse of the third slot. Test fan stop and restart and log TV and lamp state changes.
 - [ ] Confirm TV picture and sound, visible lamp lighting and player interaction animations.
 - [x] Sit on the pine chair from the front with A and by walking. Stand, pick up, check the pocket name and verify Put on Ground still drops a leaf.
+- [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
+- [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
+- [ ] Add player grab and backward movement animations. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test entering and leaving a building. Verify rendering, collision, other seat types, side access, clean unload and indoor regression. If the actor vanishes or cannot be used, trace initialization, field lookup and the player interaction checks before changing placement rules.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [ ] Verify occupied original slots, full pockets and full storage in-game. Complete interaction and later rotation as detailed above. Add terrain and access checks.

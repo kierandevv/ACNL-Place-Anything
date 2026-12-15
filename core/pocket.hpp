@@ -17,6 +17,43 @@ inline void remap(Choice& c) {
     }
 }
 
+enum class Gesture { wait, tap, grab, cancel, turnLeft, turnRight, push, pull };
+struct Hold {
+    unsigned ticks=0;
+    bool done=false;
+    Gesture update(bool held,unsigned relative) {
+        if (done) return Gesture::wait;
+        if (!held) {
+            done=true;
+            return ticks<8 ? Gesture::tap : Gesture::cancel;
+        }
+        if (ticks<8) return ++ticks==8 ? Gesture::grab : Gesture::wait;
+        if (!relative || relative>4) return Gesture::wait;
+        done=true;
+        // Positive yaw is counterclockwise in map space.
+        const Gesture actions[]={Gesture::push,Gesture::turnLeft,Gesture::pull,Gesture::turnRight};
+        return actions[relative-1];
+    }
+};
+// A pull is allowed only after the player has actually stepped into
+// the next cell behind the destination. Never teleport the player.
+struct Retreat {
+    int x=0,z=0,dx=0,dz=0;
+    unsigned frames=0;
+    bool start(int ax,int az,int px,int pz) {
+        x=px;
+        z=pz;
+        dx=px-ax;
+        dz=pz-az;
+        frames=0;
+        return dx*dx+dz*dz==1;
+    }
+    bool clear(float wx,float wz) const {
+        float xoff=wx-(32*x+16), zoff=wz-(32*z+16);
+        float along=dx*xoff+dz*zoff, side=dx*zoff-dz*xoff;
+        return along>=28 && along<48 && side>=-14 && side<=14;
+    }
+};
 struct Target { int x, z; uint8_t rotation; };
 // Action 121 takes the approach angle and turns 180 degrees at the seat.
 inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }

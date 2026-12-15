@@ -37,8 +37,12 @@ struct Loan {
         s.bag->items[slot]=emptyItem;
         return true;
     }
+    bool intact(Storage s) const {
+        return owner && s.bag==owner && s.dresser && shelf<180 && pocket<16 &&
+               s.dresser[shelf]==item;
+    }
     Return restore(Storage s) {
-        if (!owner || s.bag!=owner || !s.dresser || s.dresser[shelf]!=item)
+        if (!intact(s))
             return Return::changed;
         unsigned i=pocket;
         if (owner->items[i]!=emptyItem || owner->appearance[i]) {

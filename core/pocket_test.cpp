@@ -5,6 +5,15 @@ int main() {
     using namespace outdoor;
     for (int i=0;i<4;++i) {
         auto chair=front(40,40,i<<14);
+        Retreat step{};
+        assert(!step.start(40,40,41,41) && !step.start(40,40,40,40));
+        assert(step.start(chair.x,chair.z,40,40));
+        const int center=40*32+16;
+        assert(!step.clear(center,center));
+        assert(step.clear(center+step.dx*32,center+step.dz*32));
+        assert(!step.clear(center+step.dx*25,center+step.dz*25));
+        assert(!step.clear(center+step.dx*50,center+step.dz*50));
+        assert(!step.clear(center+step.dx*32+step.dz*20,center+step.dz*32+step.dx*20));
         float seat[]={0,112,0};
         assert(!seatAnchor(chair,chair.x,chair.z,31,seat));
         assert(!seatAnchor(chair,40,40,33,seat));
@@ -12,6 +21,18 @@ int main() {
         assert(approach(chair.rotation)==i<<14);
         assert(seat[0]+(chair.x-40)*24==chair.x*32+16 && seat[1]==112);
         assert(seat[2]+(chair.z-40)*24==chair.z*32+16);
+    }
+    Hold tap{};
+    assert(tap.update(true,2)==Gesture::wait && tap.update(false,0)==Gesture::tap);
+    assert(tap.update(false,0)==Gesture::wait);
+    for(unsigned dir=0;dir<=4;++dir) {
+        Hold hold{};
+        for(int n=0;n<7;++n) assert(hold.update(true,dir)==Gesture::wait);
+        assert(hold.update(true,0)==Gesture::grab);
+        const Gesture expected[]={Gesture::cancel,Gesture::push,Gesture::turnLeft,Gesture::pull,Gesture::turnRight};
+        assert(hold.update(dir!=0,dir)==expected[dir]);
+        assert(hold.update(true,dir)==Gesture::wait);
+        assert(hold.update(false,dir)==Gesture::wait);
     }
     Choice display{1,0,1,22,0,0,0,2};
     Choice wall{1,0,1,49,0,0,42,2};
