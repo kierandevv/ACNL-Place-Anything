@@ -26,6 +26,17 @@ def verify(code):
     def words(address, count=1):
         return struct.unpack_from(f'<{count}I', code, address-0x100000)
     for address, value in {
+        0x1A010C: 0xEB056E6D,
+        0x1A0114: 0xE2866EBD,
+        0x1A01D4: 0xEB033688,
+        0x26DBFC: 0xE92D4070,
+        0x6CC8D0: 0xE35400B4,
+        0x691228: 0xEBF96CDA,
+        0x677D5C: 0xEBFFA1FE,
+        0x677D54: 0xE58D4004,
+        0x69160C: 0xEBFA3964,
+        0x51FBA4: 0xE92D4010,
+        0x51FBF0: 0xE5C0100F,
         0x691280: 0xEBFCC717,
         0x691294: 0xE1D012BE,
         0x691298: 0xE2802014,

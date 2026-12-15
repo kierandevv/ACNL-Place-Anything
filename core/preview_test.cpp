@@ -9,15 +9,14 @@ int main() {
     assert(!state.reserve(16,{1,20,20,1,1,0},map,a));
     assert(!state.reserve(14,{1,18,20,1,1,0},map,a));
     assert(state.reserve(14,{1,20,20,1,1,0},map,a));
-    assert(!state.reserve(14,{1,21,20,1,1,0},map,b));
     assert(!state.reserve(12,{2,20,20,1,1,0},map,b));
     assert(state.reserve(12,{2,21,20,1,1,0},map,b) && a!=b);
     assert(!state.reserve(10,{3,22,20,1,1,0},map,b));
     assert(state.cells.remove(b)==acnl_outdoor::Result::ok);
-    assert(!state.borrowed(12,2) && state.borrowed(14,1));
+    assert(!state.cells.get(b) && state.cells.get(a));
     assert(state.reserve(12,{1,21,20,1,1,0},map,b));
     state=Previews{};
-    assert(!state.borrowed(14,1) && !state.cells.get(b));
+    assert(!state.cells.get(a) && !state.cells.get(b));
     float y=16,vy=10;
     assert(!liftFlight(NAN,20,y,vy) && !liftFlight(112,0,y,vy));
     assert(liftFlight(112,20,y,vy) && y==128);

@@ -8,9 +8,11 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-The EUR Welcome amiibo 1.5 Azahar prototype adds Display for eligible single-cell floor furniture. R7 uses the game’s placement animation and supports **two simultaneous previews**. The desktop TV and green lamp appeared together in a copied town. Placement followed the player’s facing direction in the north and east tests.
+On EUR Welcome amiibo 1.5 in Azahar, Display supports two single-cell floor pieces per village visit at a time. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
 
-**Both items stay in pockets.** Keep them in their original slots. Previews disappear on unload. Pickup, inventory transfer, furniture controls, movement, rotation and persistence remain in development. Physical 3DS support is unverified. See the [engine notes](docs/engine.md) for test results and limitations.
+**Temporary placement uses one free dresser slot per piece.** Display moves the exact item from pockets to the last available dresser slot while the model is outside. Pickup returns it to the original pocket or another empty one. Full pockets leave the piece outside. Leaving the village removes the model and tries to return the item. Check the dresser if it cannot return. Avoid editing the dresser or inventory through other plugins. These placements do not persist across room changes or restarts.
+
+TV interaction, movement, rotation, sitting and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 
 **Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Back up your town and quit without saving.
 

@@ -5,11 +5,11 @@
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.
 
 1. Look for **Pocket Display enabled**. The plugin starts automatically. You should never need to open the VapeCord menu to place anything.
-2. Use the desktop TV and pine chair from separate pockets. Keep both in their original slots. Stand on clear, level ground away from buildings, water and villagers. The current checks cover item occupancy, locks and preview overlap only.
-3. Choose **Pockets → desktop TV → Display**. **Put on Ground** should remain the ordinary leaf drop. Watch the upper screen during placement. Compare the launch, arc, landing, sound and furniture growth with indoor Display. Check whether the player moves normally afterward.
-4. Try Display again from the same pocket. Expect **Already previewing this pocket**. Move to a different clear tile and choose **Pockets → pine chair → Display**. Both pieces should remain visible and solid. Check TV power and chair entry and exit separately. Avoid moving items between pockets.
-5. A third eligible piece should report **Preview pool full**. Both originals should remain in pockets. Pickup, rotation and permanent inventory removal are pending.
-6. Walk into a building and return. Expect the previews to disappear. Check that another Display works after the village reloads. **Quit without saving.**
+2. Start with an unwrapped desktop TV and pine chair, at least two empty dresser slots and clear level ground. Avoid buildings, water, trees and villagers. Placement checks map bounds, occupancy, locks and preview overlap only.
+3. Choose **Pockets → desktop TV → Display**. Check the leaf arc, landing and growth. The selected pocket should become empty. **Put on Ground** remains the ordinary leaf drop.
+4. Close pockets. Wait for landing, face the TV from one tile away and press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile.
+5. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. A third request should report **Preview pool full**. Pick up one and try the third again.
+6. Enter a building with a piece still outside. Check that the item is back in pockets, or in the dresser if pockets filled. Verify the usual indoor choices. Return outdoors and check another Display. **Quit without saving.**
 7. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
 ## Install or revert
@@ -38,7 +38,11 @@ Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an o
 | Pool read failed / Pool allocation failed | A game memory read failed or the pool buffer was null. |
 | Town setup incomplete / Unexpected pool size | The full startup sequence or two-block layout was not observed. |
 | Game declined actor | The factory returned zero. |
-| Preview requested | The factory returned a pointer. Check appearance and interactions separately. |
+| Displayed. Y to pick up. | The factory accepted the request and the item moved to the dresser. Verify appearance separately. |
+| Furniture still loading | Wait for the animation to finish, then try Y again. |
+| No empty dresser slot | Placement declined before spawning. |
+| Pockets full | Make room and try pickup again. |
+| Check dresser / Furniture left in dresser | Verify the item before continuing. Never create a replacement on the assumption it was lost. |
 
 ## Reading the village setup log
 
@@ -66,10 +70,9 @@ Stay offline from startup until exit. The route field reports 0 if the Ftr reque
 
 On a fresh boot, face clear level ground and use **Pockets → desktop TV → Display**. Close pockets and walk around the TV. Tilt the camera and return to the normal view. Check that the model stays on the shadow, blocks movement in the same place and faces the expected direction. Check A separately for power. Quit without saving. Use a separate run for the paper tiger. Record chair entry and exit separately from visibility.
 
-R7 writes Curve samples for each tracked actor at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
+The plugin writes Curve samples for each tracked actor at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
 
-
-For R7, flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. The slot count is sampled before each request, so expect 0/2 and then 1/2.
+Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. The slot count is sampled before each request, so expect 0/2 and then 1/2.
 
 ### Facing regression
 

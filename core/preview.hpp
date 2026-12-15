@@ -3,22 +3,12 @@
 #include "stage.hpp"
 
 namespace outdoor {
-// A preview borrows the item in a pocket until the village unloads.
+// Active cells have the same indices as the native request records.
 struct Previews {
     acnl_outdoor::Registry<previewSlots> cells;
-    uint8_t pockets[previewSlots]{};
-
-    bool borrowed(unsigned slot,uint32_t item) const {
-        for(unsigned i=0;i<previewSlots;++i) {
-            const auto* piece=cells.get(i);
-            if(piece && pockets[i]==slot && piece->item==item) return true;
-        }
-        return false;
-    }
     bool reserve(unsigned slot,acnl_outdoor::Placement piece,const acnl_outdoor::Map& map,size_t& index) {
-        if(slot>=16 || borrowed(slot,piece.item) ||
+        if(slot>=16 ||
            cells.place(piece,map,index)!=acnl_outdoor::Result::ok) return false;
-        pockets[index]=slot;
         return true;
     }
 };
