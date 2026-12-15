@@ -75,3 +75,11 @@ Heap pressure is a hypothesis. The default DLL heap is 0x1B8000 bytes. ModuleFtr
 | NoDevice root | 0x3CD800 | 0x3CD800 |
 
 The revised split applies throughout the process, including the title screen. It does not guarantee that every module will link or that background network services have enough memory. The guard remains enabled. Test offline only. Validate menu startup, room transitions, free blocks and normal play before considering a hardware port. Host tests in core/module_test.cpp check arithmetic, the failed-write path, pre-existing heap pointers, repeat attempts and the previous invalid TV reference.
+
+## Shadow and collision without a visible TV
+
+**R4, EUR WA Azahar.** ModuleFtr loaded in the village at 0x00C73000. The pocket log recorded setup 0F, route 3, TV 00C9DCD4 and method 006E423C. The factory returned a pointer for 2F28. The tester could move, saw a shadow and reported collision, but the TV itself was invisible. The 0/2 count is sampled before the factory call. These observations establish neither successful model submission nor a working TV interaction.
+
+**Render experiment.** The base furniture draw method calls the position helper at 0x57510C before testing visibility. The normal ground model path sets scale at 0x56EE04 and then adds the node to the scene. A separate shadow call at 0x575154 follows. A shadow therefore does not prove the model rendered. The matrix update at 0x570578 supplies a 3 by 4 matrix with translation at indices 3, 7 and 11. The plugin tracks only the returned preview actor, checks its item word and clears the reference on module transitions.
+
+For the flat-ground test the plugin compares the native target tile height with the player's height at placement. If those agree within four units and the model is between 4 and 128 units below the ground, only the matrix copy sent to the model is raised. After 30 scale submissions the preview uses unit scale if all three components are between zero and 0.01. Neither adjustment changes the actor position, collision or saved map. Both are provisional until the next observation. Compare a known small floor item before generalizing to other models.

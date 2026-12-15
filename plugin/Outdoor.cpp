@@ -3,6 +3,7 @@
 #include "placement.hpp"
 #include "pocket.hpp"
 #include "stage.hpp"
+#include "render.hpp"
 #include "module.hpp"
 #include <atomic>
 
@@ -41,11 +42,87 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
+Hook matrixHook, scaleHook, drawHook;
+using outdoor::Transform;
+using outdoor::Scale;
+struct PreviewTrace {
+    std::atomic<u32> actor{0}, matrices{0}, draws{0}, scales{0}, lifts{0}, resets{0};
+    std::atomic<u32> node{0}, flags{0};
+    std::atomic<int> x{0}, y{0}, z{0}, sx{0}, sy{0}, sz{0}, bodyY{0};
+    float ground=0, playerY=0;
+} trace;
+
+bool isPreview(u32 actor) {
+    return actor && actor==trace.actor.load() && (progress.load()&15)==15 &&
+        *reinterpret_cast<const u32*>(actor+0x5E4)==request.item;
+}
+
+// Intercept only the main furniture model, after the game builds its 3x4
+// matrix. Never write actor position, collision, shadow or map data.
+void modelMatrix(u32 node,const Transform* source) {
+    auto original=reinterpret_cast<void(*)(u32,const Transform*)>(0x4EDB98);
+    u32 actor=node-0x1B4;
+    if (!isPreview(actor)) return original(node,source);
+    Transform local=*source;
+    if (trace.matrices.load()<180) {
+        trace.x=outdoor::fixed(local.m[3]);
+        trace.y=outdoor::fixed(local.m[7]);
+        trace.z=outdoor::fixed(local.m[11]);
+        trace.bodyY=outdoor::fixed(*reinterpret_cast<const float*>(actor+0x18));
+        trace.node=*reinterpret_cast<const u32*>(node+4);
+        ++trace.matrices;
+    }
+    if (outdoor::alignFloor(local,trace.ground,trace.playerY)) {
+        if (trace.lifts.load()<180) ++trace.lifts;
+        return original(node,&local);
+    }
+    original(node,source);
+}
+void modelScale(u32 node,const Scale* source) {
+    auto original=reinterpret_cast<void(*)(u32,const Scale*)>(0x4EDAB8);
+    if (!isPreview(node-0x1B4)) return original(node,source);
+    if (trace.scales.load()<180) {
+        trace.sx=outdoor::fixed(source->x);
+        trace.sy=outdoor::fixed(source->y);
+        trace.sz=outdoor::fixed(source->z);
+        ++trace.scales;
+    }
+    // Allow the initial appearance animation before correcting a zero scale.
+    if (trace.scales.load()>30 && outdoor::collapsed(*source)) {
+        const Scale normal{1,1,1};
+        if (trace.resets.load()<180) ++trace.resets;
+        return original(node,&normal);
+    }
+    original(node,source);
+}
+void drawPosition(u32 actor,float* out) {
+    reinterpret_cast<void(*)(u32,float*)>(0x57361C)(actor,out);
+    if (isPreview(actor) && trace.draws.load()<180) {
+        trace.flags=*reinterpret_cast<const u16*>(actor+0x764);
+        ++trace.draws;
+    }
+}
+void reportRender() {
+    static u32 frames=0;
+    const u32 actor=trace.actor.load();
+    if (!actor || frames>=150) return;
+    ++frames;
+    if (frames!=15 && frames!=60 && frames!=150) return;
+    auto text=Utils::Format("Render %u actor %08X model %08X flags %04X | matrices %u draws %u scales %u | xyz %d %d %d bodyY %d ground %d playerY %d | scale %d %d %d | lifts %u resets %u\n",
+        frames,actor,trace.node.load(),trace.flags.load(),trace.matrices.load(),
+        trace.draws.load(),trace.scales.load(),trace.x.load(),trace.y.load(),trace.z.load(),
+        trace.bodyY.load(),outdoor::fixed(trace.ground),outdoor::fixed(trace.playerY),
+        trace.sx.load(),trace.sy.load(),trace.sz.load(),trace.lifts.load(),trace.resets.load());
+    File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
+    file.Write(text.data(),text.size());
+}
+
 // The caller at 6A4944 reads only Info::modules. Keep every other stage
 // lookup untouched, including the village field and transition data.
 const StageInfo* moduleInfo(u32 stage) {
     auto info=reinterpret_cast<const StageInfo*(*)(u32)>(0x5B47F0)(stage);
     static StageInfo village;
+    trace.actor.store(0);
     progress.store(0);
     netSpace=dllSpace=route=tvTable=tvMethod=0;
     if (reinterpret_cast<u32>(info)!=outdoor::villageInfo || info->modules)
@@ -131,6 +208,7 @@ u32 fieldForFurniture() {
 }
 
 void report() {
+    reportRender();
     u32 code=event.exchange(None);
     if (!code) return;
     auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X net %X | TV %08X fn %08X\n",
@@ -144,6 +222,9 @@ void report() {
 
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x570578,0xEBFDF586) && matches(0x570574,0xE2840F6D) &&
+        matches(0x56EE04,0xEBFDFB2B) && matches(0x56EDFC,0xE2841FBB) &&
+        matches(0x57510C,0xEBFFF942) && matches(0x573E7C,0xEB054742) &&
         matches(0x6A4C84,0xEBFB1606) && matches(0x6A4C68,0xE5972004) &&
         matches(0x56A2F8,0xE58420CC) && matches(0x7F1FC4,0xE59FC03C) &&
         matches(0x956404,0x7F1FA0) && matches(0x5206A0,0xE12FFF33) &&
@@ -239,9 +320,14 @@ Event preview(u32 owner) {
     if (records.place({*item,u16(pos.x),u16(pos.z),1,1,pos.rotation},field,index)
         !=acnl_outdoor::Result::ok) return Blocked;
     request={*item,u8(pos.x),u8(pos.z),pos.rotation,0,0,{}};
+    const float* coords=player->GetCoordinates();
+    trace.playerY=coords ? coords[1] : -1000.0f;
+    trace.ground=reinterpret_cast<float(*)(u32,u32,u32)>(0x6C5B8C)(pos.x,pos.z,0);
     attempted=true;
     // Same game thread as indoor PlaceFurniture. No inventory clear or field write.
-    return reinterpret_cast<u32(*)(const Arg*)>(factory)(&request) ? Sent : Refused;
+    const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&request);
+    trace.actor.store(actor);
+    return actor ? Sent : Refused;
 }
 void putDown(u32 owner) {
     auto secondary=reinterpret_cast<u8*>(owner+0x1E9C);
@@ -261,6 +347,9 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile()) { event=Unsupported; return; }
+    matrixHook.Initialize(0x570578,reinterpret_cast<u32>(&modelMatrix)).SetFlags(USE_LR_TO_RETURN);
+    scaleHook.Initialize(0x56EE04,reinterpret_cast<u32>(&modelScale)).SetFlags(USE_LR_TO_RETURN);
+    drawHook.Initialize(0x57510C,reinterpret_cast<u32>(&drawPosition)).SetFlags(USE_LR_TO_RETURN);
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
     buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
@@ -269,7 +358,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&matrixHook,&scaleHook,&drawHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook};
     unsigned installed=0;
     for (auto hook:hooks) {

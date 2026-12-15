@@ -14,6 +14,7 @@ try {
     Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
     Copy-Item "$PSScriptRoot/core/stage.hpp" "$repo/include/stage.hpp" -Force
     Copy-Item "$PSScriptRoot/core/module.hpp" "$repo/include/module.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/render.hpp" "$repo/include/render.hpp" -Force
     $patchPath = 'src/platform/ctrpf/Plugin_Patches.cpp'
     $patches = (git -C $repo show "HEAD:$patchPath") -join "`n"
     if (!$patches.Contains('Address::LoadRegion();')) { throw 'Missing pre-start callback' }
