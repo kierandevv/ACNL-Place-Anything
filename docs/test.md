@@ -13,6 +13,12 @@ Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader
 7. Enter a building with a piece still outside. Check that the item is back in pockets, or in the dresser if pockets filled. Verify the usual indoor choices. Return outdoors and check another Display. **Quit without saving.**
 8. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
+## Inventory recovery checks
+
+Use an unsaved copy. Display the green lamp with exactly one other pocket empty. Withdraw 100 Bells into the lamp's former pocket and 1,000 Bells into the other. Y should report **Pockets full** and leave the lamp usable. Put away only the 1,000 Bells. Y should return the lamp to that free slot. Verify both the lamp name and the untouched 100 Bells.
+
+For a room change, display two different pieces. Fill only the first original pocket, leave one spare slot and enter the house. Check that the second item returned to its original slot and the first used the spare. With no spare, verify the first remains in the dresser. With a full dresser, Display should refuse before spawning anything.
+
 ## Install or revert
 
 With Azahar closed, run in PowerShell 7 from the project root. These commands assume a standard Windows profile and a working matching VapeCord install. Back up the entire town separately. The switch script backs up only the plugin.

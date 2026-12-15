@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 
 namespace outdoor {
 // A piece stays in exactly one inventory location. While on display the
@@ -41,11 +42,15 @@ struct Loan {
         return owner && s.bag==owner && s.dresser && shelf<180 && pocket<16 &&
                s.dresser[shelf]==item;
     }
+    bool originalFree() const {
+        return owner && pocket<16 && owner->items[pocket]==emptyItem &&
+               !owner->appearance[pocket];
+    }
     Return restore(Storage s) {
         if (!intact(s))
             return Return::changed;
         unsigned i=pocket;
-        if (owner->items[i]!=emptyItem || owner->appearance[i]) {
+        if (!originalFree()) {
             for (i=0;i<16;++i)
                 if (owner->items[i]==emptyItem && !owner->appearance[i]) break;
             if (i==16) return Return::full;
@@ -56,4 +61,16 @@ struct Loan {
         return Return::ok;
     }
 };
+
+// Restore original pockets before assigning fallback slots. A player may
+// have filled an earlier piece's pocket while several pieces were outside.
+template<size_t N>
+bool returnAll(Storage s,Loan (&loans)[N]) {
+    for (auto& loan:loans)
+        if (loan.intact(s) && loan.originalFree()) loan.restore(s);
+    bool complete=true;
+    for (auto& loan:loans)
+        if (loan.owner && loan.restore(s)!=Return::ok) complete=false;
+    return complete;
+}
 }

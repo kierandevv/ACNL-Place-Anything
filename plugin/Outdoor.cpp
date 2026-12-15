@@ -440,11 +440,7 @@ outdoor::Storage storage() {
 // Before the manager unloads, return what fits. On failure the original
 // remains accessible in the dresser. Never edit a different player's bag.
 void unload(u32 anim) {
-    if ((progress.load()&15)==15) {
-        const auto s=storage();
-        for (auto& loan:loans)
-            if (loan.owner && loan.restore(s)!=outdoor::Return::ok) event=Stored;
-    }
+    if ((progress.load()&15)==15 && !outdoor::returnAll(storage(),loans)) event=Stored;
     reinterpret_cast<void(*)(u32)>(0x4EC598)(anim);
 }
 

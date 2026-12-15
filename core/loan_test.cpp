@@ -33,4 +33,30 @@ int main() {
     shelves[178]=125;
     assert(b.restore(s)==Return::changed && shelves[178]==125);
     assert(inv.items[13]==124);
+
+    // Three placements, then the player fills one original pocket.
+    // Cover every combination of available pockets on room change.
+    for (unsigned mask=0;mask<65536;++mask) {
+        Loan group[3]{};
+        for (unsigned i=0;i<16;++i) inv.items[i]=100+i;
+        for (unsigned i=0;i<3;++i) {
+            shelves[i]=emptyItem;
+            assert(group[i].store(s,i,i,100+i));
+        }
+        unsigned space=0;
+        for (unsigned i=0;i<16;++i) {
+            const bool free=mask&(1u<<i);
+            inv.items[i]=free ? emptyItem : 200+i;
+            if (free) ++space;
+        }
+        assert(returnAll(s,group)==(space>=3));
+        for (unsigned i=0;i<16;++i)
+            if (!(mask&(1u<<i))) assert(inv.items[i]==200+i);
+        for (unsigned i=0;i<3;++i) {
+            if (mask&(1u<<i)) assert(inv.items[i]==100+i);
+            unsigned copies=shelves[i]==100+i;
+            for (auto value:inv.items) copies+=value==100+i;
+            assert(copies==1);
+        }
+    }
 }
