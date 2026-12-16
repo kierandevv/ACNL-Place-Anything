@@ -102,6 +102,14 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
 - [ ] Check playlist text in other languages, multiple groups beyond range and scene changes during fades.
 
+## Automated comparisons
+
+- [x] Freeze the 97 unobserved combinations and collect paired, single-item Azahar samples, including the follow-up inputs for the 38 initial idle checks. See the [comparison report](comparison.md).
+- [x] Reproduce the lab bench crash, limit its idle request to bound model channels and retest. Check the three missing one-shot cues after fixing dispatch and reset.
+- [ ] Revisit the six storage discrepancies through Display. Check which side of the furniture the resident is facing.
+- [ ] Align the 16 differing initial states and compare both switch directions. Review the other 54 rows with family-specific checks.
+- [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
+
 ## Interaction families
 
 - [x] Share class definitions between the plugin and the catalog. Generate representative tests for 146 combinations from 1,654 floor candidates.

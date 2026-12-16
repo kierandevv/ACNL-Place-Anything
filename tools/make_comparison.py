@@ -1,0 +1,62 @@
+"""Generate an isolated Azahar-only comparison overlay under local/."""
+from pathlib import Path
+import argparse
+import compare
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def inject(source, before, after):
+    if source.count(before) != 1:
+        raise ValueError(f"Expected one injection site for {before!r}")
+    return source.replace(before, after)
+
+
+def generate(scene, follow=False, start=0):
+    if scene not in ("inside", "outside"):
+        raise ValueError("Unknown scene")
+    rows = compare.cases()
+    if not 0 <= start < len(rows):
+        raise ValueError("Invalid start index")
+    selected = []
+    for i, row in enumerate(rows):
+        if i < start or (follow and row["input"] != "idle"):
+            continue
+        tap = "true" if follow or row["input"] == "tap" else "false"
+        selected.append("    {%d,0x%s,%s,%s,%s}," %
+                        (i, row["item"], row["kind"], row["shape"], tap))
+    if not selected:
+        raise ValueError("No matching cases")
+    overlay = (compare.CASES.parent / "sampler.inc").read_text()
+    suffix = "follow" if follow else "baseline"
+    for token, value in (("@ROOM@", "3" if scene == "inside" else "0"),
+                         ("@FOLLOW@", str(follow).lower()),
+                         ("@LOG@", f"compare-{scene}-{suffix}-{start}"),
+                         ("@CASES@", "\n".join(selected))):
+        overlay = inject(overlay, token, value)
+    src = (ROOT / "plugin/Outdoor.cpp").read_text()
+    site = '#include "Services.inc"'
+    src = inject(src, site, "namespace comparison { void pad(outdoor::PadSample&); }\n" + site)
+    site = "void restoreVillage(u32 player);"
+    src = inject(src, site, overlay + "\n" + site)
+    site = "    if (loading) openLayout(key);"
+    src = inject(src, site, site + "\n    if (loading) comparison::prepare();")
+    site = "    if (topMotion.actor && (progress.load()&15)==15 &&"
+    src = inject(src, site, "    comparison::step(player);\n" + site)
+    panel = (ROOT / "plugin/Playlist.inc").read_text()
+    site = "    upperModifier=(pad->held&512)!=0;"
+    panel = inject(panel, site, "    comparison::pad(*pad);\n" + site)
+    return src, panel
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("scene", choices=["inside", "outside"])
+    parser.add_argument("--follow", action="store_true")
+    parser.add_argument("--start", type=int, default=0)
+    args = parser.parse_args()
+    src, panel = generate(args.scene, args.follow, args.start)
+    target = ROOT / "local/comparison"
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "Outdoor.cpp").write_text(src)
+    (target / "Playlist.inc").write_text(panel)

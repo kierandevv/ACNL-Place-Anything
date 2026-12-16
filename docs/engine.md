@@ -647,3 +647,11 @@ The outdoor fireplace and campfire each changed from 1 to 0 to 1. The state 0 ph
 ## R88 — Compass and clock taps
 
 The compass uses the same switch method as a lamp but a different actor table. Only skip the tap for the compass family with its linked table at +0x2663C and method at +0x1E434. Movement and pickup are separate. Two outdoor taps each on the compass and round clock left the saved power untouched and generation 14 clean. The clock continued returning short-lived handles for 0x01000860. The muted test confirms sound requests only.
+
+## R89–R101 — Paired fixture tests
+
+See the [paired report](comparison.md) for scope, counts and rerun instructions. These revisions used separate copied profiles. The ordinary plugin has no fixture queue, input injection or comparison log.
+
+**Lab bench 2B41.** The first outdoor attempt jumped to zero with LR 0x4EEFD4. The return chain included 0x5725D8 and 0x630A04. The class 36 idle request at 0x630A00 used all five channel bits. Like the earlier chair callback, it passes animation 0, mode 1, zero and speed 1.0. Both sites now share the bound-channel filter for tracked outdoor actors. The offline and runtime checks cover the call, class check, mask and speed literal. The bench reached ready and completed the longer idle run and a separate tap run.
+
+**One-shot effects.** In R89–R91, items 2C8D, 2EA0 and 309B requested cues indoors but did not transition outdoors. Classes 51 and 5 now use the momentary path with exact table and method pairs. For class 51 the first reset attempt returned to idle too early. Its five-argument reset route also fires when the room tile check fails. The guard now asks the game's clip completion routine at 0x570320 before accepting this reset. Other actors and rooms retain the original call. The three cases each accepted two taps in R99, completed at idle and left saved power zero. In R100 the original 48-update sample matched the indoor cue and end state for all three. The Ultra Machine was still animating at that sample and had returned to idle by the longer check. This does not verify the rendered effect or audible mix.

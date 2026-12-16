@@ -1,4 +1,6 @@
-param([string]$Drive = 'Q')
+param([string]$Drive = 'Q',
+      [ValidateSet('inside','outside')][string]$Comparison,
+      [switch]$Follow, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
 $driveName = "${Drive}:"
@@ -9,7 +11,17 @@ if (Test-Path "$driveName\") { throw 'Choose a free drive letter with -Drive' }
 subst $driveName $PSScriptRoot
 if ($LASTEXITCODE) { throw 'Could not map build directory' }
 try {
-    Copy-Item "$PSScriptRoot/plugin/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
+    $overlay = "$PSScriptRoot/plugin"
+    $artifact = 'PlaceAnything.3gx'
+    if ($Comparison) {
+        $options = @($Comparison,'--start',$StartIndex)
+        if ($Follow) { $options += '--follow' }
+        python "$PSScriptRoot/tools/make_comparison.py" @options
+        if ($LASTEXITCODE) { throw 'Comparison overlay generation failed' }
+        $overlay = "$PSScriptRoot/local/comparison"
+        $artifact = "Comparison-$Comparison.3gx"
+    } elseif ($Follow -or $StartIndex) { throw 'Select a comparison scene first' }
+    Copy-Item "$overlay/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.
     (Get-Item "$repo/src/Outdoor.cpp").LastWriteTimeUtc = [DateTime]::UtcNow
@@ -27,7 +39,7 @@ try {
     Copy-Item "$PSScriptRoot/core/playlist.hpp" "$repo/include/playlist.hpp" -Force
     Copy-Item "$PSScriptRoot/core/motion.hpp" "$repo/include/motion.hpp" -Force
     Copy-Item "$PSScriptRoot/plugin/Services.inc" "$repo/include/Services.inc" -Force
-    Copy-Item "$PSScriptRoot/plugin/Playlist.inc" "$repo/include/Playlist.inc" -Force
+    Copy-Item "$overlay/Playlist.inc" "$repo/include/Playlist.inc" -Force
     Copy-Item "$PSScriptRoot/plugin/Motion.inc" "$repo/include/Motion.inc" -Force
     $patchPath = 'src/platform/ctrpf/Plugin_Patches.cpp'
     $patches = (git -C $repo show "HEAD:$patchPath") -join "`n"
@@ -49,12 +61,14 @@ try {
         & C:/devkitPro/msys2/usr/bin/bash.exe -lc "export PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:`$PATH; cd $path && make DEVMODE=0 -j8"
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
+        $hasSampler = [bool]($symbols -match 'comparison::step\(')
+        if ($hasSampler -ne [bool]$Comparison) { throw 'Wrong comparison build' }
         if ($LASTEXITCODE -or !($symbols -match 'CTRPluginFramework::AddOutdoor\(') -or
             ($symbols -match 'labTouch|testTouch') -or
             ($symbols -match 'labStart')) { throw 'Unexpected outdoor build symbols' }
         & C:/devkitPro/tools/bin/3gxtool.exe -s -d Vapecord_Public.elf Vapecord-ACNL-Plugin.plgInfo PlaceAnything.3gx
         if ($LASTEXITCODE) { throw 'Packaging failed' }
         New-Item -ItemType Directory -Force "$PSScriptRoot/local" | Out-Null
-        Copy-Item PlaceAnything.3gx "$PSScriptRoot/local/PlaceAnything.3gx" -Force
+        Copy-Item PlaceAnything.3gx "$PSScriptRoot/local/$artifact" -Force
     } finally { Pop-Location }
 } finally { subst $driveName /D }

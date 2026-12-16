@@ -51,8 +51,14 @@ inline bool effectSwitch(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind) 
 inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool trigger=false) {
     if (!linkedTable(tv)) return 0;
     const uint32_t base=tv-0x2ACD4;
-    if (trigger)
-        return vtable==base+0x2709C && method==base+0x6D18 ? 2 : 0;
+    if (trigger) {
+        // These native two-state animations own their return to idle.
+        // Match complete table/method pairs, never a method in isolation.
+        if ((vtable==base+0x2709C && method==base+0x6D18) ||
+            (vtable==base+0x2568C && method==base+0x4448) ||
+            (vtable==base+0x29800 && method==base+0x168A4)) return 2;
+        return 0;
+    }
     if ((vtable==tv && method==base+0x1C954) ||
         (vtable==base+0x268D0 && method==base+0x6198) ||
         (vtable==base+0x2B764 && method==base+0x1E434) ||

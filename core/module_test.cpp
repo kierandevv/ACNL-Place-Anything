@@ -23,6 +23,12 @@ int main() {
     assert(poseStates(10)==4 && poseOffset(tv,base+0x2883C,base+0xDBE8,10)==0x834);
     assert(!poseOffset(tv,base+0x2883C,base+0xDBE8,9));
     assert(!poseOffset(tv,base+0x2883C,base+0xDBEC,10));
+    assert(momentary(5) && momentary(51));
+    assert(powerStates(tv,base+0x2568C,base+0x4448,true)==2);
+    assert(powerStates(tv,base+0x29800,base+0x168A4,true)==2);
+    assert(!powerStates(tv,base+0x2568C,base+0x168A4,true));
+    assert(!powerStates(tv,base+0x29800,base+0x4448,true));
+    assert(!powerStates(tv,base+0x2568C,base+0x4448));
     assert(momentary(3) && momentary(4) && !momentary(2) && !momentary(9));
     assert(poseOffset(tv,base+0x2B4B0,base+0x1E0AC,8)==0x83C);
     assert(poseOffset(tv,base+0x2B210,base+0x1DB54,9)==0x834);

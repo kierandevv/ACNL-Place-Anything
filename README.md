@@ -57,6 +57,8 @@ The desk light and outdoor sign now contribute to the nearest lamp's light on th
 
 Candle flames now respond to **A** outdoors. The snow machine and sprinkler share the same switch path. The campfire and fireplace keep burning through a tap, just as they did in the indoor test. The compass and round clock are passive. Only one nearby lamp or lit effect contributes to the player light at a time.
 
+The [automated Azahar comparison](docs/comparison.md) covers the other 97 groups. Each representative received an A input indoors and outdoors. The report separates measured transitions from cases requiring another test. The lab bench now uses the same guarded animation channels as the lab chair. Three additional one-shot interactions return to idle without saving the temporary state.
+
 ## Run the checks
 
 With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the twelve host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.

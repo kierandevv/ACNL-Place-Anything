@@ -56,9 +56,9 @@ The local sample contains 1,126 single-cell candidates, 40 two-cell bed candidat
 
 The shared class list lives in [families.def](../core/families.def). The catalog check rejects a missing or duplicate class. The representative report groups the 1,654 floor candidates by class, shape, interaction and surface role. It separates lamps from ordinary decorations and tabletop candidates from floor-only items. Each group lists an observed example when available, otherwise the first candidate. An observation may be a failure or a partial test. The counts do not measure parity.
 
-The catalog has 82 recorded item observations across 49 of the 146 groups. That leaves 97 groups without a first example, 1,475 additional individual checks and 119 deferred wall items. These totals include pending interactions in the observation count.
+The catalog tracks 82 individual observations across 49 of 146 groups. Its 97 “new combination” entries now have a separate [automated comparison](comparison.md). Keeping the two types of evidence separate avoids marking automated probes as end-to-end item tests. The queue also includes 1,475 other individual checks and 119 deferred wall items.
 
-Use the queue to start with one item from each unobserved group. Repeat the recorded cases next, then check other items individually and leave wall placements deferred. Compare against an indoor reference and record the actual actions, visual result, sound, pickup and reload separately. Never mark sibling items tested based on the representative alone.
+Use the comparison report to prioritize manual checks of the 97 representatives. Repeat the recorded cases next, then check other items individually and leave wall placements deferred. Compare against an indoor reference and record the actual actions, visual result, sound, pickup and reload separately. Never mark sibling items tested based on the representative alone.
 
 ### Checks for lighting, clocks and sound
 

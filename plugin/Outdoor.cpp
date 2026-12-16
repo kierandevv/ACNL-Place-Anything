@@ -77,7 +77,7 @@ struct TopMotion {
     unsigned frames;
 } topMotion{};
 void finishPickup();
-Hook inputHook, resetHook, commitHook;
+Hook inputHook, resetHook, shortResetHook, commitHook;
 outdoor::Layout layout{};
 bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false;
 unsigned restoreIndex=0, delay=0;
@@ -94,7 +94,7 @@ struct Grip {
     outdoor::Retreat retreat{};
     bool pulling=false,upper=false;
 } grip;
-Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook;
+Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook;
 Hook indoorParamsHook;
 // Only this stage resource test selects Item/Param/ItemIndoor.bin.
@@ -145,9 +145,9 @@ void throwItem(const u32* item,const float* target) {
                                      *reinterpret_cast<float*>(entry+0x1C))) trace->flight=2;
 }
 
-// The chair idle callback requests three animation channels. Some
+// The chair and lab bench idle callbacks request three animation channels. Some
 // outdoor models advertise a clip without binding its controller.
-void chairLoop(u32 actor) {
+void furnitureLoop(u32 actor) {
     unsigned mask=31;
     if (findPreview(actor)) {
         if (!*reinterpret_cast<const u32*>(actor+0x2C8+0x14)) mask&=~1u;
@@ -371,6 +371,8 @@ bool profile() {
         matches(0x53FCA4,0xE59F00BC) && matches(0x53FD68,0x15D0) &&
         matches(0x53FCAC,0xEBF84AF2) && matches(0x611E84,0xEB034ACF) &&
         matches(0x1908D8,0xEB0F65BD) &&
+        matches(0x6309D8,0xE3500024) && matches(0x6309E4,0xE3A0001F) &&
+        matches(0x630A00,0xEBFD06D2) && matches(0x630A2C,0x3F800000) &&
         matches(0x18D000,0xEB0F9552) && matches(0x18D020,0x3F800000) &&
         matches(0x4E4BC4,0xEB09B398) && matches(0x751A38,0x13500012) &&
         matches(0x4E4C24,0xEBFFF321) &&
@@ -450,6 +452,9 @@ bool profile() {
         matches(0x611968,0xEBF39695) &&
         matches(0x609088,0xE92D4010) && matches(0x60908C,0xEB084C3B) &&
         matches(0x609090,0xE8BD8010) && matches(0x81C180,0xE280101C) &&
+        matches(0x570320,0xE92D41F0) && matches(0x570370,0xEB075682) &&
+        matches(0x4E7508,0xE92D40F0) && matches(0x4E7530,0xE59CC098) &&
+        matches(0x4E7574,0x0A00001B) &&
         matches(0x4E7A14,0xE92D40F0) && matches(0x4E7A50,0x0A000029) &&
         matches(0x10C4B4,0x4605B530) &&
         matches(0x10C4EC,0x00140000) &&
@@ -712,7 +717,7 @@ u32 readyActor(unsigned i) {
 
 // The animation completion request normally requires an indoor room.
 // Forward only a tracked trigger's reset to its own state handler.
-bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
+u32 resetMethod(u32 actor,u32 next,u32 a,u32 b) {
     if (next==0 && a==~0u && b==~0u && findPreview(actor) &&
         inTown() &&
         *reinterpret_cast<const u8*>(actor+0x834)==1 && furnitureLinked()) {
@@ -722,8 +727,28 @@ bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
             outdoor::powerStates(tvTable.load(),vt,method,true)==2 &&
             matches(method,0xE92D4070) && matches(method+0x10,0xE3540002) &&
             matches(method+0x50,0x15C54834))
-            return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
+            return method;
     }
+    return 0;
+}
+// Some two-state toys use the five-argument variant. Preserve its
+// original calling convention for all other furniture and rooms.
+bool shortResetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c) {
+    if (auto method=resetMethod(actor,next,a,b)) {
+        // Class 51 also requests a reset when the indoor tile lookup
+        // fails in town. Wait for its normal clip completion instead.
+        if (method==tvTable.load()-0x2ACD4+0x4448) {
+            using Complete=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,float);
+            if (!reinterpret_cast<Complete>(0x570320)(actor,31,-10.f)) return false;
+        }
+        return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
+    }
+    return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32>(
+        actor,next,a,b,c);
+}
+bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
+    if (auto method=resetMethod(actor,next,a,b))
+        return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
     return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32,u32,u32>(
         actor,next,a,b,c,d,e);
 }
@@ -1706,7 +1731,8 @@ void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
-    chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&chairLoop)).SetFlags(USE_LR_TO_RETURN);
+    benchLoopHook.Initialize(0x630A00,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
+    chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
     indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
@@ -1720,6 +1746,7 @@ void AddOutdoor(PluginMenu* menu) {
     effectHook.Initialize(0x2FF020,reinterpret_cast<u32>(&loadSequence)).SetFlags(USE_LR_TO_RETURN);
     groupHook.Initialize(0x6B1FFC,reinterpret_cast<u32>(&stageAudioGroup)).SetFlags(USE_LR_TO_RETURN);
     soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
+    shortResetHook.InitializeForMitm(0x4E7508,reinterpret_cast<u32>(&shortResetAnimation));
     resetHook.InitializeForMitm(0x4E7A14,reinterpret_cast<u32>(&resetAnimation));
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
@@ -1736,9 +1763,9 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&indoorParamsHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&indoorParamsHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
-                   &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
+                   &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {
         if (hook->Enable()!=HookResult::Success) {

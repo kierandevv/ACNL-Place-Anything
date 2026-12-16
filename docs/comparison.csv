@@ -1,0 +1,98 @@
+item,kind,shape,family,surface,input,result,indoor,outdoor
+29E0,23,0,regular dresser,,tap/cancel,check menu,3>3 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=999
+29E1,25,0,regular dresser,,tap/cancel,manual review,1>1 changed=1 cue=1000850 handle=1 action=999,1>1 changed=0 cue=0 handle=0 action=999
+29E5,1,0,decoration,support candidate,tap,manual review,0>1 changed=1 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+29E7,1,1,decoration,,tap,manual review,1>0 changed=1 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+29EB,23,1,regular dresser,support candidate,tap/cancel,check menu,1>1 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=999
+29F2,1,0,decoration,,tap,manual review,0>1 changed=1 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+29F6,23,1,regular dresser,,tap/cancel,check menu,1>1 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=999
+2A07,59,0,clock,,tap,manual review,1>1 changed=0 cue=1000860 handle=1 action=98,1>1 changed=0 cue=1000860 handle=1 action=0
+2A0F,19,1,front seat,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2A38,23,0,regular dresser,support candidate,tap/cancel,check menu,1>1 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=999
+2A4B,39,1,music player,support candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=15
+2A5F,41,1,broadcast,,tap,different start,0>1 changed=1 cue=100095E handle=1 action=98,1>0 changed=1 cue=100095F handle=1 action=196
+2A6C,41,0,broadcast,,tap,same sampled transition,1>0 changed=1 cue=100095F handle=1 action=98,1>0 changed=1 cue=100095F handle=1 action=196
+2A96,8,1,opening and closing,2x1 upper trial,tap,different start,1>3 changed=1 cue=100082C handle=1 action=98,3>1 changed=1 cue=100082D handle=1 action=196
+2AB7,45,1,instrument,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2ACD,55,0,display furniture,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2ADB,38,0,music player,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=15
+2AF8,59,1,clock,,tap,manual review,1>1 changed=0 cue=1000860 handle=1 action=98,1>1 changed=0 cue=1000860 handle=1 action=0
+2AF9,61,0,effect with point light,,tap,same sampled transition,1>0 changed=1 cue=100087B handle=1 action=98,1>0 changed=1 cue=100087B handle=1 action=196
+2B03,2,1,animated switch,,tap,different start,0>1 changed=1 cue=0 handle=0 action=98,1>0 changed=1 cue=0 handle=0 action=196
+2B08,2,2,animated switch,,tap,same sampled transition,1>0 changed=1 cue=0 handle=0 action=98,1>0 changed=1 cue=0 handle=0 action=196
+2B09,1,2,decoration,,tap,manual review,0>1 changed=1 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+2B0A,1,1,check decoration effect,,tap,manual review,0>1 changed=1 cue=1000896 handle=1 action=98,1>0 changed=1 cue=1000896 handle=1 action=196
+2B0D,1,1,decoration,2x1 upper trial,tap,manual review,1>0 changed=1 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+2B1D,1,0,check decoration effect,,tap,manual review,0>1 changed=1 cue=1000897 handle=1 action=98,1>0 changed=1 cue=1000897 handle=1 action=196
+2B26,4,0,one-shot trigger,,tap,same sampled transition,0>1 changed=1 cue=100081D handle=1 action=98,0>1 changed=1 cue=100081D handle=1 action=196
+2B32,43,0,wheeled furniture,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2B39,3,0,one-shot trigger,,tap,same sampled transition,0>1 changed=1 cue=1000806 handle=1 action=98,0>1 changed=1 cue=1000806 handle=1 action=196
+2B3E,6,2,motorized switch,,tap,same sampled transition,1>0 changed=1 cue=1000820 handle=1 action=98,1>0 changed=1 cue=1000820 handle=1 action=196
+2B41,36,1,lab bench,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2B46,8,0,opening and closing,,tap,different start,1>3 changed=1 cue=1000830 handle=1 action=98,3>1 changed=1 cue=1000831 handle=1 action=196
+2B4D,46,0,compass,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2B64,55,1,display furniture,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2B6C,55,2,display furniture,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2B9A,1,2,check decoration effect,,tap,manual review,0>1 changed=1 cue=100089C handle=1 action=98,1>0 changed=1 cue=100089C handle=1 action=196
+2BA9,3,1,one-shot trigger,2x1 upper trial,tap,same sampled transition,0>1 changed=1 cue=100080A handle=1 action=98,0>1 changed=1 cue=100080A handle=1 action=196
+2BAA,9,0,opening and closing,,tap,different start,1>3 changed=1 cue=1000838 handle=1 action=98,3>1 changed=1 cue=1000839 handle=1 action=196
+2BB7,1,0,check decoration effect,upper candidate,tap,manual review,1>0 changed=1 cue=100093E handle=1 action=98,1>0 changed=1 cue=100093E handle=1 action=196
+2BEE,45,2,instrument,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2BF5,75,0,trash,,tap/cancel,manual review,0>1 changed=1 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2BF8,76,0,trash,,tap/cancel,manual review,0>1 changed=1 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2C03,3,1,one-shot trigger,,tap,same sampled transition,0>1 changed=1 cue=100080D handle=1 action=98,0>1 changed=1 cue=100080D handle=1 action=196
+2C0A,2,0,animated switch,support candidate,tap,different start,0>1 changed=1 cue=10008B6 handle=1 action=98,1>0 changed=1 cue=10008B6 handle=1 action=196
+2C20,6,0,motorized switch,,tap,same sampled transition,1>0 changed=1 cue=1000823 handle=1 action=98,1>0 changed=1 cue=1000823 handle=1 action=196
+2C3C,62,0,toilet,,tap/cancel,manual review,0>1 changed=1 cue=1000875 handle=1 action=98,1>0 changed=1 cue=0 handle=0 action=0
+2C3E,24,0,regular dresser,support candidate,tap/cancel,check menu,1>1 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=999
+2C3F,7,0,motor with coast-down,support candidate,tap,different start,0>1 changed=1 cue=1000829 handle=1 action=98,1>0 changed=1 cue=1000829 handle=1 action=196
+2C49,38,1,music player,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=15
+2C4F,39,0,music player,upper candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=15
+2C54,58,0,clock,upper candidate,tap,manual review,1>1 changed=0 cue=1000860 handle=1 action=98,1>1 changed=0 cue=1000860 handle=1 action=0
+2C5B,12,0,desk,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2C5C,11,0,desk,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2C67,53,0,contact effect,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=0,0>0 changed=0 cue=0 handle=0 action=0
+2C68,63,0,electronic switch,,tap,different start,0>1 changed=1 cue=10008A9 handle=1 action=98,1>0 changed=1 cue=0 handle=0 action=196
+2C6E,26,0,regular dresser,,tap/cancel,check menu,1>1 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=999
+2C8D,51,0,launcher,,tap,same sampled transition,0>0 changed=1 cue=10007F9 handle=1 action=98,0>0 changed=1 cue=10007F9 handle=1 action=196
+2C91,8,2,opening and closing,,tap,different start,1>3 changed=1 cue=10007FC handle=1 action=98,3>1 changed=1 cue=10007FD handle=1 action=196
+2C93,3,2,one-shot trigger,,tap,same sampled transition,0>1 changed=1 cue=10007FF handle=1 action=98,0>1 changed=1 cue=10007FF handle=1 action=196
+2CA1,49,0,phone,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2CA3,47,0,piggy bank,upper candidate,tap/cancel,manual review,0>1 changed=1 cue=10008A3 handle=1 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2CA4,56,0,bellpoint,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2CA8,54,0,bamboo grass,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2CF2,65,0,theremin,,tap,manual review,0>1 changed=1 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+2D0E,7,1,motor with coast-down,,tap,same sampled transition,1>0 changed=1 cue=10008DD handle=1 action=98,1>0 changed=1 cue=10008DD handle=1 action=196
+2D42,20,0,stool,upper candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2D44,55,0,display furniture,support candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2D4C,14,0,special chair,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2D61,39,1,music player,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=15
+2D88,20,0,stool,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=1000958 handle=1 action=126
+2E58,10,2,appliance,,tap,different start,1>3 changed=1 cue=10008FF handle=1 action=98,3>1 changed=1 cue=1000901 handle=1 action=196
+2E5E,61,2,effect with point light,,tap,same sampled transition,1>0 changed=1 cue=1000874 handle=1 action=98,1>0 changed=1 cue=1000874 handle=1 action=196
+2EA0,51,0,launcher,upper candidate,tap,same sampled transition,0>1 changed=1 cue=1000947 handle=1 action=98,0>1 changed=1 cue=1000947 handle=1 action=196
+2ED4,44,0,line marker,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2EFD,7,1,motor with coast-down,support candidate,tap,same sampled transition,1>0 changed=1 cue=1000976 handle=1 action=98,1>0 changed=1 cue=1000976 handle=1 action=196
+2F2A,20,1,stool,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=1000958 handle=1 action=126
+2F53,55,1,display furniture,support candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2F92,80,0,game console,upper candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,1>1 changed=0 cue=0 handle=0 action=0
+2FA2,8,1,opening and closing,,tap,different start,1>3 changed=1 cue=10009B5 handle=1 action=98,3>1 changed=1 cue=10009B6 handle=1 action=196
+2FD8,20,1,stool,support candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=1000846 handle=1 action=126
+2FDA,1,3,check decoration effect,,tap,manual review,0>1 changed=1 cue=1000117 handle=1 action=98,1>0 changed=1 cue=1000117 handle=1 action=196
+3015,79,0,game console,upper candidate,tap/cancel,manual review,3>3 changed=0 cue=0 handle=0 action=98,3>3 changed=0 cue=0 handle=0 action=0
+301D,42,0,broadcast,,tap,different start,1>3 changed=1 cue=10009C0 handle=1 action=98,3>1 changed=1 cue=10009C1 handle=1 action=196
+3025,9,2,opening and closing,,tap,same sampled transition,3>1 changed=1 cue=10009A1 handle=1 action=98,3>1 changed=1 cue=10009A1 handle=1 action=196
+302E,6,4,motorized switch,,tap,different start,0>1 changed=1 cue=10009D4 handle=1 action=98,1>0 changed=1 cue=10009D5 handle=1 action=196
+3030,2,4,animated switch,,tap,same sampled transition,1>0 changed=1 cue=10009D6 handle=1 action=98,1>0 changed=1 cue=10009D6 handle=1 action=196
+3038,7,4,motor with coast-down,,tap,different start,0>1 changed=1 cue=10009D9 handle=1 action=98,1>0 changed=1 cue=10009DA handle=1 action=196
+303A,9,4,opening and closing,,tap,same sampled transition,3>1 changed=1 cue=10009DE handle=1 action=98,3>1 changed=1 cue=10009DE handle=1 action=196
+3041,4,4,one-shot trigger,,tap,same sampled transition,0>1 changed=1 cue=10009DC handle=1 action=98,0>1 changed=1 cue=10009DC handle=1 action=196
+3042,57,0,clock,upper candidate,tap,manual review,2>2 changed=0 cue=1000860 handle=1 action=98,2>2 changed=0 cue=1000860 handle=1 action=0
+304A,63,1,electronic switch,,tap,same sampled transition,1>0 changed=1 cue=100095F handle=1 action=98,1>0 changed=1 cue=100095F handle=1 action=196
+3084,84,0,gossip stone,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+3085,53,0,contact effect,upper candidate,tap,manual review,0>0 changed=0 cue=0 handle=0 action=0,0>0 changed=0 cue=0 handle=0 action=0
+309B,5,0,special egg,upper candidate,tap,same sampled transition,0>0 changed=1 cue=1000A16 handle=1 action=98,0>0 changed=1 cue=1000A16 handle=1 action=196
+30A0,40,1,music player,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=15
+30A6,9,1,opening and closing,2x1 upper trial,tap,different start,1>2 changed=1 cue=1000A0B handle=1 action=98,3>1 changed=1 cue=1000A0C handle=1 action=196
+30B5,63,2,electronic switch,,tap,different start,0>1 changed=1 cue=100095E handle=1 action=98,1>0 changed=1 cue=100095F handle=1 action=196
+30CB,83,0,instruction manual,upper candidate,tap/cancel,manual review,30>30 changed=0 cue=0 handle=0 action=98,30>30 changed=0 cue=0 handle=0 action=0

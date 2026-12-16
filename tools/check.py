@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 import catalog
+import compare
 import verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +17,7 @@ def hooks(source, verifier):
     declarations = re.findall(r'(\w+)\.Initialize(?:ForMitm)?\((0x\w+),', source)
     names = {name for name, _ in declarations}
     sites = {int(address, 16) for _, address in declarations}
-    if len(names) != 31 or len(sites) != len(declarations) or len(sites) != len(names):
+    if len(names) != 33 or len(sites) != len(declarations) or len(sites) != len(names):
         raise ValueError('Missing or duplicate outdoor hook')
     group = re.search(r'Hook\* hooks\[\]=\{([^}]+)\}', source)
     enabled = re.findall(r'&(\w+)', group[1]) if group else []
@@ -63,6 +64,7 @@ def main():
         check_vapecord(args.vapecord, sites)
     if args.catalog:
         data = args.catalog.read_bytes()
+        compare.validate(compare.cases(), data)
         rows = catalog.audit(data)
         details = list(catalog.checklist(data, rows))
         groups = list(catalog.representatives(details))
