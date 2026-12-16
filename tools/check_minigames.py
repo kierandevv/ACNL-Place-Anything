@@ -1,9 +1,10 @@
 """Check the EUR WA minigame checksum and compare per-resident data without editing saves."""
 import argparse
+from collections import Counter
 from pathlib import Path
 import struct
 
-from check_recovery import inventories
+from check_recovery import crc32c, inventories
 
 
 def checksum(payload):
@@ -14,6 +15,46 @@ def checksum(payload):
         for _ in range(8):
             value = ((value << 1) & 0xffffffff) ^ (0x04c11db7 if value >> 31 else 0)
     return value ^ 0xffffffff
+
+
+def attachments(data, player=1):
+    """Count item IDs only. Never read out message text or personal details."""
+    if len(data) != 0x89b00 or player not in range(1, 5):
+        raise ValueError('Expected a WA save and resident 1 to 4')
+    if crc32c(data[0x73958:0x89ae0]) != struct.unpack_from('<I', data, 0x73954)[0]:
+        raise ValueError('Invalid shared storage checksum')
+    result = {}
+    for name, start, size in [('mailbox', 0x73958+(player-1)*0x1b88, 10),
+                              ('shared letter pool', 0x7bdf8, 80)]:
+        ids = (struct.unpack_from('<H', data, start+slot*0x280+0x274)[0]
+               for slot in range(size))
+        result[name] = Counter(item for item in ids if item != 0x7ffe)
+    return result
+
+
+def new_attachments(before, after, player=1):
+    old, new = attachments(before, player), attachments(after, player)
+    return {name: new[name] - old[name] for name in new}
+
+
+def check_gifts(before, after, player=1):
+    """Verify a controlled transfer of both fruit-panel prizes into pockets."""
+    if records(before) != records(after) or puzzle(before) != puzzle(after):
+        raise ValueError('Minigame progress changed during gift collection')
+
+    def counts(data):
+        mail = attachments(data, player)
+        offset = (player - 1) * 0xa480
+        carried = Counter(struct.unpack_from('<H', data, offset+0x70a8+i*0x280+0x274)[0]
+                          for i in range(10))
+        items = Counter(struct.unpack_from('<16I', data, offset+0x6c70))
+        return mail['mailbox'], carried, items
+
+    old, held, pockets = counts(before)
+    new, letters, current = counts(after)
+    for item in (0x248f, 0x23e7):
+        if (old[item], held[item], new[item], letters[item], current[item]-pockets[item]) != (1, 0, 0, 0, 1):
+            raise ValueError(f'Expected one mailbox gift {item:04X} transferred to pockets')
 
 
 def coupon_values(data, player=1):
@@ -49,6 +90,22 @@ def puzzle(data):
     if checksum(block[4:]) != struct.unpack_from('<I', block)[0]:
         raise ValueError("Invalid Puzzle League checksum")
     return block[4:]
+
+
+def check_story(before, after):
+    """Check an isolated WA Story advance with an existing Easy score."""
+    changed = compare_puzzle(before, after)
+    # Observed in the first resident's EUR WA Story run. Treat fields as
+    # regression markers, without assigning them a meaning for other modes.
+    start, end = (struct.unpack_from('<II', data, 0x52c34) for data in (before, after))
+    # The first field resets after the final match. The second keeps 7.
+    if not (start[0] == start[1] < end[1] <= 7 and
+            end[0] == (0 if end[1] == 7 else end[1])):
+        raise ValueError('Unexpected Story checkpoint transition')
+    score, = struct.unpack_from('<I', before, 0x52c9c)
+    if not score or before[0x52c9c:0x52ca0] != after[0x52c9c:0x52ca0]:
+        raise ValueError('Missing or changed Easy leaderboard entry')
+    return start[1], end[1], score, changed
 
 
 def compare_puzzle(before, after):
@@ -92,11 +149,19 @@ if __name__ == '__main__':
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
     parser.add_argument('--player', type=int, default=1)
-    parser.add_argument('--game', choices=('island', 'puzzle', 'claim'), default='island')
+    parser.add_argument('--game', choices=('island', 'puzzle', 'claim', 'story', 'gifts'), default='island')
+    parser.add_argument('--mail', action='store_true', help='Also report increases in attached item counts')
     args = parser.parse_args()
     try:
         before, after = args.before.read_bytes(), args.after.read_bytes()
-        if args.game == 'claim':
+        if args.game == 'gifts':
+            check_gifts(before, after, args.player)
+            print('Fruit-panel wall and floor collected once each. Both games unchanged.')
+        elif args.game == 'story':
+            start, end, score, changed = check_story(before, after)
+            print(f'Story checkpoint advanced from {start} to {end}. Easy score {score} retained. '
+                  f'{changed} Puzzle League bytes changed.')
+        elif args.game == 'claim':
             count = check_claim(before, after, args.player)
             print(f'Player {args.player} collected {count} coupons. No pending balance. Both games unchanged.')
         elif args.game == 'puzzle':
@@ -105,5 +170,9 @@ if __name__ == '__main__':
         else:
             count = compare(before, after, args.player)
             print(f'Player {args.player} changed {count} island bytes. Other residents and Puzzle League unchanged.')
+        if args.mail:
+            for name, gained in new_attachments(before, after, args.player).items():
+                items = ', '.join(f'{item:04X} x{n}' for item, n in sorted(gained.items()))
+                print(f'{name} increases = {items or "none"}')
     except (OSError, ValueError) as error:
         parser.error(str(error))

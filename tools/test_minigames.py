@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from check_minigames import check_claim, checksum, compare, compare_puzzle, records
+from check_minigames import check_claim, check_gifts, check_story, checksum, compare, compare_puzzle, new_attachments, records
 from check_recovery import crc32c
 
 
@@ -64,3 +64,55 @@ class MinigameTest(unittest.TestCase):
                 check_claim(before, wrong)
         with self.assertRaisesRegex(ValueError, 'pending'):
             check_claim(after, after)
+
+    def test_story_keeps_score(self):
+        def story(stage, other, score):
+            data = fixture()
+            struct.pack_into('<II', data, 0x52c34, stage, other)
+            struct.pack_into('<I', data, 0x52c9c, score)
+            struct.pack_into('<I', data, 0x52c30, checksum(data[0x52c34:0x53424]))
+            return data
+
+        old = story(2, 2, 3270)
+        self.assertEqual(check_story(old, story(4, 4, 3270)), (2, 4, 3270, 2))
+        self.assertEqual(check_story(story(6, 6, 3270), story(0, 7, 3270)), (6, 7, 3270, 2))
+        for invalid in (story(3, 2, 3270), story(1, 1, 3270), story(4, 4, 0),
+                        story(0, 6, 3270), story(7, 7, 3270), story(8, 8, 3270)):
+            with self.assertRaises(ValueError):
+                check_story(old, invalid)
+
+    def test_mail_counts_ignore_reordering(self):
+        def mail(*items):
+            data = bytearray(0x89b00)
+            for i in range(10):
+                item = items[i] if i < len(items) else 0x7ffe
+                struct.pack_into('<H', data, 0x73958+i*0x280+0x274, item)
+            struct.pack_into('<I', data, 0x73954, crc32c(data[0x73958:0x89ae0]))
+            return data
+
+        old, new = mail(0x3018, 0x23e7), mail(0x23e7, 0x3018, 0x3018)
+        self.assertEqual(new_attachments(old, new)['mailbox'], {0x3018: 1})
+        self.assertEqual(new_attachments(old, new, 2)['mailbox'], {})
+        new[0x7bdf8] ^= 1
+        with self.assertRaisesRegex(ValueError, 'storage checksum'):
+            new_attachments(old, new)
+
+    def test_puzzle_gifts(self):
+        def gifts(mail=(), pockets=(), carried=()):
+            data = fixture()
+            for start, items in ((0x73958, mail), (0x70a8, carried)):
+                for slot, item in enumerate(items):
+                    struct.pack_into('<H', data, start+slot*0x280+0x274, item)
+            for slot, item in enumerate(pockets):
+                struct.pack_into('<I', data, 0x6c70+slot*4, item)
+            struct.pack_into('<I', data, 0x6c28, crc32c(data[0x6c2c:0xa520]))
+            struct.pack_into('<I', data, 0x73954, crc32c(data[0x73958:0x89ae0]))
+            return data
+
+        prizes = (0x248f, 0x23e7)
+        before = gifts(mail=prizes)
+        check_gifts(before, gifts(pockets=prizes[::-1]))
+        for invalid in (gifts(pockets=prizes[:1]), gifts(pockets=prizes*2),
+                        gifts(prizes, prizes), gifts((), prizes, prizes)):
+            with self.assertRaisesRegex(ValueError, 'mailbox gift'):
+                check_gifts(before, invalid)

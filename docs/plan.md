@@ -128,8 +128,14 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Clear Puzzle League Story stages 1 and 2. Confirm Score Attack and Time Attack appear at the title screen.
 - [x] Validate the Puzzle League checkpoint, Score Attack leaderboard and unlocked modes after a full restart.
 - [x] Exceed the Beginner 1 target, save with a pending CAT bonus, collect the two coupons after restarting, then save and restart again. Verify the balance and reject a duplicate claim.
-- [ ] Verify earned mail attachments before and after delivery, plus inventory after opening a present. Track reward conditions separately from unlocks.
-- [ ] Complete the remaining islands and Story stages. Test alternate dialogue branches and handheld variants.
+- [x] Continue Story through stages 3–5. Check retry and advancement against the existing Easy leaderboard score.
+- [x] Verify fruit-panel wall and floor delivery, a full letter inventory, both opened gifts and the saved pocket counts.
+- [x] Confirm the Nintendo Story completion letter and attached fruit-panel cushion in a later town save.
+- [ ] Isolate each prize trigger from mail delivery timing.
+- [x] Confirm Continue opens stage 6 after a cold start with stage 5 complete. Check both Story markers and the Easy entry again after a loss.
+- [x] Clear normal Story stages 6 and 7. Check the final checkpoint, all five modes, Easy score and harder replay option after restarting.
+- [ ] Complete the harder Story replay and verify the umbrella. Reach the Score Attack dress target and check delivery.
+- [ ] Test the remaining islands, island map reward, dialogue branches and handheld variants.
 - [ ] Compare the native indoor music menu controls with the town panel. Recheck audible cues and track volume, including short notes, without conflating a live handle with heard sound.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
