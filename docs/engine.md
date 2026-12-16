@@ -751,3 +751,36 @@ The existing animation hook handles phase 0 then 1 for the Wii U while its scrip
 R155 exercised both games through Pockets → Display → A on separate EUR WA copies. The player stood at X 2096, Z 2193 facing a console at X 2096, Z 2224. Each game reached the same room and title or mode screen as indoors. START → End game returned to town with action 6 at the original position and the console still occupying the same tile. Each console could be used again, declined and picked up with Y. The seeded pocket row returned to its original six IDs. The runs stopped before playing a round or saving. Cue observations are from muted runs.
 
 R156 tapped and cancelled all eight handheld models in town. Each requested a native opening and closing cue and returned to idle. The [per-model results](services.csv) include both cue pairs. Only 3015 was used to launch Puzzle League. After the Wii U round trip in R155, a cancelled Bellpoint deposit also left the original wallet and account balances unchanged.
+
+## First completed island and save checks (R157)
+
+Two isolated profiles started with the same generation 14 layout and six placements. Each received one console in the empty pocket at index 12. The game placed it at (90, 68) through Display. The input driver reads both screens and sends controller and touch input. It does not write minigame progress or rewards.
+
+The team escaped Beginner Island 1 with Butch, Queenie and Rory. Results showed 36,370 points against a target of 37,000, with 24% explored. Save and quit wrote generation 15 with seven matching dresser reservations. The first resident changed 70 minigame bytes. The other three retained their data. The score appeared at file offset 0x503D8.
+
+The Desert Island Escape block starts at 0x5033C and contains a four-byte checksum followed by 0x28F0 bytes. The game uses MSB-first CRC with polynomial 0x04C11DB7, initial value zero and a final complement. Player inventory CRC32C is a separate check. The field groups in the local decompilation's SvMinigameData store four residents side by side within each field. The read-only checker reconstructs each resident independently. Changed bytes alone cannot prove that a reward arrived.
+
+A fresh Azahar process loaded the placed Wii U from generation 15. The Beginner 1 selection screen retained the clear mark, 36,370 score, same companions and 24% exploration. No direct mail change appeared in this first save. Treat the clear mark, score target and mailed items as separate results.
+
+To repeat the data checks, preserve the earlier garden_plus.dat outside the test profile. After the game finishes saving, run both commands on copies.
+
+~~~powershell
+python tools/check_minigames.py before.dat after.dat --player 1
+python tools/check_layout.py after.dat path/to/sdmc/Vapecord --player 1
+~~~
+
+The first command expects a changed island record for only the named resident and valid checksums in both files. The second checks reservations in the matching layout. Verify the in-game leaderboard or unlocked menu separately after a cold start.
+
+## Puzzle League checkpoint (R157)
+
+Puzzle League uses the adjacent block at 0x52C30 with a 0x7F0-byte payload and its own MSB-first checksum. After two Story stages the game had written ten changed payload bytes while the player was still in room 9E. The island records and ordinary inventories were unchanged. The on-disk layout was still generation 14, as expected before a town save. A minigame checkpoint is not sufficient evidence that a new outdoor placement was saved. Use `python tools/check_minigames.py before.dat after.dat --game puzzle` for a dedicated Puzzle League run.
+
+The opening Story stages unlocked Score Attack and Time Attack. An unlock is distinct from a gift. The [Puzzle League prize table](https://nookipedia.com/wiki/Animal_Crossing_Puzzle_League) lists 10,000 points in Score Attack for the Flower Fairy dress. The [island prize table](https://nookipedia.com/wiki/Desert_Island_Escape) ties the Desert Island map to meeting the target on every beginner island. These are test criteria, not results.
+
+## Coupon collection and cold reloads (R157–R161)
+
+The second escape on Beginner 1 scored 40,720 with 48% exploration. The game displayed a CAT Machine notification. After Save and quit the first score field at 0x503D8 held 40,720. The wallet was still 14 and the pending amount at 0x8DDC was 2. A cold start and Receive Coupons showed the two-coupon Desert Island Escape bonus. Collecting it raised the wallet to 16. After saving and restarting again, the machine still showed 16 and reported no coupons to collect. The census total also rose from 14 to 16. No second grant was made by the plugin.
+
+For a controlled test without other earnings or spending, use `python tools/check_minigames.py target.dat claimed.dat --game claim`. Both files must have valid inventory and minigame checksums. This compares the combined amount in the five pending counters with the wallet change and requires both minigame records to remain intact. Only the actual CAT screen identifies the source of the bonus. A capped wallet or any unrelated change needs a different comparison.
+
+Puzzle League Story progressed through Tortimer and Graham. Score Attack on Easy ended at 3,270 points. After leaving the minigame and choosing Save and quit, the Puzzle League payload differed by 19 bytes from the starting copy. The Easy score appeared at 0x52C9C. All island records were identical. The layout was generation 15 with seven matching reservations. After a fresh boot the placed handheld opened the game with Score Attack and Time Attack available, the Easy leaderboard showed 3,270, and Continue restored Kevin in stage 3. The minigame can checkpoint independently of the outdoor layout. Use a normal town save before quitting Azahar.

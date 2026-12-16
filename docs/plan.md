@@ -124,7 +124,12 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Check bank balances after saving, the upper limit, payments and coupon exchange.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
 - [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.
-- [ ] Complete actual rounds, check rewards and progress after reload, and test the remaining dialogue branches and handheld variants.
+- [x] Escape Beginner 1, save and quit, then cold boot the same town. Check the leaderboard and all seven dresser reservations.
+- [x] Clear Puzzle League Story stages 1 and 2. Confirm Score Attack and Time Attack appear at the title screen.
+- [x] Validate the Puzzle League checkpoint, Score Attack leaderboard and unlocked modes after a full restart.
+- [x] Exceed the Beginner 1 target, save with a pending CAT bonus, collect the two coupons after restarting, then save and restart again. Verify the balance and reject a duplicate claim.
+- [ ] Verify earned mail attachments before and after delivery, plus inventory after opening a present. Track reward conditions separately from unlocks.
+- [ ] Complete the remaining islands and Story stages. Test alternate dialogue branches and handheld variants.
 - [ ] Compare the native indoor music menu controls with the town panel. Recheck audible cues and track volume, including short notes, without conflating a live handle with heard sound.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
