@@ -1,0 +1,39 @@
+"""Synthetic files only. Keep personal layouts and saves out of fixtures."""
+import struct
+import unittest
+
+from check_layout import decode, fingerprint
+
+
+def make(version=3, index=23, flags=2, pocket=14):
+    size = 256 if version == 3 else 46
+    body = bytearray(size-4)
+    struct.pack_into("<4sII", body, 0, b"PLA"+bytes([version]), 7, 2)
+    struct.pack_into("<I6B", body, 12+10*index, 0x12342f28, 65, 69, flags, pocket, 179, 112)
+    return body + struct.pack("<I", fingerprint(body))
+
+
+class LayoutTests(unittest.TestCase):
+    def test_sizes_and_state(self):
+        for version in (1, 2, 3):
+            data = make(version, 2)
+            self.assertEqual(decode(data, 7, 0), (2, {179: (0x12342f28, 65, 69, 2, 0, 0)}))
+        self.assertEqual(decode(make(flags=0xb2, pocket=0x5e), 7, 0)[1][179][-1], 91)
+
+    def test_invalid_states(self):
+        for data in (make(1, 0, 6), make(flags=12), make(flags=0x14), make(pocket=0x60)):
+            with self.assertRaises(ValueError):
+                decode(data, 7, 0)
+
+    def test_damage_and_wrong_slot(self):
+        data = make()
+        for key, slot in ((8, 0), (7, 1)):
+            with self.assertRaises(ValueError):
+                decode(data, key, slot)
+        for index in range(len(data)):
+            with self.assertRaises(ValueError):
+                decode(data[:index], 7, 0)
+            broken = data.copy()
+            broken[index] ^= 1
+            with self.assertRaises(ValueError):
+                decode(broken, 7, 0)

@@ -70,8 +70,26 @@ int main(int argc,char** argv) {
         assert(findAnchor(1,shape,40,40,dir,px,pz,clear,x,z));
         assert(footprint(1,shape,x,z,dir,px,pz,p) && p.covers(40,40));
         assert(!p.covers(px,pz));
-        assert(slideOrigin(p,x,z,p.centerX(),p.centerZ()));
-        assert(slideOrigin(p,x,z,x*32+16,z*32+16));
+        if (shape==3) {
+            const int sx[]={-16,0,16,0},sz[]={0,16,0,-16};
+            const int wx=p.centerX()+sx[dir],wz=p.centerZ()+sz[dir];
+            assert(slideOrigin(p,x,z,wx,wz));
+            assert(!slideOrigin(p,x,z,p.centerX()-sx[dir],p.centerZ()-sz[dir]));
+            for (int delta:{1,3}) {
+                int tx=x,tz=z;
+                auto rotated=p;
+                for (unsigned step=1;step<=4;++step) {
+                    const unsigned next=(dir+step*delta)%4;
+                    turnAnchor(rotated,next,tx,tz);
+                    assert(footprint(1,shape,tx,tz,next,-1,-1,rotated));
+                    assert(slideOrigin(rotated,tx,tz,wx,wz));
+                }
+                assert(tx==x && tz==z);
+            }
+        } else {
+            assert(slideOrigin(p,x,z,p.centerX(),p.centerZ()));
+            assert(slideOrigin(p,x,z,x*32+16,z*32+16));
+        }
         assert(!slideOrigin(p,x,z,p.centerX()+1,p.centerZ()));
         assert(!slideOrigin(p,px,pz,p.centerX(),p.centerZ()));
         auto reject=[](const acnl_outdoor::Placement&) { return false; };

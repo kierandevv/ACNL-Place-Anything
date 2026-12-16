@@ -41,8 +41,10 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 
 - [x] R17 baseline for offline EUR WA save, pickup and rebuilding actors.
 - [x] Test initial storage transfers, wider seat recognition and a saved fan switch.
-- [ ] Validate reserved item withdrawal, every seat approach and full power-state coverage.
-- [ ] Trace music initialization, controls and teardown. Verify actual audio output independently of emulator speaker volume.
+- [x] Withdraw the displayed wardrobe through its own menu and verify exactly one saved copy.
+- [ ] Validate every seat approach and full power-state coverage.
+- [x] Trace music initialization, registration, track changes and teardown.
+- [ ] Verify actual audio output independently of emulator speaker volume.
 - [ ] Expand shape support, collision and handling. Test each class and its special interactions.
 - [ ] Validate recovery, streaming, memory, every title profile and physical devices.
 

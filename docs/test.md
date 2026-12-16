@@ -9,9 +9,16 @@ Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader
 3. Choose **Pockets → desktop TV → Display**. Check the leaf arc, landing and growth. The selected pocket should become empty. **Put on Ground** remains the ordinary leaf drop.
 4. Close pockets. Wait for landing, face the TV from one tile away and press **A** twice with a pause. If the screen faces away, hold A and turn the TV twice, releasing between turns. During a scheduled program, check that the picture moves and the sound follows the switch. Repeat after entering and leaving the house. On the second run, leave the TV playing for pickup and listen for lingering sound. Press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile. Close pockets and face its front. Press A to sit and move forward to stand. Walk into the front to sit again. Stand, turn toward the chair and press Y. Confirm the pine chair is back. Try Put on Ground and check for an ordinary leaf.
 5. On flat ground, hold A facing the chair and wait for the prompt. Tilt sideways. Release both controls, then repeat three times. Check that the seat faces you again and tap A to sit. Test forward pushes with space beyond the chair. With A held, move straight away and check that the item slides into the tile you just left. Turn back to face it. Verify Y from the new location. Check for collision left on previous tiles. A blocked push must leave the piece where it was.
-6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Place a third piece, then try a fourth. Expect **Preview pool full** and an unchanged pocket. Pick up one and try the fourth again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
+6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Place a third piece, then try a fourth. Expect **Too many nearby pieces** and an unchanged pocket. Pick up one and try the fourth again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
 7. Enter a building with a piece still outside. Check the pocket stays empty and the ordinary indoor menu works. Return outdoors and wait for the piece to reappear. Check its orientation and collision. Use the save test below on a disposable town.
 8. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
+
+## Distance and recovery
+
+1. Start with a backup of the town and both matching layout files if present. Place three pieces in one area. Walk over 11 tiles away on either axis. Listen for loops that should stop. At least 20 tiles from each previous anchor, place a fourth item.
+2. Return to within eight tiles of the first group. Check all three models, rotation, sound, interaction and collision. Cross the boundary several times. Furniture must remain stable between the two thresholds. Revisit the fourth item and try Y.
+3. Save and quit, close Azahar, then use `python tools/check_layout.py path/to/garden_plus.dat path/to/sdmc/Vapecord` on the backup or closed test instance. Add `--player 2` for the second resident. This reads both generations, verifies eight player checksums and checks the newest valid layout against the actual dresser. Slot numbers start at one. A warning about an invalid generation indicates a fallback. Preserve both files for diagnosis.
+4. Cold boot and revisit each area. Check that a withdrawn item does not reappear after streaming. Repeat after a house visit. Record any failure to load before saving over evidence.
 
 ## Inventory recovery checks
 
@@ -116,7 +123,7 @@ On a fresh boot, face clear level ground and use **Pockets → desktop TV → Di
 
 The plugin writes Curve samples for each tracked actor at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
 
-Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. Successful Display lines should show 1/3, 2/3 and then 3/3 when placing three pieces in succession. The fourth should be refused.
+Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. Successful Display lines should show 1/3, 2/3 and then 3/3 when placing three pieces in succession. A fourth in the same area should be refused.
 
 ### Facing regression
 

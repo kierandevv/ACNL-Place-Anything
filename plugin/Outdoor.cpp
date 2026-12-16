@@ -23,11 +23,11 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
-    "Furniture pool unavailable", "Preview pool full", "Selection changed",
+    "Furniture pool unavailable", "Too many nearby pieces", "Selection changed",
     "Displayed. Y to pick up.", "Game declined actor",
     "Large furniture pending", "Wall furniture pending",
     "Pool read failed", "Unexpected pool size", "Pool allocation failed", "Town setup incomplete", "Furniture module not linked",
@@ -39,7 +39,7 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -51,6 +51,7 @@ bool matches(u32 address,u32 value) {
 using outdoor::StageInfo;
 using outdoor::Command;
 using outdoor::previewSlots;
+using outdoor::layoutSlots;
 Hook loadHook, moduleHook, buildHook, capacityHook, fieldHook;
 std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
 std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
@@ -61,6 +62,7 @@ Hook inputHook, resetHook, commitHook;
 outdoor::Layout layout{};
 bool dirty=false, loading=false, layoutError=false;
 unsigned restoreIndex=0, delay=0;
+u32 dormant=0;
 unsigned recordIndex[previewSlots]{};
 bool pendingPower[previewSlots]{};
 struct Grip {
@@ -171,7 +173,7 @@ const StageInfo* moduleInfo(u32 stage) {
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
     loading=stage==0;
-    restoreIndex=delay=0;
+    restoreIndex=delay=dormant=0;
     for (auto& pending:pendingPower) pending=false;
     grip=Grip{};
     used=0;
@@ -518,8 +520,10 @@ std::string layoutPath(u32 key,unsigned slot) {
 bool readLayout(const std::string& path,u32 key,outdoor::Layout& dest) {
     File f;
     outdoor::LayoutFile data{};
-    return File::Open(f,path,File::READ)==File::SUCCESS && f.GetSize()==sizeof(data) &&
-           f.Read(&data,sizeof(data))==File::SUCCESS && data.decode(key,dest);
+    if (File::Open(f,path,File::READ)!=File::SUCCESS) return false;
+    const auto length=f.GetSize();
+    if (length!=outdoor::priorSize && length!=sizeof(data)) return false;
+    return f.Read(&data,length)==File::SUCCESS && data.decode(key,dest,length);
 }
 void openLayout(u32 key) {
     if (layout.key==key) return;
@@ -719,6 +723,26 @@ bool press(u32 player,u32 checkOnly) {
 }
 
 bool levelFootprint(const acnl_outdoor::Placement&,float);
+u32 activeRecords() {
+    u32 mask=0;
+    for (unsigned i=0;i<previewSlots;++i)
+        if (traces[i].actor.load()) mask|=1u<<recordIndex[i];
+    return mask;
+}
+// The active registry cannot see stored pieces waiting for terrain clearance.
+bool storedClear(const acnl_outdoor::Placement& b) {
+    const auto active=activeRecords();
+    for (unsigned n=0;n<layoutSlots;++n) {
+        const auto& p=layout.pieces[n];
+        if (!p.item || (active&(1u<<n)) || outdoor::distance(b.x,b.y,p)>4) continue;
+        const auto param=parameters(&p.item);
+        acnl_outdoor::Placement other{};
+        if (!param || !outdoor::footprint(p.item,param[23],p.x,p.z,p.rotation,-1,-1,other) ||
+            (b.x<other.endX() && other.x<b.endX() && b.y<other.endY() && other.y<b.endY()))
+            return false;
+    }
+    return true;
+}
 Event turnPiece(unsigned i,u32 actor,int delta) {
     auto bounds=previews.cells.get(i);
     if (!bounds) return MoveBlocked;
@@ -738,10 +762,13 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     const u32 playerCell=origin.load();
     const int px=playerCell>>16,pz=playerCell&65535;
     acnl_outdoor::Placement rotated{};
+    int x=piece.x,z=piece.z;
+    outdoor::turnAnchor(*bounds,next,x,z);
     if (!param || !outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
-        !outdoor::footprint(piece.item,param[23],piece.x,piece.z,next,px,pz,rotated) ||
+        !outdoor::footprint(piece.item,param[23],x,z,next,px,pz,rotated) ||
+        !outdoor::roomFor(layout,recordIndex[i],x,z) ||
         !outdoor::reserveTurn(pending,i,rotated,px,pz,field,
-            [&](const acnl_outdoor::Placement& swept) { return levelFootprint(swept,pos[1]); }))
+            [&](const acnl_outdoor::Placement& swept) { return storedClear(swept) && levelFootprint(swept,pos[1]); }))
         return MoveBlocked;
     u16 old=*target;
     *target=next<<14;
@@ -750,7 +777,10 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
         return MoveBlocked;
     }
     piece.rotation=next;
-    layout.pieces[recordIndex[i]].rotation=next;
+    auto& saved=layout.pieces[recordIndex[i]];
+    saved.x=piece.x=x;
+    saved.z=piece.z=z;
+    saved.rotation=next;
     dirty=true;
     previews.cells=pending;
     return Turn;
@@ -794,6 +824,7 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     // Native actors can report the anchor tile while the model uses
     // the center of the occupied cells. Translate only verified pivots.
     if (!outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
+        !outdoor::roomFor(layout,recordIndex[i],x,z) || !storedClear(*pending.get(i)) ||
         !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
     // Match the native slide target. The actor owns interpolation,
     // its registration and the final collision transform.
@@ -821,6 +852,18 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
 
 // Only inspect loans during normal local play. A menu can temporarily
 // remove an item during drag and drop, so wait until the menu closes.
+// Retirement frees only the live actor. Its dresser slot and placement
+// remain owned until an explicit pickup or withdrawal.
+void retire(unsigned i,u32 actor) {
+    if (grip.actor==actor) grip=Grip{};
+    stopStereo(actor);
+    reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
+    traces[i].actor.store(0);
+    pendingPower[i]=false;
+    previews.cells.remove(i);
+    loans[i]={};
+    if (used.load()) --used;
+}
 void reconcile(u32 player) {
     if (!used.load() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         !inTown() || Game::BaseInvPointer()) return;
@@ -843,15 +886,8 @@ void reconcile(u32 player) {
             continue;
         }
         // Never mint a replacement when the player withdraws a reserved item.
-        if (grip.actor==actor) grip=Grip{};
-        stopStereo(actor);
-        reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
-        traces[i].actor.store(0);
-        pendingPower[i]=false;
-        previews.cells.remove(i);
+        retire(i,actor);
         layout.pieces[recordIndex[i]]={};
-        loan={};
-        --used;
         dirty=true;
         event=Detached;
     }
@@ -860,8 +896,13 @@ void reconcile(u32 player) {
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
-    if (ok && player && loading && (progress.load()&15)==15) restoreVillage(player);
-    else if (ok && player && (progress.load()&15)==15) reconcile(player);
+    if (ok && player && (progress.load()&15)==15) {
+        if (!loading) reconcile(player);
+        if (!grip.actor && ++delay>=12) {
+            delay=0;
+            restoreVillage(player);
+        }
+    }
     if (!player || player!=grip.player) return ok;
     const unsigned i=grip.index;
     const u32 gripActor=grip.actor;
@@ -960,13 +1001,9 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     }
     // ProcessManager finalizes asynchronously. The table count below
     // prevents reusing the pool until the game unregisters this actor.
-    stopStereo(actor);
-    reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
-    traces[i].actor.store(0);
-    previews.cells.remove(i);
+    retire(i,actor);
     layout.pieces[recordIndex[i]]={};
     dirty=true;
-    --used;
     event=Removed;
     return true;
 }
@@ -1010,53 +1047,22 @@ u32 spawn(size_t index,Arg request) {
     if (!actor) previews.cells.remove(index);
     return actor;
 }
-void restoreVillage(u32 player) {
-    if (player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) || !inTown()) return;
-    if (++delay<12) return;
-    const auto inventory=storage();
-    const u32 key=resident(inventory);
-    if (!key || !Game::GetCurrentMap()) return;
-    openLayout(key);
-    if (layoutError) { loading=false; return; }
-    while (restoreIndex<previewSlots && !layout.pieces[restoreIndex].item) ++restoreIndex;
-    if (restoreIndex==previewSlots) { loading=false; return; }
-    const unsigned n=restoreIndex;
+Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
     auto& p=layout.pieces[n];
-    itemId=p.item&65535;
-    if (!outdoor::backed(p,inventory)) {
-        p={};
-        dirty=true;
-        event=Changed;
-        ++restoreIndex;
-        return;
-    }
-    Event status=poolStatus();
-    if (status!=None) {
-        if (delay<180) return;
-        event=status;
-        loading=false;
-        return;
-    }
     u8 shape=0;
     acnl_outdoor::Placement bounds{};
-    int px,pz;
-    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);
     if (eligible(&p.item,&shape)!=Listed ||
         !outdoor::footprint(p.item,shape,p.x,p.z,p.rotation,-1,-1,bounds)) {
-        event=Stored;
-        ++restoreIndex;
-        return;
+        return Stored;
     }
-    if (bounds.covers(px,pz) && delay<180) return;
-    ++restoreIndex;
-    delay=0;
+    if (bounds.covers(px,pz)) return Waiting;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
     size_t index;
-    if (bounds.covers(px,pz) || !levelFootprint(bounds,p.height) ||
-        !previews.reserve(p.pocket,bounds,field,index)) { event=Stored; return; }
+    if (!levelFootprint(bounds,p.height) ||
+        !previews.reserve(p.pocket,bounds,field,index)) return Stored;
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
     const u32 actor=spawn(index,{p.item,p.x,p.z,p.rotation,0,0,{}});
-    if (!actor) { event=Refused; return; }
+    if (!actor) return Refused;
     auto& loan=loans[index];
     loan.owner=inventory.bag;
     loan.pocket=p.pocket;
@@ -1066,7 +1072,40 @@ void restoreVillage(u32 player) {
     pendingPower[index]=p.power || p.song;
     traces[index].actor.store(actor);
     ++used;
-    event=Restored;
+    return Restored;
+}
+// One transition per sample. A blocked spot stays stored until the next
+// approach. Standing over a spot only postpones that particular actor.
+void restoreVillage(u32 player) {
+    if (player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        !inTown() || Game::BaseInvPointer() || !Game::GetCurrentMap()) return;
+    const auto inventory=storage();
+    const u32 key=resident(inventory);
+    if (!key || !inventory.dresser) return;
+    if (loading) openLayout(key);
+    if (layoutError || key!=layout.key) { loading=false; return; }
+    int px,pz;
+    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);
+    if (px<16 || px>=96 || pz<16 || pz>=80) return;
+    for (unsigned i=0;i<previewSlots;++i) {
+        if (!traces[i].actor.load() ||
+            outdoor::distance(px,pz,layout.pieces[recordIndex[i]])<=outdoor::keepRadius) continue;
+        const auto actor=readyActor(i);
+        if (actor) { retire(i,actor); return; }
+    }
+    bool changed=false;
+    const unsigned candidate=outdoor::nextRecord(layout,inventory,restoreIndex,px,pz,
+                                                  activeRecords(),dormant,changed);
+    if (changed) { dirty=true; event=Changed; }
+    if (candidate==layoutSlots || poolStatus()!=None) { loading=false; return; }
+    restoreIndex=(candidate+1)%layoutSlots;
+    const Event result=restoreOne(candidate,inventory,px,pz);
+    if (result==Waiting) { loading=false; return; }
+    if (result!=Restored) dormant|=1u<<candidate;
+    if (loading || result!=Restored) {
+        itemId=layout.pieces[candidate].item&65535;
+        event=result;
+    }
 }
 Event preview(u32 owner) {
     if (!inTown()) return Busy;
@@ -1082,13 +1121,17 @@ Event preview(u32 owner) {
         if (loan.owner && !loan.intact(inventory)) return Changed;
     if (!inventory.bag || inventory.bag->items[slot]!=selected ||
         inventory.bag->appearance[slot]) return Invalid;
+    // A withdrawal may precede the next streaming sample. Do not reassign
+    // that shelf while an inactive record still claims it.
+    for (const auto& record:layout.pieces)
+        if (record.item && !outdoor::backed(record,inventory)) return Changed;
     const int shelf=inventory.available();
     if (shelf<0) return StorageFull;
     Event status=poolStatus();
     if (status!=None) return status;
     unsigned n=0;
-    while (n<previewSlots && layout.pieces[n].item) ++n;
-    if (n==previewSlots) return Stored;
+    while (n<layoutSlots && layout.pieces[n].item) ++n;
+    if (n==layoutSlots) return LayoutFull;
     // Match FindPlaceOfPlayer. VapeCord GetRotation reads +0x2C (pitch).
     const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     const u32 map=Game::GetCurrentMap();
@@ -1101,8 +1144,12 @@ Event preview(u32 owner) {
     if (!(ground>=0 && ground<=248) || ground!=u8(ground)) return Blocked;
     if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
             [&](const acnl_outdoor::Placement& bounds) {
-                return levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
+                return storedClear(bounds) && levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
             },pos.x,pos.z)) return Blocked;
+    if (!outdoor::roomFor(layout,n,pos.x,pos.z)) {
+        previews.cells.remove(index);
+        return Full;
+    }
     // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
     const u32 actor=spawn(index,{*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}});
     if (!actor) return Refused;

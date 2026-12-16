@@ -39,8 +39,22 @@ inline bool footprint(uint32_t item,uint8_t shapeByte,int ax,int az,uint8_t turn
 
 inline bool slideOrigin(const acnl_outdoor::Placement& cells,int ax,int az,float x,float z) {
     if (!cells.covers(ax,az)) return false;
+    // The sandbox rotates around the corner of its central tile.
+    if (cells.width==3 && cells.height==2) {
+        const unsigned r=cells.quarterTurns;
+        return r<4 && x==32*(ax+int(r==1 || r==2)) && z==32*(az+int(r<2));
+    }
     return (x==cells.centerX() && z==cells.centerZ()) ||
            (x==ax*32+16 && z==az*32+16);
+}
+
+// Translate the saved anchor, not the actor. The pivot stays fixed during
+// the native animation while the six-cell model moves around it.
+inline void turnAnchor(const acnl_outdoor::Placement& p,unsigned next,int& x,int& z) {
+    if (p.width!=3 || p.height!=2) return;
+    const unsigned r=p.quarterTurns;
+    x+=int(r==1 || r==2)-int(next==1 || next==2);
+    z+=int(r<2)-int(next<2);
 }
 
 // Test the bounding rectangle swept by the old and new cells. Allow

@@ -1,0 +1,80 @@
+"""Read-only comparison of outdoor placements with EUR WA dresser items."""
+import argparse
+from pathlib import Path
+import struct
+
+from check_recovery import inventories
+
+
+def fingerprint(data):
+    value = 2166136261
+    for byte in data:
+        value = ((value ^ byte) * 16777619) & 0xffffffff
+    return value
+
+
+def decode(data, key, slot):
+    if len(data) < 16:
+        raise ValueError("Short header")
+    magic, resident, generation = struct.unpack_from("<4sII", data)
+    version = magic[3]
+    if magic[:3] != b"PLA" or version not in (1, 2, 3) or len(data) != (256 if version == 3 else 46):
+        raise ValueError("Unknown format or wrong length")
+    if resident != key or not generation or generation % 2 != slot:
+        raise ValueError("Resident or generation mismatch")
+    if fingerprint(data[:-4]) != int.from_bytes(data[-4:], "little"):
+        raise ValueError("Layout checksum failed")
+    records = {}
+    music = False
+    for item, x, z, flags, pocket, shelf, height in struct.iter_unpack("<I6B", data[12:-4]):
+        power = (flags >> 2) & 3
+        song = (flags >> 4) | (pocket & 240)
+        if power > 2 or song > 91 or (power and song) or ((power or song) and (version == 1 or not item)):
+            raise ValueError("Invalid state")
+        if not item:
+            continue
+        if not (0x29df <= item & 65535 <= 0x30cb and 16 <= x < 96 and 16 <= z < 80 and
+                shelf < 180 and height <= 248 and shelf not in records) or (song and music):
+            raise ValueError("Invalid placement or duplicate reservation")
+        music = music or bool(song)
+        records[shelf] = (item, x, z, flags & 3, power, song)
+    return generation, records
+
+
+def audit(garden, directory, player):
+    data = garden.read_bytes()
+    dresser = inventories(data)[f"Player {player} dresser"]
+    start = 0x5646 + (player - 1) * 0xa480
+    key = fingerprint(data[start:start + 44])
+    candidates = []
+    for slot in range(2):
+        path = directory / f"Outdoor-{key:08X}-{slot}.bin"
+        if path.exists():
+            try:
+                candidates.append(decode(path.read_bytes(), key, slot))
+            except ValueError as error:
+                print(f"Invalid slot {slot} — {error}")
+    if not candidates:
+        raise ValueError("No usable matching layout")
+    generation, records = max(candidates)
+    print(f"Generation {generation}, {len(records)} placements, eight player checksums valid")
+    missing = 0
+    for shelf, (item, x, z, turn, power, song) in records.items():
+        intact = struct.unpack_from("<I", dresser, 4*shelf)[0] == item
+        missing += not intact
+        print(f"{item:08X} at ({x}, {z}) turn {turn} power {power} song {song} "
+              f"slot {shelf+1} {'OK' if intact else 'MISMATCH'}")
+    if missing:
+        raise ValueError(f"{missing} dresser reservations no longer match")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("garden", type=Path)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--player", type=int, choices=range(1, 5), default=1)
+    args = parser.parse_args()
+    try:
+        audit(args.garden, args.directory, args.player)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))

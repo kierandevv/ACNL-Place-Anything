@@ -12,13 +12,15 @@ struct Record {
     uint8_t power;
     uint8_t song; // 0 silent, otherwise registered track index + 1
 };
+constexpr unsigned layoutSlots=24;
+constexpr unsigned priorSize=46;
 struct Layout {
     uint32_t key, generation;
-    Record pieces[previewSlots];
+    Record pieces[layoutSlots];
 
     bool valid() const {
         if (!key) return false;
-        for (unsigned i=0;i<previewSlots;++i) {
+        for (unsigned i=0;i<layoutSlots;++i) {
             const Record& p=pieces[i];
             if (p.song>songCount || p.power>2 || (p.song && p.power)) return false;
             if (!p.item) {
@@ -46,8 +48,48 @@ inline uint32_t residentKey(const uint8_t* id) {
 inline bool backed(const Record& p,Storage s) {
     return p.item && s.bag && s.dresser && p.shelf<180 && s.dresser[p.shelf]==p.item;
 }
+// Keep three actors at most. Load at eight tiles and retire past eleven
+// so walking across the threshold does not rebuild on every step.
+constexpr unsigned loadRadius=8, keepRadius=11;
+inline unsigned distance(int x,int z,const Record& other) {
+    const int dx=other.x>x ? other.x-x : x-other.x;
+    const int dz=other.z>z ? other.z-z : z-other.z;
+    return dx>dz ? dx : dz;
+}
+inline bool roomFor(const Layout& layout,unsigned skip,int x,int z) {
+    unsigned nearby=0;
+    for (unsigned j=0;j<layoutSlots;++j) {
+        const auto& record=layout.pieces[j];
+        if (j!=skip && record.item && distance(x,z,record)<=loadRadius+keepRadius &&
+            ++nearby>=previewSlots) return false;
+    }
+    return true;
+}
+// Round robin prevents a record under the player from starving its neighbors.
+// Active loans are reconciled separately, once their actors are safe to retire.
+inline unsigned nextRecord(Layout& layout,Storage inventory,unsigned cursor,
+                           int x,int z,uint32_t active,uint32_t& dormant,bool& changed) {
+    unsigned candidate=layoutSlots;
+    changed=false;
+    for (unsigned j=0;j<layoutSlots;++j) {
+        const unsigned n=(cursor+j)%layoutSlots;
+        auto& p=layout.pieces[n];
+        const uint32_t bit=1u<<n;
+        if (!p.item || (active&bit)) continue;
+        if (!backed(p,inventory)) {
+            p={};
+            dormant&=~bit;
+            changed=true;
+            continue;
+        }
+        const unsigned d=distance(x,z,p);
+        if (d>keepRadius) dormant&=~bit;
+        if (candidate==layoutSlots && !(dormant&bit) && d<=loadRadius) candidate=n;
+    }
+    return candidate;
+}
 struct LayoutFile {
-    uint8_t bytes[16+10*previewSlots];
+    uint8_t bytes[16+10*layoutSlots];
     void put(unsigned offset,uint32_t value) {
         for (unsigned i=0;i<4;++i) bytes[offset+i]=uint8_t(value>>(8*i));
     }
@@ -57,10 +99,10 @@ struct LayoutFile {
         return v;
     }
     void encode(const Layout& layout) {
-        put(0,0x02414C50); // PLA, version 1
+        put(0,0x03414C50); // PLA, version 3
         put(4,layout.key);
         put(8,layout.generation);
-        for (unsigned i=0;i<previewSlots;++i) {
+        for (unsigned i=0;i<layoutSlots;++i) {
             const auto& p=layout.pieces[i];
             unsigned n=12+i*10;
             put(n,p.item);
@@ -73,12 +115,14 @@ struct LayoutFile {
         }
         put(sizeof(bytes)-4,fingerprint(bytes,sizeof(bytes)-4));
     }
-    bool decode(uint32_t key,Layout& out) const {
+    bool decode(uint32_t key,Layout& out,unsigned length=16+10*layoutSlots) const {
         const bool legacy=get(0)==0x01414C50;
-        if ((!legacy && get(0)!=0x02414C50) || get(4)!=key || !get(8) ||
-            get(sizeof(bytes)-4)!=fingerprint(bytes,sizeof(bytes)-4)) return false;
+        const bool shortFile=legacy || get(0)==0x02414C50;
+        if (shortFile ? length!=priorSize : (get(0)!=0x03414C50 || length!=sizeof(bytes))) return false;
+        if (get(4)!=key || !get(8) || get(length-4)!=fingerprint(bytes,length-4)) return false;
         Layout layout{key,get(8),{}};
-        for (unsigned i=0;i<previewSlots;++i) {
+        const unsigned count=shortFile ? 3 : layoutSlots;
+        for (unsigned i=0;i<count;++i) {
             unsigned n=12+i*10;
             const uint8_t packed=bytes[n+6];
             if (legacy && (packed>3 || bytes[n+7]>15)) return false;
@@ -91,4 +135,5 @@ struct LayoutFile {
         return true;
     }
 };
+static_assert(sizeof(LayoutFile)==256 && layoutSlots<=32,"Check file size and slot masks");
 }
