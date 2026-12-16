@@ -32,6 +32,19 @@ class TraceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_comparison.generate("outside", start=97)
 
+    def test_animation_trace(self):
+        source, _ = make_comparison.generate("inside", review=True)
+        self.assertIn("constexpr bool review = true", source)
+        self.assertEqual(source.split("constexpr Case cases[] = {")[1].split("};")[0].count("{"), 54)
+        trace = ["2 29E5 1 0 1 trace 1 6 12 FFFFFFFF 0 0 0",
+                 "2 29E5 1 0 1 trace 2 98 159 100084D 1 1 1",
+                 "2 29E5 1 0 1 trace 9 6 12 100084D 0 0 0"]
+        sample = compare.read_log(self.log[:2] + trace + self.log[2:], self.rows)
+        self.assertEqual(compare.review_summary(sample[2]),
+                         ("recorded", "12@1 159@2 12@9", "100084D", "2"))
+        with self.assertRaises(ValueError):
+            compare.read_log(self.log[:2] + trace[::-1], self.rows)
+
     def test_matched_cohort(self):
         ids = compare.matched_cases(self.rows)
         self.assertEqual(len(ids), 16)

@@ -5,8 +5,9 @@ constexpr Case cases[] = {
 @CASES@
 };
 constexpr unsigned room = @ROOM@;
+constexpr bool review = @REVIEW@;
 constexpr bool matched = @MATCHED@;
-constexpr unsigned delayFrames = matched ? 146 : room ? 32 : 6;
+constexpr unsigned defaultDelay = matched ? 146 : room ? 32 : 6;
 bool reversePass=false;
 constexpr bool followUp = @FOLLOW@;
 constexpr unsigned count = sizeof(cases)/sizeof(Case);
@@ -72,15 +73,18 @@ __attribute__((noinline)) void step(u32 player) {
     const auto act=*reinterpret_cast<const u8*>(player+0x1A9);
     auto xyz=reinterpret_cast<float*>(player+0x14);
     const auto yaw=*reinterpret_cast<const u16*>(player+0x2E);
+    // The urinal can start in a temporary flush on town restoration.
+    const unsigned delayFrames=review && !room && t.kind==62 ? 100 : defaultDelay;
     const bool dresser=followUp && outdoor::chest(t.kind);
+    const bool center=review || dresser;
     if (!active) {
         if (Game::BaseInvPointer() || act!=6 || (!room && loading)) return;
         if (++age<10) return;
         // Do not interpret an input facing an old fixture as a match.
         // Storage actions need approach space behind the resident.
-        const int x=room?272:2096, z=room?(dresser?335:431):2144;
+        const int x=room?272:2096, z=room?(center?335:431):2144;
         const s16 angle=s16(yaw-(room?0x8000:0));
-        if (xyz[0]<x-5 || xyz[0]>x+5 || xyz[2]<z-6 || xyz[2]>z+(room && dresser ? 0 : 6) ||
+        if (xyz[0]<x-5 || xyz[0]>x+5 || xyz[2]<z-6 || xyz[2]>z+(room && center ? 0 : 6) ||
             angle<-0x1000 || angle>0x1000) return;
         age=warm=hits=cue=action=inputAge=menuId=0;
         menuSeen=changed=false;
@@ -88,14 +92,14 @@ __attribute__((noinline)) void step(u32 player) {
         if (stopped) return;
         if (room) {
             static Arg request;
-            request={t.item,8,u8(dresser?9:t.shape>=2?11:12),0,0,0,{}};
+            request={t.item,8,u8((center?9:12)-(t.shape>=2)),0,0,0,{}};
             actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&request);
             if (!actor) { emit("refused"); ++index; return; }
         } else {
             auto inv=storage();
             if (!inv.dresser || used.load() || layout.key!=resident(inv)) { stopped=true; return; }
             auto& p=layout.pieces[0];
-            p={t.item,65,u8(t.shape==4?69:68),u8(dresser?2:0),10,178,112,0,0,0};
+            p={t.item,65,u8(t.shape==4?69:68),u8(center && t.shape<2 ? 2 : 0),10,178,112,0,0,0};
             inv.dresser[p.shelf]=t.item;
             dormant=restoreIndex=0;
         }
@@ -133,13 +137,26 @@ __attribute__((noinline)) void step(u32 player) {
         if (t.tap) inputAge=1;
     }
     if (age>delayFrames) {
+        if (review) {
+            // Frame-start animation is independent of action-specific state.
+            const u16 clip=*reinterpret_cast<const u16*>(player+0x5E2);
+            const bool note=t.kind==45 && audio && *reinterpret_cast<const u32*>(audio+0xA4);
+            static u32 lastPose=0, lastSound=0;
+            const u32 pose=(u32(act)<<17)|(u32(clip)<<1)|note;
+            if (age==delayFrames+1 || pose!=lastPose || sound!=lastSound) {
+                emit(Utils::Format("trace %u %u %u %X %u %u %u",age-delayFrames,
+                    act,clip,sound,handle!=0,note,bytes[offset]));
+                lastPose=pose;
+                lastSound=sound;
+            }
+        }
         if (handle) ++hits;
         if (sound && sound!=~0u) cue=sound;
         if (act!=6) action=act;
         if (bytes[offset]!=initial) changed=true;
     }
     // Keep the actor alive through the closing clip after B.
-    const unsigned window=dresser ? 200 : matched ? 100 : t.tap ? 48 : 9;
+    const unsigned window=dresser ? 200 : matched ? 100 : review ? 80 : t.tap ? 48 : 9;
     if (age<delayFrames+window) return;
     if (Game::BaseInvPointer() || panel.visible || act!=6) {
         if (age>delayFrames+400) { emit("busy"); stopped=true; }

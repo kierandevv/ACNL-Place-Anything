@@ -28,14 +28,14 @@ def cases(path=CASES):
     return rows
 
 
-def matched_cases(rows):
+def matched_cases(rows, result="different start"):
     """Keep the retest cohort tied to the frozen baseline IDs."""
     path = CASES.parents[2] / "docs/comparison.csv"
     with path.open(newline="", encoding="utf-8") as src:
         baseline = list(csv.DictReader(src))
     if [r["item"] for r in baseline] != [r["item"] for r in rows]:
         raise ValueError("Baseline order differs from manifest")
-    return [i for i, r in enumerate(baseline) if r["result"] == "different start"]
+    return [i for i, r in enumerate(baseline) if r["result"] == result]
 
 
 def validate(rows, data):
@@ -69,6 +69,13 @@ def read_log(lines, rows):
             state, vt, method, cue, live, x, z, yaw, ax, az = values
             r.update(status="ready", initial=int(state), initial_cue=int(cue, 16),
                      position=f"{x},{z}/{yaw}/{ax},{az}", initial_live=int(live))
+        elif r.get("status") == "ready" and event == "trace" and len(values) == 7:
+            frame, act, clip, sound, live, note, state = values
+            trace = r.setdefault("trace", [])
+            if int(frame) <= (trace[-1][0] if trace else 0):
+                raise ValueError(f"Out-of-order trace at {idx}")
+            trace.append((int(frame), int(act), int(clip), int(sound, 16),
+                          int(live), int(note), int(state)))
         elif r.get("status") == "ready" and event == "end" and len(values) == 7:
             state, cue, hits, action, changed, power, shade = values
             r.update(status="recorded", final=int(state), cue=int(cue, 16), live=int(hits)>0,
@@ -166,10 +173,42 @@ def matched_report(rows, forward, reverse, output):
     return counts
 
 
+def review_summary(r):
+    trace = r.get("trace", [])
+    if not trace:
+        return r.get("status", "missing"), "", "", ""
+    clips, cues = [], []
+    note = ""
+    for frame, action, clip, sound, live, voice, state in trace:
+        if not clips or clips[-1][1] != clip:
+            clips.append((frame, clip))
+        if sound not in (0, 0xffffffff) and (not cues or cues[-1] != sound):
+            cues.append(sound)
+        if voice and not note:
+            note = str(frame)
+    status = r["status"]
+    if r.get("action", 0)>1000:
+        status = f"menu {r['action'] - 1000:02X}"
+    return (status, " ".join(f"{clip}@{frame}" for frame, clip in clips),
+            " ".join(f"{cue:X}" for cue in cues), note)
+
+
+def review_report(rows, inside, outside, output):
+    writer = csv.writer(output, lineterminator="\n")
+    fields = ["status", "clip@update", "cue", "note onset"]
+    writer.writerow(["item", "kind", "shape", "family",
+                     *(f"{scene} {field}" for scene in ("house", "town") for field in fields)])
+    for i in matched_cases(rows, "manual review"):
+        row = rows[i]
+        writer.writerow([row["item"], row["kind"], row["shape"], row["family"],
+                         *review_summary(inside.get(i, {})), *review_summary(outside.get(i, {}))])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inside", type=Path)
     parser.add_argument("outside", type=Path)
+    parser.add_argument("--review", action="store_true")
     parser.add_argument("--reverse", type=Path, nargs=2, metavar=("INSIDE", "OUTSIDE"))
     parser.add_argument("--catalog", type=Path)
     parser.add_argument("--more-inside", type=Path, action="append", default=[])
@@ -180,8 +219,15 @@ def main():
     rows = cases()
     if args.catalog:
         validate(rows, args.catalog.read_bytes())
+    if args.review:
+        if args.reverse or args.follow_inside or args.follow_outside:
+            parser.error("Use separate logs for review")
+        rows = follow_up(rows)
     inside = collect([args.inside, *args.more_inside], rows)
     outside = collect([args.outside, *args.more_outside], rows)
+    if args.review:
+        review_report(rows, inside, outside, sys.stdout)
+        return
     if args.reverse:
         if args.follow_inside or args.follow_outside:
             parser.error("Use separate logs for matched and follow-up passes")

@@ -12,8 +12,8 @@ def inject(source, before, after):
     return source.replace(before, after)
 
 
-def generate(scene, follow=False, start=0, matched=False):
-    if matched and follow:
+def generate(scene, follow=False, start=0, matched=False, review=False):
+    if sum((matched, follow, review))>1:
         raise ValueError("Choose a single comparison pass")
     if scene not in ("inside", "outside"):
         raise ValueError("Unknown scene")
@@ -21,20 +21,23 @@ def generate(scene, follow=False, start=0, matched=False):
     if not 0 <= start < len(rows):
         raise ValueError("Invalid start index")
     subset = compare.matched_cases(rows) if matched else range(len(rows))
+    if review:
+        subset = compare.matched_cases(rows, "manual review")
     selected = []
     for i, row in enumerate(rows):
         if i not in subset or i < start or (follow and row["input"] != "idle"):
             continue
-        tap = "true" if follow or row["input"] == "tap" else "false"
+        tap = "true" if follow or review or row["input"] == "tap" else "false"
         selected.append("    {%d,0x%s,%s,%s,%s}," %
                         (i, row["item"], row["kind"], row["shape"], tap))
     if not selected:
         raise ValueError("No matching cases")
     overlay = (compare.CASES.parent / "sampler.inc").read_text()
-    suffix = "matched" if matched else "follow" if follow else "baseline"
+    suffix = "review" if review else "matched" if matched else "follow" if follow else "baseline"
     for token, value in (("@ROOM@", "3" if scene == "inside" else "0"),
+                         ("@REVIEW@", str(review).lower()),
                          ("@MATCHED@", str(matched).lower()),
-                         ("@FOLLOW@", str(follow).lower()),
+                         ("@FOLLOW@", str(follow or review).lower()),
                          ("@LOG@", f"compare-{scene}-{suffix}-{start}"),
                          ("@CASES@", "\n".join(selected))):
         overlay = inject(overlay, token, value)
@@ -58,9 +61,10 @@ if __name__ == "__main__":
     parser.add_argument("scene", choices=["inside", "outside"])
     parser.add_argument("--follow", action="store_true")
     parser.add_argument("--matched", action="store_true")
+    parser.add_argument("--review", action="store_true")
     parser.add_argument("--start", type=int, default=0)
     args = parser.parse_args()
-    src, panel = generate(args.scene, args.follow, args.start, args.matched)
+    src, panel = generate(args.scene, args.follow, args.start, args.matched, args.review)
     target = ROOT / "local/comparison"
     target.mkdir(parents=True, exist_ok=True)
     (target / "Outdoor.cpp").write_text(src)

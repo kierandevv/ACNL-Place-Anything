@@ -5,6 +5,11 @@
 
 using namespace outdoor;
 int main() {
+    for (unsigned kind:{1,11,12,14,23,25,36,38,39,40,43,44,45,46,47,49,54,55,56,57,58,59,62,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
+    for (unsigned kind:{0,16,19,20,53,61}) assert(!gripOnPress(kind));
+    for (unsigned kind:{49,54,56,75,76,80,83,84}) assert(gripFrames(kind)==6 && !menuGrip(kind));
+    assert(gripFrames(79)==7);
+    assert(gripFrames(38)==6 && gripFrames(23)==6 && gripFrames(45)==7);
     assert(pickupStep(1,6,12,88)==Cue::wait);
     assert(pickupStep(4,196,37,4)==Cue::wait);
     assert(pickupStep(7,196,37,6)==Cue::take);

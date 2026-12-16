@@ -217,9 +217,10 @@ void trackFinished(u32 mgr,const uint32_t* library) {
 // The native instrument normally registers its chord tracker during
 // indoor initialization. Outdoors the service may only exist on first A.
 void playNote(u32 actor) {
+    if (!furnitureLinked()) { event=MusicBusy; return; }
     const u32 base=tvTable.load()-0x2ACD4;
     u32 audio=0,vt=0,info=0,sound=0;
-    if (!furnitureLinked() || !matches(actor,base+0x28D64) ||
+    if (!matches(actor,base+0x28D64) ||
         !matches(base+0x28D64+0x98,base+0xE4A4) ||
         !Process::Read32(actor+0x300,audio) || !audio || !Process::Read32(audio,vt) ||
         !matches(vt+0x74,0x32C00C) || !matches(vt+0x78,0x32C0A0) ||
@@ -230,4 +231,30 @@ void playNote(u32 actor) {
     const u8 note=reinterpret_cast<u8(*)(u32)>(0x32C0A0)(audio);
     actionState=note;
     event=matches(audio+0xA4,0) ? MusicBusy : Note;
+}
+
+// Use the native one-Bell operation only for the resident's own piggy bank.
+void piggyBank(unsigned slot,u32 actor) {
+    event=Declined;
+    const auto inv=storage();
+    if (slot>=previewSlots || readyActor(slot)!=actor || !inv.bag || !inv.dresser ||
+        !layout.key || layout.key!=resident(inv) ||
+        !loans[slot].intact(inv) || !inTown() || !furnitureLinked()) return;
+    const u32 base=tvTable.load()-0x2ACD4;
+    const u32 vt=base+0x26B74,method=base+0x6590;
+    if (!matches(actor,vt) || !matches(vt+0x98,method) ||
+        !matches(method,0xE92D4070) || !matches(method+0x10,0xE3540002) ||
+        !matches(method+0x50,0x15C54834)) return;
+    auto count=reinterpret_cast<u32(*)(outdoor::Inventory*)>(0x71D6EC);
+    const auto stats=reinterpret_cast<u32(*)()>(0x2FD030)();
+    if (!stats || reinterpret_cast<u32(*)()>(0x5C6F20)()>=4) return;
+    // The house counts pocket Bell bags as well as the wallet. Pass zero
+    // to the actor when empty. Never debit a rejected request.
+    const bool paid=count(inv.bag)>0;
+    if (!reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,1,paid,0)) return;
+    if (paid) {
+        reinterpret_cast<void(*)(outdoor::Inventory*,u32)>(0x2C02C4)(inv.bag,1);
+        reinterpret_cast<void(*)(u32,u32)>(0x6B8478)(stats,1);
+    }
+    event=Switched;
 }

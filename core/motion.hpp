@@ -6,6 +6,32 @@ namespace outdoor {
 enum class Motion : uint16_t {
     pickup=37, hold=159, pull=160, push=162, left=164, right=165, highSwitch=168
 };
+// A short grip starts before A is released. The service menus take over
+// one update earlier than the ordinary return to idle.
+inline bool gripOnPress(unsigned kind) {
+    switch (family(kind)) {
+    case Family::Stereo:
+    case Family::Dresser:
+    case Family::Instrument:
+    case Family::Decor:
+    case Family::Clock:
+    case Family::Compass:
+        return true;
+    case Family::Special:
+        // Leave the contact effects alone on A.
+        return kind!=53;
+    default:
+        return false;
+    }
+}
+inline bool menuGrip(unsigned kind) {
+    return family(kind)==Family::Dresser || family(kind)==Family::Stereo;
+}
+inline int gripFrames(unsigned kind) {
+    const bool dialogue=kind==49 || kind==54 || kind==56 || kind==75 ||
+                        kind==76 || kind==80 || kind==83 || kind==84;
+    return menuGrip(kind) || dialogue ? 6 : 7;
+}
 enum class Cue { wait, take, cancel };
 inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame) {
     if (age>18) return Cue::cancel;

@@ -34,9 +34,9 @@ inline bool linkedMethod(uint32_t ptr) {
 }
 // The bell and the paper tiger share a native trigger. Both return
 // to idle automatically. Never replay a trigger from a saved power bit.
-inline bool momentary(unsigned kind) { return family(kind)==Family::Trigger; }
+inline bool momentary(unsigned kind) { return kind==62 || family(kind)==Family::Trigger; }
 
-// Class 61 and automatic fixtures can share a table. Only the former
+// Classes 61 and 62 share a table. Only the former
 // has the persistent A-button switch tested here.
 constexpr uint32_t effectTable=0x27DDC;
 inline bool effectActor(uint32_t tv,uint32_t vt,unsigned kind) {
@@ -44,6 +44,11 @@ inline bool effectActor(uint32_t tv,uint32_t vt,unsigned kind) {
 }
 inline bool effectSwitch(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind) {
     return effectActor(tv,vt,kind) && method==tv-0x2ACD4+0xA3A0;
+}
+
+// The toilet completes its own flush. Never restore or save it as a lamp.
+inline bool flushMethod(uint32_t tv,uint32_t vt,uint32_t method) {
+    return linkedTable(tv) && vt==tv-0x2ACD4+effectTable && method==tv-0x2ACD4+0xA3A0;
 }
 
 // Two-state TV, Switch and the class observed on the green lamp.

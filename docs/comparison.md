@@ -28,6 +28,24 @@ For the indoor reference, face north in the main room away from the door. Displa
 
 The doorway test for 29F6 failed even after Display. Farther into the room, Z 342 was still too far in this trial. At Z 335 the same item opened twice. Directly creating successive actors in the room also produced inconsistent starting poses and missed menus. Use the pocket workflow above to adjudicate storage results. Keep the original flags in the baseline for reproducibility.
 
+## Motion and sound review
+
+The [54-group trace](review.csv) follows the original manual-review cohort. Each run used offline EUR WA 1.5 on a disposable Azahar profile with audio muted. A clip entry such as `159@2` means that the player started the second sampled update with the furniture grip animation. Clip 12 is idle. Cue IDs are hexadecimal. A cue may already be present when the test starts, especially on clocks. Note onset is the first update with an instrument voice handle. Blank fields mean no observation. A recorded sample describes the end of a trial, without certifying the behavior. Busy means the interaction did not return to idle before the timeout.
+
+Of the 54 groups, 46 showed the same non-idle grip sequence and transition updates in both scenes. Two contact effects remained in idle during A. The remaining six were the dresser control and five seats. Four outdoor seats showed clips 171, 174 and 175 after approach, while the indoor actor fixtures only produced grip. Cushion 2D42 did not seat the resident outdoors. The house dresser fixture began open on a reused tile. Keep the separate storage test as the reference.
+
+The six indoor music players entered menu 62 and the automatic B sequence did not reliably dismiss it. Each was checked on a fresh visit. The phone also timed out. Keep these busy rows for onset comparisons only. Cue mismatches remain for the trash containers 2BF5 and 2BF8, phone 2CA1, Bellpoint 2CA4, bamboo grass 2CA8 and console 2F92. Dialogue, transactions, controller behavior and rendered motion still need their own tests, even on rows with matching clip IDs.
+
+The report combines instrumented trials R112 through R128. The normal build excludes the lab driver and the comparison overlay. The test driver retried misaligned outdoor seat trials after walking the player back into position, ran separate indoor sessions for music, and used the first 80 updates of the repeated bank trial for the table. A fresh review run may produce different timing because of the tile, contact distance, dialogue and initial pose.
+
+Use the same disposable profiles and marker described below. Face north at X 272, Z 335 in the main room or south at X 2096, Z 2144 outdoors. Keep space clear on both sides. Each tap lasts five input polls. The review uses 80 observation updates for ordinary cases, 200 for storage, and waits longer before tapping the urinal so its initial automatic flush can finish. If a menu stays open, record the ID and restart at the next manifest index with `-StartIndex`. Add the new log with `--more-inside` or `--more-outside`.
+
+~~~powershell
+./build.ps1 -Comparison inside -Review
+./build.ps1 -Comparison outside -Review
+python tools/compare.py local/compare-inside-review-0.log local/compare-outside-review-0.log --review > local/review.csv
+~~~
+
 ## Matched switch retest
 
 [All 32 direction pairs](retest.csv) matched on the measured transition, last nonempty cue and handle presence. This brings the total to 37 groups with a matching sample. For 30A6, the earlier 48-update window caught state 2 in progress. The longer window captured 1 to 3 and back in both scenes. Handle duration can still differ, and the muted runs do not verify audible playback.

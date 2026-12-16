@@ -90,6 +90,8 @@ outdoor::Visual visuals[previewSlots]{};
 struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
+    u32 pendingMenu=0;
+    unsigned menuWait=0;
     outdoor::Hold hold{};
     outdoor::Retreat retreat{};
     bool pulling=false,upper=false;
@@ -419,6 +421,11 @@ bool profile() {
         matches(0x692FB0,0xE92D4010) &&
         matches(0x5C43E0,0xE92D47F0) &&
         matches(0x5C616C,0xE92D4070) &&
+        matches(0x71D6EC,0xE92D41F0) &&
+        matches(0x2C02C4,0xE92D47F0) &&
+        matches(0x2FD030,0xE92D4010) &&
+        matches(0x5C6F20,0xE59F0024) &&
+        matches(0x6B8478,0xE92D4070) &&
         matches(0x6D201C,0xE3A01000) &&
         matches(0x6D2020,0xE3A0003D) &&
         matches(0x6D18A0,0xE59F0024) &&
@@ -783,6 +790,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     unsigned states=0;
     if (linked) {
         if (pose) states=outdoor::poseStates(param[17]);
+        else if (param[17]==62) states=outdoor::flushMethod(tv,vt,method) ? 2 : 0;
         else if (outdoor::family(param[17])==outdoor::Family::Effect)
             states=outdoor::effectSwitch(tv,vt,method,param[17]) ? 2 : 0;
         else states=outdoor::powerStates(tv,vt,method,trigger);
@@ -866,6 +874,10 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (!param) return;
     using outdoor::Family;
     const auto group=outdoor::family(param[17]);
+    if (param[17]==47) {
+        piggyBank(i,actor);
+        return;
+    }
     if (group==Family::Bed) { event=Bed; return; }
     if (group==Family::Dresser) {
         openStorage(player,i,actor);
@@ -875,10 +887,8 @@ void interact(u32 player,unsigned i,u32 actor) {
         stereoAction(player,i,actor);
         return;
     }
-    if (group==Family::Instrument) {
-        playNote(actor);
-        return;
-    }
+    // The instrument sounded on press. Release must not replay the note.
+    if (group==Family::Instrument) return;
     if (group==Family::Seat && outdoor::frontChair(param[17],param[23]&15)) {
         const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
         float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
@@ -902,9 +912,11 @@ void interact(u32 player,unsigned i,u32 actor) {
         return;
     }
     switchPiece(i,actor);
-    if (actionState.load()!=0xFFFF && (actionState.load()>>8)!=(actionState.load()&255))
+    if (!outdoor::gripOnPress(param[17]) && actionState.load()!=0xFFFF && (actionState.load()>>8)!=(actionState.load()&255))
         playMotion(player,Motion::highSwitch);
 }
+
+int surfaceTarget(unsigned floor);
 
 bool press(u32 player,u32 checkOnly) {
     const int i=facingPreview(player);
@@ -917,6 +929,15 @@ bool press(u32 player,u32 checkOnly) {
         grip.actor=actor;
         grip.index=i;
         grip.hold=outdoor::Hold{};
+        const int target=surfaceTarget(i);
+        const auto hit=target<0 ? 0 : target==i ? actor : readyActor(target);
+        const auto param=hit ? parameters(&requests[target].item) : nullptr;
+        if (param && outdoor::gripOnPress(param[17])) {
+            // Instruments start with the reach. Other switches wait for release
+            // so a drag cannot also toggle the furniture.
+            if (outdoor::family(param[17])==outdoor::Family::Instrument) playNote(hit);
+            playMotion(player,Motion::hold,outdoor::gripFrames(param[17]));
+        }
     }
     return true;
 }
@@ -1352,6 +1373,20 @@ bool input(u32 player) {
         grip=Grip{};
         return ok;
     }
+    // The native talk request refuses a player still finishing the reach.
+    // Wait only for our own clip, and discard the tap if its target moves.
+    if (grip.pendingMenu) {
+        const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
+        if (action==196 && *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)
+            && ++grip.menuWait<=8) return ok;
+        const auto expected=grip.pendingMenu;
+        grip=Grip{};
+        if (action==6 && facingPreview(player)==int(i) && readyActor(i)==gripActor) {
+            const int target=surfaceTarget(i);
+            if (target>=0 && readyActor(target)==expected) interact(player,target,expected);
+        }
+        return ok;
+    }
     if (grip.pulling) {
         auto& step=grip.retreat;
         const auto pos=reinterpret_cast<const float*>(player+0x14);
@@ -1377,6 +1412,12 @@ bool input(u32 player) {
         const auto actor=target<0 ? 0 : readyActor(target);
         if (actor) {
             itemId=requests[target].item&0xffff;
+            const auto param=parameters(&requests[target].item);
+            if (param && outdoor::menuGrip(param[17]) &&
+                *reinterpret_cast<const u8*>(player+0x1A9)==196) {
+                grip.pendingMenu=actor;
+                return ok;
+            }
             interact(player,target,actor);
         } else event=WaitForActor;
     }

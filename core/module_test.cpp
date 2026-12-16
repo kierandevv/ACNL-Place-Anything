@@ -12,6 +12,11 @@ int main() {
     assert(nextPower(2,1)==0 && nextPower(2,0)==1);
     assert(effectSwitch(tv,base+0x27DDC,base+0xA3A0,61));
     assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A0,62));
+    assert(momentary(62) && !momentary(61));
+    assert(flushMethod(tv,base+0x27DDC,base+0xA3A0));
+    assert(!flushMethod(tv,base+0x27DDC,base+0xA3A4));
+    assert(!flushMethod(tv,base+0x27DD8,base+0xA3A0));
+    assert(!flushMethod(0,base+0x27DDC,base+0xA3A0));
     assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A4,61));
     assert(!effectActor(tv,base+0x27DE0,61));
     assert(!effectActor(unresolved,unresolved-0x2ACD4+0x27DDC,61));
