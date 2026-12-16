@@ -104,7 +104,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 
 ## Interaction families
 
-- [x] Share class definitions between the plugin and the catalog. Generate representative tests for 144 combinations from 1,654 floor candidates.
+- [x] Share class definitions between the plugin and the catalog. Generate representative tests for 146 combinations from 1,654 floor candidates.
 - [x] Restore missing table links for stationary children during startup. Retest four replacements, individual taps and table turns.
 - [x] Check the garden gnome for a false activation and retain the table guard.
 - [x] Test both resting states of the automatic washer, washer dryer, amazing machine, hologram machine, shop sign and monitor with the same handler.
@@ -132,7 +132,10 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Switch the laptop screen off and back on without switching the nearby TV.
 - [x] Switch the TV with VCR beside a running laptop. Stop and restart the metronome after turning the table.
 - [ ] Check the metronome beat by ear and cold boot each additional interaction in a normal save.
-- [ ] Resolve the candle flame that remained visible after the native off request.
+- [x] Resolve the candle flame that remained visible after the native off request. Check festive candle and birthday cake flames and the snow machine spray.
+- [x] Save four tabletop effects on one table alongside a faucet, verify all six records after cold boot and relight just the candle.
+- [ ] Compare campfire and fireplace behavior with an indoor reference. Check other class 2 objects before changing the shared switch.
+- [ ] Compare oil lamp brightness, spray position on moved pieces and audible effect timing indoors and outside.
 - [ ] Compare tabletop slide timing with a house and test the remaining 18 two-cell candidates and special interactions. Use the tabletop column of the catalog CSV to select cases.
 
 No release has been requested. Maintain the table as observations arrive.

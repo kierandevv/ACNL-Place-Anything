@@ -24,6 +24,13 @@ int main() {
     assert(!lampType(0x2B2B,1,0x0E) && !lampType(0x2C51,59,0x30));
     assert(restoringDark(true,1) && !restoringDark(false,1));
     assert(!restoringDark(true,0) && !restoringDark(true,2));
+    assert(visualType(0x2C7C,61,0x2E)==Visual::LitEffect);
+    assert(visualType(0x2E77,61,0x0A)==Visual::Effect);
+    assert(visualType(0x2C7E,1,0x16)==Visual::Lamp);
+    assert(visualType(0x2C44,2,0x0A)==Visual::None);
+    assert(lampType(0x2C7C,61,0x2E) && lampType(0x2CA0,61,0x26));
+    assert(!lampType(0x2B35,61,0x06) && !lampType(0x2FCE,61,0x0E));
+    assert(!lampType(0x2C43,61,0x0A) && !lampType(0x2C7C,62,0x2E));
     assert(lampType(0x2A28,1,0x2A));
     assert(!lampType(0x2A14,1,0x20));
     assert(!lampType(0x2f28,41,0x20));

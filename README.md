@@ -49,11 +49,13 @@ The combined VapeCord plugin loads the hooks automatically and provides diagnost
 
 ## Interaction coverage
 
-Furniture that behaves alike shares code. The [class list](core/families.def) covers all 56 classes in the EUR WA table. The [catalog checklist](docs/test.md#catalog-checklist) groups floor candidates into 144 test cases and keeps individual observations separate. A passing example only confirms the actions tested on that piece.
+Furniture that behaves alike shares code. The [class list](core/families.def) covers all 56 classes in the EUR WA table. The [catalog checklist](docs/test.md#catalog-checklist) groups floor candidates into 146 test cases and keeps individual observations separate. A passing example only confirms the actions tested on that piece.
 
 In the EUR WA trial, face an automatic washer and tap **A** to open the lid. Wait for it to finish, then tap again to close it. A restored tabletop item that missed its first update can now rejoin its table. Tapping a garden gnome no longer reports a switch action.
 
 The desk light and outdoor sign now contribute to the nearest lamp's light on the player. Lamps saved off stay out of light selection while loading. Passive clocks keep time through the game's furniture manager. Tapping one no longer reports a pending switch. The washer now runs its lid transition during restoration so its motor stops when the lid opens. Expect a short animation on reload. If A uses a tool instead, put it away with D-pad Down. Audio checks used a muted emulator and measured sound handles.
+
+Candle flames now respond to **A** outdoors. The snow machine and sprinkler share the same switch path. The campfire and fireplace still burn continuously and show a pending interaction on tap. Only one nearby lamp or lit effect contributes to the player light at a time.
 
 ## Run the checks
 

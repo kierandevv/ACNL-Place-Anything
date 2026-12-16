@@ -47,15 +47,18 @@ u32 lightUpdate(u32 light) {
     outdoor::NearestLamp lamp;
     if ((progress.load()&15)==15 && inTown()) {
         const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
-        if (player) for (unsigned n=0;n<previewSlots;++n) {
+        const u32 tv=tvTable.load();
+        if (player && outdoor::linkedTable(tv)) for (unsigned n=0;n<previewSlots;++n) {
+            using outdoor::Visual;
+            const auto mode=visuals[n];
+            if (mode==Visual::None) continue;
             const auto actor=traces[n].actor.load();
-            if (!actor || !registered(actor) || !findPreview(actor) ||
-                *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
-                !traces[n].matrices.load()) continue;
-            const auto& item=requests[n].item;
-            const auto param=parameters(&item);
-            if (!param || !outdoor::lampType(item&65535,param[17],param[27]) ||
-                !matches(actor,tvTable.load()-0x2ACD4+0x2B764)) continue;
+            if (!actor || !traces[n].matrices.load() || !registered(actor) ||
+                *reinterpret_cast<const u32*>(actor+0x5E4)!=requests[n].item ||
+                *reinterpret_cast<const u8*>(actor+0xE)!=1) continue;
+            const auto vt=*reinterpret_cast<const u32*>(actor);
+            if (vt!=tv-0x2ACD4+(mode==Visual::Lamp ? 0x2B764 : outdoor::effectTable)) continue;
+            const bool emits=mode!=Visual::Effect;
             // The village skips the shade transition at 0x5700DC. Keep
             // the native material tick and never invoke the room manager.
             const bool dark=outdoor::restoringDark(pendingPower[n]!=0,layout.pieces[recordIndex[n]].power);
@@ -63,7 +66,7 @@ u32 lightUpdate(u32 light) {
             if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),
                                     *reinterpret_cast<const u32*>(actor+0x784)))
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
-            if (!dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
+            if (emits && !dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
                 // Attached actors keep the original XZ after their table moves.
                 const auto pos=reinterpret_cast<const float*>(actor+0x14);
                 const auto& piece=requests[n];

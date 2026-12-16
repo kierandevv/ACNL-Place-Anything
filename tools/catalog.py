@@ -10,6 +10,17 @@ from pathlib import Path
 SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
+    0x2C43: 'space heater | loop stopped and restarted, no point light',
+    0x2C1E: 'kitchen sink | water loop cleared and restart requested, no point light',
+    0x2C7C: 'candle | flame, point light and cues, tabletop cold boot off and relight',
+    0x2CA0: 'festive candle | flames and point light switched, tabletop cold boot off',
+    0x2E61: 'birthday cake | visible flame change, tabletop cold boot off',
+    0x2D02: 'oil lamp | visible flame change, no point light, tabletop cold boot off',
+    0x2B35: 'sprinkler | sound loop cleared and restarted, no point light',
+    0x2FCE: 'garden faucet | water switch, loop cleared and restart requested, cold boot off',
+    0x2E77: 'snow machine | visible snow stopped, loop cleared and restarted',
+    0x2C19: 'campfire | generic switch left fire and sound on, pending',
+    0x2C44: 'fireplace | generic switch left fire and sound on, pending',
     0x2A35: 'cabin clock | native seconds cue and brief sound handle',
     0x29FE: 'classic clock | bell clock seconds cue and brief sound handle',
     0x2E53: 'space console | continuous meter sound handle',
@@ -141,6 +152,8 @@ def interaction(kind, shape, flags=0, effect=0):
             return 'check actor'
         if kind == 19 and shape == 0:
             return 'front and side seat'
+    if route == 'Effect':
+        return 'effect with point light' if flags & 0x20 else 'effect without point light'
     if route == 'Decor' and flags & 0x30:
         return 'light candidate'
     if route == 'Decor' and effect:

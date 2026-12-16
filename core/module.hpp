@@ -36,6 +36,16 @@ inline bool linkedMethod(uint32_t ptr) {
 // to idle automatically. Never replay a trigger from a saved power bit.
 inline bool momentary(unsigned kind) { return family(kind)==Family::Trigger; }
 
+// Class 61 and automatic fixtures can share a table. Only the former
+// has the persistent A-button switch tested here.
+constexpr uint32_t effectTable=0x27DDC;
+inline bool effectActor(uint32_t tv,uint32_t vt,unsigned kind) {
+    return family(kind)==Family::Effect && linkedTable(tv) && vt==tv-0x2ACD4+effectTable;
+}
+inline bool effectSwitch(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind) {
+    return effectActor(tv,vt,kind) && method==tv-0x2ACD4+0xA3A0;
+}
+
 // Two-state TV, Switch and the class observed on the green lamp.
 // Offsets are relative to the relocated EUR ModuleFtr mapping.
 inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool trigger=false) {

@@ -86,6 +86,7 @@ unsigned recordIndex[previewSlots]{};
 // Counts ready samples, not loading frames. Zero means nothing pending.
 constexpr u8 powerBudget=120;
 u8 pendingPower[previewSlots]{};
+outdoor::Visual visuals[previewSlots]{};
 struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
@@ -751,9 +752,15 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     u32 method=0;
     const bool linked=furnitureLinked() && Process::Read32(vt+0x98,method);
     if (linked && outdoor::passiveClock(param[17],method)) return;
-    const unsigned pose=linked ? outdoor::poseOffset(tvTable.load(),vt,method,param[17]) : 0;
-    const unsigned states=pose ? outdoor::poseStates(param[17]) :
-        (linked ? outdoor::powerStates(tvTable.load(),vt,method,trigger) : 0);
+    const u32 tv=tvTable.load();
+    const unsigned pose=linked ? outdoor::poseOffset(tv,vt,method,param[17]) : 0;
+    unsigned states=0;
+    if (linked && !outdoor::unhandledFire(param[17],piece.item&65535)) {
+        if (pose) states=outdoor::poseStates(param[17]);
+        else if (outdoor::family(param[17])==outdoor::Family::Effect)
+            states=outdoor::effectSwitch(tv,vt,method,param[17]) ? 2 : 0;
+        else states=outdoor::powerStates(tv,vt,method,trigger);
+    }
     const unsigned offset=pose ? pose : 0x834;
     const bool supported=states && matches(method,0xE92D4070) &&
         matches(method+0x10,0xE3540000|states) &&
@@ -1511,6 +1518,9 @@ Event poolStatus() {
 }
 u32 spawn(size_t index,Arg request) {
     requests[index]=request;
+    const auto param=parameters(&requests[index].item);
+    visuals[index]=param ? outdoor::visualType(request.item&65535,param[17],param[27]) :
+                           outdoor::Visual::None;
     auto& trace=traces[index];
     trace.matrices=0;
     trace.intervalUs=trace.stageFree=0;

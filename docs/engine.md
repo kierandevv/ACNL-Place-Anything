@@ -603,3 +603,25 @@ The washer test used the same item, tile and initial power as R80. After the lay
 **Save and restart.** A separate copy of the town used a temporary automatic washer in place of the table. The normal save menu committed generation 15 with one record at (65,68), power 1 and dresser slot 179. All eight player checksums passed. On a full Azahar restart the generation 14 test setup was skipped. The washer opened, both audio handles were zero and the layout stayed clean. Entering the house cleared the actor. Leaving restored a new actor in pose 1 with both handles clear. With a tool equipped, two taps did not switch the washer. After putting it away with D-pad Down, tapping closed and reopened the washer. Compare tool priority with indoor input before changing it. The original six-piece test profile was restored after archiving the trial.
 
 A brief startup sound may still precede the restore transition. The test verifies the settled motor state. It does not establish silent loading or a match to the indoor mix.
+
+## R82–R83 — Candle, water and snow
+
+The candle reproduced the earlier defect in a muted EUR WA trial. After a tap the native state at +0x834 and material target at +0x7A3 both read zero. The off cue was 0x01000874. The flame stayed visible. The village skips the material transition at 0x5700DC, which the mod had only supplied for lamps.
+
+Class 61 uses the relocated table at +0x27DDC and method at +0xA3A0. Require both, plus the existing instruction, state count and byte-store checks. The game controls the separate effect channels. For an initialized material, pass the actor's target to the same material update as a lamp. Only bit 0x20 enables point light selection for this class. Never infer a light from the presence of a sound or a particle.
+
+The candle went dark after a tap, remained off across an in-memory layout rebuild and relit with cue 0x01000873. The festive candle and birthday cake lost their flames. The oil lamp had a visible flame but did not request the village point light. The snow machine stopped spraying. Its loop 0x01000936 and the sprinkler loop 0x0100086C cleared and returned with new handles. The garden faucet cleared loop 0x010009B9 and requested 0x010009B8 on restart. Audible mixing remains unverified.
+
+Campfire 2C19 and fireplace 2C44 used a different class. Both changed state but the photographs still showed fire and the same loop handles remained live. Exclude these two from generic power changes pending an indoor check. This does not establish whether either should switch indoors.
+
+## R84 — Lighting work per frame
+
+At spawn, classify the item as a lamp, a lit effect, an unlit effect or unrelated. Six slots use six bytes of static classification data. Reusing a slot replaces the classification before publishing the new actor. Unrelated items skip the lighting scan's registration and parameter checks. For other items, verify registration, item identity, initialization and the expected native table before touching the material. No additional model slots, sound banks or per-frame allocations are required. The village keeps one nearest point light. Hardware frame time and peak memory still require measurement.
+
+In a separate copy of the EUR town the lab staged a ranch table, candle, festive candle, oil lamp, birthday cake and garden faucet. The four tabletop records used the four cells of the table and the faucet was on the ground. Tapping the candle off left all five effects off. The normal save menu wrote generation 15. The layout checker found six matching dresser slots and verified all eight player checksums.
+
+After a full emulator restart the setup for generation 14 no longer ran. All four attachments came back, five switches settled off, the point light was disabled and the faucet loop had cleared. Tapping the candle lit the flame and player while the four other effects stayed off. The normal build omits the fixture and test controls. This run covered restoration and use of an existing table. It did not exercise each item's initial placement from pockets or prove there are no transient effects on load.
+
+## R85 — Reuse and switch guards
+
+A mismatched effect table or method cannot fall through to the generic switch. Tapping the fireplace and campfire produced the pending message for the correct item. The layout remained clean. In the same actor slot, a candle switched off and returned dark after an in-memory rebuild. The green lamp then switched off and on. The space heater, kitchen sink and snow machine all stayed out of point light selection. The space heater and snow machine cleared their loop handles and returned with different handles. The sink cleared 0x01000871 and requested 0x0100086F when reopened. No hardware test or listening test has been performed.

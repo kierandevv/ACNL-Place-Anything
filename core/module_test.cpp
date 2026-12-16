@@ -6,6 +6,13 @@ using namespace outdoor;
 int main() {
     constexpr unsigned base=0xC73000,tv=base+0x2ACD4;
     static_assert((previewSlots-baselineSlots)*(96000+2944)<=deviceTransfer-0x16C000,"Actor reserve too small");
+    assert(unhandledFire(2,0x2C19) && unhandledFire(2,0x2C44));
+    assert(!unhandledFire(2,0x2B69) && !unhandledFire(61,0x2C19));
+    assert(effectSwitch(tv,base+0x27DDC,base+0xA3A0,61));
+    assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A0,62));
+    assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A4,61));
+    assert(!effectActor(tv,base+0x27DE0,61));
+    assert(!effectActor(unresolved,unresolved-0x2ACD4+0x27DDC,61));
     assert(passiveDecoration(1,0x0e,0));
     assert(!passiveDecoration(1,0x16,0) && !passiveDecoration(1,0x26,0));
     assert(!passiveDecoration(1,0,0x100) && !passiveDecoration(2,0,0));

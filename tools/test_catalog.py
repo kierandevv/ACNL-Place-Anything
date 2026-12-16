@@ -38,6 +38,8 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.interaction(18, 0), 'front seat')
         self.assertEqual(catalog.interaction(19, 0), 'front and side seat')
         self.assertEqual(catalog.interaction(19, 1), 'front seat')
+        self.assertEqual(catalog.interaction(61, 0, 0x26), 'effect with point light')
+        self.assertEqual(catalog.interaction(61, 0, 0x0E), 'effect without point light')
         self.assertEqual(catalog.interaction(1, 0, 0x26), 'light candidate')
         self.assertEqual(catalog.interaction(1, 0, 0x16), 'light candidate')
         self.assertEqual(catalog.interaction(1, 0, 6, 256), 'check decoration effect')

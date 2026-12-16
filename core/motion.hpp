@@ -1,4 +1,5 @@
 #pragma once
+#include "interaction.hpp"
 #include <stdint.h>
 
 namespace outdoor {
@@ -20,7 +21,15 @@ inline bool motionReady(Motion motion,uint16_t banks,uint32_t clip,uint32_t idle
 // The exposure of the nearest switched lamp is bounded by the native
 // point-light falloff. Use squared ground distance and avoid sqrt per frame.
 inline bool lampType(uint16_t id,uint8_t kind,uint8_t flags) {
-    return kind==1 && (flags&0x30) && id!=0x2A14;
+    return (kind==1 && (flags&0x30) && id!=0x2A14) ||
+           (family(kind)==Family::Effect && (flags&0x20));
+}
+// Cache only item metadata. Recheck the live actor before touching a model.
+enum class Visual : uint8_t { None, Lamp, Effect, LitEffect };
+inline Visual visualType(uint16_t id,uint8_t kind,uint8_t flags) {
+    const bool lit=lampType(id,kind,flags);
+    if (family(kind)==Family::Effect) return lit ? Visual::LitEffect : Visual::Effect;
+    return lit ? Visual::Lamp : Visual::None;
 }
 // An actor can start powered before the saved switch is applied.
 // Prevent a saved-off lamp from briefly winning nearest-light selection.
