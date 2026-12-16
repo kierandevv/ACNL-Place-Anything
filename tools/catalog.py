@@ -11,15 +11,19 @@ FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
     0x29E2: 'exotic bench | both seats, alternate placement, stand, pickup and reload',
     0x2A6A: 'polka-dot stool | side approach after a turn, stand, pickup and save',
-    0x2E43: 'zodiac rat | two activations, pickup, six-piece reload',
+    0x2E43: 'zodiac rat | two activations, pickup, six-piece reload, tabletop trigger',
     0x2F48: 'sandbox | turn through house visit, push, pull, pickup and save',
     0x3039: 'giant teddy bear | nine cells, turn, push, pull and pickup',
-    0x29E4: 'exotic table | two cells, rotation, house visit, push, pull, doorway refusal',
+    0x29E4: 'exotic table | two cells, rotation, house visit, push, pull, doorway refusal, two tabletop items',
+    0x29E6: 'exotic lamp | tabletop shade on and off, pickup',
+    0x2BED: 'ukulele | two tabletop note starts and pickup',
+    0x2C46: 'phonograph | tabletop list, play, house return, touch change and pickup',
     0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',
     0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
     0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
     0x2A44: 'kiddie wardrobe | drag, swap, withdraw displayed wardrobe, save',
     0x2A5E: 'robo stereo | register, 91-song playlist, two-unit transfer during shuffle, stop, house return, pickup',
+    0x29F0: 'ranch table | four upper items, four turns and simulated withdrawal',
     0x29EF: 'ranch chair | front sit, stand and pickup',
     0x2A24: 'green chair | front, both sides, rear refusal, stand and pickup',
     0x2A28: 'green lamp | shade, point light, house return, both turns, push and pull',
@@ -28,12 +32,12 @@ OBSERVED = {
     0x2DA0: 'box corner sofa | both open faces, both backrests, forward and sideways exits, blocked neighbor',
     0x2E51: "space captain's seat | front seat and native stand-up verified",
     0x2F8D: 'massage recliner | front sit, stand and pickup, massage unverified',
-    0x2BA3: 'paper tiger | repeated animation and pickup',
+    0x2BA3: 'paper tiger | repeated animation, tabletop trigger and pickup',
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
     0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
     0x2C7B: 'fan | loop and off handles, saved state, distant restore after cold boot',
-    0x2F28: 'desktop TV | two synchronized pictures, independent power through house visit, push, pull and pickup',
+    0x2F28: 'desktop TV | two synchronized pictures, independent power, tabletop picture through house visit, push, pull and pickup',
 }
 
 
@@ -88,11 +92,21 @@ def interaction(kind, shape):
     return 'check actor'
 
 
+def tabletop(mounting, shape):
+    kind = mounting >> 4
+    if kind == 1:
+        return 'support candidate'
+    if kind in (2, 3):
+        return 'upper candidate' if shape == 0 else 'larger upper deferred'
+    return ''
+
+
 def checklist(data, rows):
     for item, gate_name, observation in rows:
         start = (int(item, 16) - 0x2000) * 30
         kind, shape = data[start + 17], data[start + 23] & 15
-        yield (item, gate_name, observation, kind, shape, interaction(kind, shape))
+        yield (item, gate_name, observation, kind, shape, interaction(kind, shape),
+               tabletop(data[start + 25], shape))
 
 
 def test_order(rows):
@@ -129,7 +143,7 @@ def main():
     if args.csv or args.queue:
         out = csv.writer(sys.stdout, lineterminator='\n')
         header = ('item_hex', 'placement_gate', 'eur_wa_azahar_observation',
-                      'class', 'shape', 'test_family')
+                      'class', 'shape', 'test_family', 'tabletop')
         details = list(checklist(data, rows))
         out.writerow(('priority', *header) if args.queue else header)
         out.writerows(test_order(details) if args.queue else details)

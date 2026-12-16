@@ -61,6 +61,15 @@ inline bool footprint(uint32_t item,uint8_t shapeByte,int ax,int az,uint8_t turn
     return true;
 }
 
+// A two-cell actor can report the far end after a turn. Accept it
+// only when the actual rendered center still matches the occupied cells.
+inline bool farEnd(const acnl_outdoor::Placement& cells,float x,float z,int cx,int cz) {
+    if (cells.width!=2 || cells.height!=1 ||
+        cx!=cells.centerX()*100 || cz!=cells.centerZ()*100) return false;
+    return (x==cells.x*32+16 && z==cells.y*32+16) ||
+           (x==cells.endX()*32-16 && z==cells.endY()*32-16);
+}
+
 inline bool slideOrigin(const acnl_outdoor::Placement& cells,int ax,int az,float x,float z) {
     if (!cells.covers(ax,az)) return false;
     // The sandbox rotates around the corner of its central tile.
@@ -127,9 +136,24 @@ bool findAnchor(uint32_t item,uint8_t shape,int x,int z,uint8_t rotation,
 // Active cells have the same indices as the native request records.
 struct Previews {
     acnl_outdoor::Registry<previewSlots> cells;
+    uint32_t upper=0;
+    bool reserveTop(size_t& index) {
+        for (unsigned i=0;i<previewSlots;++i) {
+            if (cells.get(i) || (upper&(1u<<i))) continue;
+            upper|=1u<<i;
+            index=i;
+            return true;
+        }
+        return false;
+    }
+    void release(unsigned i) {
+        if (i>=previewSlots) return;
+        upper&=~(1u<<i);
+        cells.remove(i);
+    }
     bool reserve(unsigned slot,acnl_outdoor::Placement piece,const acnl_outdoor::Map& map,size_t& index) {
         if(slot>=16 ||
-           cells.place(piece,map,index)!=acnl_outdoor::Result::ok) return false;
+           cells.place(piece,map,index,upper)!=acnl_outdoor::Result::ok) return false;
         return true;
     }
 };

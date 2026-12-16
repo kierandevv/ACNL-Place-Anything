@@ -9,12 +9,12 @@ int main() {
     id[22]=2;
     assert(key && key!=residentKey(id));
     Layout town{key,1,{}}, loaded{};
-    town.pieces[1]={0x12342F28,65,68,2,14,179,112,0,0};
+    town.pieces[1]={0x12342F28,65,68,2,14,179,112,0,0,0};
     LayoutFile file{};
     {
         Layout pair{key,1,{}};
-        pair.pieces[0]={0x2A5E,65,68,2,14,179,112,0,91};
-        pair.pieces[2]={0x2A5E,64,68,2,15,178,112,0,0};
+        pair.pieces[0]={0x2A5E,65,68,2,14,179,112,0,91,0};
+        pair.pieces[2]={0x2A5E,64,68,2,15,178,112,0,0,0};
         assert(!pair.moveSong(0,1,90) && !pair.moveSong(0,0,90));
         assert(!pair.moveSong(0,2,3) && !pair.moveSong(0,layoutSlots,90));
         pair.pieces[2].power=1;
@@ -32,7 +32,7 @@ int main() {
         Layout group{key,1,{}};
         for (unsigned i=0;i<layoutSlots;++i)
             group.pieces[i]={0x2A5E,uint8_t(40+i),40,uint8_t(i%4),
-                             uint8_t(i%16),uint8_t(i),112,0,0};
+                             uint8_t(i%16),uint8_t(i),112,0,0,0};
         group.pieces[0].song=song+1;
         for (unsigned i=0;i<layoutSlots;++i) {
             const unsigned next=(i+1)%layoutSlots;
@@ -80,7 +80,7 @@ int main() {
     }
     auto conflict=town;
     conflict.pieces[1].song=1;
-    conflict.pieces[2]={0x2A5E,70,68,0,9,178,112,0,2};
+    conflict.pieces[2]={0x2A5E,70,68,0,9,178,112,0,2,0};
     assert(!conflict.valid());
     file.encode(town);
     assert(file.decode(key,loaded));
@@ -92,7 +92,7 @@ int main() {
     for (unsigned n=0;n<sizeof(file);++n) assert(!file.decode(key,loaded,n));
     Layout extended{key,3,{}};
     for (unsigned i=0;i<layoutSlots;++i)
-        extended.pieces[i]={0x2A44,uint8_t(18+25*(i%3)),uint8_t(18+25*(i/9)+i%9),2,0,uint8_t(i),112,0,0};
+        extended.pieces[i]={0x2A44,uint8_t(18+25*(i%3)),uint8_t(18+25*(i/9)+i%9),2,0,uint8_t(i),112,0,0,0};
     file.encode(extended);
     assert(file.decode(key,loaded));
     assert(sameLayout(loaded,extended));
@@ -130,6 +130,42 @@ int main() {
     assert(!changed && extended.pieces[23].item);
     nextRecord(extended,s,0,18,18,0,dormant,changed);
     assert(changed && !extended.pieces[23].item);
+    {
+        Layout stack{key,2,{}};
+        stack.pieces[23]={0x29E4,65,68,2,11,1,112,0,0,0};
+        stack.pieces[0]={0x2F28,65,68,2,12,2,112,2,0,24};
+        stack.pieces[1]={0x2BA3,64,68,3,13,3,112,0,0,24};
+        assert(stack.valid() && stack.carries(23));
+        file.encode(stack);
+        assert(file.bytes[3]==4 && file.decode(key,loaded) && sameLayout(stack,loaded));
+        assert(stack.topAt(23,65,68)==0 && stack.topAt(23,64,68)==1);
+        stack.carry(23,{1,64,68,2,1,2},{1,65,68,2,1,3});
+        assert(stack.topAt(23,65,68)==0 && stack.topAt(23,65,69)==1);
+        stack.carry(23,{1,65,68,2,1,3},{1,65,69,2,1,3});
+        assert(stack.topAt(23,65,69)==0 && stack.topAt(23,65,70)==1);
+        stack.carry(23,{1,65,69,2,1,3},{1,64,68,2,1,2});
+        assert(sameLayout(stack,loaded));
+        // A top one cell outside the placement radius is still active
+        // with its table. Charge both to the same anchor.
+        for (unsigned n=2;n<5;++n)
+            stack.pieces[n]={0x2A44,uint8_t(66+n),68,0,1,uint8_t(10+n),112,0,0,0};
+        assert(!roomFor(stack,5,84,68));
+        assert(roomFor(stack,5,85,68));
+        stack=loaded;
+        stack.pieces[0].support=2;
+        assert(!stack.valid());
+        stack=loaded;
+        stack.pieces[1].x=65;
+        assert(!stack.valid());
+        stack=loaded;
+        for (const auto& piece:stack.pieces) if (piece.item) shelves[piece.shelf]=piece.item;
+        dormant=0;
+        assert(nextRecord(stack,s,0,65,68,0,dormant,changed)==23);
+        assert(nextRecord(stack,s,0,65,68,1u<<23,dormant,changed)==0);
+        shelves[1]=emptyItem;
+        assert(nextRecord(stack,s,0,65,68,0,dormant,changed)==layoutSlots);
+        assert(changed && !stack.carries(23) && !stack.pieces[0].item && shelves[2]==0x2F28);
+    }
     Record& p=town.pieces[1];
     shelves[179]=0x2F28;
     assert(!backed(p,s));

@@ -126,7 +126,7 @@ void stopStereo(u32 actor) {
     currentSong=outdoor::noSong;
 }
 
-unsigned stereoIndex(u32 actor) {
+unsigned actorIndex(u32 actor) {
     const auto entries=reinterpret_cast<const u32*>(table);
     unsigned index=0;
     while (index<38 && entries[index]!=actor) ++index;
@@ -140,7 +140,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     auto library=songLibrary(inv);
     if (!selection || !outdoor::registeredSong(library,selection-1) || (!manual && musicSource)) return;
     const unsigned song=selection-1;
-    const unsigned index=stereoIndex(actor);
+    const unsigned index=actorIndex(actor);
     if (index==38 || !startMusicService()) { event=MusicBusy; return; }
     // Selecting the playing track on a second stereo changes its spatial
     // source. Keep the sequence running if its playback mode is unchanged.

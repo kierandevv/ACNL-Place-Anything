@@ -1,5 +1,6 @@
 #pragma once
 #include "loan.hpp"
+#include "placement.hpp"
 #include "music.hpp"
 #include "stage.hpp"
 
@@ -11,12 +12,45 @@ struct Record {
     // 0 follows the native initial state, 1 requests off, 2 requests on.
     uint8_t power;
     uint8_t song; // 0 silent, otherwise registered track index + 1
+    uint8_t support; // 0 floor, otherwise one-based layout record of the table
 };
 constexpr unsigned layoutSlots=24;
 constexpr unsigned priorSize=46;
 struct Layout {
     uint32_t key, generation;
     Record pieces[layoutSlots];
+
+    unsigned topAt(unsigned slot,int x,int z) const {
+        for (unsigned i=0;i<layoutSlots;++i) {
+            const auto& p=pieces[i];
+            if (p.support==slot+1 && p.x==x && p.z==z) return i;
+        }
+        return layoutSlots;
+    }
+
+    // Native furniture carries the model. Keep logical targeting and saves
+    // in the same local frame as the rotating table.
+    void carry(unsigned slot,const acnl_outdoor::Placement& old,
+               const acnl_outdoor::Placement& next) {
+        const unsigned turn=(next.quarterTurns+4-old.quarterTurns)%4;
+        for (auto& p:pieces) {
+            if (p.support!=slot+1) continue;
+            const int x=p.x-old.x,z=p.z-old.y;
+            p.x=next.x+(turn==1 ? z : turn==3 ? old.endY()-old.y-1-z : x);
+            p.z=next.y+(turn==1 ? old.endX()-old.x-1-x : turn==3 ? x : z);
+            p.rotation=(p.rotation+turn)%4;
+        }
+    }
+
+    bool carries(unsigned slot) const {
+        for (const auto& p:pieces) if (p.item && p.support==slot+1) return true;
+        return false;
+    }
+
+    void detach(unsigned slot) {
+        for (auto& p:pieces) if (p.support==slot+1) p={};
+        pieces[slot]={};
+    }
 
     bool moveSong(unsigned from,unsigned to,unsigned song) {
         if (from>=layoutSlots || to>=layoutSlots || from==to || song>=songCount ||
@@ -33,12 +67,19 @@ struct Layout {
             const Record& p=pieces[i];
             if (p.song>songCount || p.power>2 || (p.song && p.power)) return false;
             if (!p.item) {
-                if (p.song || p.power) return false;
+                if (p.song || p.power || p.support) return false;
                 continue;
             }
             const unsigned id=p.item&65535;
             if (id<0x29DF || id>0x30CB || p.x<16 || p.x>=96 || p.z<16 ||
                 p.z>=80 || p.rotation>3 || p.pocket>=16 || p.shelf>=180 || p.height>248) return false;
+            if (p.support) {
+                if (p.support>layoutSlots) return false;
+                const auto& base=pieces[p.support-1];
+                if (!base.item || base.support || p.height!=base.height) return false;
+                for (unsigned j=0;j<i;++j)
+                    if (pieces[j].support && pieces[j].x==p.x && pieces[j].z==p.z) return false;
+            }
             for (unsigned j=0;j<i;++j)
                 if ((pieces[j].item && pieces[j].shelf==p.shelf) || (pieces[j].song && p.song)) return false;
         }
@@ -54,7 +95,7 @@ inline bool sameLayout(const Layout& a,const Layout& b) {
         const auto& y=b.pieces[i];
         if (x.item!=y.item || x.x!=y.x || x.z!=y.z || x.rotation!=y.rotation ||
             x.pocket!=y.pocket || x.shelf!=y.shelf || x.height!=y.height ||
-            x.power!=y.power || x.song!=y.song) return false;
+            x.power!=y.power || x.song!=y.song || x.support!=y.support) return false;
     }
     return true;
 }
@@ -82,7 +123,11 @@ inline bool roomFor(const Layout& layout,unsigned skip,int x,int z) {
     unsigned nearby=0;
     for (unsigned j=0;j<layoutSlots;++j) {
         const auto& record=layout.pieces[j];
-        if (j!=skip && record.item && distance(x,z,record)<=loadRadius+keepRadius &&
+        if (j==skip || !record.item) continue;
+        // Upper actors stream at the table anchor. A moving table takes
+        // all its children with it, even at the load boundary.
+        const auto& anchor=record.support ? layout.pieces[record.support-1] : record;
+        if ((record.support==skip+1 || distance(x,z,anchor)<=loadRadius+keepRadius) &&
             ++nearby>=previewSlots) return false;
     }
     return true;
@@ -99,12 +144,13 @@ inline unsigned nextRecord(Layout& layout,Storage inventory,unsigned cursor,
         const uint32_t bit=1u<<n;
         if (!p.item || (active&bit)) continue;
         if (!backed(p,inventory)) {
-            p={};
+            layout.detach(n);
             dormant&=~bit;
             changed=true;
             continue;
         }
-        const unsigned d=distance(x,z,p);
+        if (p.support && !(active&(1u<<(p.support-1)))) continue;
+        const unsigned d=distance(x,z,p.support ? layout.pieces[p.support-1] : p);
         if (d>keepRadius) dormant&=~bit;
         if (candidate==layoutSlots && !(dormant&bit) && d<=loadRadius) candidate=n;
     }
@@ -127,20 +173,23 @@ struct LayoutFile {
         for (unsigned i=0;i<layoutSlots;++i) {
             const auto& p=layout.pieces[i];
             unsigned n=12+i*10;
+            if (p.support) put(0,0x04414C50);
             put(n,p.item);
-            bytes[n+4]=p.x;
+            bytes[n+4]=p.x | (p.support ? 0x80 : 0);
             bytes[n+5]=p.z;
             bytes[n+6]=uint8_t(p.rotation | (p.power<<2) | (p.song<<4));
             bytes[n+7]=uint8_t(p.pocket | (p.song&0xf0));
             bytes[n+8]=p.shelf;
-            bytes[n+9]=p.height;
+            // A tabletop item shares its support's ground height.
+            bytes[n+9]=p.support ? p.support : p.height;
         }
         put(sizeof(bytes)-4,fingerprint(bytes,sizeof(bytes)-4));
     }
     bool decode(uint32_t key,Layout& out,unsigned length=16+10*layoutSlots) const {
         const bool legacy=get(0)==0x01414C50;
         const bool shortFile=legacy || get(0)==0x02414C50;
-        if (shortFile ? length!=priorSize : (get(0)!=0x03414C50 || length!=sizeof(bytes))) return false;
+        const bool stacked=get(0)==0x04414C50;
+        if (shortFile ? length!=priorSize : ((!stacked && get(0)!=0x03414C50) || length!=sizeof(bytes))) return false;
         if (get(4)!=key || !get(8) || get(length-4)!=fingerprint(bytes,length-4)) return false;
         Layout layout{key,get(8),{}};
         const unsigned count=shortFile ? 3 : layoutSlots;
@@ -150,8 +199,15 @@ struct LayoutFile {
             if (legacy && (packed>3 || bytes[n+7]>15)) return false;
             layout.pieces[i]={get(n),bytes[n+4],bytes[n+5],uint8_t(packed&3),
                               uint8_t(bytes[n+7]&15),bytes[n+8],bytes[n+9],uint8_t((packed>>2)&3),
-                              uint8_t((packed>>4)|(bytes[n+7]&0xf0))};
+                              uint8_t((packed>>4)|(bytes[n+7]&0xf0)),0};
+            auto& p=layout.pieces[i];
+            if (stacked && (p.x&128)) {
+                p.x&=127;
+                p.support=p.height;
+                if (!p.support || p.support>count) return false;
+            }
         }
+        for (auto& p:layout.pieces) if (p.support) p.height=layout.pieces[p.support-1].height;
         if (!layout.valid()) return false;
         out=layout;
         return true;

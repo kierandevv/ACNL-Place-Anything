@@ -18,7 +18,7 @@ def decode(data, key, slot):
         raise ValueError("Short header")
     magic, resident, generation = struct.unpack_from("<4sII", data)
     version = magic[3]
-    if magic[:3] != b"PLA" or version not in (1, 2, 3) or len(data) != (256 if version == 3 else 46):
+    if magic[:3] != b"PLA" or version not in (1, 2, 3, 4) or len(data) != (256 if version >= 3 else 46):
         raise ValueError("Unknown format or wrong length")
     if resident != key or not generation or generation % 2 != slot:
         raise ValueError("Resident or generation mismatch")
@@ -26,7 +26,18 @@ def decode(data, key, slot):
         raise ValueError("Layout checksum failed")
     records = {}
     music = False
-    for item, x, z, flags, pocket, shelf, height in struct.iter_unpack("<I6B", data[12:-4]):
+    entries = list(struct.iter_unpack("<I6B", data[12:-4]))
+    tops = set()
+    for item, x, z, flags, pocket, shelf, height in entries:
+        if version == 4 and x & 128:
+            x &= 127
+            if not item or not 1 <= height <= len(entries) or (x, z) in tops:
+                raise ValueError("Invalid tabletop placement")
+            base = entries[height-1]
+            if not base[0] or base[1] & 128:
+                raise ValueError("Missing table or nested placement")
+            tops.add((x, z))
+            height = base[6]
         power = (flags >> 2) & 3
         song = (flags >> 4) | (pocket & 240)
         if power > 2 or song > 91 or (power and song) or ((power or song) and (version == 1 or not item)):

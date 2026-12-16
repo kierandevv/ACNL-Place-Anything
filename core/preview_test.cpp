@@ -194,8 +194,19 @@ int main(int argc,char** argv) {
         assert(grid.move(bed,20,79,3,map)==Result::outside);
         assert(grid.get(bed)->covers(20,21));
     }
+    const acnl_outdoor::Placement wide{1,65,68,2,1,0};
+    assert(farEnd(wide,2128,2192,211200,219200));
+    assert(!farEnd(wide,2128,2192,212800,219200));
+    assert(!farEnd(wide,2160,2192,211200,219200));
     Previews state{};
     size_t a=previewSlots,b=previewSlots;
+    assert(state.reserveTop(a) && a==0);
+    assert(state.reserve(14,{1,20,20,1,1,0},map,b) && b==1);
+    state.release(a);
+    assert(state.reserve(12,{1,21,20,1,1,0},map,a) && a==0);
+    for (unsigned i=2;i<previewSlots;++i) assert(state.reserveTop(b) && b==i);
+    assert(!state.reserveTop(b));
+    state=Previews{};
     assert(!state.reserve(16,{1,20,20,1,1,0},map,a));
     assert(!state.reserve(14,{1,18,20,1,1,0},map,a));
     assert(state.reserve(14,{1,20,20,1,1,0},map,a));

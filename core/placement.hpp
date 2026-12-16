@@ -63,9 +63,9 @@ public:
         return -1;
     }
 
-    Result place(Placement p, const Map& map, size_t& index) {
+    Result place(Placement p, const Map& map, size_t& index, uint32_t reserved=0) {
         for (size_t i = 0; i < Capacity; ++i) {
-            if (slots_[i].width) continue;
+            if (slots_[i].width || (i<32 && (reserved&(1u<<i)))) continue;
             Result result = commit(i, p, map);
             if (result == Result::ok) index = i;
             return result;

@@ -10,11 +10,14 @@ static bool load(Layout& current,unsigned slot,const LayoutFile& data,unsigned l
 
 int main() {
     Layout older{17,7,{}};
-    older.pieces[0]={0x12342F28,65,68,0,13,179,112,2,0};
+    older.pieces[0]={0x12342F28,65,68,0,13,179,112,2,0,0};
     Layout newer=older;
     newer.generation++;
     newer.pieces[0].x++;
-    newer.pieces[23]={0x2A5E,32,31,3,15,162,112,0,91};
+    newer.pieces[23]={0x2A5E,32,31,3,15,162,112,0,91,0};
+    // The older floor-only file must survive a torn first tabletop save.
+    newer.pieces[2]={0x29E4,66,68,2,14,163,112,0,0,0};
+    newer.pieces[0].support=3;
     LayoutFile a{},b{};
     a.encode(older);
     b.encode(newer);

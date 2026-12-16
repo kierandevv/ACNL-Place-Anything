@@ -102,6 +102,16 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
 - [ ] Check playlist text in other languages, multiple groups beyond range and scene changes during fades.
 
+## Tabletop progress
+
+- [x] Place single-cell items on an eligible support through pockets. Test the desktop TV and paper tiger separately and together.
+- [x] Target the top item with a tap or Y. Move the support with a hold. Block removal under an occupied surface.
+- [x] Check the exotic lamp shade, ukulele note requests, phonograph playback, a track change and pickup on the table.
+- [x] Restore a powered tabletop TV after visiting the house. Check the layout codec and interrupted writes on the host.
+- [x] Rotate a ranch table with four upper items through every orientation. Simulate withdrawal of its dresser item and check removal of all five actors.
+- [ ] Verify cold boot, withdrawal through the wardrobe UI and distance streaming of a loaded table in Azahar.
+- [ ] Handle larger upper items, direct manipulation of an individual top item and remaining special interactions. Use the tabletop column of the catalog CSV to select cases.
+
 No release has been requested. Maintain the table as observations arrive.
 
 The [indoor behavior checklist](parity.md) tracks the full acceptance scope.

@@ -26,7 +26,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -42,7 +42,7 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -82,6 +82,13 @@ struct Grip {
 } grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook;
+Hook indoorParamsHook;
+// Only this stage resource test selects Item/Param/ItemIndoor.bin.
+// The game owns its asynchronous load and unload.
+bool needIndoorParams(u32 kind,u32 stage) {
+    return (stage==0 && kind==8 && Game::GetGameMode()==Game::OFFLINE) ||
+        reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(kind,stage);
+}
 using outdoor::Transform;
 struct PreviewTrace {
     std::atomic<u32> actor{0}, matrices{0}, flight{0}, intervalUs{0}, stageFree{0};
@@ -152,10 +159,12 @@ void modelMatrix(u32 node,const Transform* source) {
     Transform frame;
     reinterpret_cast<void(*)(Transform*,const float*,u32)>(0x52D988)(&frame,pivot,0);
     const Transform model=outdoor::curveModel(*source,frame);
+    // The pivot check for a grab at the far end needs the latest XZ,
+    // even after the startup diagnostics have finished.
+    trace.x.store(outdoor::fixed(pivot[0]),std::memory_order_relaxed);
+    trace.z.store(outdoor::fixed(pivot[2]),std::memory_order_relaxed);
     if (trace.matrices.load()<180) {
-        trace.x=outdoor::fixed(pivot[0]);
         trace.y=outdoor::fixed(pivot[1]);
-        trace.z=outdoor::fixed(pivot[2]);
         trace.cx=outdoor::fixed(model.m[3]);
         trace.cy=outdoor::fixed(model.m[7]);
         trace.cz=outdoor::fixed(model.m[11]);
@@ -350,6 +359,10 @@ bool profile() {
         matches(0x18D000,0xEB0F9552) && matches(0x18D020,0x3F800000) &&
         matches(0x4E4BC4,0xEB09B398) && matches(0x751A38,0x13500012) &&
         matches(0x4E4C24,0xEBFFF321) &&
+        matches(0x535110,0xE92D4070) && matches(0x535118,0xEB01FA35) &&
+        matches(0x75123C,0xE92D4010) && matches(0x751260,0xEBFFDC4F) && matches(0x751264,0xE3500001) &&
+        matches(0x610F98,0xEBF39909) && matches(0x610FD4,0xE1962004) &&
+        matches(0x6113B4,0x8875C0) && matches(0x611000,0xEBFD651D) &&
         matches(0x2FB340,0xE59F0004) && matches(0x2FB34C,0x95BF8C) &&
         matches(0x765CE0,0x950154) && matches(0x31704C,0xE2801B3A) &&
         matches(0x317054,0xE2811FD5) && matches(0x317058,0xE2800FD6) &&
@@ -712,6 +725,10 @@ const u8* parameters(const u32* item) {
 void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     const auto& piece=requests[i];
     const auto param=parameters(&piece.item);
+    actionState=0xffff;
+    // Plain tables share the generic switch method with lamps. Calling
+    // it on an empty surface reports a false activation and dirties saves.
+    if (param && param[17]==1 && (param[25]>>4)==1 && !(param[27]&0x20)) return;
     const bool trigger=param && param[17]==4;
     if (desired && trigger) return;
     const u32 vt=*reinterpret_cast<const u32*>(actor);
@@ -724,7 +741,6 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     actionTable=vt;
     actionMethod=method;
     itemId=requests[i].item&0xffff;
-    actionState=0xffff;
     if (!supported) {
         if (!desired) event=NoSwitch;
         return;
@@ -857,7 +873,7 @@ bool storedClear(const acnl_outdoor::Placement& b) {
     const auto active=activeRecords();
     for (unsigned n=0;n<layoutSlots;++n) {
         const auto& p=layout.pieces[n];
-        if (!p.item || (active&(1u<<n)) || outdoor::distance(b.x,b.y,p)>4) continue;
+        if (!p.item || p.support || (active&(1u<<n)) || outdoor::distance(b.x,b.y,p)>4) continue;
         const auto param=parameters(&p.item);
         acnl_outdoor::Placement other{};
         if (!param || !outdoor::footprint(p.item,param[23],p.x,p.z,p.rotation,-1,-1,other) ||
@@ -866,6 +882,59 @@ bool storedClear(const acnl_outdoor::Placement& b) {
     }
     return true;
 }
+int liveSlot(unsigned record) {
+    for (unsigned i=0;i<previewSlots;++i)
+        if (traces[i].actor.load() && recordIndex[i]==record) return i;
+    return -1;
+}
+
+int surfaceTarget(unsigned floor) {
+    const u32 cell=destination.load();
+    const auto top=layout.topAt(recordIndex[floor],cell>>16,cell&65535);
+    return top==layoutSlots ? int(floor) : liveSlot(top);
+}
+
+bool canSupport(unsigned i,const u32* item,int x,int z) {
+    const auto bounds=previews.cells.get(i);
+    const auto actor=readyActor(i);
+    const auto param=parameters(item);
+    if (!actor || !bounds || !bounds->covers(x,z) || !param || (param[23]&15) ||
+        ((param[25]>>4)!=2 && (param[25]>>4)!=3) ||
+        !reinterpret_cast<bool(*)(u32)>(0x75123C)(actor)) return false;
+    const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&requests[i].item);
+    return indoor && indoor[3];
+}
+
+bool canCarry(unsigned i) {
+    for (unsigned n=0;n<layoutSlots;++n) {
+        const auto& p=layout.pieces[n];
+        if (p.support!=recordIndex[i]+1) continue;
+        const int child=liveSlot(n);
+        if (child<0 || !readyActor(child) || pickupCue.actor ||
+            !previews.cells.get(i)->covers(p.x,p.z)) return false;
+    }
+    return true;
+}
+
+void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) {
+    layout.carry(recordIndex[i],*previews.cells.get(i),*pending.get(i));
+    for (unsigned j=0;j<previewSlots;++j) {
+        if (!traces[j].actor.load()) continue;
+        const auto& p=layout.pieces[recordIndex[j]];
+        if (p.support!=recordIndex[i]+1) continue;
+        requests[j].x=p.x;
+        requests[j].z=p.z;
+        requests[j].rotation=p.rotation;
+    }
+    previews.cells=pending;
+}
+
+bool validPivot(unsigned i,const acnl_outdoor::Placement& bounds,const float* pos) {
+    const auto& p=requests[i];
+    return outdoor::slideOrigin(bounds,p.x,p.z,pos[0],pos[2]) ||
+        outdoor::farEnd(bounds,pos[0],pos[2],traces[i].x.load(),traces[i].z.load());
+}
+
 Event turnPiece(unsigned i,u32 actor,int delta) {
     auto bounds=previews.cells.get(i);
     if (!bounds) return MoveBlocked;
@@ -878,6 +947,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     const u8 next=(piece.rotation+delta+4)&3;
     const auto map=Game::GetCurrentMap();
     if (!map) return Blocked;
+    if (!canCarry(i)) return MoveBlocked;
     auto pending=previews.cells;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
     const auto param=parameters(&piece.item);
@@ -887,7 +957,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     acnl_outdoor::Placement rotated{};
     int x=piece.x,z=piece.z;
     outdoor::turnAnchor(*bounds,next,x,z);
-    if (!param || !outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
+    if (!param || !validPivot(i,*bounds,pos) ||
         !outdoor::footprint(piece.item,param[23],x,z,next,px,pz,rotated) ||
         !outdoor::roomFor(layout,recordIndex[i],x,z) ||
         !outdoor::reserveTurn(pending,i,rotated,px,pz,field,
@@ -905,7 +975,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     saved.z=piece.z=z;
     saved.rotation=next;
     dirty=true;
-    previews.cells=pending;
+    commitMove(i,pending);
     return Turn;
 }
 
@@ -939,6 +1009,7 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
         *reinterpret_cast<const u8*>(actor+0x5F8)!=2 ||
         *reinterpret_cast<const u8*>(actor+0x7A4) ||
         *reinterpret_cast<const u32*>(actor+0x684)!=u32(bounds->width)*bounds->height) return MoveBlocked;
+    if (!canCarry(i)) return MoveBlocked;
     auto pending=previews.cells;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
     if (bounds->x+dx<16 || bounds->y+dz<16 ||
@@ -946,7 +1017,7 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     const auto pos=reinterpret_cast<const float*>(actor+0x14);
     // Native actors can report the anchor tile while the model uses
     // the center of the occupied cells. Translate only verified pivots.
-    if (!outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
+    if (!validPivot(i,*bounds,pos) ||
         !outdoor::roomFor(layout,recordIndex[i],x,z) || !storedClear(*pending.get(i)) ||
         !npcFree(*pending.get(i)) || !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
     // Match the native slide target. The actor owns interpolation,
@@ -962,7 +1033,7 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
         *target=old;
         return MoveBlocked;
     }
-    previews.cells=pending;
+    commitMove(i,pending);
     piece.x=x;
     piece.z=z;
     auto& saved=layout.pieces[recordIndex[i]];
@@ -986,7 +1057,7 @@ bool transferStereo(unsigned from) {
         if (!actor) continue;
         const auto param=parameters(&requests[i].item);
         if (!param || !outdoor::stereo(param[17])) continue;
-        const unsigned index=stereoIndex(actor);
+        const unsigned index=actorIndex(actor);
         if (index==38 || !layout.moveSong(recordIndex[from],recordIndex[i],currentSong)) continue;
         *reinterpret_cast<u32*>(mgr+0x850)=index;
         musicSource=actor;
@@ -1005,10 +1076,24 @@ void retire(unsigned i,u32 actor) {
     if (grip.actor==actor) grip=Grip{};
     if (musicSource==actor && !loans[i].intact(storage()) && !transferStereo(i)) shuffleResident=0;
     stopStereo(actor);
+    // The generic actor destructor leaves the old slot in the table.
+    // Clear only a reciprocal link before the game can reuse that slot.
+    const auto support=layout.pieces[recordIndex[i]].support;
+    if (support) {
+        const int base=liveSlot(support-1);
+        const auto parent=base<0 ? 0 : traces[base].actor.load();
+        const auto child=actorIndex(actor);
+        if (parent && findPreview(parent) && registered(parent) && child<38 &&
+            *reinterpret_cast<const u16*>(actor+0x60C)==actorIndex(parent)) {
+            auto links=reinterpret_cast<u32*>(parent+0x61C);
+            for (unsigned k=0;k<4;++k)
+                if (links[k]==child) links[k]=~0u;
+        }
+    }
     reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
     pendingPower[i]=false;
-    previews.cells.remove(i);
+    previews.release(i);
     loans[i]={};
     if (used.load()) --used;
 }
@@ -1034,8 +1119,15 @@ void reconcile(u32 player) {
             continue;
         }
         // Never mint a replacement when the player withdraws a reserved item.
+        bool waiting=false;
+        for (unsigned j=0;j<previewSlots;++j) {
+            if (!traces[j].actor.load() || layout.pieces[recordIndex[j]].support!=recordIndex[i]+1) continue;
+            if (const auto child=readyActor(j)) retire(j,child);
+            else waiting=true;
+        }
+        if (waiting) continue;
         retire(i,actor);
-        layout.pieces[recordIndex[i]]={};
+        layout.detach(recordIndex[i]);
         dirty=true;
         event=Detached;
     }
@@ -1081,7 +1173,14 @@ bool input(u32 player) {
     using outdoor::Gesture;
     const auto gesture=grip.hold.update(held,stamp[16]);
     itemId=requests[i].item&0xffff;
-    if (gesture==Gesture::tap) interact(player,i,gripActor);
+    if (gesture==Gesture::tap) {
+        const int target=surfaceTarget(i);
+        const auto actor=target<0 ? 0 : readyActor(target);
+        if (actor) {
+            itemId=requests[target].item&0xffff;
+            interact(player,target,actor);
+        } else event=WaitForActor;
+    }
     if (gesture==Gesture::grab) {
         event=Grab;
         playMotion(player,Motion::hold,12);
@@ -1149,6 +1248,9 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     int i=facingPreview(player);
     if (i<0) return original(player,x,z,a,b,checkOnly);
     if (checkOnly) return true;
+    i=surfaceTarget(i);
+    if (i<0) { event=WaitForActor; return true; }
+    if (layout.carries(recordIndex[i])) { event=ClearTable; return true; }
     const u32 actor=readyActor(i);
     itemId=requests[i].item&0xffff;
     if (!actor) {
@@ -1242,7 +1344,7 @@ u32 spawn(size_t index,Arg request) {
     creating=index;
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
-    if (!actor) previews.cells.remove(index);
+    if (!actor) previews.release(index);
     return actor;
 }
 Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
@@ -1256,10 +1358,14 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
     if (bounds.covers(px,pz) || !npcFree(bounds)) return Waiting;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
     size_t index;
-    if (!levelFootprint(bounds,p.height) ||
+    if (p.support) {
+        const int base=liveSlot(p.support-1);
+        if (base<0 || !readyActor(base)) return Waiting;
+        if (!canSupport(base,&p.item,p.x,p.z) || !previews.reserveTop(index)) return Stored;
+    } else if (!levelFootprint(bounds,p.height) ||
         !previews.reserve(p.pocket,bounds,field,index)) return Stored;
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
-    const u32 actor=spawn(index,{p.item,p.x,p.z,p.rotation,0,0,{}});
+    const u32 actor=spawn(index,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}});
     if (!actor) return Refused;
     auto& loan=loans[index];
     loan.owner=inventory.bag;
@@ -1286,8 +1392,14 @@ void restoreVillage(u32 player) {
     reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);
     if (px<16 || px>=96 || pz<16 || pz>=80) return;
     for (unsigned i=0;i<previewSlots;++i) {
-        if (!traces[i].actor.load() ||
-            outdoor::distance(px,pz,layout.pieces[recordIndex[i]])<=outdoor::keepRadius) continue;
+        if (!traces[i].actor.load()) continue;
+        const auto& p=layout.pieces[recordIndex[i]];
+        if (outdoor::distance(px,pz,p.support ? layout.pieces[p.support-1] : p)<=outdoor::keepRadius) continue;
+        bool carrying=false;
+        for (unsigned j=0;j<previewSlots;++j)
+            if (traces[j].actor.load() && layout.pieces[recordIndex[j]].support==recordIndex[i]+1)
+                carrying=true;
+        if (carrying) continue;
         const auto actor=readyActor(i);
         if (actor) { retire(i,actor); return; }
     }
@@ -1315,6 +1427,7 @@ void restoreVillage(u32 player) {
 Event preview(u32 owner) {
     if (!inTown()) return Busy;
     if (loading) return Waiting;
+    if (pickupCue.actor) return Busy;
     const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
     if (slot>=16) return Invalid;
     auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
@@ -1347,25 +1460,35 @@ Event preview(u32 owner) {
     size_t index;
     const float ground=*reinterpret_cast<const float*>(player+0x18);
     if (!(ground>=0 && ground<=248) || ground!=u8(ground)) return Blocked;
-    if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
+    const int base=previews.cells.slotAt(pos.x,pos.z);
+    u8 support=0;
+    if (base>=0) {
+        const auto nBase=recordIndex[base];
+        if (layout.pieces[nBase].height!=ground || layout.topAt(nBase,pos.x,pos.z)!=layoutSlots ||
+            !canSupport(base,item,pos.x,pos.z)) return Blocked;
+        if (!previews.reserveTop(index)) return Full;
+        support=nBase+1;
+    } else if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
             [&](const acnl_outdoor::Placement& bounds) {
                 return storedClear(bounds) && npcFree(bounds) && levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
             },pos.x,pos.z)) return Blocked;
-    if (!outdoor::roomFor(layout,n,pos.x,pos.z)) {
-        previews.cells.remove(index);
+    const auto& anchor=support ? layout.pieces[support-1] : layout.pieces[n];
+    if (!outdoor::roomFor(layout,n,support ? anchor.x : pos.x,support ? anchor.z : pos.z)) {
+        previews.release(index);
         return Full;
     }
     // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
-    const u32 actor=spawn(index,{*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}});
+    const u32 actor=spawn(index,{*item,u8(pos.x),u8(pos.z),pos.rotation,u8(support!=0),1,{}});
     if (!actor) return Refused;
     if (!loans[index].store(inventory,slot,shelf,selected)) {
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
-        previews.cells.remove(index);
+        previews.release(index);
         return Invalid;
     }
     recordIndex[index]=n;
+    dormant&=~(1u<<n);
     pendingPower[index]=false;
-    layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0};
+    layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};
     dirty=true;
     traces[index].actor.store(actor);
     ++used;
@@ -1393,6 +1516,7 @@ void AddOutdoor(PluginMenu* menu) {
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&chairLoop)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
+    indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
     cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
@@ -1420,7 +1544,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&indoorParamsHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
     unsigned installed=0;

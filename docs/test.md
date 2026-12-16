@@ -171,3 +171,13 @@ For the box corner sofa, approach from the same tile after each quarter turn. A 
 3. Enter the house and return. Check the player's exit, the table orientation and the other restored items. For an old placement blocked by the new rule, verify its original dresser copy before attempting recovery. Withdraw it and let the game return to normal play before displaying it again.
 4. Repeat beside a moving villager. Check a multi-cell target, a turn that would sweep through the villager, and a pull that would back the player into the villager. After the villager leaves, retry. For a saved spot, stand clear and check that it returns without having to leave the area. Record movement during the animation separately.
 5. Place two desktop TVs on clear ground. Turn both toward the camera and switch them on. Compare pictures, leave only one on across a house visit, restart the other, then pick up one while both are running. Check that the remaining set keeps playing. Verify actual sound separately.
+
+## Tabletops on an isolated EUR WA save
+
+1. Leave room for a table and two active pieces. Display the exotic table on level ground. Face one end and display the desktop TV. Expect a throw, a supported screen and one fewer pocket item. Attempt another Display on that end and check the pocket stays intact.
+2. Tap A to power the TV. Turn the table, enter the house and come outside. Turn the screen toward the camera and check that the picture is still playing. Switch it off and press Y. Check that the table remains and the TV returns once.
+3. Put the paper tiger in the freed spot and tap A twice with a pause. Press Y facing the bare half. The table should remain. Display the TV on the bare half and verify each A press reaches only its own item.
+4. Turn, push and pull the loaded table. Check the model, collision and both targets after each motion. Pick the items up in both orders. Reuse the freed slots on the ground and confirm they stay independent of the table.
+5. For persistence testing use a disposable save with normal inventory. Save and quit, cold boot, compare both coordinates, power and all three dresser entries. Withdraw the table from the dresser. Verify both top items remain recoverable. Never save a town with a temporary inventory fixture.
+
+For interaction coverage, swap in the ukulele and tap A twice, then the exotic lamp and compare both shade states. Use the phonograph to play a registered track. Enter the house and return, select another song by touch, then pick it up during playback. Check the native handle and gain separately from listening to the result.

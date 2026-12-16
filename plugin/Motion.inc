@@ -62,9 +62,13 @@ u32 lightUpdate(u32 light) {
             if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),
                                     *reinterpret_cast<const u32*>(actor+0x784)))
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
-            if (*reinterpret_cast<const u8*>(actor+0x834)==1)
-                lamp.offer(reinterpret_cast<const float*>(actor+0x14),
-                           reinterpret_cast<const float*>(player+0x14));
+            if (*reinterpret_cast<const u8*>(actor+0x834)==1) {
+                // Attached actors keep the original XZ after their table moves.
+                const auto pos=reinterpret_cast<const float*>(actor+0x14);
+                const auto& piece=requests[n];
+                const float top[]={piece.x*32.f+16,pos[1],piece.z*32.f+16};
+                lamp.offer(piece.layer ? top : pos,reinterpret_cast<const float*>(player+0x14));
+            }
         }
     } else *end=0;
     // A full-strength white light clips the player's face in daylight.

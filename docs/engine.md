@@ -471,3 +471,37 @@ The muted test adapter compared the footprint check against the native Thumb fun
 The isolated harness moved a copied bench record over the doorstep in memory and simulated an NPC covering one cell of the nine-cell teddy for five attempts. The bench stayed backed in the dresser. Four other pieces loaded before the teddy. On the next clear attempt the teddy loaded too. No placement had to be rewritten. All six backing records stayed intact, with the layout's dirty flag clear. The harness never saved these changes.
 
 Display on a green lamp in pocket 11 was refused at (65,66) and (65,65). The same pocket placed it at (65,68) after the teddy was collected. Across the two NPC diagnostic runs, 119 samples produced 1,428 live comparisons, including 715 occupied results, with zero disagreements. The timed obstruction was simulated separately. The final run logged no guest exception or unmapped access. These runs exercised EUR WA 1.5 in Azahar only.
+
+## R59–R61 — Table height and attachment
+
+EUR WA uses the high half of Item.bin byte 25 for mounting. Native CheckPlace accepts classes 2 and 3 above a class 1 support. The trial limits the upper layer to one cell per item and checks the native table predicate at 0x75123C, actor readiness, coverage, matching ground level and an empty upper cell. The catalog contains 421 single-cell candidates and 21 larger candidates in these classes. These counts describe metadata, not successful interaction tests.
+
+In the first probe the layer-one actor linked to the table but its Y was zero. The lookup at 0x535110 returned null in town. The stage resource decision at 0x610F98 now requests ItemIndoor.bin for the offline village. The game loads and frees it. The exotic table's fourth parameter byte was 24. The next probe showed the paper tiger at Y 136 above ground Y 112. The largest sampled stage block fell from 0x205A4 to 0x185A4. Keep the existing 0x18000 check for later actors. This leaves little headroom.
+
+Native attachment moves the rendered model even when the original actor position stays unchanged. On an accepted slide or quarter turn the plugin transforms each child's logical tile and yaw for interaction and restoration. The floor registry owns collision. Both layers share the six actor slots. Restore a table first and retire its children first. Withdrawing the support from storage removes the dependent displays and leaves their items in storage.
+
+Layout v4 uses the high X bit for an upper item. Its height byte holds the one-based table record number. Decoding recovers ground height from that record even if the table occurs later in the file. Reject duplicate top cells, missing tables and nested links. Files remain 256 bytes and floor-only writes use v3. A valid file still needs a live eligible table under the saved cell before a child can spawn.
+
+## R62 — Targeting and reuse
+
+The TV attached to native table index 2 in a town where the first actor was a bench. After an A press, a turn, a house visit and another turn, the TV still showed the broadcast. A switched it off and Y returned the TV. A paper tiger reused the spot and accepted two triggers. The adjacent TV and tiger then occupied separate slots.
+
+Two faults showed up during reuse. The generic actor deletion left index 4 in the table even after the TV was gone. The adapter now checks the child's parent at +0x60C and clears only the matching native index in the four entries at +0x61C. Also, the table position could report the opposite end of its two cells. For example, X was 2128, the saved anchor was 2096 and the rendered center was 2112. The movement check accepts the far end only with a matching rendered center.
+
+The next test restored a tiger from an earlier layout slot than its support. With the TV alongside, a push and pull from the far half moved both objects. The TV responded to A after the push. Picking up the tiger changed the table links from [4, 5] to [empty, 5]. Turning the table kept the TV on the far half. Y facing the bare half refused to remove the table.
+
+## R63 — Tabletop interactions
+
+The exotic table accepted the ukulele through Display. Two taps each returned a native instrument handle. Trying to display the exotic lamp on the same cell was refused. After Y returned the ukulele, the same pocket placed the lamp. Photographs show its shade changing, and the actor logged 1 → 0 → 1. Light selection uses the carried tile because the original actor coordinates can lag the table.
+
+After lamp pickup, the phonograph in that cell opened the resident's two registered songs. K.K. Chorale reached playback state 7 at full gain. Entering the house cleared the sequence. Returning to town started track 0 again with a new handle. Touching K.K. Swing switched to track 3. Picking up the playing phonograph cleared the handle and gain. The emulator was muted. These tests establish playback requests and state, leaving audible output and spatial mixing unverified.
+
+The empty exotic table also exposed a shared method that reported an activation without a visible effect. Skip that switch for class 1 non-light tables. The movement check now samples XZ beyond the startup diagnostic window. Capacity checks count each upper record at the same anchor used for streaming.
+
+## R64 — Four occupied cells
+
+The muted EUR WA lab encoded a temporary layout with four items pointing to a ranch table in a later record. It decoded the bytes in memory and compared the result before starting normal restoration. The table acquired four separate links, numbered 1 through 4, and every object reached Y 136. With the player in place, four A taps separated by quarter turns reached the paper tiger, desktop TV, zodiac rat and exotic lamp in order. Each tap matched the visible object. After the fourth turn the TV and lamp were both off.
+
+The harness then simulated moving the table from the dresser to an empty pocket in RAM. All five actors retired. The log showed zero remaining slots and no guest exception or unmapped access. This tested reconciliation after a storage change. It did not exercise the wardrobe UI or a cold boot. The household and inventory fixtures were never saved.
+
+After a blocked first attempt, Display placed the recovered ranch table on a clear footprint. A on its bare surface produced no switch event. Display placed a paper tiger on the newly created table. A activated it and consecutive Y pickups returned the tiger and table in order, leaving zero active actors. The normal build passed the test-symbol check. Host verification covered 12 C++ suites, 14 Python tests, 31 hook guards and 1,773 catalog records.

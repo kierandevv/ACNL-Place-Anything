@@ -6,7 +6,7 @@ from check_layout import decode, fingerprint
 
 
 def make(version=3, index=23, flags=2, pocket=14):
-    size = 256 if version == 3 else 46
+    size = 256 if version >= 3 else 46
     body = bytearray(size-4)
     struct.pack_into("<4sII", body, 0, b"PLA"+bytes([version]), 7, 2)
     struct.pack_into("<I6B", body, 12+10*index, 0x12342f28, 65, 69, flags, pocket, 179, 112)
@@ -19,6 +19,17 @@ class LayoutTests(unittest.TestCase):
             data = make(version, 2)
             self.assertEqual(decode(data, 7, 0), (2, {179: (0x12342f28, 65, 69, 2, 0, 0)}))
         self.assertEqual(decode(make(flags=0xb2, pocket=0x5e), 7, 0)[1][179][-1], 91)
+
+    def test_table(self):
+        body = make(4)[:-4]
+        for parent in (24, 0, 1, 2, 25):
+            struct.pack_into("<I6B", body, 12, 0x2ba3, 65 | 128, 69, 2, 12, 178, parent)
+            data = body + struct.pack("<I", fingerprint(body))
+            if parent == 24:
+                self.assertEqual(decode(data, 7, 0)[1][178], (0x2ba3, 65, 69, 2, 0, 0))
+            else:
+                with self.assertRaises(ValueError):
+                    decode(data, 7, 0)
 
     def test_invalid_states(self):
         for data in (make(1, 0, 6), make(flags=12), make(flags=0x14), make(pocket=0x60)):

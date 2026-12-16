@@ -38,6 +38,14 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.interaction(39, 0), 'music player')
         self.assertEqual(catalog.interaction(41, 0), 'broadcast')
 
+    def test_tabletop(self):
+        for kind in (0x20, 0x3f):
+            self.assertEqual(catalog.tabletop(kind, 0), 'upper candidate')
+            self.assertEqual(catalog.tabletop(kind, 1), 'larger upper deferred')
+        self.assertEqual(catalog.tabletop(0x10, 2), 'support candidate')
+        self.assertFalse(catalog.tabletop(0x40, 0))
+        self.assertFalse(catalog.tabletop(0, 0))
+
     def test_queue(self):
         rows = [('a', 'candidate', 'untested', 1, 0),
                 ('b', 'candidate', 'untested', 1, 0),
