@@ -9,9 +9,9 @@ from pathlib import Path
 SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
-    0x29E2: 'exotic bench | both seats, stand and pickup',
+    0x29E2: 'exotic bench | both seats, alternate placement, stand, pickup and reload',
     0x2A6A: 'polka-dot stool | side approach after a turn, stand, pickup and save',
-    0x2E43: 'zodiac rat | two successive activations then pickup',
+    0x2E43: 'zodiac rat | two activations, pickup, six-piece reload',
     0x2F48: 'sandbox | turn through house visit, push, pull, pickup and save',
     0x3039: 'giant teddy bear | nine cells, turn, push, pull and pickup',
     0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',

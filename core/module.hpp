@@ -3,9 +3,10 @@
 
 namespace outdoor {
 // Audio wave archives require linear device memory. The extra stage
-// allocation includes both TV buffers, alignment and the house bank.
-constexpr uint32_t soundBytes=0x150000, deviceTransfer=0x16C000;
-static_assert(soundBytes+2*0xC800+0x3000==deviceTransfer,"Audio budget mismatch");
+// allocation includes both TV buffers, alignment, the house bank and
+// three extra model banks with their work blocks and alignment.
+constexpr uint32_t soundBytes=0x150000, deviceTransfer=0x1B8000;
+static_assert(soundBytes+2*0xC800+0x3000+0x4C000==deviceTransfer,"Stage budget mismatch");
 inline bool villageSound(uint32_t mask,uint32_t stage,bool offline,uint32_t available) {
     return offline && stage==0 && mask==0x200016 && available>=deviceTransfer;
 }
@@ -79,6 +80,11 @@ constexpr MemoryWord budget[]={
     {0x100318,0xEB8000,0xEB8000+deviceTransfer},
     {dllSite,originalInstruction,expandedInstruction}
 };
+template<class Match>
+bool budgetReady(Match match) {
+    for (const auto& word:budget) if (!match(word.site,word.after)) return false;
+    return true;
+}
 template<class Match,class Write>
 bool reserveModules(Match match, Write write) {
     if (!match(0x100050,0xA10A03E4) || !match(0x952CB4,0) ||
@@ -88,6 +94,8 @@ bool reserveModules(Match match, Write write) {
     for (const auto& word:budget) {
         write(word.site,word.after);
         if (!match(word.site,word.after)) {
+            // A partial write may also have changed the failing word.
+            if (!match(word.site,word.before)) write(word.site,word.before);
             while (done) {
                 const auto& old=budget[--done];
                 write(old.site,old.before);

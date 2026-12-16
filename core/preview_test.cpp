@@ -70,6 +70,21 @@ int main(int argc,char** argv) {
         assert(findAnchor(1,shape,40,40,dir,px,pz,clear,x,z));
         assert(footprint(1,shape,x,z,dir,px,pz,p) && p.covers(40,40));
         assert(!p.covers(px,pz));
+        // A two-cell item can straddle the front tile from either side.
+        // Rejecting one side must leave the other available in all facings.
+        if (shape==1) {
+            int tx=-1,tz=-1;
+            unsigned calls=0;
+            auto otherSide=[&](const acnl_outdoor::Placement& q) {
+                ++calls;
+                return q.x!=p.x || q.y!=p.y;
+            };
+            assert(findAnchor(1,shape,40,40,dir,px,pz,otherSide,tx,tz));
+            assert(calls==2 && (tx!=x || tz!=z));
+            acnl_outdoor::Placement alternate{};
+            assert(footprint(1,shape,tx,tz,dir,px,pz,alternate));
+            assert(alternate.covers(40,40) && !alternate.covers(px,pz));
+        }
         if (shape==3) {
             const int sx[]={-16,0,16,0},sz[]={0,16,0,-16};
             const int wx=p.centerX()+sx[dir],wz=p.centerZ()+sz[dir];
@@ -149,7 +164,14 @@ int main(int argc,char** argv) {
     assert(state.reserve(12,{2,21,20,1,1,0},map,b) && a!=b);
     size_t c=previewSlots;
     assert(state.reserve(10,{3,22,20,1,1,0},map,c) && c!=a && c!=b);
-    assert(!state.reserve(11,{4,23,20,1,1,0},map,c));
+    for (unsigned n=3;n<previewSlots;++n) {
+        size_t slot=previewSlots;
+        assert(state.reserve(11,{n+1,uint16_t(20+n),20,1,1,0},map,slot) && slot==n);
+    }
+    assert(!state.reserve(11,{7,27,20,1,1,0},map,c));
+    assert(roomOnStage(2,0));
+    assert(!roomOnStage(3,96*1024-1));
+    assert(roomOnStage(5,96*1024));
     assert(state.cells.remove(b)==acnl_outdoor::Result::ok);
     assert(!state.cells.get(b) && state.cells.get(a));
     assert(state.reserve(12,{1,21,20,1,1,0},map,b));

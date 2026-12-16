@@ -36,6 +36,19 @@ struct Layout {
         return true;
     }
 };
+// Do not compare structure padding. The decoded records must match the
+// intended write, including the full item word and every reservation.
+inline bool sameLayout(const Layout& a,const Layout& b) {
+    if (a.key!=b.key || a.generation!=b.generation) return false;
+    for (unsigned i=0;i<layoutSlots;++i) {
+        const auto& x=a.pieces[i];
+        const auto& y=b.pieces[i];
+        if (x.item!=y.item || x.x!=y.x || x.z!=y.z || x.rotation!=y.rotation ||
+            x.pocket!=y.pocket || x.shelf!=y.shelf || x.height!=y.height ||
+            x.power!=y.power || x.song!=y.song) return false;
+    }
+    return true;
+}
 inline uint32_t fingerprint(const uint8_t* data,unsigned length) {
     uint32_t h=2166136261u;
     for (unsigned i=0;i<length;++i) h=(h^data[i])*16777619u;
@@ -48,7 +61,7 @@ inline uint32_t residentKey(const uint8_t* id) {
 inline bool backed(const Record& p,Storage s) {
     return p.item && s.bag && s.dresser && p.shelf<180 && s.dresser[p.shelf]==p.item;
 }
-// Keep three actors at most. Load at eight tiles and retire past eleven
+// Load at eight tiles and retire past eleven
 // so walking across the threshold does not rebuild on every step.
 constexpr unsigned loadRadius=8, keepRadius=11;
 inline unsigned distance(int x,int z,const Record& other) {
@@ -135,5 +148,13 @@ struct LayoutFile {
         return true;
     }
 };
+// A missing slot is normal on a first save. Never let a failed decode or a
+// file copied into the wrong slot displace the last usable generation.
+inline bool considerLayout(Layout& current,unsigned slot,const Layout& candidate) {
+    if (slot>1 || !candidate.generation || (candidate.generation&1)!=slot ||
+        current.key!=candidate.key || !candidate.valid()) return false;
+    if (candidate.generation>current.generation) current=candidate;
+    return true;
+}
 static_assert(sizeof(LayoutFile)==256 && layoutSlots<=32,"Check file size and slot masks");
 }

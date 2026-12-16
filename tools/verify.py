@@ -161,7 +161,7 @@ def verify(code):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, preview work pool {block*3} B'
+    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, work pool {block*6} B, model banks {96000*6} B'
 
 
 if __name__ == '__main__':

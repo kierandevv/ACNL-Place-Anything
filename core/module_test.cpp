@@ -1,8 +1,10 @@
 #include "module.hpp"
+#include "stage.hpp"
 #include <cassert>
 #include <map>
 using namespace outdoor;
 int main() {
+    static_assert((previewSlots-baselineSlots)*(96000+2944)<=deviceTransfer-0x16C000,"Actor reserve too small");
     for (auto sound:effects) assert(sharedEffect(sound));
     assert(!sharedEffect(0x06000006) && !sharedEffect(0x1000887));
     assert(villageSound(0x200016,0,true,deviceTransfer));
@@ -44,6 +46,13 @@ int main() {
         fail=w.site;
         assert(!reserveModules(match,write) && image==original);
     }
+    assert(!budgetReady(match));
+    for (auto w:budget) {
+        auto partial=[&](uint32_t addr,uint32_t value) {
+            image.at(addr)=addr==w.site && value==w.after ? value^1 : value;
+        };
+        assert(!reserveModules(match,partial) && image==original);
+    }
     fail=0;
     for (auto pair:original) {
         image[pair.first]^=1;
@@ -53,5 +62,11 @@ int main() {
     }
     assert(reserveModules(match,write));
     for (auto w:budget) assert(image.at(w.site)==w.after);
+    assert(budgetReady(match));
+    for (auto w:budget) {
+        image[w.site]=w.before;
+        assert(!budgetReady(match));
+        image[w.site]=w.after;
+    }
     assert(!reserveModules(match,write));
 }

@@ -8,7 +8,7 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-On EUR Welcome amiibo 1.5 in Azahar, the layout holds up to **24 pieces per resident**, with **three active at once**. Leave at least 20 tiles between groups of three. The game loads nearby furniture within eight tiles and unloads it beyond eleven. The limit applies to anchor coordinates along either map axis. The 24-record format has host coverage. Four placements across two areas have been exercised in Azahar. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
+On EUR Welcome amiibo 1.5 in Azahar, the layout holds up to **24 pieces per resident**, with **up to six active at once**. Leave at least 20 tiles between full groups. Extra models beyond the first three require a memory check. The game loads nearby furniture within eight tiles and unloads it beyond eleven. The limit applies to anchor coordinates along either map axis. The 24-record format has host coverage. Six nearby pieces survived a cold boot and a house visit in the test town. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
 
 The placement trial checks the complete footprint of floor pieces up to 3×3. It keeps the selected front tile under the furniture and rejects overlapping or uneven placements. Wall pieces and tabletop stacking are pending. Walk into the long side of the **common bed** to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y.
 
@@ -28,7 +28,7 @@ To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Wa
 
 Benches and backless stools are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 
-**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,456 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks and 100 KiB of TV buffers. Use a backed-up test town for save experiments.
+**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,760 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks, 100 KiB of TV buffers and 304 KiB for the extra furniture slots. Use a backed-up test town for save experiments.
 
 The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
 
@@ -36,7 +36,7 @@ The combined VapeCord plugin loads the hooks automatically and provides diagnost
 
 ## Run the checks
 
-With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the nine host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
+With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the ten host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
 
 ~~~powershell
 python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --vapecord refs/Vapecord-ACNL-Plugin

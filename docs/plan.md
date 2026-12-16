@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Four saved pieces across two areas, three active, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Lighting and audible output pending | Pending |
+| EUR Welcome amiibo 1.5 | Six nearby pieces restored together, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Lighting and audible output pending | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -75,10 +75,13 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
 - [ ] Check stereo output, playlist selection, shuffle, natural track end and interaction between multiple players.
-- [ ] Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
+- [ ] Test interruptions between the game save and layout write, day changes, building construction, uninstall and conflicting map edits.
 - [x] Store up to 24 placements in the new file format. Exercise four actual placements across two locations with a three-actor cap.
 - [x] Verify three distance round trips, four saved pieces, a six-cell turn through a house visit and a second save after two pickups.
-- [ ] Stress audio and model reuse over long sessions. Measure peak memory on hardware, test occupied seats, NPC paths and terrain edits during streaming, and keep the native actor cap until measured.
+- [x] Raise the emulator trial to six active actors. Check the 96,000-byte model bank per actor, back up the town separately and verify six distinct dresser reservations after a cold boot and house visit.
+- [x] Simulate every short write to a layout slot. Verify the other generation survives, including when the slots are read in reverse order.
+- [x] Check both possible anchor positions for a two-cell piece in each direction on the host. Verify south-facing alternate placement, seating and Save and Continue with six active models in Azahar.
+- [ ] Stress audio and model reuse over long sessions. Measure peak memory on hardware, test occupied seats, NPC paths and terrain edits during streaming, and measure VRAM separately before any further increase.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Resolve outdoor wall support and layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.

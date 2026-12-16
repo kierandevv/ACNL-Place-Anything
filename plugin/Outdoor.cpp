@@ -23,7 +23,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -39,7 +39,7 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -437,7 +437,7 @@ bool profile() {
         matches(0x8166C4,0xE92D47F0) && matches(0x19C09C,0xE3A02016) &&
         matches(0x19C0C4,0xE3A02031) && matches(0x19C0AC,0xE3A0002A) &&
         matches(factory,0xE92D40F8) && matches(0x690070,0xEBFBAD25) &&
-        matches(0x690078,manager-4) && matches(0x690564,pool) &&
+        matches(0x690078,manager-4) && matches(0x690564,pool) && matches(0x690588,0x17700) &&
         matches(0x4E9720,table) && matches(0x88919C,38);
 }
 bool inTown() {
@@ -533,11 +533,8 @@ void openLayout(u32 key) {
         const auto path=layoutPath(key,slot);
         if (File::Exists(path)==0) continue;
         outdoor::Layout candidate{};
-        if (!readLayout(path,key,candidate) || (candidate.generation&1)!=slot) {
+        if (!readLayout(path,key,candidate) || !outdoor::considerLayout(layout,slot,candidate))
             layoutError=true;
-            continue;
-        }
-        if (candidate.generation>layout.generation) layout=candidate;
     }
     if (layoutError) {
         event=LayoutBad;
@@ -555,7 +552,7 @@ bool writeLayout() {
     if (File::Open(file,path,File::RWC|File::TRUNCATE|File::SYNC)!=File::SUCCESS ||
         file.Write(&data,sizeof(data))!=File::SUCCESS || file.Close()!=File::SUCCESS) return false;
     outdoor::Layout check{};
-    if (!readLayout(path,next.key,check) || check.generation!=next.generation) return false;
+    if (!readLayout(path,next.key,check) || !outdoor::sameLayout(next,check)) return false;
     layout=next;
     dirty=false;
     return true;
@@ -962,6 +959,8 @@ bool input(u32 player) {
             const acnl_outdoor::Placement retreat{1,u16(x),u16(z),1,1,0};
             if (map && x>=16 && z>=16 && tx>=16 && tz>=16 &&
                 pending.move(i,tx,tz,bounds->quarterTurns,field)==acnl_outdoor::Result::ok &&
+                outdoor::roomFor(layout,recordIndex[i],requests[i].x+step.dx,requests[i].z+step.dz) &&
+                storedClear(retreat) && storedClear(*pending.get(i)) &&
                 !pending.get(i)->covers(x,z) && levelFootprint(*pending.get(i),ground) &&
                 pending.remove(i)==acnl_outdoor::Result::ok &&
                 pending.place(retreat,field,other)==acnl_outdoor::Result::ok &&
@@ -1033,6 +1032,11 @@ Event poolStatus() {
     for (const auto& trace:traces) reserved+=trace.actor.load()!=0;
     if (occupied>=count || reserved>=count) return Full;
     if (occupied!=reserved) return Unready;
+    if (occupied>=outdoor::baselineSlots) {
+        u32 heap=0;
+        if (!Process::Read32(0x952C48,heap) ||
+            !outdoor::roomOnStage(occupied,largestBlock(heap))) return LowMemory;
+    }
     return None;
 }
 u32 spawn(size_t index,Arg request) {
@@ -1097,7 +1101,13 @@ void restoreVillage(u32 player) {
     const unsigned candidate=outdoor::nextRecord(layout,inventory,restoreIndex,px,pz,
                                                   activeRecords(),dormant,changed);
     if (changed) { dirty=true; event=Changed; }
-    if (candidate==layoutSlots || poolStatus()!=None) { loading=false; return; }
+    if (candidate==layoutSlots) { loading=false; return; }
+    const Event status=poolStatus();
+    if (status!=None) {
+        if (loading && status==LowMemory) event=LowMemory;
+        loading=false;
+        return;
+    }
     restoreIndex=(candidate+1)%layoutSlots;
     const Event result=restoreOne(candidate,inventory,px,pz);
     if (result==Waiting) { loading=false; return; }
@@ -1184,7 +1194,7 @@ void PrepareOutdoorMemory() {
 }
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
-    if (!profile() || !matches(outdoor::dllSite,outdoor::expandedInstruction)) { event=Unsupported; return; }
+    if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
     musicUpdateHook.Initialize(0x693924,reinterpret_cast<u32>(&musicUpdate)).SetFlags(USE_LR_TO_RETURN);
     musicExitHook.Initialize(0x69124C,reinterpret_cast<u32>(&musicExit)).SetFlags(USE_LR_TO_RETURN);
     effectHook.Initialize(0x2FF020,reinterpret_cast<u32>(&loadSequence)).SetFlags(USE_LR_TO_RETURN);

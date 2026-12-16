@@ -88,7 +88,7 @@ bool findAnchor(uint32_t item,uint8_t shape,int x,int z,uint8_t rotation,
                 int px,int pz,Accept accept,int& ax,int& az) {
     const int offsets[][2]={{0,0},{0,-1},{1,0},{0,1},{-1,0},{-1,-1},{1,-1},{1,1},{-1,1}};
     for (const auto& offset:offsets) {
-        if (shape<2 && (offset[0] || offset[1])) break;
+        if (!(shape&15) && (offset[0] || offset[1])) break;
         const int tx=x+offset[0],tz=z+offset[1];
         acnl_outdoor::Placement bounds{};
         if (!footprint(item,shape,tx,tz,rotation,px,pz,bounds) ||
