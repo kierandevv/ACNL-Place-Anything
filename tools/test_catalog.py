@@ -41,7 +41,8 @@ class CatalogTest(unittest.TestCase):
     def test_tabletop(self):
         for kind in (0x20, 0x3f):
             self.assertEqual(catalog.tabletop(kind, 0), 'upper candidate')
-            self.assertEqual(catalog.tabletop(kind, 1), 'larger upper deferred')
+            self.assertEqual(catalog.tabletop(kind, 1), '2x1 upper trial')
+            self.assertEqual(catalog.tabletop(kind, 2), '2x2 upper trial')
         self.assertEqual(catalog.tabletop(0x10, 2), 'support candidate')
         self.assertFalse(catalog.tabletop(0x40, 0))
         self.assertFalse(catalog.tabletop(0, 0))

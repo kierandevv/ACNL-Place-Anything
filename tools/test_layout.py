@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from check_layout import decode, fingerprint
+from check_layout import decode, fingerprint, supports
 
 
 def make(version=3, index=23, flags=2, pocket=14):
@@ -26,6 +26,7 @@ class LayoutTests(unittest.TestCase):
             struct.pack_into("<I6B", body, 12, 0x2ba3, 65 | 128, 69, 2, 12, 178, parent)
             data = body + struct.pack("<I", fingerprint(body))
             if parent == 24:
+                self.assertEqual(supports(data), {178: 179})
                 self.assertEqual(decode(data, 7, 0)[1][178], (0x2ba3, 65, 69, 2, 0, 0))
             else:
                 with self.assertRaises(ValueError):

@@ -505,3 +505,29 @@ The muted EUR WA lab encoded a temporary layout with four items pointing to a ra
 The harness then simulated moving the table from the dresser to an empty pocket in RAM. All five actors retired. The log showed zero remaining slots and no guest exception or unmapped access. This tested reconciliation after a storage change. It did not exercise the wardrobe UI or a cold boot. The household and inventory fixtures were never saved.
 
 After a blocked first attempt, Display placed the recovered ranch table on a clear footprint. A on its bare surface produced no switch event. Display placed a paper tiger on the newly created table. A activated it and consecutive Y pickups returned the tiger and table in order, leaving zero active actors. The normal build passed the test-symbol check. Host verification covered 12 C++ suites, 14 Python tests, 31 hook guards and 1,773 catalog records.
+
+## R65–R66 — Wider footprints and the first turn probe
+
+The upper layer uses the same anchor conventions as the floor. A two-cell item rotates about an end. A four-cell item fills a 2×2 support and always uses the minimum corner. Check every cell against one table and every other saved item on it, including items waiting for an actor. The shape comes from the game's catalog, so v4 needs no additional fields.
+
+In a separate copy of the EUR WA town, Display placed a ranch table and a flat-screen TV from pockets. Switching it on worked. A direct turn request changed yaw from 0x8000 to 0xC000 but left the picture facing away. The attached renderer at 0x751A60 composes its parent's transform with translation at +0x610 and relative yaw at +0x60E. The actor yaw alone does not orient this model. Save and quit wrote generation 11 with table (65,68) turn 2 and TV (66,68) turn 3, power 2. All eight player checksums and six dresser reservations matched.
+
+## R67 — Independent turns and a fresh process
+
+After exiting Azahar, a new process loaded generation 11 without inventory seeding. It restored the TV lengthwise on the right side, relative yaw 0x4000 and local offset (−16,24,0). A separate turn took the offset to (0,24,16) and relative yaw to zero. The ranch table stayed at 0x8000. Two ordinary table turns then brought the powered broadcast into view. After returning the table to its original orientation, Y on the other end returned the TV.
+
+The adapter follows the native actor turn angle. It applies the same angular displacement to the attachment and interpolates the horizontal offset between the old and new cell centers in the table's local axes. It preserves the native height. A successful request updates the saved logical target. A refused request restores the previous yaw target.
+
+Ayers Rock occupied all four cells on the same table. A separate quarter turn left it centered. Pushing the table moved both records to (65,69). Save and quit wrote generation 12, with turn 2 on the table and turn 3 on the rock. The read-only checker found all six dresser entries and eight valid player checksums. The isolated profile used OpenGL with VSync off after unusually slow Vulkan startup. The user's main profile was unchanged.
+
+## R68 — Contact cell and repeated turns
+
+The next process restored generation 12 at (65,69). The rock's center was (2112,136,2240) over the ranch table at (2112,112,2240). The angles were 0xC000 and 0x8000 respectively. Y returned only the rock. The same spot then accepted the flat-screen TV.
+
+A fixed end pivot allowed only two of the four orientations on a square table. The turn now searches for a valid anchor that keeps the contacted cell occupied. No candidate may cross an edge or a neighboring item. From one standing position, four L + A turns cycled the TV through 0xC000, 0, 0x4000 and 0x8000. The table stayed at 0x8000. Two reverse turns left the powered screen facing the camera. Generation 13 stored TV turn 0, table turn 2 and separate dresser slots.
+
+A third clean boot loaded generation 13 with the TV facing the camera at Y 136, its program running, and the table facing away at Y 112. A switched the TV off and Y returned it. All three generations passed the dresser and checksum audit. Tests used the EUR WA 1.5 Azahar build with local input and trace instrumentation. No test code or game files ship with the plugin.
+
+A two-cell hi-fi stereo then played the first registered song. It retained playback state 7, the same sequence handle and full gain through an independent quarter turn. Pickup released the handle and returned gain to zero. The emulator was muted. This checks playback state only.
+
+The single-cell desktop TV stayed on its original cell through two independent turns. It faced the camera with the broadcast running, while the table remained at yaw 0x8000. This covers one example of every supported upper footprint, with two tested models in the two-cell group. Other models still need individual tests.

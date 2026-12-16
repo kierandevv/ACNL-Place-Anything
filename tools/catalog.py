@@ -23,6 +23,9 @@ OBSERVED = {
     0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
     0x2A44: 'kiddie wardrobe | drag, swap, withdraw displayed wardrobe, save',
     0x2A5E: 'robo stereo | register, 91-song playlist, two-unit transfer during shuffle, stop, house return, pickup',
+    0x2C4B: 'hi-fi stereo | two-cell tabletop, playback through independent turn and pickup',
+    0x2D31: 'flat-screen TV | two-cell tabletop, cold boot, independent turn, broadcast and opposite-end pickup',
+    0x2E71: 'Ayers Rock | four-cell tabletop, independent turn, push, cold boot and pickup',
     0x29F0: 'ranch table | four upper items, four turns and simulated withdrawal',
     0x29EF: 'ranch chair | front sit, stand and pickup',
     0x2A24: 'green chair | front, both sides, rear refusal, stand and pickup',
@@ -37,7 +40,7 @@ OBSERVED = {
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
     0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
     0x2C7B: 'fan | loop and off handles, saved state, distant restore after cold boot',
-    0x2F28: 'desktop TV | two synchronized pictures, independent power, tabletop picture through house visit, push, pull and pickup',
+    0x2F28: 'desktop TV | two synchronized pictures, independent power, tabletop picture through house visit, independent turns, push, pull and pickup',
 }
 
 
@@ -97,7 +100,7 @@ def tabletop(mounting, shape):
     if kind == 1:
         return 'support candidate'
     if kind in (2, 3):
-        return 'upper candidate' if shape == 0 else 'larger upper deferred'
+        return {0: 'upper candidate', 1: '2x1 upper trial', 2: '2x2 upper trial'}.get(shape, 'unsupported')
     return ''
 
 

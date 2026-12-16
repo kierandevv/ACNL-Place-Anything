@@ -1,6 +1,6 @@
 #pragma once
 #include "loan.hpp"
-#include "placement.hpp"
+#include "preview.hpp"
 #include "music.hpp"
 #include "stage.hpp"
 
@@ -20,24 +20,64 @@ struct Layout {
     uint32_t key, generation;
     Record pieces[layoutSlots];
 
-    unsigned topAt(unsigned slot,int x,int z) const {
+    using ShapeOf=unsigned (*)(const uint32_t*);
+    bool upperBounds(unsigned n,ShapeOf shape,acnl_outdoor::Placement& out) const {
+        const auto& p=pieces[n];
+        const unsigned kind=shape(&p.item);
+        return kind<=2 && footprint(p.item,kind,p.x,p.z,p.rotation,-1,-1,out);
+    }
+
+    unsigned topAt(unsigned slot,int x,int z,ShapeOf shape) const {
         for (unsigned i=0;i<layoutSlots;++i) {
-            const auto& p=pieces[i];
-            if (p.support==slot+1 && p.x==x && p.z==z) return i;
+            if (pieces[i].support!=slot+1) continue;
+            acnl_outdoor::Placement b{};
+            if (upperBounds(i,shape,b) && b.covers(x,z)) return i;
         }
         return layoutSlots;
+    }
+
+    bool fitsOn(unsigned slot,const acnl_outdoor::Placement& base,
+                const acnl_outdoor::Placement& area,ShapeOf shape,unsigned skip=layoutSlots) const {
+        if (!base.covers(area.x,area.y) || area.endX()>base.endX() || area.endY()>base.endY())
+            return false;
+        for (unsigned i=0;i<layoutSlots;++i) {
+            if (i==skip || pieces[i].support!=slot+1) continue;
+            acnl_outdoor::Placement b{};
+            if (!upperBounds(i,shape,b) || (area.x<b.endX() && b.x<area.endX() &&
+                area.y<b.endY() && b.y<area.endY())) return false;
+        }
+        return true;
+    }
+
+    // Keep the contacted cell under the upper item. For a two-cell
+    // object this can swap which end is the game's anchor.
+    bool turnArea(unsigned n,const acnl_outdoor::Placement& base,int x,int z,
+                  uint8_t next,ShapeOf shape,int& ax,int& az,acnl_outdoor::Placement& out) const {
+        if (n>=layoutSlots || !pieces[n].support || next>3) return false;
+        const auto& p=pieces[n];
+        acnl_outdoor::Placement prior{};
+        if (!upperBounds(n,shape,prior) || !prior.covers(x,z)) return false;
+        return findAnchor(p.item,shape(&p.item),x,z,next,-1,-1,
+            [&](const acnl_outdoor::Placement& area) {
+                if (!fitsOn(p.support-1,base,area,shape,n)) return false;
+                out=area;
+                return true;
+            },ax,az);
     }
 
     // Native furniture carries the model. Keep logical targeting and saves
     // in the same local frame as the rotating table.
     void carry(unsigned slot,const acnl_outdoor::Placement& old,
-               const acnl_outdoor::Placement& next) {
+               const acnl_outdoor::Placement& next,ShapeOf shape) {
         const unsigned turn=(next.quarterTurns+4-old.quarterTurns)%4;
         for (auto& p:pieces) {
             if (p.support!=slot+1) continue;
+            // A 2x2 top fills its entire support and always anchors at
+            // the minimum corner. A 2x1 top rotates around its end tile.
+            const bool square=shape(&p.item)==2;
             const int x=p.x-old.x,z=p.z-old.y;
-            p.x=next.x+(turn==1 ? z : turn==3 ? old.endY()-old.y-1-z : x);
-            p.z=next.y+(turn==1 ? old.endX()-old.x-1-x : turn==3 ? x : z);
+            p.x=square ? next.x : next.x+(turn==1 ? z : turn==3 ? old.endY()-old.y-1-z : x);
+            p.z=square ? next.y : next.y+(turn==1 ? old.endX()-old.x-1-x : turn==3 ? x : z);
             p.rotation=(p.rotation+turn)%4;
         }
     }

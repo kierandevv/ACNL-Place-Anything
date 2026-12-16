@@ -109,8 +109,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check the exotic lamp shade, ukulele note requests, phonograph playback, a track change and pickup on the table.
 - [x] Restore a powered tabletop TV after visiting the house. Check the layout codec and interrupted writes on the host.
 - [x] Rotate a ranch table with four upper items through every orientation. Simulate withdrawal of its dresser item and check removal of all five actors.
-- [ ] Verify cold boot, withdrawal through the wardrobe UI and distance streaming of a loaded table in Azahar.
-- [ ] Handle larger upper items, direct manipulation of an individual top item and remaining special interactions. Use the tabletop column of the catalog CSV to select cases.
+- [x] Save and quit, exit Azahar and restart with a powered two-cell TV. Repeat with a separately rotated four-cell item on a moved table.
+- [x] Check independent tabletop turns and pickup of the flat-screen TV from the opposite end.
+- [x] Rotate the two-cell hi-fi stereo during playback and pick it up.
+- [ ] Verify withdrawal through the wardrobe UI and distance streaming of a loaded table in Azahar.
+- [ ] Check the other 18 two-cell candidates, sliding an individual piece between cells and remaining special interactions. Use the tabletop column of the catalog CSV to select cases.
 
 No release has been requested. Maintain the table as observations arrive.
 

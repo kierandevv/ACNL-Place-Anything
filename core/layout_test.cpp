@@ -1,5 +1,6 @@
 #include "layout.hpp"
 #include <cassert>
+#include <initializer_list>
 using namespace outdoor;
 int main() {
     uint8_t id[44]={1};
@@ -138,13 +139,70 @@ int main() {
         assert(stack.valid() && stack.carries(23));
         file.encode(stack);
         assert(file.bytes[3]==4 && file.decode(key,loaded) && sameLayout(stack,loaded));
-        assert(stack.topAt(23,65,68)==0 && stack.topAt(23,64,68)==1);
-        stack.carry(23,{1,64,68,2,1,2},{1,65,68,2,1,3});
-        assert(stack.topAt(23,65,68)==0 && stack.topAt(23,65,69)==1);
-        stack.carry(23,{1,65,68,2,1,3},{1,65,69,2,1,3});
-        assert(stack.topAt(23,65,69)==0 && stack.topAt(23,65,70)==1);
-        stack.carry(23,{1,65,69,2,1,3},{1,64,68,2,1,2});
+        auto shape=[](const uint32_t* id)->unsigned {
+            return *id==0x2D31 ? 1 : *id==0x2E71 ? 2 : 0;
+        };
+        assert(stack.topAt(23,65,68,shape)==0 && stack.topAt(23,64,68,shape)==1);
+        stack.carry(23,{1,64,68,2,1,2},{1,65,68,2,1,3},shape);
+        assert(stack.topAt(23,65,68,shape)==0 && stack.topAt(23,65,69,shape)==1);
+        stack.carry(23,{1,65,68,2,1,3},{1,65,69,2,1,3},shape);
+        assert(stack.topAt(23,65,69,shape)==0 && stack.topAt(23,65,70,shape)==1);
+        stack.carry(23,{1,65,69,2,1,3},{1,64,68,2,1,2},shape);
         assert(sameLayout(stack,loaded));
+        // Either half of a wide item should pick the same actor. Check
+        // both turn directions, including the anchor swap on turn 2.
+        for (int delta:{1,3}) {
+            for (unsigned id:{0x2D31u,0x2E71u}) {
+                Layout tops{key,3,{}};
+                tops.pieces[4]={0x29F0,65,68,0,10,2,112,0,0,0};
+                tops.pieces[1]={id,65,68,0,11,3,112,2,0,5};
+                const auto before=tops;
+                acnl_outdoor::Placement base{0x29F0,65,68,2,2,0};
+                for (int k=0;k<4;++k) {
+                    acnl_outdoor::Placement area{};
+                    assert(tops.upperBounds(1,shape,area));
+                    assert(tops.fitsOn(4,base,area,shape,1));
+                    assert(!tops.fitsOn(4,base,area,shape));
+                    assert(!tops.fitsOn(4,base,{1,66,69,2,1,0},shape,1));
+                    for (int x=65;x<67;++x) for (int z=68;z<70;++z) {
+                        assert(tops.topAt(4,x,z,shape)==(area.covers(x,z)?1:layoutSlots));
+                        assert(tops.fitsOn(4,base,{1,uint16_t(x),uint16_t(z),1,1,0},shape)
+                               ==!area.covers(x,z));
+                    }
+                    file.encode(tops);
+                    Layout copy{};
+                    assert(file.decode(key,copy) && sameLayout(tops,copy));
+                    auto rotated=base;
+                    rotated.quarterTurns=(base.quarterTurns+delta)%4;
+                    tops.carry(4,base,rotated,shape);
+                    base=rotated;
+                }
+                assert(sameLayout(tops,before));
+            }
+        }
+        {
+            Layout turns{key,3,{}};
+            turns.pieces[0]={0x29F0,65,68,0,11,1,112,0,0,0};
+            turns.pieces[1]={0x2D31,66,68,2,12,2,112,2,0,1};
+            acnl_outdoor::Placement base{0x29F0,65,68,2,2,0},area{};
+            auto& tv=turns.pieces[1];
+            int ax,az;
+            turns.pieces[2]={0x2BA3,66,69,0,13,3,112,0,0,1};
+            assert(!turns.turnArea(1,base,66,68,3,shape,ax,az,area));
+            assert(!turns.turnArea(1,base,65,69,3,shape,ax,az,area));
+            assert(turns.turnArea(1,base,65,68,3,shape,ax,az,area));
+            turns.pieces[2]={};
+            const auto before=turns;
+            for (int k=0;k<4;++k) {
+                const uint8_t next=(tv.rotation+1)%4;
+                assert(turns.turnArea(1,base,66,68,next,shape,ax,az,area));
+                assert(area.covers(66,68));
+                tv.x=ax;
+                tv.z=az;
+                tv.rotation=next;
+            }
+            assert(sameLayout(turns,before));
+        }
         // A top one cell outside the placement radius is still active
         // with its table. Charge both to the same anchor.
         for (unsigned n=2;n<5;++n)

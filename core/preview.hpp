@@ -61,6 +61,16 @@ inline bool footprint(uint32_t item,uint8_t shapeByte,int ax,int az,uint8_t turn
     return true;
 }
 
+// Rotate a displacement from town coordinates back into the parent
+// model's local XZ axes. Keep the native attachment height unchanged.
+inline void localShift(int turn,int& x,int& z) {
+    for (int i=0;i<turn;++i) {
+        const int old=x;
+        x=-z;
+        z=old;
+    }
+}
+
 // A two-cell actor can report the far end after a turn. Accept it
 // only when the actual rendered center still matches the occupied cells.
 inline bool farEnd(const acnl_outdoor::Placement& cells,float x,float z,int cx,int cz) {

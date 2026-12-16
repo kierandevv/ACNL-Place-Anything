@@ -65,6 +65,16 @@ struct PickupCue {
     u32 player=0,actor=0;
     unsigned index=0,frames=0;
 } pickupCue;
+
+// Attached models use a local translation and yaw even while the actor
+// itself runs the standard turn state.
+struct TopTurn {
+    u32 actor;
+    unsigned index;
+    u16 yaw,relative;
+    int delta,dx,dz;
+    float x,z;
+} topTurn{};
 void finishPickup();
 Hook inputHook, resetHook, commitHook;
 outdoor::Layout layout{};
@@ -203,6 +213,7 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
+    topTurn={};
     pickupCue=PickupCue{};
     loading=stage==0;
     restoreAnnounced=false;
@@ -360,6 +371,7 @@ bool profile() {
         matches(0x4E4BC4,0xEB09B398) && matches(0x751A38,0x13500012) &&
         matches(0x4E4C24,0xEBFFF321) &&
         matches(0x535110,0xE92D4070) && matches(0x535118,0xEB01FA35) &&
+        matches(0x751AC0,0xE2855E61) && matches(0x751B08,0xE1D800BE) &&
         matches(0x75123C,0xE92D4010) && matches(0x751260,0xEBFFDC4F) && matches(0x751264,0xE3500001) &&
         matches(0x610F98,0xEBF39909) && matches(0x610FD4,0xE1962004) &&
         matches(0x6113B4,0x8875C0) && matches(0x611000,0xEBFD651D) &&
@@ -888,17 +900,22 @@ int liveSlot(unsigned record) {
     return -1;
 }
 
+unsigned surfaceShape(const u32* item) {
+    const auto param=parameters(item);
+    return param ? param[23]&15 : 16;
+}
+
 int surfaceTarget(unsigned floor) {
     const u32 cell=destination.load();
-    const auto top=layout.topAt(recordIndex[floor],cell>>16,cell&65535);
+    const auto top=layout.topAt(recordIndex[floor],cell>>16,cell&65535,surfaceShape);
     return top==layoutSlots ? int(floor) : liveSlot(top);
 }
 
-bool canSupport(unsigned i,const u32* item,int x,int z) {
+bool canSupport(unsigned i,const u32* item) {
     const auto bounds=previews.cells.get(i);
     const auto actor=readyActor(i);
     const auto param=parameters(item);
-    if (!actor || !bounds || !bounds->covers(x,z) || !param || (param[23]&15) ||
+    if (!actor || !bounds || !param || (param[23]&15)>2 ||
         ((param[25]>>4)!=2 && (param[25]>>4)!=3) ||
         !reinterpret_cast<bool(*)(u32)>(0x75123C)(actor)) return false;
     const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&requests[i].item);
@@ -917,7 +934,7 @@ bool canCarry(unsigned i) {
 }
 
 void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) {
-    layout.carry(recordIndex[i],*previews.cells.get(i),*pending.get(i));
+    layout.carry(recordIndex[i],*previews.cells.get(i),*pending.get(i),surfaceShape);
     for (unsigned j=0;j<previewSlots;++j) {
         if (!traces[j].actor.load()) continue;
         const auto& p=layout.pieces[recordIndex[j]];
@@ -933,6 +950,62 @@ bool validPivot(unsigned i,const acnl_outdoor::Placement& bounds,const float* po
     const auto& p=requests[i];
     return outdoor::slideOrigin(bounds,p.x,p.z,pos[0],pos[2]) ||
         outdoor::farEnd(bounds,pos[0],pos[2],traces[i].x.load(),traces[i].z.load());
+}
+
+void updateTopTurn() {
+    auto& t=topTurn;
+    const auto actor=t.actor;
+    if (!actor) return;
+    if (traces[t.index].actor.load()!=actor || !registered(actor) || !findPreview(actor)) {
+        t={};
+        return;
+    }
+    const auto yaw=*reinterpret_cast<const u16*>(actor+0x2E);
+    const bool done=*reinterpret_cast<const u8*>(actor+0x5F8)==2;
+    const unsigned arc=done ? 0x4000 : u16((int(yaw)-t.yaw)*t.delta);
+    if (arc>0x4000) return;
+    const float fraction=arc/16384.f;
+    *reinterpret_cast<u16*>(actor+0x60E)=u16(t.relative+int(arc)*t.delta);
+    *reinterpret_cast<float*>(actor+0x610)=t.x+t.dx*fraction;
+    *reinterpret_cast<float*>(actor+0x618)=t.z+t.dz*fraction;
+    if (done) t={};
+}
+
+Event turnTop(unsigned base,int delta) {
+    const int index=surfaceTarget(base);
+    if (index<0 || index==int(base) || !canCarry(base)) return MoveBlocked;
+    auto& piece=requests[index];
+    const auto actor=readyActor(index);
+    if (!actor || !piece.layer || !canSupport(base,&piece.item)) return MoveBlocked;
+    const u8 next=(piece.rotation+delta+4)&3;
+    acnl_outdoor::Placement area{};
+    const u32 contact=destination.load();
+    int x,z;
+    if (!layout.turnArea(recordIndex[index],*previews.cells.get(base),contact>>16,contact&65535,
+                         next,surfaceShape,x,z,area)) return MoveBlocked;
+    acnl_outdoor::Placement prior{};
+    if (topTurn.actor || !layout.upperBounds(recordIndex[index],surfaceShape,prior) ||
+        *reinterpret_cast<const u16*>(actor+0x60C)!=actorIndex(readyActor(base))) return MoveBlocked;
+    int dx=area.centerX()-prior.centerX(),dz=area.centerZ()-prior.centerZ();
+    outdoor::localShift(requests[base].rotation,dx,dz);
+    const TopTurn motion{actor,unsigned(index),*reinterpret_cast<const u16*>(actor+0x2E),
+        *reinterpret_cast<const u16*>(actor+0x60E),delta,dx,dz,
+        *reinterpret_cast<const float*>(actor+0x610),*reinterpret_cast<const float*>(actor+0x618)};
+    auto target=reinterpret_cast<u16*>(actor+0x608);
+    const u16 old=*target;
+    *target=u16(motion.yaw+delta*0x4000);
+    if (!reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,3)) {
+        *target=old;
+        return MoveBlocked;
+    }
+    topTurn=motion;
+    itemId=piece.item&0xffff;
+    auto& saved=layout.pieces[recordIndex[index]];
+    saved.x=piece.x=x;
+    saved.z=piece.z=z;
+    saved.rotation=piece.rotation=next;
+    dirty=true;
+    return Turn;
 }
 
 Event turnPiece(unsigned i,u32 actor,int delta) {
@@ -1136,6 +1209,7 @@ void reconcile(u32 player) {
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
+    if (topTurn.actor && (progress.load()&15)==15) updateTopTurn();
     if (ok && player && (progress.load()&15)==15) {
         if (!loading) reconcile(player);
         if (!grip.actor && ++delay>=12) {
@@ -1187,7 +1261,8 @@ bool input(u32 player) {
     }
     if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
         const bool left=gesture==Gesture::turnLeft;
-        const auto result=turnPiece(i,gripActor,left ? 1 : -1);
+        const auto result=upperTurn ? turnTop(i,left ? 1 : -1) :
+            turnPiece(i,gripActor,left ? 1 : -1);
         if (result==Turn) playMotion(player,left ? Motion::left : Motion::right);
         event=result;
     }
@@ -1361,7 +1436,9 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
     if (p.support) {
         const int base=liveSlot(p.support-1);
         if (base<0 || !readyActor(base)) return Waiting;
-        if (!canSupport(base,&p.item,p.x,p.z) || !previews.reserveTop(index)) return Stored;
+        if (!canSupport(base,&p.item) ||
+            !layout.fitsOn(p.support-1,*previews.cells.get(base),bounds,surfaceShape,n) ||
+            !previews.reserveTop(index)) return Stored;
     } else if (!levelFootprint(bounds,p.height) ||
         !previews.reserve(p.pocket,bounds,field,index)) return Stored;
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
@@ -1464,8 +1541,12 @@ Event preview(u32 owner) {
     u8 support=0;
     if (base>=0) {
         const auto nBase=recordIndex[base];
-        if (layout.pieces[nBase].height!=ground || layout.topAt(nBase,pos.x,pos.z)!=layoutSlots ||
-            !canSupport(base,item,pos.x,pos.z)) return Blocked;
+        if (layout.pieces[nBase].height!=ground || !canSupport(base,item)) return Blocked;
+        const auto& tableBounds=*previews.cells.get(base);
+        if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
+                [&](const acnl_outdoor::Placement& area) {
+                    return layout.fitsOn(nBase,tableBounds,area,surfaceShape);
+                },pos.x,pos.z)) return Blocked;
         if (!previews.reserveTop(index)) return Full;
         support=nBase+1;
     } else if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,

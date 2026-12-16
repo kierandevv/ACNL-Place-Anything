@@ -181,3 +181,12 @@ For the box corner sofa, approach from the same tile after each quarter turn. A 
 5. For persistence testing use a disposable save with normal inventory. Save and quit, cold boot, compare both coordinates, power and all three dresser entries. Withdraw the table from the dresser. Verify both top items remain recoverable. Never save a town with a temporary inventory fixture.
 
 For interaction coverage, swap in the ukulele and tap A twice, then the exotic lamp and compare both shade states. Use the phonograph to play a registered track. Enter the house and return, select another song by touch, then pick it up during playback. Check the native handle and gain separately from listening to the result.
+
+## Wide items and independent turns
+
+Use a disposable town with two free actor slots, a ranch table, desktop TV, flat-screen TV and Ayers Rock. Keep a copy of the garden and both layout generations together.
+
+1. Display the table and a desktop TV through pockets. Hold L and A until the grab, then move the Circle Pad sideways to turn only the TV. Check the screen direction, the table direction and which tile A targets. Turn the whole table and check the relative angle again.
+2. Save and quit through the game. Close the emulator and start a new process without using a save state. Use `python tools/check_layout.py <garden_plus.dat> <Vapecord-directory>` to check the newest generation, dresser slots, support links, power, position and orientation. Inspect pocket contents separately. Confirm the item can still be switched and picked up once.
+3. Display the flat-screen TV across two cells. Check A and Y from either end. An overhang or overlap must leave the original placement and inventory intact. Try a turn toward an occupied cell and a turn toward a clear cell.
+4. Try Ayers Rock on a two-cell support and a clear four-cell support. Check all four cells after moving and turning the table. Repeat the save and restart test.

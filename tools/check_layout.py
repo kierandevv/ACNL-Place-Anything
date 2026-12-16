@@ -52,6 +52,14 @@ def decode(data, key, slot):
     return generation, records
 
 
+def supports(data):
+    """Map dresser slots to their support slots after decode validation."""
+    if data[3] != 4:
+        return {}
+    entries = list(struct.iter_unpack("<I6B", data[12:-4]))
+    return {entry[5]: entries[entry[6]-1][5] for entry in entries if entry[1] & 128}
+
+
 def audit(garden, directory, player):
     data = garden.read_bytes()
     dresser = inventories(data)[f"Player {player} dresser"]
@@ -62,19 +70,21 @@ def audit(garden, directory, player):
         path = directory / f"Outdoor-{key:08X}-{slot}.bin"
         if path.exists():
             try:
-                candidates.append(decode(path.read_bytes(), key, slot))
+                raw = path.read_bytes()
+                candidates.append((*decode(raw, key, slot), supports(raw)))
             except ValueError as error:
                 print(f"Invalid slot {slot} — {error}")
     if not candidates:
         raise ValueError("No usable matching layout")
-    generation, records = max(candidates)
+    generation, records, tables = max(candidates)
     print(f"Generation {generation}, {len(records)} placements, eight player checksums valid")
     missing = 0
     for shelf, (item, x, z, turn, power, song) in records.items():
         intact = struct.unpack_from("<I", dresser, 4*shelf)[0] == item
         missing += not intact
+        layer = f"on table in slot {tables[shelf]+1}, " if shelf in tables else ""
         print(f"{item:08X} at ({x}, {z}) turn {turn} power {power} song {song} "
-              f"slot {shelf+1} {'OK' if intact else 'MISMATCH'}")
+              f"{layer}slot {shelf+1} {'OK' if intact else 'MISMATCH'}")
     if missing:
         raise ValueError(f"{missing} dresser reservations no longer match")
 

@@ -194,6 +194,15 @@ int main(int argc,char** argv) {
         assert(grid.move(bed,20,79,3,map)==Result::outside);
         assert(grid.get(bed)->covers(20,21));
     }
+    for (int q=0;q<4;++q) {
+        int x=16,z=-16;
+        localShift(q,x,z);
+        localShift((4-q)%4,x,z);
+        assert(x==16 && z==-16);
+    }
+    int xLocal=16,zLocal=0;
+    localShift(1,xLocal,zLocal);
+    assert(xLocal==0 && zLocal==16);
     const acnl_outdoor::Placement wide{1,65,68,2,1,0};
     assert(farEnd(wide,2128,2192,211200,219200));
     assert(!farEnd(wide,2128,2192,212800,219200));
