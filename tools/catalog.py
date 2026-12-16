@@ -9,6 +9,11 @@ from pathlib import Path
 SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
+    0x29E2: 'exotic bench | both seats, stand and pickup',
+    0x2A6A: 'polka-dot stool | side approach after a turn, stand',
+    0x2E43: 'zodiac rat | two successive activations then pickup',
+    0x2F48: 'sandbox | six occupied cells and pickup',
+    0x3039: 'giant teddy bear | nine cells, turn, push, pull and pickup',
     0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',
     0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
     0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
@@ -21,7 +26,7 @@ OBSERVED = {
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
     0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
-    0x2C7B: 'fan | stopped and restarted',
+    0x2C7B: 'fan | live loop and off sound handles, state restored after saving',
     0x2F28: 'desktop TV | scheduled picture, push, pull and pickup',
 }
 
@@ -54,7 +59,9 @@ def audit(data):
 
 def interaction(kind, shape):
     """Dispatch candidates, independent of whether placement is allowed."""
-    if kind in (16, 19, 20) and not shape:
+    if kind == 4:
+        return "one-shot trigger"
+    if kind in (16, 19, 20) and shape <= 1:
         return 'front seat'
     if 23 <= kind <= 26:
         return 'regular dresser'

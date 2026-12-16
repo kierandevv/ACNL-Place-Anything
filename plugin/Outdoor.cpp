@@ -23,7 +23,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -39,7 +39,7 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Register songs at home first", "Music unavailable", "Instrument note"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -349,6 +349,10 @@ bool profile() {
         matches(0x11CD58,0xE59F1090) &&
         matches(0x11CD68,0xEB000191) &&
         matches(0x11CD90,0xEB000187) &&
+        matches(0x6D2DA0,0xE92D4037) &&
+        matches(0x6D2DB0,0xEBFFFB69) &&
+        matches(0x6D2DD4,0xE5C13019) &&
+        matches(0x6D2DE4,0x0094FD1C) &&
         matches(0x611968,0xEBF39695) &&
         matches(0x609088,0xE92D4010) && matches(0x60908C,0xEB084C3B) &&
         matches(0x609090,0xE8BD8010) && matches(0x81C180,0xE280101C) &&
@@ -592,15 +596,15 @@ u32 readyActor(unsigned i) {
 }
 
 // The animation completion request normally requires an indoor room.
-// Forward only the tracked paper tiger's reset to its own state handler.
+// Forward only a tracked trigger's reset to its own state handler.
 bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
     if (next==0 && a==~0u && b==~0u && findPreview(actor) &&
-        *reinterpret_cast<const u16*>(actor+0x5E4)==0x2BA3 && inTown() &&
+        inTown() &&
         *reinterpret_cast<const u8*>(actor+0x834)==1 && furnitureLinked()) {
         const u32 vt=*reinterpret_cast<const u32*>(actor);
         u32 method=0;
         if (Process::Read32(vt+0x98,method) &&
-            outdoor::powerStates(tvTable.load(),vt,method,0x2BA3)==2 &&
+            outdoor::powerStates(tvTable.load(),vt,method,true)==2 &&
             matches(method,0xE92D4070) && matches(method+0x10,0xE3540002) &&
             matches(method+0x50,0x15C54834))
             return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
@@ -619,12 +623,13 @@ const u8* parameters(const u32* item) {
 // Never replay one-shot actions when recreating a piece.
 void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     const auto& piece=requests[i];
-    const u16 id=piece.item&0xffff;
-    if (desired && id==0x2BA3) return;
+    const auto param=parameters(&piece.item);
+    const bool trigger=param && param[17]==4;
+    if (desired && trigger) return;
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
     const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
-        outdoor::powerStates(tvTable.load(),vt,method,piece.item&0xffff) : 0;
+        outdoor::powerStates(tvTable.load(),vt,method,trigger) : 0;
     const bool supported=states && matches(method,0xE92D4070) &&
         matches(method+0x10,0xE3540000|states) &&
         matches(method+0x50,0x15C54834);
@@ -639,7 +644,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
     const u32 before=*state;
     if (desired && (before==unsigned(desired-1) || before>1)) return;
-    const int next=outdoor::nextPower(states,before,piece.item&0xffff);
+    const int next=outdoor::nextPower(states,before,trigger);
     if (next<0) return;
     bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
     actionState=(before<<8)|*state;
@@ -648,7 +653,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
         if (!changed) event=Declined;
         return;
     }
-    if (changed && id!=0x2BA3) {
+    if (changed && !trigger) {
         layout.pieces[recordIndex[i]].power=next==1 ? 2 : 1;
         dirty=true;
     }
@@ -663,11 +668,11 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (!param) return;
     if (param[17]==35) { event=Bed; return; }
     if (outdoor::chest(param[17])) {
-        openChest(player);
+        openStorageOrSongs(player,false);
         return;
     }
     if (outdoor::stereo(param[17])) {
-        playStereo(i,actor);
+        stereoAction(player,i,actor);
         return;
     }
     if (param[17]==45) {
@@ -678,9 +683,12 @@ void interact(u32 player,unsigned i,u32 actor) {
         const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
         float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
         const u32 cell=origin.load();
+        const u32 contact=destination.load();
+        outdoor::Target target{int(contact>>16),int(contact&65535),piece.rotation};
+        target.rotation=outdoor::seatFacing(param[17],target,cell>>16,cell&65535);
         const float reach=*reinterpret_cast<const float*>(0x94DF14);
         // Room parameters can be absent in town. SetChairDistAt then uses 16.
-        const bool ready=(height==0 || height==16) && outdoor::seatAnchor({piece.x,piece.z,piece.rotation},
+        const bool ready=(height==0 || height==16) && outdoor::seatAnchor(target,
                 cell>>16,cell&65535,reach,seat);
         actionTable=height;
         actionMethod=outdoor::fixed(reach);
@@ -690,7 +698,7 @@ void interact(u32 player,unsigned i,u32 actor) {
             return;
         }
         using Sit=bool(*)(const float*,u32,u32,u32);
-        event=reinterpret_cast<Sit>(0x5C4E40)(seat,outdoor::approach(piece.rotation),0,0) ? Seat : SeatBusy;
+        event=reinterpret_cast<Sit>(0x5C4E40)(seat,outdoor::approach(target.rotation),0,0) ? Seat : SeatBusy;
         return;
     }
     switchPiece(i,actor);

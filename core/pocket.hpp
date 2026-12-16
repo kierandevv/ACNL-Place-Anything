@@ -58,9 +58,22 @@ struct Target { int x, z; uint8_t rotation; };
 // Decimal class IDs from the EUR WA item table.
 inline bool chest(unsigned kind) { return kind>=23 && kind<=26; }
 inline bool frontChair(unsigned kind,unsigned shape) {
-    return shape==0 && (kind==16 || kind==19 || kind==20);
+    return shape<=1 && (kind==16 || kind==19 || kind==20);
 }
-inline bool singleBed(unsigned kind,unsigned shape) { return kind==35 && shape==1; }
+// Backless stools accept a cardinal approach. For a bench the selected
+// half is the seat. Never slide the player to the other end of the item.
+inline uint8_t seatFacing(unsigned kind,Target contact,int px,int pz) {
+    if (kind!=20) return contact.rotation;
+    if (px==contact.x) {
+        if (pz==contact.z+1) return 0;
+        if (pz==contact.z-1) return 2;
+    }
+    if (pz==contact.z) {
+        if (px==contact.x+1) return 1;
+        if (px==contact.x-1) return 3;
+    }
+    return 4;
+}
 // Action 121 takes the approach angle and turns 180 degrees at the seat.
 inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }
 // The game advances along that approach by reach minus seven units.

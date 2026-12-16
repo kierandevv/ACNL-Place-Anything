@@ -11,10 +11,10 @@ int main() {
     assert(!villageSound(0x200016,3,true,deviceTransfer));
     assert(!villageSound(0x26,0,true,deviceTransfer));
     assert(powerStates(0xC9DCD4,0xC99E08,0xC7984C)==3);
-    assert(powerStates(0xC9DCD4,0xC9A09C,0xC79D18,0x2BA3)==2);
-    assert(!powerStates(0xC9DCD4,0xC9A09C,0xC79D18,0x2B22));
-    assert(!powerStates(0xC9DCD4,0xC9A09C,0xC79D1C,0x2BA3));
-    assert(nextPower(2,0,0x2BA3)==1 && nextPower(2,1,0x2BA3)<0);
+    assert(powerStates(0xC9DCD4,0xC9A09C,0xC79D18,true)==2);
+    assert(!powerStates(0xC9DCD4,0xC9A09C,0xC79D18,false));
+    assert(!powerStates(0xC9DCD4,0xC9A09C,0xC79D1C,true));
+    assert(nextPower(2,0,true)==1 && nextPower(2,1,true)<0);
     assert(powerStates(0xC9DCD4,0xC9DCD4,0xC8F954)==2);
     assert(nextPower(2,0)==1 && nextPower(2,1)==0);
     assert(nextPower(3,0)==1 && nextPower(3,1)==2);

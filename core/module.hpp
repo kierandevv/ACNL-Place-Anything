@@ -32,10 +32,10 @@ inline bool linkedMethod(uint32_t ptr) {
 }
 // Two-state TV, Switch and the class observed on the green lamp.
 // Offsets are relative to the relocated EUR ModuleFtr mapping.
-inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,uint16_t item=0) {
+inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool trigger=false) {
     if (!linkedTable(tv)) return 0;
     const uint32_t base=tv-0x2ACD4;
-    if (item==0x2BA3)
+    if (trigger)
         return vtable==base+0x2709C && method==base+0x6D18 ? 2 : 0;
     if ((vtable==tv && method==base+0x1C954) ||
         (vtable==base+0x2B764 && method==base+0x1E434) ||
@@ -43,9 +43,9 @@ inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,uint16_t
     if (vtable==base+0x26E08 && method==base+0x684C) return 3;
     return 0;
 }
-inline int nextPower(unsigned states,unsigned current,uint16_t item=0) {
-    // The paper tiger resets itself when its animation finishes.
-    if (item==0x2BA3) return states==2 && current==0 ? 1 : -1;
+inline int nextPower(unsigned states,unsigned current,bool trigger=false) {
+    // A trigger resets itself when its animation finishes.
+    if (trigger) return states==2 && current==0 ? 1 : -1;
     // Switch2 enters coast-down (2) and returns to 0 on its own.
     if (current>1 || (states!=2 && states!=3)) return -1;
     return current ? (states==3 ? 2 : 0) : 1;

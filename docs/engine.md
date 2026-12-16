@@ -301,3 +301,23 @@ A south push moved the ranch bed model to (2080,2224). A pull targeted the vacat
 In the controller-free trial, the ranch bed originally covered (65,68) and (64,68). One turn shifted its model center from (2080,2192) to (2096,2208). A south push would have occupied the TV tile (65,70) and failed. A further turn placed the center at (2112,2192). The next turn would have crossed the player at (65,67) and failed without moving the model.
 
 Using generated touch drags in menu 3D, the pine chair went from dresser index 3 to empty pocket 11. Swapping it with dresser index 4 put item 2C92 into that pocket. Reversing both drags restored all 16 pocket entries and all ten visible storage entries to their opening values. B closed storage and Y returned the wardrobe. The adapter and test inventory remain local.
+
+### R27 cold boot and ownership check
+
+After Save and quit, a clean boot selected generation 7 and restored the moved TV at (65,70), the robo stereo at (66,67) playing track 3 and the ranch bed at (65,68) with orientation 0. The bed center after reload was (2112,2192), matching the last successful turn. Picking it up and saving again left two records in generation 8.
+
+For the reserved-slot test a disposable town had one empty dresser slot, index 9. A kiddie wardrobe from pocket 10 took that slot. A opened the wardrobe's regular storage, then a touch drag moved the wardrobe itself back into pocket 10. B closed the menu. The plugin removed the actor and left the TV and stereo running. Save and quit wrote generation 9 with only those two pieces. All eight player checksums passed. The wardrobe was present once in pocket 10, absent from the dresser, and index 9 held the empty marker.
+
+### R28 song registration
+
+The pocket selection process is available without ModuleIndoor. EUR WA 0x6D2DA0 takes a disabled-slot mask, menu 11 and the label for the confirmation button. Use the localized Register label. Before opening, exclude empty slots, wrapped items, variants and songs the resident already owns. The native menu returns its result at 0x94FD3B and the selected pocket at 0x94FD35. After it closes, require the same local resident, standing talk pose and exact original item. Only a confirmed choice can set the corresponding library bit and remove one record. Cancellation must preserve every pocket. The 91 valid IDs run from 212B through 2185. The library spans three words at resident offset 0x8F9C.
+
+The isolated resident started with an empty library and held 212B in pockets 10 and 12, and 212E in 13. Menu 11 enabled only those three slots. B cancelled with no change. Registering from pocket 12 left pocket 10 intact. The next menu masked the duplicate and enabled only pocket 13. Tapping the duplicate left no selection. Confirming 13 added track 3. Both songs reached the native playing state. After Save and quit the three library words were 9, 0 and 0. Pocket 10 retained 212B, pockets 12 and 13 were empty and all eight player checksums passed.
+
+### R29 seating, sound handles and the larger sizes
+
+The bench uses the contact tile. The exotic bench entered seated action 124 at (2096,2192) on the east half and (2064,2192) on the west half. Both returned to standing and Y recovered the bench. After a quarter turn, the polka-dot stool accepted an approach from its original side. The traces showed action 124 followed by standing action 6. The isolated process subsequently exited while idle. No exception was found in the emulator log or application crash events. Repeat that run before treating it as a stability pass.
+
+Two zodiac rat activations each logged a transition from 0 to 1 on the same actor. Reuse the reset path only for tracked actors with the trigger vtable and method. No transient animation writes a power setting. The fan created loop handle 0x0100082A, cleared it while turning off with 0x0100082B and restarted it on the next tap. These are cue IDs. The furniture appearance cue 0x01000950 also had a live handle. This confirms sound creation, not the final mix at the speakers.
+
+The sandbox occupied six cells. It reported actor position (2048,2208) for a model center of (2064,2208) when facing north. The anchor and center checks refused movement. The nine-cell giant teddy bear turned, moved from Z 2224 to 2256, accepted a pull and returned to pockets with Y.

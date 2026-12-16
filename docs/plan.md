@@ -69,10 +69,12 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] In an isolated town, open and dismiss regular storage with a kiddie wardrobe. Verify input resumes with Y.
 - [x] Move a chair into an empty pocket from native storage, swap with an occupied slot and reverse both operations.
 - [x] Move and turn a ranch bed, reject a turn into the player and a push into the TV, turn a four-cell bed four times and recover both with Y.
-- [ ] Exercise stacking and withdrawal of a displayed item in the storage UI.
+- [x] Withdraw a displayed wardrobe from itself and verify the saved copy, cleared slot and removed actor.
+- [ ] Exercise stack splitting and bundling in the storage UI.
 - [x] Verify playback handles on two registered tracks, track change, explicit stop, pickup and restored selection after saving.
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
-- [ ] Check stereo output, song registration, playlist selection, shuffle, natural track end and interaction between multiple players.
+- [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
+- [ ] Check stereo output, playlist selection, shuffle, natural track end and interaction between multiple players.
 - [ ] Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.

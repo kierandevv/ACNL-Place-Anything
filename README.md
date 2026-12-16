@@ -20,13 +20,13 @@ Face a landed piece and tap **A** to interact. The fan stops and restarts. The d
 
 Tap **A** on a wardrobe to open regular storage. Close it with **B**. If you withdraw a displayed item from its reserved slot, the plugin is designed to retire its outdoor actor when normal play resumes. Use Y for routine pickup.
 
-Tap **A** on a music player to cycle registered tracks. The next tap after the last song stops playback. Register songs indoors for now. The mod saves the selected track and starts it again when the stereo returns. The original indoor playlist screen is still pending. Tap A on the conga to play individual notes.
+Tap **A** on a music player to cycle registered tracks. The next tap after the last song stops playback. If the stereo is stopped and you carry an unregistered song, A opens **Choose a song!** Select a record and confirm **Register** to move that copy into the music library. B cancels. Press A again to play a registered song. The mod saves the selected track and starts it again when the stereo returns. The original indoor playlist screen is still pending. Tap A on the conga to play individual notes.
 
 To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 
 **Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
 
-Other standard one-tile seats are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
+Benches and backless stools are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 
 **Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,456 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks and 100 KiB of TV buffers. Use a backed-up test town for save experiments.
 

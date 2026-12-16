@@ -6,10 +6,16 @@ int main() {
     for (unsigned kind=0;kind<256;++kind) {
         assert(chest(kind)==(kind==23 || kind==24 || kind==25 || kind==26));
         for (unsigned shape=0;shape<16;++shape) {
-            assert(frontChair(kind,shape)==(!shape && (kind==16 || kind==19 || kind==20)));
-            assert(singleBed(kind,shape)==(kind==35 && shape==1));
+            assert(frontChair(kind,shape)==(shape<=1 && (kind==16 || kind==19 || kind==20)));
         }
     }
+    const Target stool{40,40,2};
+    assert(seatFacing(20,stool,40,41)==0);
+    assert(seatFacing(20,stool,41,40)==1);
+    assert(seatFacing(20,stool,40,39)==2);
+    assert(seatFacing(20,stool,39,40)==3);
+    assert(seatFacing(20,stool,39,39)>3);
+    assert(seatFacing(16,stool,41,40)==2);
     for (int i=0;i<4;++i) {
         auto chair=front(40,40,i<<14);
         Retreat step{};
