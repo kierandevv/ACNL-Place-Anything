@@ -11,6 +11,22 @@ struct Inventory {
     uint8_t appearance[16];
 };
 static_assert(sizeof(Inventory)==0x50,"EUR player pocket layout");
+// The picker returns a slot mask. Refuse it if a selected pocket changed
+// while the menu was open. Only the game's own disposal routine removes items.
+struct Disposal {
+    Inventory before{};
+    bool observed=false;
+
+    bool confirmed(const Inventory& now,unsigned result,uint16_t mask) const {
+        if (!observed || result!=1 || !mask) return false;
+        for (unsigned i=0;i<16;++i) {
+            if (!(mask & (1u<<i))) continue;
+            if (before.items[i]==emptyItem || before.items[i]!=now.items[i] ||
+                before.appearance[i]!=now.appearance[i]) return false;
+        }
+        return true;
+    }
+};
 struct Storage {
     Inventory* bag;
     uint32_t* dresser;

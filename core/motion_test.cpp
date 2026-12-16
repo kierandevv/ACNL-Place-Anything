@@ -7,7 +7,13 @@ using namespace outdoor;
 int main() {
     for (unsigned kind:{1,11,12,14,23,25,36,38,39,40,43,44,45,46,47,49,54,55,56,57,58,59,62,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
     for (unsigned kind:{0,16,19,20,53,61}) assert(!gripOnPress(kind));
-    for (unsigned kind:{49,54,56,75,76,80,83,84}) assert(gripFrames(kind)==6 && !menuGrip(kind));
+    assert(gripFrames(80)==6 && !menuGrip(80));
+    for (unsigned kind:{49,54,56,75,76,83,84}) assert(gripFrames(kind)==6 && menuGrip(kind));
+    for (unsigned k=0;k<256;k++) {
+        assert(scripted(k)==(k==56 || k==83 || k==84));
+        assert(fortune(k)==(k==49 || k==54));
+        assert(disposal(k)==(k==75 || k==76));
+    }
     assert(gripFrames(79)==7);
     assert(gripFrames(38)==6 && gripFrames(23)==6 && gripFrames(45)==7);
     assert(pickupStep(1,6,12,88)==Cue::wait);

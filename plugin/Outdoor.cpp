@@ -428,6 +428,15 @@ bool profile() {
         matches(0x2FD030,0xE92D4010) &&
         matches(0x5C6F20,0xE59F0024) &&
         matches(0x6B8478,0xE92D4070) &&
+        matches(0x20E9C8,0xE59F0018) &&
+        matches(0x20E9E0,0xE3A0102A) &&
+        matches(0x20E8DC,0xE92D41F0) &&
+        matches(0x20E8FC,0x1A000027) &&
+        matches(0x20E95C,0xEB02C58C) &&
+        matches(0x20E9B4,0x0094FD44) &&
+        matches(0x20E9B8,0x0094FD3B) &&
+        matches(0x5719D4,0xE2801C07) &&
+        matches(0x57201C,0xE2801C07) &&
         matches(0x6D201C,0xE3A01000) &&
         matches(0x6D2020,0xE3A0003D) &&
         matches(0x6D18A0,0xE59F0024) &&
@@ -755,7 +764,10 @@ bool shortResetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c) {
     return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32>(
         actor,next,a,b,c);
 }
+bool startStoneAnimation(u32 actor);
 bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
+    if (next==1 && a==~0u && b==~0u && !c && !d && e==1 && startStoneAnimation(actor))
+        return true;
     if (auto method=resetMethod(actor,next,a,b))
         return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
     return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32,u32,u32>(
@@ -892,6 +904,10 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (!param) return;
     using outdoor::Family;
     const auto group=outdoor::family(param[17]);
+    if (outdoor::disposal(param[17]) || outdoor::fortune(param[17]) || outdoor::scripted(param[17])) {
+        startSpecial(player,i,actor,param[17]);
+        return;
+    }
     if (param[17]==47) {
         piggyBank(i,actor);
         return;

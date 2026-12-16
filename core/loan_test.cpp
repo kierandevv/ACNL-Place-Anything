@@ -2,6 +2,25 @@
 #include <cassert>
 using namespace outdoor;
 int main() {
+    Inventory bag{};
+    bag.items[0]=0x2BC7;
+    bag.items[1]=emptyItem;
+    bag.items[15]=0x12342D42;
+    Disposal picker;
+    picker.before=bag;
+    assert(!picker.confirmed(bag,1,1));
+    picker.observed=true;
+    assert(!picker.confirmed(bag,0,1));
+    assert(!picker.confirmed(bag,2,1));
+    assert(!picker.confirmed(bag,1,0));
+    assert(!picker.confirmed(bag,1,3));
+    assert(picker.confirmed(bag,1,0x8001));
+    bag.items[15]=0x2D42;
+    assert(!picker.confirmed(bag,1,0x8001));
+    assert(picker.confirmed(bag,1,1));
+    bag.appearance[0]=1;
+    assert(!picker.confirmed(bag,1,1));
+
     Inventory inv{},other{};
     uint32_t shelves[180]={};
     Storage s{&inv,shelves};

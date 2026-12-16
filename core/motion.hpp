@@ -24,13 +24,15 @@ inline bool gripOnPress(unsigned kind) {
         return false;
     }
 }
+inline bool disposal(unsigned kind) { return kind==75 || kind==76; }
+inline bool fortune(unsigned kind) { return kind==49 || kind==54; }
+inline bool scripted(unsigned kind) { return kind==56 || kind==83 || kind==84; }
 inline bool menuGrip(unsigned kind) {
-    return family(kind)==Family::Dresser || family(kind)==Family::Stereo;
+    return disposal(kind) || fortune(kind) || scripted(kind) ||
+           family(kind)==Family::Dresser || family(kind)==Family::Stereo;
 }
 inline int gripFrames(unsigned kind) {
-    const bool dialogue=kind==49 || kind==54 || kind==56 || kind==75 ||
-                        kind==76 || kind==80 || kind==83 || kind==84;
-    return menuGrip(kind) || dialogue ? 6 : 7;
+    return menuGrip(kind) || kind==80 ? 6 : 7;
 }
 enum class Cue { wait, take, cancel };
 inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame) {

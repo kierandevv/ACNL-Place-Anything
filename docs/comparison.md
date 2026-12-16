@@ -34,9 +34,26 @@ The [54-group trace](review.csv) follows the original manual-review cohort. Each
 
 Of the 54 groups, 46 showed the same non-idle grip sequence and transition updates in both scenes. Two contact effects remained in idle during A. The remaining six were the dresser control and five seats. Four outdoor seats showed clips 171, 174 and 175 after approach, while the indoor actor fixtures only produced grip. Cushion 2D42 failed in this baseline. The [low-seat follow-up](#low-seat-follow-up) fixed it. The house dresser fixture began open on a reused tile. Keep the separate storage test as the reference.
 
-The six indoor music players entered menu 62 and the automatic B sequence did not reliably dismiss it. Each was checked on a fresh visit. The phone also timed out. Keep these busy rows for onset comparisons only. Cue mismatches remain for the trash containers 2BF5 and 2BF8, phone 2CA1, Bellpoint 2CA4, bamboo grass 2CA8 and console 2F92. Dialogue, transactions, controller behavior and rendered motion still need their own tests, even on rows with matching clip IDs.
+The six indoor music players entered menu 62 and the automatic B sequence did not reliably dismiss it. Each was checked on a fresh visit. The phone also timed out. Keep these busy rows for onset comparisons only. The baseline recorded cue mismatches for the trash containers 2BF5 and 2BF8, phone 2CA1, Bellpoint 2CA4, bamboo grass 2CA8 and console 2F92. Dialogue, transactions, controller behavior and rendered motion still need their own tests, even on rows with matching clip IDs.
 
 The report combines instrumented trials R112 through R128. The normal build excludes the lab driver and the comparison overlay. The test driver retried misaligned outdoor seat trials after walking the player back into position, ran separate indoor sessions for music, and used the first 80 updates of the repeated bank trial for the table. A fresh review run may produce different timing because of the tile, contact distance, dialogue and initial pose.
+
+### Special actions after the baseline
+
+The [engine notes](engine.md) describe the R137–R145 follow-up. The original CSV preserves the earlier measurements. The [16 outdoor traces](services.csv) show the first grip and standing updates, last sampled return to idle, picker ID and first occurrence of each cue during cancellation or dialogue dismissal in R141 and R146. Update counts include time waiting for input. These new results are from muted EUR WA Azahar runs. Cue IDs establish requests only. Listen for audio quality and check visual timing separately.
+
+| Item | Outdoor observation |
+| --- | --- |
+| Trash can 2BF5 and trash bin 2BF8 | Both opened menu 2A with indoor cue 1000463. Confirmed one and two items respectively in separate pocket tests. |
+| Lovely Phone 2CA1 | Opening cues 10008A0 and 10008A2 matched indoors. Closing cue 10008A1 and return to idle observed outdoors. |
+| Bellpoint 2CA4 and 2ECA | Both requested 1000960 at update 9 and 1000961 at 217, then returned to idle at 229 on the cancellation path. |
+| Bamboo grass 2CA8 | Native wish dialogue with indoor cue 1000948. |
+| Instruction manual 30CB and Gossip Stone 3084 | Native text and clean exit. No new cue required by the baseline. |
+| Console 2F92 | Still pending. |
+
+For the eight disposal entries, repeat Display, tap A, check menu 2A, cancel and verify the original pockets. R141 passed on 2BF5, 2BF6, 2BF7, 2BF8, 2F76, 2F98, 2FB9 and 30B0. The busing station 2F76 requested 10009C2. Use a disposable town for confirmation tests. Select expendable items, confirm once, verify the exact pocket changes, then reopen and cancel to check for a stale selection.
+
+### Repeating the 54-group review
 
 Use the same disposable profiles and marker described below. Face north at X 272, Z 335 in the main room or south at X 2096, Z 2144 outdoors. Keep space clear on both sides. Each tap lasts five input polls. The review uses 80 observation updates for ordinary cases, 200 for storage, and waits longer before tapping the urinal so its initial automatic flush can finish. If a menu stays open, record the ID and restart at the next manifest index with `-StartIndex`. Add the new log with `--more-inside` or `--more-outside`.
 

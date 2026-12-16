@@ -51,8 +51,136 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
     event=opened ? StorageOpened : Declined;
 }
 
+// Only one resident service can own the standing pose. The engine runs
+// the dialogue, advances its timer and owns the item selection UI.
+struct SpecialService {
+    u32 actor=0;
+    unsigned slot=0,kind=0;
+    outdoor::Disposal selection{};
+
+    bool valid() const {
+        if (!actor || slot>=previewSlots || readyActor(slot)!=actor || !furnitureLinked()) return false;
+        const auto inv=storage();
+        if (!layout.key || resident(inv)!=layout.key || !loans[slot].intact(inv)) return false;
+        const u32 base=tvTable.load()-0x2ACD4;
+        if (outdoor::scripted(kind)) {
+            const u32 table=base+(kind==56?0x2AF68:kind==83?0x28FF8:0x29550);
+            const u32 signal=base+(kind==56?0x1D720:kind==83?0xEB10:0x167D0);
+            // Reject an incompatible animation method before starting a
+            // script that would wait indefinitely for it to finish.
+            if (kind==84) {
+                const u32 method=base+0x6D18;
+                if (!matches(table+0x98,method) || !matches(method,0xE92D4070) ||
+                    !matches(method+0x10,0xE3540002) || !matches(method+0x50,0x15C54834))
+                    return false;
+            }
+            return matches(actor,table) && matches(table+0x50,signal) &&
+                matches(signal,0xE92D4070) && matches(signal+0x10,0xE59030F0);
+        }
+        const bool trash=outdoor::disposal(kind);
+        const u32 vt=base+(trash?0x278B4:0x285A0);
+        const u32 method=base+(trash?0x9E3C:0xD7CC);
+        return matches(actor,vt) && matches(vt+0x98,method) &&
+            matches(method,0xE92D4070) &&
+            matches(method+0x10,trash?0xE3540003:0xE3540006) &&
+            matches(method+0x50,trash?0x15C54834:0x15C54838) &&
+            (trash || matches(vt+0x50,base+0xDB30));
+    }
+
+    bool phase(unsigned state) const {
+        const auto method=*reinterpret_cast<const u32*>(*reinterpret_cast<const u32*>(actor)+0x98);
+        return reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,state,-1,-1);
+    }
+
+    void signal(unsigned code) const {
+        const auto callback=*reinterpret_cast<const u32*>(*reinterpret_cast<const u32*>(actor)+0x50);
+        reinterpret_cast<void(*)(u32,u32)>(callback)(actor,code);
+    }
+} special;
+
+// The Gossip Stone script waits for its own clip to set the completion byte.
+bool startStoneAnimation(u32 actor) {
+    if (!actor || special.actor!=actor || special.kind!=84 || !chestPlayer ||
+        !inTown() || !special.valid() || *reinterpret_cast<const u8*>(actor+0x840)!=1)
+        return false;
+    return special.phase(1);
+}
+
+void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
+    if (chestPlayer || !menuIdle() || !inTown()) { event=Busy; return; }
+    special={};
+    special.actor=actor;
+    special.slot=slot;
+    special.kind=kind;
+    if (!special.valid() || !reinterpret_cast<bool(*)(u32,bool)>(0x5C43E0)(1,true)) {
+        special.actor=0;
+        event=Declined;
+        return;
+    }
+    chestPlayer=player;
+    if (outdoor::disposal(kind)) {
+        special.selection.before=*storage().bag;
+        if (!reinterpret_cast<bool(*)()>(0x20E9C8)()) {
+            special.actor=0;
+            event=Declined;
+            return;
+        }
+        special.phase(1);
+        reinterpret_cast<void(*)(u32)>(0x5719D4)(actor);
+    } else {
+        special.signal(4);
+        if (outdoor::fortune(kind)) special.phase(1);
+    }
+}
+
+// Return true once the service can hand the pose back to the game.
+bool finishSpecial() {
+    if (!inTown() || chestPlayer!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        *reinterpret_cast<const u8*>(chestPlayer+0x1A9)!=15) return true;
+    if (!outdoor::disposal(special.kind)) {
+        if (special.slot>=previewSlots || traces[special.slot].actor.load()!=special.actor ||
+            !registered(special.actor)) return true;
+        if (outdoor::scripted(special.kind)) {
+            const unsigned offset=special.kind==56?0x834:special.kind==83?0x848:0x840;
+            if (*reinterpret_cast<const u8*>(special.actor+offset)==1) return false;
+            if (special.valid()) special.signal(14);
+            return true;
+        }
+        // Unlike a pocket menu, dialogue can be active while menuIdle is true.
+        if (*reinterpret_cast<const u8*>(special.actor+0x839)!=5 ||
+            *reinterpret_cast<const u32*>(special.actor+0x834)!=0) return false;
+        if (!special.valid()) return true;
+        special.signal(14);
+        special.phase(3);
+        return true;
+    }
+    if (!menuIdle()) {
+        if (!special.selection.observed) {
+            u32 menu=Game::BaseInvPointer(),object=0;
+            u8 id=0;
+            if (menu && Process::Read32(menu+12,object) && object &&
+                Process::Read8(object+36,id) && id==0x2A)
+                special.selection.observed=true;
+        }
+        return false;
+    }
+    if (!special.valid()) return true;
+    const u8 result=*reinterpret_cast<const u8*>(0x94FD3B);
+    const u16 mask=*reinterpret_cast<const u16*>(0x94FD44);
+    const bool confirmed=special.selection.confirmed(*storage().bag,result,mask);
+    const bool removed=confirmed && reinterpret_cast<bool(*)()>(0x20E8DC)();
+    if (removed && special.kind==75) reinterpret_cast<void(*)(u32)>(0x57201C)(special.actor);
+    special.phase(removed && special.kind==76 ? 2 : 0);
+    if (!removed && result==1) event=Changed;
+    return true;
+}
+
 void finishServiceMenu() {
-    if (!chestPlayer || !menuIdle()) return;
+    if (!chestPlayer) return;
+    if (special.actor) {
+        if (!finishSpecial()) return;
+        special.actor=0;
+    } else if (!menuIdle()) return;
     const u32 player=chestPlayer;
     chestPlayer=0;
     if (chestActor) {
@@ -119,6 +247,7 @@ bool musicExit() {
     const bool active=musicActive();
     resetRecords();
     selectingSong=false;
+    special.actor=0;
     chestActor=musicInstance=musicSource=chestPlayer=0;
     currentSong=outdoor::noSong;
     return active || reinterpret_cast<bool(*)()>(0x692FB0)();

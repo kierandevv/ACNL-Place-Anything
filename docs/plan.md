@@ -115,7 +115,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Fix low seat height resolution. Verify [seven low seats and four controls](seats.csv) against the room parameters and outdoor actor trials. Check the cushion through Display in the house and town.
 - [x] Complete Display, sit, stand and pickup for all eleven seat samples.
 - [ ] Repeat the dresser control with a fresh indoor placement.
-- [ ] Test actual item disposal with cancel before allowing any confirmation. Trace the phone, Bellpoint, bamboo grass, game console, instruction manual and gossip stone dialogue paths. The first reach alone does not implement those services.
+- [x] Confirm cancellation on all eight trash containers in the EUR WA lab. Discard one item with the trash can and two with the trash bin. Check cancellation after confirmation.
+- [x] Check two Lovely Phone calls, bamboo grass and the instruction manual outdoors. Confirm dialogue closes and furniture can be picked up.
+- [ ] Check the remaining trash models with confirmed disposal, including special lid effects. Test restricted items, full pockets, different residents and persistence across a save.
+- [x] Dismiss both Bellpoint variants and verify the Gossip Stone gives a tip and can be picked up.
+- [ ] Verify Bellpoint deposits and withdrawals with touch controls and game console launch and exit. Check all alternate dialogue branches.
 - [ ] Compare the native indoor music menu controls with the town panel. Recheck audible cues and track volume, including short notes, without conflating a live handle with heard sound.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 

@@ -703,3 +703,27 @@ At EUR WA 0x682D60 the lower-layer item lookup for SetChairDistAt now returns th
 R133 confirmed that the cushion reached distance 9 and offset -7. Several later inputs went to action 15 and were discarded. R135 repeated the test from a fresh boot. All eleven actors reached action 124 and clips 171, 174 and 175 were observed in sequence before idle. The round pillow reached distance 2 and offset -14. The four controls retained distance 16 and offset 0. See [the recorded samples](seats.csv).
 
 R134 used the pocket route separately. The cushion, round pillow, floor seat, zen cushion, donut cushion and fruit panel cushion each completed Display, sit, stand and Y pickup. The cushion and round pillow were also checked visually. R136 completed the same pocket workflow with the round cushion, blue bench, balance beam, elegant bench and ladybug chair. After a conversation interrupted placement, the elegant bench and ladybug chair were tested on clear ground farther east. This completes the pocket workflow for all eleven samples. Both copied profiles were closed without saving and retained the six original placements and eight valid player checksums.
+
+## Special furniture reference (R137-R139)
+
+The indoor Lovely Phone (2CA1) enters standing action 15 and plays 10008A0, 10008A2 and 10008A1. The game runs the fortune script. For this actor the primary state is at +0x838 and the dialogue state is at +0x839. The word at +0x834 is a countdown. Earlier traces interpreted that countdown as the switch state.
+
+The outdoor trash can opened native multi-select menu 2A but the initial actor-only trial stayed in action 15 after B. Its indoor transition request at 0x4E7508 depends on room state. The next trial opened the native picker directly. Cancellation preserved both seeded test items. Confirmation with mask 4000 removed only slot 14, leaving slot 15 intact. The phone reached the same opening dialogue as the house but needed an explicit hand-off at the end of the script.
+
+## Native disposal and fortune dialogue (R140-R141)
+
+For classes 75 and 76, the game opens its own multi-select picker through 0x20E9C8. Its button handler writes the result at 0x94FD3B and the selected pocket mask at 0x94FD44. Only result 1 and a nonempty mask can reach the game's disposal routine at 0x20E8DC. The mod must have observed menu 2A for this operation and revalidated the same player, displayed actor, resident, loan and selected pocket contents, including appearance flags. A missing or changed selection cancels the whole request. The plugin never clears individual pocket slots. Only one service can own the standing pose. Leaving the room drops the pending request.
+
+R140 confirmed two-item selection with a pine chair and cushion in slots 14 and 15 of the disposable profile. Cancellation left both present. Confirmation removed both with mask C000 and cue 100080B on the trash bin. Reopening and cancelling did not reuse the previous result. The lid returned to idle and Y recovered the bin. In R141, all eight catalog entries in these two classes opened menu 2A and returned to idle on B. These were cancellation tests. They did not discard items on every model.
+
+The phone and bamboo grass use the same native dialogue actor. Signal 4 starts the script. The town also requests primary phase 1 because the indoor dispatch checks for a house. The call ends only when the secondary state reaches 5 and the countdown expires. Signal 14 and primary phase 3 then end the call. Never infer completion just because there is no inventory menu. The Lovely Phone completed two calls and returned to idle with the expected closing cue. Bamboo grass displayed the native wish text and requested 1000948. Both returned to pockets with Y.
+
+## Native scripted furniture (R142–R145)
+
+The instruction manual (83), both Bellpoints (56) and Gossip Stone (84) share the standing pose and native signal 4. Each has its own script state byte at actor offsets 0x848, 0x834 and 0x840 respectively. Wait while the byte is 1, then send signal 14 and release the pose. This allows the player to read at their own pace. No text, tips or banking logic are implemented by the plugin.
+
+R142 and R143 exposed an indefinite wait on the Gossip Stone. Its script at ModuleFtr + 0x1127C clears actor + 0x841 and requests phase 1 through 0x4E7A14. The indoor dispatcher skips that transition in town. The actor's animation update at module offset 0x165DC therefore never marked the clip complete. The existing animation hook now forwards this precise request to the active stone's own validated phase method. The game sets the completion byte. Other actors and indoor calls retain the original path.
+
+R144 returned to idle on all eight scripted and trash trials. In R145, Display correctly refused the tile at the house entrance without consuming the stone. On clear ground the stone offered a secret, gave a catalog search tip and returned to idle. Y restored the original pocket. The Bellpoint showed the welcome and touch-control prompts, closed on cancellation and returned to pockets. No money was transferred. The manual also displayed its own prompt and could be dismissed and recovered in R142.
+
+R146 checks the stone's phase method before entering the standing pose and again at the animation request. All eight [follow-up cases](services.csv) returned to idle with this check enabled. The test uses the same animation hook as the existing trigger resets.
