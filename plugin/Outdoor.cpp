@@ -68,13 +68,14 @@ struct PickupCue {
 
 // Attached models use a local translation and yaw even while the actor
 // itself runs the standard turn state.
-struct TopTurn {
+struct TopMotion {
     u32 actor;
     unsigned index;
     u16 yaw,relative;
     int delta,dx,dz;
     float x,z;
-} topTurn{};
+    unsigned frames;
+} topMotion{};
 void finishPickup();
 Hook inputHook, resetHook, commitHook;
 outdoor::Layout layout{};
@@ -88,7 +89,7 @@ struct Grip {
     unsigned index=0;
     outdoor::Hold hold{};
     outdoor::Retreat retreat{};
-    bool pulling=false;
+    bool pulling=false,upper=false;
 } grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook;
@@ -213,7 +214,7 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
-    topTurn={};
+    topMotion={};
     pickupCue=PickupCue{};
     loading=stage==0;
     restoreAnnounced=false;
@@ -741,15 +742,18 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     // Plain tables share the generic switch method with lamps. Calling
     // it on an empty surface reports a false activation and dirties saves.
     if (param && param[17]==1 && (param[25]>>4)==1 && !(param[27]&0x20)) return;
-    const bool trigger=param && param[17]==4;
+    const bool trigger=param && outdoor::momentary(param[17]);
     if (desired && trigger) return;
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
-    const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
-        outdoor::powerStates(tvTable.load(),vt,method,trigger) : 0;
+    const bool linked=furnitureLinked() && Process::Read32(vt+0x98,method);
+    const unsigned pose=linked && param ? outdoor::poseOffset(tvTable.load(),vt,method,param[17]) : 0;
+    const unsigned states=pose ? (param[17]==48 ? 5 : 4) :
+        (linked ? outdoor::powerStates(tvTable.load(),vt,method,trigger) : 0);
+    const unsigned offset=pose ? pose : 0x834;
     const bool supported=states && matches(method,0xE92D4070) &&
         matches(method+0x10,0xE3540000|states) &&
-        matches(method+0x50,0x15C54834);
+        matches(method+0x50,0x15C54000|offset);
     actionTable=vt;
     actionMethod=method;
     itemId=requests[i].item&0xffff;
@@ -757,10 +761,10 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
         if (!desired) event=NoSwitch;
         return;
     }
-    auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
+    auto state=reinterpret_cast<const volatile u8*>(actor+offset);
     const u32 before=*state;
-    if (desired && (before==unsigned(desired-1) || before>1)) return;
-    const int next=outdoor::nextPower(states,before,trigger);
+    if (!pose && desired && (before==unsigned(desired-1) || before>1)) return;
+    const int next=pose ? outdoor::poseRequest(before,desired,states) : outdoor::nextPower(states,before,trigger);
     if (next<0) return;
     bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
     actionState=(before<<8)|*state;
@@ -770,7 +774,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
         return;
     }
     if (changed && !trigger) {
-        layout.pieces[recordIndex[i]].power=next==1 ? 2 : 1;
+        layout.pieces[recordIndex[i]].power=next==(pose ? int(states-2) : 1) ? 2 : 1;
         dirty=true;
     }
     event=changed ? Switched : Declined;
@@ -864,6 +868,7 @@ bool press(u32 player,u32 checkOnly) {
     const u32 actor=i<0 ? 0 : readyActor(i);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
+    if (topMotion.actor) return true;
     if (!grip.player) {
         grip.player=player;
         grip.actor=actor;
@@ -952,12 +957,23 @@ bool validPivot(unsigned i,const acnl_outdoor::Placement& bounds,const float* po
         outdoor::farEnd(bounds,pos[0],pos[2],traces[i].x.load(),traces[i].z.load());
 }
 
-void updateTopTurn() {
-    auto& t=topTurn;
+void updateTopMotion() {
+    auto& t=topMotion;
     const auto actor=t.actor;
     if (!actor) return;
     if (traces[t.index].actor.load()!=actor || !registered(actor) || !findPreview(actor)) {
         t={};
+        return;
+    }
+    if (!t.delta) {
+        // A surface slide changes the local offsets only. The parent
+        // continues to own collision and the child keeps its live state.
+        constexpr unsigned duration=12;
+        const float f=float(++t.frames)/duration;
+        const float blend=f*f*(3.f-2.f*f);
+        *reinterpret_cast<float*>(actor+0x610)=t.x+t.dx*blend;
+        *reinterpret_cast<float*>(actor+0x618)=t.z+t.dz*blend;
+        if (t.frames==duration) t={};
         return;
     }
     const auto yaw=*reinterpret_cast<const u16*>(actor+0x2E);
@@ -969,6 +985,31 @@ void updateTopTurn() {
     *reinterpret_cast<float*>(actor+0x610)=t.x+t.dx*fraction;
     *reinterpret_cast<float*>(actor+0x618)=t.z+t.dz*fraction;
     if (done) t={};
+}
+
+Event slideTop(unsigned base,int dx,int dz,bool pull) {
+    const auto bounds=previews.cells.get(base);
+    if (!bounds || topMotion.actor || !canCarry(base)) return MoveBlocked;
+    const u32 cell=destination.load();
+    const auto n=layout.slideTarget(recordIndex[base],*bounds,cell>>16,cell&65535,
+                                    dx,dz,pull,surfaceShape);
+    if (n==layoutSlots) return MoveBlocked;
+    const int index=liveSlot(n);
+    if (index<0) return MoveBlocked;
+    const auto actor=readyActor(index);
+    auto& piece=requests[index];
+    if (!actor || !piece.layer || !canSupport(base,&piece.item) ||
+        *reinterpret_cast<const u16*>(actor+0x60C)!=actorIndex(readyActor(base))) return MoveBlocked;
+    int lx=dx*32,lz=dz*32;
+    outdoor::localShift(requests[base].rotation,lx,lz);
+    topMotion={actor,unsigned(index),0,0,0,lx,lz,*reinterpret_cast<const float*>(actor+0x610),
+               *reinterpret_cast<const float*>(actor+0x618),0};
+    auto& saved=layout.pieces[n];
+    saved.x=piece.x=piece.x+dx;
+    saved.z=piece.z=piece.z+dz;
+    itemId=piece.item&0xffff;
+    dirty=true;
+    return pull ? Pull : Push;
 }
 
 Event turnTop(unsigned base,int delta) {
@@ -984,13 +1025,13 @@ Event turnTop(unsigned base,int delta) {
     if (!layout.turnArea(recordIndex[index],*previews.cells.get(base),contact>>16,contact&65535,
                          next,surfaceShape,x,z,area)) return MoveBlocked;
     acnl_outdoor::Placement prior{};
-    if (topTurn.actor || !layout.upperBounds(recordIndex[index],surfaceShape,prior) ||
+    if (topMotion.actor || !layout.upperBounds(recordIndex[index],surfaceShape,prior) ||
         *reinterpret_cast<const u16*>(actor+0x60C)!=actorIndex(readyActor(base))) return MoveBlocked;
     int dx=area.centerX()-prior.centerX(),dz=area.centerZ()-prior.centerZ();
     outdoor::localShift(requests[base].rotation,dx,dz);
-    const TopTurn motion{actor,unsigned(index),*reinterpret_cast<const u16*>(actor+0x2E),
+    const TopMotion motion{actor,unsigned(index),*reinterpret_cast<const u16*>(actor+0x2E),
         *reinterpret_cast<const u16*>(actor+0x60E),delta,dx,dz,
-        *reinterpret_cast<const float*>(actor+0x610),*reinterpret_cast<const float*>(actor+0x618)};
+        *reinterpret_cast<const float*>(actor+0x610),*reinterpret_cast<const float*>(actor+0x618),0};
     auto target=reinterpret_cast<u16*>(actor+0x608);
     const u16 old=*target;
     *target=u16(motion.yaw+delta*0x4000);
@@ -998,7 +1039,7 @@ Event turnTop(unsigned base,int delta) {
         *target=old;
         return MoveBlocked;
     }
-    topTurn=motion;
+    topMotion=motion;
     itemId=piece.item&0xffff;
     auto& saved=layout.pieces[recordIndex[index]];
     saved.x=piece.x=x;
@@ -1146,6 +1187,7 @@ bool transferStereo(unsigned from) {
 // Retirement frees only the live actor. Its dresser slot and placement
 // remain owned until an explicit pickup or withdrawal.
 void retire(unsigned i,u32 actor) {
+    if (topMotion.actor==actor) topMotion={};
     if (grip.actor==actor) grip=Grip{};
     if (musicSource==actor && !loans[i].intact(storage()) && !transferStereo(i)) shuffleResident=0;
     stopStereo(actor);
@@ -1184,8 +1226,25 @@ void reconcile(u32 player) {
         if (!actor) continue;
         if (intact) {
             pendingPower[i]=false;
-            const auto& saved=layout.pieces[recordIndex[i]];
+            auto& saved=layout.pieces[recordIndex[i]];
             const auto param=parameters(&saved.item);
+            // Display and stationary creation can choose different poses.
+            // Sample the first resting pose without triggering a transition.
+            if (!saved.power && !saved.song && param && furnitureLinked()) {
+                const auto vt=*reinterpret_cast<const u32*>(actor);
+                u32 method=0;
+                if (Process::Read32(vt+0x98,method)) {
+                    const auto offset=outdoor::poseOffset(tvTable.load(),vt,method,param[17]);
+                    if (offset && matches(method+0x50,0x15C54000|offset)) {
+                        const u8 state=*reinterpret_cast<const u8*>(actor+offset);
+                        const unsigned count=param[17]==48 ? 5 : 4;
+                        saved.power=outdoor::savedPose(state,count);
+                        pendingPower[i]=!saved.power && state<count;
+                        if (saved.power) dirty=true;
+                    }
+                }
+                continue;
+            }
             if (saved.song && param && outdoor::stereo(param[17]))
                 playStereo(i,actor,saved.song);
             else if (saved.power) switchPiece(i,actor,saved.power);
@@ -1209,7 +1268,8 @@ void reconcile(u32 player) {
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
-    if (topTurn.actor && (progress.load()&15)==15) updateTopTurn();
+    if (topMotion.actor && (progress.load()&15)==15 &&
+        player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     if (ok && player && (progress.load()&15)==15) {
         if (!loading) reconcile(player);
         if (!grip.actor && ++delay>=12) {
@@ -1256,12 +1316,13 @@ bool input(u32 player) {
         } else event=WaitForActor;
     }
     if (gesture==Gesture::grab) {
+        grip.upper=upperModifier;
         event=Grab;
         playMotion(player,Motion::hold,12);
     }
     if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
         const bool left=gesture==Gesture::turnLeft;
-        const auto result=upperTurn ? turnTop(i,left ? 1 : -1) :
+        const auto result=(grip.upper || upperModifier) ? turnTop(i,left ? 1 : -1) :
             turnPiece(i,gripActor,left ? 1 : -1);
         if (result==Turn) playMotion(player,left ? Motion::left : Motion::right);
         event=result;
@@ -1273,7 +1334,12 @@ bool input(u32 player) {
         const auto bounds=previews.cells.get(i);
         if (!bounds || !bounds->covers(contact>>16,contact&65535) ||
             !step.start(contact>>16,contact&65535,cell>>16,cell&65535)) event=MoveBlocked;
-        else if (gesture==Gesture::push) {
+        else if (grip.upper || upperModifier) {
+            const bool pull=gesture==Gesture::pull;
+            const auto result=slideTop(i,pull ? step.dx : -step.dx,pull ? step.dz : -step.dz,pull);
+            if (result==Push || result==Pull) playMotion(player,pull ? Motion::pull : Motion::push);
+            event=result;
+        } else if (gesture==Gesture::push) {
             const auto result=slide(i,gripActor,-step.dx,-step.dz,false);
             event=result;
             if (result==Push) {
@@ -1323,6 +1389,7 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     int i=facingPreview(player);
     if (i<0) return original(player,x,z,a,b,checkOnly);
     if (checkOnly) return true;
+    if (topMotion.actor) { event=WaitForActor; return true; }
     i=surfaceTarget(i);
     if (i<0) { event=WaitForActor; return true; }
     if (layout.carries(recordIndex[i])) { event=ClearTable; return true; }
@@ -1568,7 +1635,8 @@ Event preview(u32 owner) {
     }
     recordIndex[index]=n;
     dormant&=~(1u<<n);
-    pendingPower[index]=false;
+    const auto param=parameters(&selected);
+    pendingPower[index]=param && (param[17]==8 || param[17]==9 || param[17]==42 || param[17]==48);
     layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};
     dirty=true;
     traces[index].actor.store(actor);

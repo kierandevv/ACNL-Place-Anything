@@ -24,7 +24,15 @@ OBSERVED = {
     0x2A44: 'kiddie wardrobe | drag, swap, withdraw displayed wardrobe, save',
     0x2A5E: 'robo stereo | register, 91-song playlist, two-unit transfer during shuffle, stop, house return, pickup',
     0x2C4B: 'hi-fi stereo | two-cell tabletop, playback through independent turn and pickup',
-    0x2D31: 'flat-screen TV | two-cell tabletop, cold boot, independent turn, broadcast and opposite-end pickup',
+    0x2B22: "judge's bell | two tabletop triggers and return to idle",
+    0x2D00: 'pop-up book | close, reopen and restore after house visit',
+    0x2D9C: 'bread box | open, close and restore after house visit',
+    0x2B7B: 'globe | activation and return to idle after table turn',
+    0x2C1B: 'TV with VCR | switched screen off and on beside running laptop',
+    0x2BF4: 'metronome | native stop and restart after a table turn',
+    0x2D56: 'laptop | screen off and on beside a running TV with VCR',
+    0x2B69: 'hamster cage | tabletop pull and two switch changes',
+    0x2D31: 'flat-screen TV | independent slide and reload, two-cell tabletop, cold boot, independent turn, broadcast and opposite-end pickup',
     0x2E71: 'Ayers Rock | four-cell tabletop, independent turn, push, cold boot and pickup',
     0x29F0: 'ranch table | four upper items, four turns and simulated withdrawal',
     0x29EF: 'ranch chair | front sit, stand and pickup',
@@ -72,8 +80,10 @@ def audit(data):
 
 def interaction(kind, shape):
     """Dispatch candidates, independent of whether placement is allowed."""
-    if kind == 4:
+    if kind in (3, 4):
         return "one-shot trigger"
+    if kind in (8, 9):
+        return 'opening and closing'
     if kind == 15 and shape == 0:
         return 'corner seat'
     if kind == 19 and shape == 0:
@@ -88,6 +98,8 @@ def interaction(kind, shape):
         return 'music player'
     if kind in (41, 42):
         return 'broadcast'
+    if kind == 48:
+        return 'metronome'
     if kind == 45:
         return 'instrument'
     if 57 <= kind <= 60:

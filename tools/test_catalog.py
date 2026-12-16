@@ -26,6 +26,10 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.gate(16, 4, 1, 0x29E2), 'large trial')
 
     def test_family(self):
+        self.assertEqual(catalog.interaction(3, 0), 'one-shot trigger')
+        self.assertEqual(catalog.interaction(4, 0), 'one-shot trigger')
+        for kind in (8, 9):
+            self.assertEqual(catalog.interaction(kind, 0), 'opening and closing')
         for kind in range(23, 27):
             self.assertEqual(catalog.interaction(kind, 0), 'regular dresser')
         self.assertEqual(catalog.interaction(17, 0), 'front seat')

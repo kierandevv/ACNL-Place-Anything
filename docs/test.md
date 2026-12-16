@@ -190,3 +190,16 @@ Use a disposable town with two free actor slots, a ranch table, desktop TV, flat
 2. Save and quit through the game. Close the emulator and start a new process without using a save state. Use `python tools/check_layout.py <garden_plus.dat> <Vapecord-directory>` to check the newest generation, dresser slots, support links, power, position and orientation. Inspect pocket contents separately. Confirm the item can still be switched and picked up once.
 3. Display the flat-screen TV across two cells. Check A and Y from either end. An overhang or overlap must leave the original placement and inventory intact. Try a turn toward an occupied cell and a turn toward a clear cell.
 4. Try Ayers Rock on a two-cell support and a clear four-cell support. Check all four cells after moving and turning the table. Repeat the save and restart test.
+
+## Sliding on a table
+
+1. Face the near half of a two-row support. With a powered two-cell TV across that edge, hold L + A through the grab and press forward. Check that the screen moves one row and keeps playing, with no motion of the table. Release, repeat toward the player and check the original position.
+2. Try pulling again. Verify the front edge blocks the move and that the player stays in place. Put a small item behind one end of the TV. A push from the other end must still fail.
+3. Save with the TV on the far side, quit and launch a fresh emulator process. Check the display and both dresser slots. Pull the TV back, activate it, then pick it up. Check the released area accepts another item.
+4. Try an item that fills the table. Test from all four sides and after rotating the table. A blocked upper move must never fall through to a floor push.
+
+## Repeated interactions
+
+- Tap the bell, let it reset and tap again. Check the globe after rotating the table. Neither action should restart on entering town.
+- Open and close the bread box and the pop-up book. Wait for each animation to finish. Try another tap during the transition. Leave each item in a different resting pose, enter the house and return. Compare the actual models and stored poses.
+- Place the laptop next to a TV with VCR. Turn one screen off and check the other continues to run. Compare off and on states after moving each item.

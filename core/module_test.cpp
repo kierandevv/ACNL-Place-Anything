@@ -5,6 +5,25 @@
 using namespace outdoor;
 int main() {
     static_assert((previewSlots-baselineSlots)*(96000+2944)<=deviceTransfer-0x16C000,"Actor reserve too small");
+    assert(momentary(3) && momentary(4) && !momentary(2) && !momentary(9));
+    constexpr unsigned base=0xC73000,tv=base+0x2ACD4;
+    assert(poseOffset(tv,base+0x2B4B0,base+0x1E0AC,8)==0x83C);
+    assert(poseOffset(tv,base+0x2B210,base+0x1DB54,9)==0x834);
+    assert(!poseOffset(tv,base+0x2B210,base+0x1DB54,8));
+    assert(!poseOffset(tv,base+0x2B210,base+0x1E0AC,9));
+    assert(powerStates(tv,base+0x268D0,base+0x6198)==2);
+    assert(!powerStates(tv,base+0x268D0,base+0x619C));
+    assert(savedPose(1)==1 && savedPose(3)==2 && !savedPose(0) && !savedPose(2));
+    assert(poseRequest(1,0)==2 && poseRequest(3,0)==0);
+    assert(poseRequest(1,2)==3 && poseRequest(3,1)==1);
+    assert(poseRequest(3,2)<0 && poseRequest(1,1)<0);
+    assert(poseRequest(0,0)<0 && poseRequest(2,0)<0 && poseRequest(1,3)<0);
+    assert(poseOffset(tv,base+0x25E48,base+0x49FC,42)==0x8DC);
+    assert(poseOffset(tv,base+0x2830C,base+0xCEFC,48)==0x836);
+    assert(!poseOffset(tv,base+0x2830C,base+0xCEFC,42));
+    assert(poseRequest(2,0,5)==3 && poseRequest(4,0,5)==0);
+    assert(poseRequest(2,2,5)==4 && poseRequest(4,1,5)==2);
+    assert(poseRequest(1,0,5)<0 && poseRequest(3,0,5)<0);
     for (auto sound:effects) assert(sharedEffect(sound));
     assert(!sharedEffect(0x06000006) && !sharedEffect(0x1000887));
     assert(villageSound(0x200016,0,true,deviceTransfer));

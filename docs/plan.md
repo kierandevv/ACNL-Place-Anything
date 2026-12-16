@@ -113,7 +113,14 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check independent tabletop turns and pickup of the flat-screen TV from the opposite end.
 - [x] Rotate the two-cell hi-fi stereo during playback and pick it up.
 - [ ] Verify withdrawal through the wardrobe UI and distance streaming of a loaded table in Azahar.
-- [ ] Check the other 18 two-cell candidates, sliding an individual piece between cells and remaining special interactions. Use the tabletop column of the catalog CSV to select cases.
+- [x] Push and pull a powered flat-screen TV independently, refuse an occupied move and restore it on the far edge after a restart.
+- [x] Open and close the pop-up book and bread box and restore their selected poses after visiting a house. Activate the globe after turning the table.
+- [x] Trigger the judge's bell twice and move a hamster cage before switching it.
+- [x] Switch the laptop screen off and back on without switching the nearby TV.
+- [x] Switch the TV with VCR beside a running laptop. Stop and restart the metronome after turning the table.
+- [ ] Check the metronome beat by ear and cold boot each additional interaction in a normal save.
+- [ ] Resolve the candle flame that remained visible after the native off request.
+- [ ] Compare tabletop slide timing with a house and test the remaining 18 two-cell candidates and special interactions. Use the tabletop column of the catalog CSV to select cases.
 
 No release has been requested. Maintain the table as observations arrive.
 

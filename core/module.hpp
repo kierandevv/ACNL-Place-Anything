@@ -31,6 +31,10 @@ inline bool linkedMethod(uint32_t ptr) {
     return ptr>=0x100000 && ptr<0x10000000 && (ptr&~1u)!=unresolved &&
            (ptr&~1u)!=unresolved+8;
 }
+// The bell and the paper tiger share a native trigger. Both return
+// to idle automatically. Never replay a trigger from a saved power bit.
+inline bool momentary(unsigned kind) { return kind==3 || kind==4; }
+
 // Two-state TV, Switch and the class observed on the green lamp.
 // Offsets are relative to the relocated EUR ModuleFtr mapping.
 inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool trigger=false) {
@@ -39,10 +43,33 @@ inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool tri
     if (trigger)
         return vtable==base+0x2709C && method==base+0x6D18 ? 2 : 0;
     if ((vtable==tv && method==base+0x1C954) ||
+        (vtable==base+0x268D0 && method==base+0x6198) ||
         (vtable==base+0x2B764 && method==base+0x1E434) ||
         (vtable==base+0x25BB4 && method==base+0x46FC)) return 2;
     if (vtable==base+0x26E08 && method==base+0x684C) return 3;
     return 0;
+}
+// Books, boxes and the VCR use resting poses 1 and 3. The metronome
+// has an extra coast-down state and rests at 2 or 4. Persist the
+// destination pose, never a transient animation index.
+inline unsigned poseOffset(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind) {
+    if (!linkedTable(tv)) return 0;
+    const uint32_t base=tv-0x2ACD4;
+    if (kind==42 && vt==base+0x25E48 && method==base+0x49FC) return 0x8DC;
+    if (kind==48 && vt==base+0x2830C && method==base+0xCEFC) return 0x836;
+    if (kind==8 && vt==base+0x2B4B0 && method==base+0x1E0AC) return 0x83C;
+    if (kind==9 && vt==base+0x2B210 && method==base+0x1DB54) return 0x834;
+    return 0;
+}
+inline unsigned savedPose(unsigned state,unsigned count=4) {
+    if (count==5) return state==2 ? 1 : state==4 ? 2 : 0;
+    return state==1 ? 1 : state==3 ? 2 : 0;
+}
+inline int poseRequest(unsigned current,unsigned saved,unsigned count=4) {
+    const unsigned pose=savedPose(current,count);
+    if (!pose || saved>2 || saved==pose) return -1;
+    if (!saved) return pose==1 ? int(count-2) : 0;
+    return saved==1 ? int(count-3) : int(count-1);
 }
 inline int nextPower(unsigned states,unsigned current,bool trigger=false) {
     // A trigger resets itself when its animation finishes.

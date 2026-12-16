@@ -531,3 +531,35 @@ A third clean boot loaded generation 13 with the TV facing the camera at Y 136, 
 A two-cell hi-fi stereo then played the first registered song. It retained playback state 7, the same sequence handle and full gain through an independent quarter turn. Pickup released the handle and returned gain to zero. The emulator was muted. This checks playback state only.
 
 The single-cell desktop TV stayed on its original cell through two independent turns. It faced the camera with the broadcast running, while the table remained at yaw 0x8000. This covers one example of every supported upper footprint, with two tested models in the two-cell group. Other models still need individual tests.
+
+## R69 — Independent tabletop slides
+
+Hold L with A and direct the Circle Pad away from or toward the player. The movement uses the two tiles on the same line as the player and the contacted table cell. A push needs a top item on the near cell. A pull needs a clear near cell and a top item directly behind it. Moving a wide item checks both cells at the destination against the same support and every other saved upper footprint, including unloaded neighbors. No valid destination means no change to the table, actor, loan or layout.
+
+Translate one tile in map space, then transform the displacement into the table's local coordinates. The existing attachment interpolates over twelve local input updates while the player uses the push or pull motion. The adapter leaves yaw and height unchanged. This timing is an approximation. Turning still uses the native turn angle. Neither operation allocates another actor.
+
+The powered flat-screen TV moved from the near edge of a ranch table to the far edge and back. The local Z offset changed from +16 to −16 and back while the table remained at (65,69), yaw 0x8000. Another pull was refused at the near edge. Pushing again and saving wrote generation 14 with TV (65,70), turn 0, power 2. The read-only audit matched six dresser slots and eight player checksums.
+
+## R70–R71 — Recovery and one-shot actions
+
+A fresh Azahar process restored the TV at local offset (0,24,−16) with the program running. Temporary in-memory changes then freed actor slots. The judge's bell on the near edge blocked both a push and a pull against the TV. Y returned the bell. The TV then pulled forward and switched off. With full pockets, Y left the TV in place and A switched it back on.
+
+The bell (class 3) shares the class 4 trigger vtable and method. The previous class test excluded it. Accept either metadata class only with the existing runtime method checks. Two taps on the bell each reached state 1 and produced a sound request. The actor returned to idle without recording power. A hamster cage pulled to the near edge responded to both switch requests. The emulator was muted and these interaction fixtures were not saved.
+
+## R72 — Opening and closing furniture
+
+The pop-up book and bread box have four native states. States 1 and 3 are resting poses. Taps request 2 from 1, or 0 from 3. The actor finishes the transition itself. Ignore additional taps during states 0 and 2. Store the destination pose in the existing two power bits and restore a resting state directly. These bits record the pose index, since different pieces can reverse the meaning of open and closed.
+
+The EUR WA method and state byte differ. The book uses ModuleFtr offsets 0x2B210 and 0x1DB54, with the state at actor +0x834. The box uses 0x2B4B0 and 0x1E0AC with state at +0x83C. Verify both addresses, the four-state limit and the actual store instruction before calling either handler. A fresh Display and a stationary restore can start in different poses, so sample the first resting pose after Display.
+
+In Azahar, both items went from state 3 through 0 to 1 and back through 2 to 3. The book closed and reopened. The box opened and closed. After another tap on each, entering the house and returning rebuilt both at state 1 with different actor addresses. Turning the table then brought the globe into reach. A triggered its sound request and the globe returned to idle. These interaction checks used an unsaved copy, separate from the cold boot of the moved TV.
+
+## R73–R74 — Visible switches
+
+In the isolated candle probe the native state changed from 1 to 0, and the game issued a sound request. The flame was still visible several seconds later. The normal build omits the probe's candle handler. The next test needs to identify how the indoor flame effect is removed. A state change on its own is insufficient.
+
+The laptop's two-state switch uses ModuleFtr vtable +0x268D0 and method +0x6198. Verify the compare and state write before calling it. A switched the screen from a visible desktop to black and back. The TV with VCR in the adjacent cell continued showing the scheduled broadcast independently.
+
+## R75 — TV with VCR and metronome
+
+The TV with VCR uses the four-state sequence at vtable +0x25E48, method +0x49FC and state byte +0x8DC. The first tap stopped the picture and the second restored the broadcast while the adjacent laptop stayed lit. The metronome uses vtable +0x2830C, method +0xCEFC and byte +0x836. Its running state 4 stops through 0 and 1 to rest at 2. Starting uses 3 and settles at 4. The adapter accepts a tap only at 2 or 4 and records the destination, leaving the intermediate updates to the native actor. The test reached 2 after a stop with a quick repeat and returned to 4 after the next tap. Audible timing and a cold boot of these interaction states remain unverified.

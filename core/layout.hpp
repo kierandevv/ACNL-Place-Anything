@@ -49,6 +49,25 @@ struct Layout {
         return true;
     }
 
+    // A push starts on the near cell. A pull selects the next cell
+    // across the table and needs a vacant landing cell in front.
+    unsigned slideTarget(unsigned slot,const acnl_outdoor::Placement& base,
+                         int x,int z,int dx,int dz,bool pull,ShapeOf shape) const {
+        if (slot>=layoutSlots || !base.covers(x,z) ||
+            !((dx==0 && (dz==1 || dz==-1)) || (dz==0 && (dx==1 || dx==-1))))
+            return layoutSlots;
+        const int sx=x-(pull ? dx : 0),sz=z-(pull ? dz : 0);
+        if (!base.covers(sx,sz) || (pull && topAt(slot,x,z,shape)!=layoutSlots))
+            return layoutSlots;
+        const unsigned n=topAt(slot,sx,sz,shape);
+        acnl_outdoor::Placement area{};
+        if (n==layoutSlots || !upperBounds(n,shape,area) ||
+            !fitsOn(slot,base,area,shape,n)) return layoutSlots;
+        area.x+=dx;
+        area.y+=dz;
+        return fitsOn(slot,base,area,shape,n) ? n : layoutSlots;
+    }
+
     // Keep the contacted cell under the upper item. For a two-cell
     // object this can swap which end is the game's anchor.
     bool turnArea(unsigned n,const acnl_outdoor::Placement& base,int x,int z,

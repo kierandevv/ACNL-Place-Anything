@@ -203,6 +203,31 @@ int main() {
             }
             assert(sameLayout(turns,before));
         }
+        {
+            const acnl_outdoor::Placement base{0x29F0,65,68,2,2,0};
+            Layout slides{key,3,{}};
+            slides.pieces[0]={0x29F0,65,68,0,11,1,112,0,0,0};
+            auto& top=slides.pieces[1];
+            top={0x2D31,66,68,2,12,2,112,2,0,1};
+            assert(slides.slideTarget(0,base,65,68,0,1,false,shape)==1);
+            assert(slides.slideTarget(0,base,66,68,0,1,false,shape)==1);
+            assert(slides.slideTarget(0,base,65,68,-1,0,false,shape)==layoutSlots);
+            slides.pieces[2]={0x2BA3,66,69,0,13,3,112,0,0,1};
+            assert(slides.slideTarget(0,base,65,68,0,1,false,shape)==layoutSlots);
+            slides.pieces[2]={};
+            ++top.z;
+            assert(slides.slideTarget(0,base,65,68,0,-1,true,shape)==1);
+            assert(slides.slideTarget(0,base,65,69,0,1,false,shape)==layoutSlots);
+            slides.pieces[2]={0x2BA3,65,68,0,13,3,112,0,0,1};
+            assert(slides.slideTarget(0,base,65,68,0,-1,true,shape)==layoutSlots);
+            assert(slides.slideTarget(0,base,66,68,0,-1,true,shape)==layoutSlots);
+            slides.pieces[2]={};
+            top={0x2E71,65,68,0,12,2,112,0,0,1};
+            assert(slides.slideTarget(0,base,65,68,0,1,false,shape)==layoutSlots);
+            top.item=0x2BA3;
+            assert(slides.slideTarget(0,base,65,68,1,0,false,shape)==1);
+            assert(slides.slideTarget(0,base,65,68,1,1,false,shape)==layoutSlots);
+        }
         // A top one cell outside the placement radius is still active
         // with its table. Charge both to the same anchor.
         for (unsigned n=2;n<5;++n)

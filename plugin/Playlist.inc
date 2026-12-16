@@ -55,14 +55,14 @@ bool drawRecords(const Screen& screen) {
     return true;
 }
 
-bool upperTurn=false;
+bool upperModifier=false;
 bool recordInput(u32 reader,u32 status) {
     const bool ok=reinterpret_cast<bool(*)(u32,u32)>(0x35287C)(reader,status);
     if (!status) return ok;
     static bool touching=false,drain=false;
     auto touch=reinterpret_cast<u8*>(status+4);
     auto pad=reinterpret_cast<outdoor::PadSample*>(status-0x14);
-    upperTurn=(pad->held&512)!=0;
+    upperModifier=(pad->held&512)!=0;
     const bool down=ok && *touch;
     if (panel.visible) {
         Button key=outdoor::recordKey(pad->pressed);
