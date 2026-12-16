@@ -1,0 +1,41 @@
+#include "motion.hpp"
+#include <cassert>
+#include <cmath>
+#include <initializer_list>
+
+using namespace outdoor;
+int main() {
+    assert(pickupStep(1,6,12,88)==Cue::wait);
+    assert(pickupStep(4,196,37,4)==Cue::wait);
+    assert(pickupStep(7,196,37,6)==Cue::take);
+    assert(pickupStep(7,196,168,6)==Cue::cancel);
+    assert(pickupStep(7,6,37,6)==Cue::cancel);
+    assert(pickupStep(7,196,37,14)==Cue::cancel);
+    assert(pickupStep(19,196,37,0)==Cue::cancel);
+    assert(motionReady(Motion::pickup,1,1,2));
+    assert(motionReady(Motion::hold,1,1,2));
+    for (auto m:{Motion::push,Motion::pull,Motion::left,Motion::right,Motion::highSwitch}) {
+        assert(!motionReady(m,1,1,2));
+        assert(!motionReady(m,3,2,2));
+        assert(!motionReady(m,3,0,2));
+        assert(motionReady(m,3,1,2));
+    }
+    assert(lampType(0x2A28,1,0x2A));
+    assert(!lampType(0x2A14,1,0x20));
+    assert(!lampType(0x2f28,41,0x20));
+    assert(!lampType(0x2a5e,39,0x0a));
+    assert(shadeReady(1,0x1611,1) && shadeReady(0,0x169F,1));
+    assert(!shadeReady(255,0x1611,1) && !shadeReady(0,0x1611,0));
+    assert(!shadeReady(1,0x1411,1));
+    const float a[]={96,112,16}, b[]={144,112,16}, c[]={500,112,16};
+    const float player[]={16,112,16},bad[]={NAN,0,16};
+    NearestLamp lamp;
+    lamp.offer(c,player);
+    lamp.offer(bad,player);
+    assert(!lamp.found);
+    lamp.offer(b,player);
+    lamp.offer(a,player);
+    lamp.offer(b,player);
+    assert(lamp.found && lamp.x==96 && lamp.y==136 && lamp.z==16);
+}
+

@@ -1,0 +1,88 @@
+// Private game-thread adapter. HumanAnimTable owns registration and release.
+// Never dispatch a ModuleIndoor player action from the village.
+Hook poseHook, lightHook, lightUpdateHook, lightDrawHook;
+using outdoor::Motion;
+constexpr u32 humanTable=0xA14B5C;
+bool loadPose(u32 tableAddr,u32 stageHeap) {
+    const bool regular=reinterpret_cast<bool(*)(u32,u32)>(0x6E49C8)(tableAddr,stageHeap);
+    if (tableAddr!=humanTable || reinterpret_cast<u32(*)()>(0x2F73AC)()!=0 ||
+        Game::GetGameMode()!=Game::OFFLINE) return regular;
+
+    // The native asynchronous loader consumes 0x42000 aligned bytes.
+    // Continue a pending request even after its allocation reduces headroom.
+    static bool pending=false;
+    const auto heap=*reinterpret_cast<const u32*>(0x952C98);
+    if (!heap || (!pending && largestBlock(heap)<0x80000)) return regular;
+    pending=!reinterpret_cast<bool(*)(u32,u32,u32)>(0x6E5070)(tableAddr,heap,1);
+    return regular && !pending;
+}
+
+bool playMotion(u32 player,Motion motion,s16 frames=0) {
+    if (!player || !inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) return false;
+    const u16 id=static_cast<u16>(motion);
+    const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
+    const auto banks=*reinterpret_cast<const u16*>(humanTable+0x35E2);
+    if (!outdoor::motionReady(motion,banks,clips[4*id],clips[4*12])) return false;
+    // StartAnimation, pose REST. The clip length controls return to input.
+    typedef bool (__attribute__((pcs("aapcs-vfp"))) *Start)(u32,u16,u8,u32,float,u8,s16,int);
+    const int effect=motion==Motion::pickup ? 0x01000951 : -1;
+    return reinterpret_cast<Start>(0x677D88)(player,id,4,0,6.f,0,frames,effect);
+}
+
+bool ownLight=false;
+constexpr u32 pointInstance=0x94F6A4;
+bool lightPath(u32 path) {
+    const bool existing=reinterpret_cast<bool(*)(u32)>(0x569FD4)(path);
+    // Preserve existing maps and custom light files. Only this one check
+    // requests the optional light. Its initializer keeps the game defaults.
+    ownLight=!existing && !reinterpret_cast<u32(*)()>(0x2F73AC)() &&
+             Game::GetGameMode()==Game::OFFLINE && matches(pointInstance,0);
+    return existing || ownLight;
+}
+u32 lightUpdate(u32 light) {
+    const auto regular=reinterpret_cast<u32(*)(u32)>(0x52110C)(light);
+    if (!ownLight || !matches(pointInstance,light)) return regular;
+    auto on=reinterpret_cast<u8*>(light+0x244);
+    auto end=reinterpret_cast<float*>(light+0x240);
+    outdoor::NearestLamp lamp;
+    if ((progress.load()&15)==15 && inTown()) {
+        const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+        if (player) for (unsigned n=0;n<previewSlots;++n) {
+            const auto actor=traces[n].actor.load();
+            if (!actor || !registered(actor) || !findPreview(actor) ||
+                *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
+                !traces[n].matrices.load()) continue;
+            const auto& item=requests[n].item;
+            const auto param=parameters(&item);
+            if (!param || !outdoor::lampType(item&65535,param[17],param[27]) ||
+                !matches(actor,tvTable.load()-0x2ACD4+0x2B764)) continue;
+            // The village skips the shade transition at 0x5700DC. Keep
+            // the native material tick and never invoke the room manager.
+            const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
+            if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),
+                                    *reinterpret_cast<const u32*>(actor+0x784)))
+                reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
+            if (*reinterpret_cast<const u8*>(actor+0x834)==1)
+                lamp.offer(reinterpret_cast<const float*>(actor+0x14),
+                           reinterpret_cast<const float*>(player+0x14));
+        }
+    } else *end=0;
+    // A full-strength white light clips the player's face in daylight.
+    // Keep the native fade, with warm diffuse light and a small highlight.
+    if (lamp.found) {
+        auto color=reinterpret_cast<float*>(light+0xA8);
+        color[0]=0.32f; color[1]=0.235f; color[2]=0.14f;
+        color[4]=0.08f; color[5]=0.06f; color[6]=0.04f;
+    }
+    *on=lamp.found;
+    if (lamp.found) {
+        auto xyz=reinterpret_cast<float*>(light+0xD8);
+        xyz[0]=lamp.x; xyz[1]=lamp.y; xyz[2]=lamp.z;
+    }
+    return regular;
+}
+bool lightDraw(u32 mgr,u32 fragment) {
+    if (ownLight && matches(pointInstance,fragment-0x11C) &&
+        !(*reinterpret_cast<const float*>(fragment-0x11C+0x240)>0)) return false;
+    return reinterpret_cast<bool(*)(u32,u32)>(0x190B88)(mgr,fragment);
+}

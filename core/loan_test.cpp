@@ -17,6 +17,12 @@ int main() {
     assert(!a.store(s,14,179,item+1) && !a.store(s,16,179,item));
     assert(a.store(s,14,179,item) && inv.items[14]==emptyItem);
     assert(s.available()==178 && shelves[179]==item);
+    assert(a.checkReturn(s)==Return::ok);
+    assert(inv.items[14]==emptyItem && a.intact(s));
+    // A dresser withdrawal during the pickup motion must not grant a copy.
+    shelves[179]=emptyItem;
+    assert(a.restore(s)==Return::changed && inv.items[14]==emptyItem);
+    shelves[179]=item;
     assert(a.restore({&other,shelves})==Return::changed);
     assert(a.restore(s)==Return::ok && inv.items[14]==item);
     assert(shelves[179]==emptyItem && a.restore(s)==Return::changed);
@@ -24,6 +30,7 @@ int main() {
     assert(a.store(s,14,179,item) && b.store(s,13,178,item));
     inv.items[14]=123;
     inv.items[13]=124;
+    assert(a.checkReturn(s)==Return::full && a.intact(s));
     assert(a.restore(s)==Return::full && shelves[179]==item);
     inv.items[4]=emptyItem;
     assert(a.restore(s)==Return::ok && inv.items[4]==item && inv.items[14]==123);

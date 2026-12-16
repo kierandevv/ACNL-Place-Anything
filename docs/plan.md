@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Six nearby pieces restored together, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Lighting and audible output pending | Pending |
+| EUR Welcome amiibo 1.5 | Six nearby pieces restored together, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -44,11 +44,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify south and west placement, three simultaneous pieces, refusal at capacity and reuse of the third slot. Test fan stop and restart and log TV and lamp state changes.
 - [x] Play a scheduled desktop TV broadcast outdoors, toggle off, enter and leave the house, verify heap recovery and pick up a playing TV.
 - [x] Watch the outdoor TV change programs without another tap at 00:57 on Friday.
-- [ ] Confirm audible TV sound, visible lamp lighting and player interaction animations. Test multiple TVs.
+- [ ] Compare the lamp shade and scenery against indoor captures. Confirm audible TV sound and test multiple TVs.
 - [x] Sit on the pine chair from the front with A and by walking. Stand, pick up, check the pocket name and verify Put on Ground still drops a leaf.
 - [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
-- [ ] Add player grab and backward movement animations. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
+- [ ] Compare native hold and movement clips with indoor timing. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check the pinned VapeCord Move Furniture addresses against all 19 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
@@ -74,7 +74,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify playback handles on two registered tracks, track change, explicit stop, pickup and restored selection after saving.
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
-- [ ] Check stereo output, playlist selection, shuffle, natural track end and interaction between multiple players.
+- [ ] Check audible stereo output and interaction between multiple players.
 - [ ] Test interruptions between the game save and layout write, day changes, building construction, uninstall and conflicting map edits.
 - [x] Store up to 24 placements in the new file format. Exercise four actual placements across two locations with a three-actor cap.
 - [x] Verify three distance round trips, four saved pieces, a six-cell turn through a house visit and a second save after two pickups.
@@ -85,6 +85,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Resolve outdoor wall support and layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
+
+- [x] Compare green lamp shade on and off, turn both ways, push and pull. Restore the off state on leaving the house and toggle on again.
+- [x] Load the extra player animation bank on the copied town and verify release on entry to the house. Exercise the camera while the bank is loaded.
+- [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
+- [ ] Check long playlists in all languages, concurrent players, scene changes during fades and actual speaker output.
 
 No release has been requested. Maintain the table as observations arrive.
 

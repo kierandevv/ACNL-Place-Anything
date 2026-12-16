@@ -1,0 +1,41 @@
+#pragma once
+#include <stdint.h>
+
+namespace outdoor {
+enum class Motion : uint16_t {
+    pickup=37, hold=159, pull=160, push=162, left=164, right=165, highSwitch=168
+};
+enum class Cue { wait, take, cancel };
+inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame) {
+    if (age>18) return Cue::cancel;
+    if (action!=196 || clip!=uint16_t(Motion::pickup))
+        return age<=2 ? Cue::wait : Cue::cancel;
+    if (frame>12) return Cue::cancel;
+    return frame>=6 ? Cue::take : Cue::wait;
+}
+inline bool motionReady(Motion motion,uint16_t banks,uint32_t clip,uint32_t idle) {
+    const unsigned id=static_cast<unsigned>(motion);
+    return (banks&1) && (id<=159 || (banks&2)) && clip && idle && clip!=idle;
+}
+// The exposure of the nearest switched lamp is bounded by the native
+// point-light falloff. Use squared ground distance and avoid sqrt per frame.
+inline bool lampType(uint16_t id,uint8_t kind,uint8_t flags) {
+    return kind==1 && (flags&0x20) && id!=0x2A14;
+}
+inline bool shadeReady(uint8_t power,uint16_t flags,uint32_t material) {
+    return power<=3 && (flags&0x200) && material;
+}
+struct NearestLamp {
+    float x=0,y=0,z=0;
+    float distance=256.f*256.f;
+    bool found=false;
+    void offer(const float* pos,const float* player) {
+        const float dx=pos[0]-player[0], dz=pos[2]-player[2];
+        const float d=dx*dx+dz*dz;
+        if (!(d<distance) || !(pos[1]>=0 && pos[1]<=248)) return;
+        distance=d;
+        x=pos[0]; y=pos[1]+24; z=pos[2];
+        found=true;
+    }
+};
+}

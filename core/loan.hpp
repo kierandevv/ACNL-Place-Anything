@@ -46,15 +46,21 @@ struct Loan {
         return owner && pocket<16 && owner->items[pocket]==emptyItem &&
                !owner->appearance[pocket];
     }
+    unsigned destination() const {
+        if (!owner) return 16;
+        if (originalFree()) return pocket;
+        for (unsigned i=0;i<16;++i)
+            if (owner->items[i]==emptyItem && !owner->appearance[i]) return i;
+        return 16;
+    }
+    Return checkReturn(Storage s) const {
+        if (!intact(s)) return Return::changed;
+        return destination()==16 ? Return::full : Return::ok;
+    }
     Return restore(Storage s) {
-        if (!intact(s))
-            return Return::changed;
-        unsigned i=pocket;
-        if (!originalFree()) {
-            for (i=0;i<16;++i)
-                if (owner->items[i]==emptyItem && !owner->appearance[i]) break;
-            if (i==16) return Return::full;
-        }
+        if (!intact(s)) return Return::changed;
+        const unsigned i=destination();
+        if (i==16) return Return::full;
         owner->items[i]=item;
         s.dresser[shelf]=emptyItem;
         owner=nullptr;

@@ -22,7 +22,11 @@ try {
     Copy-Item "$PSScriptRoot/core/loan.hpp" "$repo/include/loan.hpp" -Force
     Copy-Item "$PSScriptRoot/core/layout.hpp" "$repo/include/layout.hpp" -Force
     Copy-Item "$PSScriptRoot/core/music.hpp" "$repo/include/music.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/playlist.hpp" "$repo/include/playlist.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/motion.hpp" "$repo/include/motion.hpp" -Force
     Copy-Item "$PSScriptRoot/plugin/Services.inc" "$repo/include/Services.inc" -Force
+    Copy-Item "$PSScriptRoot/plugin/Playlist.inc" "$repo/include/Playlist.inc" -Force
+    Copy-Item "$PSScriptRoot/plugin/Motion.inc" "$repo/include/Motion.inc" -Force
     $patchPath = 'src/platform/ctrpf/Plugin_Patches.cpp'
     $patches = (git -C $repo show "HEAD:$patchPath") -join "`n"
     if (!$patches.Contains('Address::LoadRegion();')) { throw 'Missing pre-start callback' }

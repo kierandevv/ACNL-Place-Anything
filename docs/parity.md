@@ -44,6 +44,10 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Withdraw the displayed wardrobe through its own menu and verify exactly one saved copy.
 - [ ] Validate every seat approach and full power-state coverage.
 - [x] Trace music initialization, registration, track changes and teardown.
+- [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
+- [x] Compare the green lamp shade with indoor photos and observe light on the character.
+- [x] Select registered songs by touch and buttons, add a record and observe a shuffle transition.
+- [ ] Compare gesture timing, hand placement, pickup effects, simultaneous lights and player synchronization against a house.
 - [ ] Verify actual audio output independently of emulator speaker volume.
 - [ ] Expand shape support, collision and handling. Test each class and its special interactions.
 - [ ] Validate recovery, streaming, memory, every title profile and physical devices.

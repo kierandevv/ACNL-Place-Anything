@@ -8,6 +8,9 @@
 #include "render.hpp"
 #include "module.hpp"
 #include "music.hpp"
+#include "playlist.hpp"
+#include "core/game_api/Item.hpp"
+#include "motion.hpp"
 #include <atomic>
 
 namespace CTRPluginFramework {
@@ -58,9 +61,14 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
+struct PickupCue {
+    u32 player=0,actor=0;
+    unsigned index=0,frames=0;
+} pickupCue;
+void finishPickup();
 Hook inputHook, resetHook, commitHook;
 outdoor::Layout layout{};
-bool dirty=false, loading=false, layoutError=false;
+bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false;
 unsigned restoreIndex=0, delay=0;
 u32 dormant=0;
 unsigned recordIndex[previewSlots]{};
@@ -172,7 +180,9 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
+    pickupCue=PickupCue{};
     loading=stage==0;
+    restoreAnnounced=false;
     restoreIndex=delay=dormant=0;
     for (auto& pending:pendingPower) pending=false;
     grip=Grip{};
@@ -319,7 +329,33 @@ void report() {
 
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x53FC74,0xE2841D57) && matches(0x53FC94,0xE2811F75) &&
+        matches(0x53FCA4,0xE59F00BC) && matches(0x53FD68,0x15D0) &&
+        matches(0x53FCAC,0xEBF84AF2) && matches(0x611E84,0xEB034ACF) &&
+        matches(0x1908D8,0xEB0F65BD) &&
+        matches(0x57014C,0xEB04E49B) && matches(0x6A93C0,0xE52D4004) &&
+        matches(0x2AE1E0,0xEB09CBC9) &&
+        matches(0x2AE0B8,0xEBFB8AB2) &&
+        matches(0x6E49C8,0xE92D41F0) &&
+        matches(0x6E5070,0xE92D47F0) &&
+        matches(0x6E517C,0xE5C01000) &&
+        matches(0x6E5188,0xEBFFFEEC) &&
+        matches(0x611E78,0xE59F0138) &&
+        matches(0x677D88,0xE92D47F0) &&
+        matches(0x677DC0,0xE1E090BE) &&
+        matches(0x677E04,0xE3A010C4) &&
+        matches(0x677E0C,0xEAFF536D) &&
+        matches(0x2AE1F8,0xE59F5200) &&
+        matches(0x2AE1F4,0xE5D40244) &&
+        matches(0x2AE0CC,0xEB08FE58) &&
+        matches(0x1908E8,0xE59F0148) &&
+        matches(0x1908FC,0xEB0E629C) &&
+        matches(0x190B88,0xE3A02000) &&
+        matches(0x569FD4,0xE92D4010) &&
+        matches(0x52110C,0xE1A00000) &&
         matches(0x53589C,0xE92D4010) &&
+        matches(0x69392C,0xE2864B02) && matches(0x6939E4,0xE5D40060) &&
+        matches(0x6939F8,0xEBF2767C) &&
         matches(0x693924,0xEBFFFDA1) &&
         matches(0x69124C,0xEB000757) &&
         matches(0x692FB0,0xE92D4010) &&
@@ -620,6 +656,8 @@ const u8* parameters(const u32* item) {
     return reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
 }
 
+#include "Motion.inc"
+
 // Call the same guarded native method for a tap and a saved power change.
 // Never replay one-shot actions when recreating a piece.
 void switchPiece(unsigned i,u32 actor,u8 desired=0) {
@@ -669,7 +707,7 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (!param) return;
     if (param[17]==35) { event=Bed; return; }
     if (outdoor::chest(param[17])) {
-        openStorageOrSongs(player,false);
+        openStorage(player);
         return;
     }
     if (outdoor::stereo(param[17])) {
@@ -703,6 +741,8 @@ void interact(u32 player,unsigned i,u32 actor) {
         return;
     }
     switchPiece(i,actor);
+    if (actionState.load()!=0xFFFF && (actionState.load()>>8)!=(actionState.load()&255))
+        playMotion(player,Motion::highSwitch);
 }
 
 bool press(u32 player,u32 checkOnly) {
@@ -853,6 +893,7 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
 // remain owned until an explicit pickup or withdrawal.
 void retire(unsigned i,u32 actor) {
     if (grip.actor==actor) grip=Grip{};
+    if (musicSource==actor && !loans[i].intact(storage())) shuffleResident=0;
     stopStereo(actor);
     reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
@@ -919,7 +960,9 @@ bool input(u32 player) {
         }
         if (!step.clear(pos[0],pos[2])) return ok;
         grip.pulling=false;
-        event=slide(i,gripActor,step.dx,step.dz,true);
+        const auto result=slide(i,gripActor,step.dx,step.dz,true);
+        if (result==Pull) playMotion(player,Motion::pull);
+        event=result;
     }
     if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
         grip=Grip{};
@@ -929,9 +972,16 @@ bool input(u32 player) {
     const auto gesture=grip.hold.update(held,stamp[16]);
     itemId=requests[i].item&0xffff;
     if (gesture==Gesture::tap) interact(player,i,gripActor);
-    if (gesture==Gesture::grab) event=Grab;
-    if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight)
-        event=turnPiece(i,gripActor,gesture==Gesture::turnLeft ? 1 : -1);
+    if (gesture==Gesture::grab) {
+        event=Grab;
+        playMotion(player,Motion::hold,12);
+    }
+    if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
+        const bool left=gesture==Gesture::turnLeft;
+        const auto result=turnPiece(i,gripActor,left ? 1 : -1);
+        if (result==Turn) playMotion(player,left ? Motion::left : Motion::right);
+        event=result;
+    }
     if (gesture==Gesture::push || gesture==Gesture::pull) {
         const u32 cell=origin.load();
         auto& step=grip.retreat;
@@ -943,6 +993,7 @@ bool input(u32 player) {
             const auto result=slide(i,gripActor,-step.dx,-step.dz,false);
             event=result;
             if (result==Push) {
+                playMotion(player,Motion::push);
                 grip=Grip{};
                 return ok;
             }
@@ -993,18 +1044,50 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         event=WaitForActor;
         return true;
     }
-    auto result=loans[i].restore(storage());
+    if (pickupCue.actor) return true;
+    const auto result=loans[i].checkReturn(storage());
     if (result!=outdoor::Return::ok) {
         event=result==outdoor::Return::full ? PocketsFull : Changed;
         return true;
     }
-    // ProcessManager finalizes asynchronously. The table count below
-    // prevents reusing the pool until the game unregisters this actor.
+    if (playMotion(player,Motion::pickup)) {
+        pickupCue.player=player;
+        pickupCue.actor=actor;
+        pickupCue.index=i;
+    } else event=Busy;
+    return true;
+}
+
+// Delay ownership transfer until the pickup cue. No player or dresser
+// mutation on an interrupted animation, scene change or a changed slot.
+void finishPickup() {
+    if (!pickupCue.actor) return;
+    const auto player=pickupCue.player;
+    const auto i=pickupCue.index;
+    const auto actor=pickupCue.actor;
+    if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        readyActor(i)!=actor || layout.key!=resident(storage())) {
+        pickupCue=PickupCue{};
+        return;
+    }
+    // Action 196 is shared by every StartAnimation request. Check the
+    // actual clip and its frame so a replacement action cannot take an item.
+    const auto cue=outdoor::pickupStep(++pickupCue.frames,
+        *reinterpret_cast<const u8*>(player+0x1A9),
+        *reinterpret_cast<const u16*>(player+0x8CA),
+        *reinterpret_cast<const u32*>(player+0x153C));
+    if (cue==outdoor::Cue::wait) return;
+    pickupCue=PickupCue{};
+    if (cue!=outdoor::Cue::take) return;
+    const auto result=loans[i].restore(storage());
+    if (result!=outdoor::Return::ok) {
+        event=result==outdoor::Return::full ? PocketsFull : Changed;
+        return;
+    }
     retire(i,actor);
     layout.pieces[recordIndex[i]]={};
     dirty=true;
     event=Removed;
-    return true;
 }
 
 Event poolStatus() {
@@ -1112,7 +1195,8 @@ void restoreVillage(u32 player) {
     const Event result=restoreOne(candidate,inventory,px,pz);
     if (result==Waiting) { loading=false; return; }
     if (result!=Restored) dormant|=1u<<candidate;
-    if (loading || result!=Restored) {
+    if ((loading && !restoreAnnounced) || result!=Restored) {
+        if (result==Restored) restoreAnnounced=true;
         itemId=layout.pieces[candidate].item&65535;
         event=result;
     }
@@ -1195,6 +1279,11 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
+    recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
+    poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
+    lightHook.Initialize(0x1908D8,reinterpret_cast<u32>(&lightPath)).SetFlags(USE_LR_TO_RETURN);
+    lightUpdateHook.Initialize(0x2AE1E0,reinterpret_cast<u32>(&lightUpdate)).SetFlags(USE_LR_TO_RETURN);
+    lightDrawHook.Initialize(0x2AE0B8,reinterpret_cast<u32>(&lightDraw)).SetFlags(USE_LR_TO_RETURN);
     musicUpdateHook.Initialize(0x693924,reinterpret_cast<u32>(&musicUpdate)).SetFlags(USE_LR_TO_RETURN);
     musicExitHook.Initialize(0x69124C,reinterpret_cast<u32>(&musicExit)).SetFlags(USE_LR_TO_RETURN);
     effectHook.Initialize(0x2FF020,reinterpret_cast<u32>(&loadSequence)).SetFlags(USE_LR_TO_RETURN);
@@ -1216,7 +1305,8 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {
@@ -1227,6 +1317,7 @@ void AddOutdoor(PluginMenu* menu) {
         }
         ++installed;
     }
+    OSD::Run(drawRecords);
     event=Supported;
 }
 }

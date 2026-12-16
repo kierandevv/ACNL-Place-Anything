@@ -16,19 +16,21 @@ The placement trial checks the complete footprint of floor pieces up to 3×3. It
 
 The layout belongs to the current town and resident. Save normally to keep placements, movement, turns and pickups across restarts. Supported switches remember on or off. One-shot animations reset. Back up the town and its matching `sdmc/Vapecord/Outdoor-*.bin` files together. If the layout cannot be loaded, check the dresser before replacing anything. Older builds cannot read the expanded layout. Before downgrading or uninstalling, collect the pieces with Y and save first.
 
-Face a landed piece and tap **A** to interact. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The paper tiger nods and resets for another tap. The green lamp changes state. Audible TV sound and visible outdoor lighting still need verification.
+Face a landed piece and tap **A** to interact. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The paper tiger nods and resets for another tap. The green lamp shade dims when switched off and brightens when switched on. Its light also reaches the player. One native point light follows the nearest qualifying lamp. Light falloff and brightness remain experimental. Audible TV sound needs verification.
 
 Tap **A** on a wardrobe to open regular storage. Close it with **B**. If you withdraw a displayed item from its reserved slot, the plugin is designed to retire its outdoor actor when normal play resumes. Use Y for routine pickup.
 
-Tap **A** on a music player to cycle registered tracks. The next tap after the last song stops playback. If the stereo is stopped and you carry an unregistered song, A opens **Choose a song!** Select a record and confirm **Register** to move that copy into the music library. B cancels. Press A again to play a registered song. The mod saves the selected track and starts it again when the stereo returns. The original indoor playlist screen is still pending. Tap A on the conga to play individual notes.
+Tap **A** on a music player to open its bottom-screen selector. Use the D-pad to browse and **A** or a tap to play. **R** starts shuffle. **X** stops playback and **B** closes the selector. **Y** inside the selector opens the game's song registration screen when a new record is in pockets. Confirm **Register** to move the selected record into the resident's library. Outside the selector, **Y** picks up the stereo. The saved track restarts when the stereo returns. This custom selector replaces the unavailable indoor screen. Selecting a song manually ends shuffle. Only the song selection survives a restart.
+
+Tap **A** on the conga to play individual notes.
 
 To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 
-**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
+**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. Timing and foot placement remain experimental.
 
 Benches and backless stools are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 
-**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,760 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks, 100 KiB of TV buffers and 304 KiB for the extra furniture slots. Use a backed-up test town for save experiments.
+**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,760 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks, 100 KiB of TV buffers and 304 KiB for the extra furniture slots. The indoor animation bank also uses about 264 KiB of spare photo heap while in town. Use a backed-up test town for save experiments.
 
 The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
 
@@ -36,7 +38,7 @@ The combined VapeCord plugin loads the hooks automatically and provides diagnost
 
 ## Run the checks
 
-With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the ten host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
+With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the twelve host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
 
 ~~~powershell
 python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --vapecord refs/Vapecord-ACNL-Plugin

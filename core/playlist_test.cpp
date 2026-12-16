@@ -1,0 +1,47 @@
+#include "playlist.hpp"
+#include <cassert>
+using namespace outdoor;
+using B=RecordButton;
+int main() {
+    struct { PadSample pad; uint32_t reader; } sample={{1,2,3,4},0x12345678};
+    sample.pad.consume();
+    assert(!sample.pad.held && !sample.pad.pressed && !sample.pad.released && !sample.pad.stick);
+    assert(sample.reader==0x12345678);
+    Playlist panel;
+    assert(recordKey(3)==B::back && recordKey(2048)==B::add);
+    assert(recordTouch(0,35)==B::previous && recordTouch(271,35)==B::none);
+    assert(recordTouch(319,35)==B::next && recordTouch(27,36)==B::firstRow);
+    assert(recordTouch(80,193)==B::random && recordTouch(319,239)==B::back);
+    assert(recordTouch(200,192)==B::none && recordTouch(320,10)==B::none);
+    for (unsigned n=0;n<=songCount;++n) {
+        uint32_t bits[3]={0,0,0xf8000000};
+        for (unsigned j=0;j<n;++j) bits[j/32]|=1u<<(j%32);
+        panel.open(bits,noSong);
+        assert(panel.count==n);
+        assert(panel.choose(B::play,noSong,0)==(n ? 0 : noSong));
+        if (!n) {
+            assert(panel.choose(B::random,0,0)==noSong);
+            continue;
+        }
+        panel.choose(B::up,0,0);
+        assert(panel.cursor==n-1);
+        unsigned last=panel.start();
+        assert(panel.choose(recordTouch(60,185),0,0)==(last+4<n ? last+4 : noSong));
+        panel.choose(B::next,0,0);
+        assert(panel.cursor==0);
+        panel.choose(B::previous,0,0);
+        assert(panel.start()==last);
+        for (unsigned i=0;i<n;++i) {
+            panel.open(bits,i);
+            assert(panel.cursor==i);
+            for (unsigned seed=0;seed<2*n;++seed) {
+                const auto id=panel.choose(B::random,i,seed);
+                assert(id<n && (n==1 || id!=i));
+            }
+        }
+    }
+    uint32_t sparse[]={9,0,1u<<26};
+    panel.open(sparse,3);
+    assert(panel.count==3 && panel.cursor==1 && panel.choose(B::play,3,0)==3);
+    assert(panel.choose(recordTouch(10,96),3,0)==90);
+}

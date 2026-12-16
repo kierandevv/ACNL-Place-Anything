@@ -3,30 +3,28 @@
 Hook musicUpdateHook, musicExitHook;
 u32 chestPlayer=0;
 outdoor::SongChoice songChoice{};
-bool selectingSong=false, skippedSong=false;
+bool selectingSong=false;
 uint32_t* songLibrary(outdoor::Storage s) {
     return s.bag ? reinterpret_cast<uint32_t*>(reinterpret_cast<u32>(s.bag)-0x6BD0+0x8F9C) : nullptr;
 }
 u32 musicInstance=0, musicSource=0;
 unsigned currentSong=outdoor::noSong;
+// The track persists in the layout. Shuffle mode lasts for this session.
+u32 shuffleResident=0;
+unsigned shuffleRecord=outdoor::layoutSlots;
+bool shuffling() { return shuffleResident && shuffleResident==layout.key; }
 
 bool menuIdle() {
     return reinterpret_cast<bool(*)()>(0x6D18A0)();
 }
 
-void openStorageOrSongs(u32 player,bool songs) {
+void openStorage(u32 player) {
     if (chestPlayer || !menuIdle() ||
         !reinterpret_cast<u32(*)(u32,bool)>(0x5C43E0)(1,true)) {
         event=Busy;
         return;
     }
     chestPlayer=player;
-    if (songs) {
-        // Native single selection, Choose a song, localized Register.
-        selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(0x6D2DA0)(songChoice.disabled,11,61);
-        event=selectingSong ? ChooseSong : Busy;
-        return;
-    }
     const bool opened=reinterpret_cast<bool(*)()>(0x6D201C)();
     event=opened ? StorageOpened : Declined;
 }
@@ -43,7 +41,6 @@ void finishServiceMenu() {
         const auto inv=storage();
         const u8 result=*reinterpret_cast<const u8*>(0x94FD3B);
         const u8 slot=*reinterpret_cast<const u8*>(0x94FD35);
-        skippedSong=true;
         if (inv.bag && layout.key && resident(inv)==layout.key &&
             songChoice.confirm(*inv.bag,songLibrary(inv),slot,result)) event=Registered;
         else if (result==1) event=Invalid;
@@ -52,7 +49,7 @@ void finishServiceMenu() {
 }
 
 // The native update locates the sound source through the game's actor
-// table. Its indices are independent of the three outdoor preview slots.
+// table. Its indices are independent of the outdoor actor slots.
 bool musicActive() {
     return musicInstance && *reinterpret_cast<const u32*>(0x94D558)==musicInstance;
 }
@@ -68,9 +65,14 @@ void loadEffects() {
         ++soundQueue;
     } else { soundQueue=0; effectHeap=0; }
 }
+void updateRecords();
+void resetRecords();
+void trackFinished(u32 mgr,const uint32_t* library);
 bool musicUpdate() {
     if (soundQueue) loadEffects();
+    finishPickup();
     finishServiceMenu();
+    updateRecords();
     // The native player signals natural completion after fade-out. Wait
     // until it has unloaded the old track, then repeat the saved selection.
     if (musicSource && musicActive() && currentSong<outdoor::songCount &&
@@ -81,7 +83,7 @@ bool musicUpdate() {
         const u32 mgr=*reinterpret_cast<const u32*>(manager);
         if (mgr && inv.bag && resident(inv)==layout.key &&
             outdoor::registeredSong(songLibrary(inv),currentSong))
-            reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,currentSong);
+            trackFinished(mgr,songLibrary(inv));
     }
     return musicActive() || reinterpret_cast<bool(*)()>(0x692FB0)();
 }
@@ -89,7 +91,8 @@ bool musicExit() {
     effectHeap=0;
     soundQueue=0;
     const bool active=musicActive();
-    selectingSong=skippedSong=false;
+    resetRecords();
+    selectingSong=false;
     musicInstance=musicSource=chestPlayer=0;
     currentSong=outdoor::noSong;
     return active || reinterpret_cast<bool(*)()>(0x692FB0)();
@@ -117,39 +120,36 @@ void stopStereo(u32 actor) {
         reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,0);
         *reinterpret_cast<int*>(mgr+0x850)=-1;
         *reinterpret_cast<int*>(mgr+0x854)=-1;
+        *reinterpret_cast<u8*>(mgr+0x860)=0;
     }
     musicSource=0;
     currentSong=outdoor::noSong;
 }
 
-void playStereo(unsigned slot,u32 actor,unsigned resume=0) {
+void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false) {
     const auto inv=storage();
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (!mgr || !inv.bag || !layout.key || resident(inv)!=layout.key) return;
     auto library=songLibrary(inv);
-    if (resume && (!outdoor::registeredSong(library,resume-1) || musicSource)) return;
-    const unsigned song=resume ? resume-1 : outdoor::nextSong(library,currentSong);
-    if (song==outdoor::noSong) {
-        const bool playing=musicSource!=0;
-        if (playing) {
-            stopStereo(musicSource);
-            for (auto& record:layout.pieces) record.song=0;
-            dirty=true;
-        }
-        event=playing ? MusicOff : NoRecords;
-        return;
-    }
+    if (!selection || !outdoor::registeredSong(library,selection-1) || (!manual && musicSource)) return;
+    const unsigned song=selection-1;
     const auto entries=reinterpret_cast<const u32*>(table);
     unsigned index=0;
     while (index<38 && entries[index]!=actor) ++index;
     if (index==38 || !startMusicService()) { event=MusicBusy; return; }
     if (musicSource) stopStereo(musicSource);
+    if (manual) {
+        shuffleResident=shuffle ? layout.key : 0;
+        shuffleRecord=shuffle ? recordIndex[slot] : outdoor::layoutSlots;
+    }
+    // Nonzero makes the native player compute its own fade and end ticks.
+    *reinterpret_cast<u8*>(mgr+0x860)=shuffling() && shuffleRecord==recordIndex[slot];
     *reinterpret_cast<u32*>(mgr+0x850)=index;
     *reinterpret_cast<u32*>(mgr+0x854)=song;
     reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,song);
     currentSong=song;
     musicSource=actor;
-    if (!resume) {
+    if (manual) {
         for (auto& record:layout.pieces) record.song=0;
         layout.pieces[recordIndex[slot]].song=song+1;
         dirty=true;
@@ -157,17 +157,24 @@ void playStereo(unsigned slot,u32 actor,unsigned resume=0) {
     event=MusicOn;
 }
 
-void stereoAction(u32 player,unsigned slot,u32 actor) {
-    auto inv=storage();
-    if (!inv.bag || !layout.key || resident(inv)!=layout.key) return;
-    const auto library=songLibrary(inv);
-    const bool empty=outdoor::nextSong(library,outdoor::noSong)==outdoor::noSong;
-    if (!musicSource && (!skippedSong || empty) && songChoice.begin(*inv.bag,library)) {
-        openStorageOrSongs(player,true);
-        return;
+#include "Playlist.inc"
+void resetRecords() { panel.reset(); }
+
+void trackFinished(u32 mgr,const uint32_t* library) {
+    if (shuffling() && shuffleRecord<outdoor::layoutSlots &&
+        layout.pieces[shuffleRecord].song==currentSong+1) {
+        outdoor::Playlist order;
+        order.open(library,currentSong);
+        const unsigned next=order.choose(Button::random,currentSong,u32(svcGetSystemTick()>>10));
+        if (outdoor::registeredSong(library,next) && next!=currentSong) {
+            *reinterpret_cast<u32*>(mgr+0x854)=next;
+            layout.pieces[shuffleRecord].song=next+1;
+            currentSong=next;
+            if (panel.player) panel.refresh=true;
+            dirty=true;
+        }
     }
-    skippedSong=false;
-    playStereo(slot,actor);
+    reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,currentSong);
 }
 
 // The native instrument normally registers its chord tracker during

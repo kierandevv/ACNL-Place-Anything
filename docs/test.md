@@ -66,7 +66,7 @@ Face south on level ground with the tile ahead and its western neighbor empty. D
 ## Native services on an isolated town
 
 1. Display a kiddie wardrobe. Tap A and wait for the regular dresser. Select each page, move an ordinary item from a pocket into storage and back, close with B and pick up with Y. Check exact item words and inventory counts. Repeat with a full dresser and a changed reserved slot on a separate copy.
-2. Start with two unregistered songs and one duplicate. Open the stereo, cancel once and check both pocket copies. Confirm Register on one copy. Play and stop the first song. Verify that the duplicate is now disabled and add the second song. Place a robo stereo. Tap A four times, pausing between presses. Expect the first song, second song, silence, then the first song. Walk away and back. Save on the second song, restart, collect the stereo and confirm silence. Check the library and an empty library separately.
+2. Start with a robo stereo, two unregistered songs and a duplicate. Display the stereo. Tap A to open the bottom-screen selector. Choose Register or press Y, cancel once and check the pocket copies. Tap one copy, then tap Register at bottom right. Try registering the duplicate and add the second song. Play the second track by touch. Reopen the selector and use the D-pad and A to switch to the first. Start shuffle with R. With one song, wait for a repeat. With two, wait for a natural fade and check for a different song. Check X to stop, B to cancel and pickup with Y after closing. Test left and right paging with more than five songs. Try an empty last row. Verify that touches do not open the map or pockets underneath. Walk away and back. Save on the second song and check its selection on restart.
 3. Place a conga next to the stereo. Tap A twice with and without music. Check the handle, then listen for both notes and any interruption to the stereo. Confirm the house music is unchanged after entering and leaving.
 4. Place a running fan and turn it off. Let it coast to a stop. Save and continue. A must start it again. Repeat with a lamp and TV. Check what is visible and audible in addition to switch state.
 
@@ -136,3 +136,13 @@ Flight 0 means the tracked throw has not been observed, 1 means the call ran wit
 ### Facing regression
 
 Face north before opening pockets and select Display. The furniture should appear one tile north. Turn around on the same tile and display another item to the south. Check east and west on a separate visit. A filled target must reject the request without using a slot. In the result line, from and to each pack X in the first four hex digits and Z in the last four. Yaw 0000 increases Z, 4000 increases X, 8000 decreases Z and C000 decreases X.
+
+## Animation and lighting comparison
+
+Use the same furniture and camera angle in the house and in town. Capture both screens where relevant. Record time of day, weather, switch state, active actor count, player approach and any additional light sources.
+
+1. Display a green lamp on clear ground. Compare the shade pattern and the player's face before and after tapping A. A successful switch message alone is insufficient. Move away and back. Check for a stale glow at the old location after pickup.
+2. Turn both ways, then push and pull. Check hand contact during a long hold, foot sliding, collisions and whether the light follows. Compare a blocked move with an accepted one.
+3. Leave the lamp off and enter the house. Return and check that it stays off, the shade is dim and each nearby item returns once. Expect at most one success notification for that scene. Turn it on, repeat at night and check a second lamp at the edge of range.
+4. Face a landed piece and press Y. Check the pickup bend, disappearance, sound and pocket count. Repeat with full pockets. On an instrumented copy interrupt the clip before frame six and verify that no inventory transfer occurs. Keep the town and layout paired during recovery tests.
+5. Record separate results for audible output and sound handles. Listen for a late or doubled sound, a drop in town ambience or ongoing audio after removal. Repeat with camera captures and with the lamp beside a playing stereo.

@@ -365,3 +365,39 @@ A two-cell bench was refused when its default second tile was blocked, even if t
 On the copied town, facing south at (61,67) aimed at (61,68). The western tile (60,68) was blocked. After clearing the eastern tile, Display placed the exotic bench on (61,68) and (62,68), storing anchor (62,68), rotation 2. The player sat at world X 1968 on the western seat in action 124 and returned to standing action 6. The zodiac rat then filled slot six at (63,68). Save and Continue wrote generation 10. All six dresser items, coordinates and rotations matched on readback. The player returned to the same area with six actors. Walking east to tile X 76 retired four actors. Returning to X 65 restored those four with the other two still live.
 
 On a later return from the east the two pieces at X 59 remained unloaded at player X 68. They were nine tiles away, outside the load radius. Returning to X 65 restored the group of six again. The automated walk encountered obstructions and stopped early, so this does not count as a completed long-duration stress run.
+
+## R35–38 — Native animation loading and lamp trial
+
+The EUR WA animation parameter table uses bank 0 for pickup (37) and furniture hold (159). Pull, push, left and right turns, raised switch and higher pickups are in bank 1. In the village the missing entries initially resolved to clip 12, the idle fallback. The outdoor furniture CRO is separate from this animation data. Invoking the indoor player action table in the village would still require ModuleIndoor.
+
+The original resource lookup at 0x611E84 calls the stage animation loader at 0x6E49C8. Keep that result, and in the offline village request bank 1 through 0x6E5070. The first experiment issued one request but let the scene finish before registration. The corrected path waits for both results. In the isolated profile the loaded bank mask changed from 1 to 3. All sampled turn and switch entries had distinct addresses. The game unloaded bank 1 during teardown and loaded its normal 0x203 combination in the house.
+
+This trial uses 0x42000 bytes from the game's photo heap, with at least 0x80000 free before the first request. Its largest block went from 0x8B5F8 to 0x495F8 outdoors and back to 0x8B5F8 on entering the house. The stage itself had insufficient space for this bank. The camera and screenshot feature still needs testing under load. Keep this build offline and emulator-only.
+
+StartAnimation at 0x677D88 uses a floating-point sound frame and returns to pose 4. Use action 196 for playback only. The floor pickup entry in ModuleIndoor is clip 37. The reservation remains intact until the sixth update and is checked again before transfer. The sound request uses the game's furniture disappearance cue. No invented record or temporary dropped leaf is placed on the map.
+
+The village light trial enables the optional fixed point light at the light manager's single file check. Existing light files take priority. The standard renderer transforms position through the camera curve and owns attenuation and scene submission. The closest supported switched lamp provides the position, 24 world units above the actor. This height and one-source limit are approximations. The green lamp prototype reached attenuation 100, went to zero when turned off and moved one tile with its actor. The draw counter stopped on pickup. These measurements confirm the light path, not perceived brightness or exact indoor shading.
+
+## R39–41 — Outdoor music controls and transitions
+
+A on a ready stereo requests the game's standing interaction pose. A bottom-screen panel reads the resident's 91 library bits, resolves titles through the game and shows five rows per page. The game thread validates the player, resident, actor and stored item again before acting. Registration delegates to the regular pocket picker. The outdoor selector uses its own layout and English control labels. The indoor screen depends on the indoor scene.
+
+The first input trial cleared a fifth word adjacent to the pad sample, damaging the touch reader pointer. Limit consumption to the four pad words and the touch flag, and drain the selection until release. The rerun had no unmapped reads. In the isolated EUR test, touch selected K.K. Swing and D-pad plus A selected K.K. Chorale. B returned to play with music running. X stopped the player. Closing the panel and using Y returned the stereo.
+
+R selects a different registered track when possible and enables the game's fade timer at manager offset 0x860. Wait for completion and unloading before submitting another song. A natural transition from K.K. Swing to K.K. Chorale changed the playback handle while the registration picker was open. Cancelling left the library unchanged. Tapping pocket 12 and the lower-right Register button added K.K. March. Its title appeared between the two existing songs. A touch started it with shuffle disabled and Y cleared the handle and object. The test profile stayed muted and this run did not save. These results establish playback state, not audible quality. Only the selected song is serialized.
+
+## R42 — Visible lamp switching
+
+The earlier point light could change illumination on the character while the shade itself stayed bright. The village fails the scene check at 0x5700DC. That skips the transition at 0x57014C but leaves the material tick at 0x5701E8 running. For a matching lamp with initialized materials, pass its own light mode to 0x6A93C0. Do this for off as well as on. Leave room classification, the indoor light manager and existing stage light files alone. Guard both the native call site and the method entry.
+
+The copied EUR town had six actors. The green lamp material target changed from 1 to 0. The outdoor photos show a bright shade when on and visible darker checkers when off, as in the indoor pair. The lamp turned in both directions and moved from (65,68) to (65,69) and back. The observed player clips included 159, 164, 165, 162, 160, 168 and 37. A second boot with the class and material checks reproduced the shade change. After a house visit the switched-off lamp returned dark. One tap lit it again. The photo heap recovered to 0x8B5F8 inside. The outdoor light still uses one warm source. Multiple lamps, night scenes and exact brightness remain open.
+
+## R43 — Pickup ownership and restore messages
+
+The native animation action 196 covers several clips. Advancing the transfer on the number of callbacks alone could accept a different clip. Read the current clip at player + 0x8CA and the animation frame at +0x153C. Accept only clip 37 during frames 6 through 12, allow two updates for startup, abandon a stalled request and revalidate ownership and space at transfer. The frame window is provisional. The pickup bend uses the native clip. Indoor disappearance particles and precise hand timing remain unverified.
+
+The six-actor return photo also showed six stacked success messages. Announce the first successful restore per scene. Later successes are quiet and failures remain eligible for individual messages.
+
+In a separate uninterrupted shuffle test after the lamp house visit, the player went from K.K. Swing to K.K. Chorale and back to K.K. Swing. All three starts reached playback state 7 with distinct handles. No UnmappedAccess or exception report appeared in that emulator log.
+
+On the final isolated EUR WA run, the teddy was present on frames 2 and 4 of clip 37 and gone on frame 6. Its slot accepted the robo stereo through Display. K.K. Chorale reached state 7. Entering the house created a different music instance. Leaving restored all six actors with one restore notice and restarted the selected song with a new handle. The stereo was present through frame 4 of pickup and gone on frame 6. Playback state, object and handle returned to zero. The test used a temporary inventory and ended without saving. This run did not repeat the cold save and reload tests.
