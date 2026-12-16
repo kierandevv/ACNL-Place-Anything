@@ -1,4 +1,5 @@
 #pragma once
+#include "interaction.hpp"
 #include <stdint.h>
 
 namespace outdoor {
@@ -56,7 +57,7 @@ struct Retreat {
 };
 struct Target { int x, z; uint8_t rotation; };
 // Decimal class IDs from the EUR WA item table.
-inline bool chest(unsigned kind) { return kind>=23 && kind<=26; }
+inline bool chest(unsigned kind) { return family(kind)==Family::Dresser; }
 inline bool frontChair(unsigned kind,unsigned shape) {
     return (shape<=1 && (kind==16 || kind==19 || kind==20)) ||
            (shape==0 && (kind==15 || kind==17 || kind==18));

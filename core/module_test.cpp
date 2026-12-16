@@ -4,9 +4,17 @@
 #include <map>
 using namespace outdoor;
 int main() {
-    static_assert((previewSlots-baselineSlots)*(96000+2944)<=deviceTransfer-0x16C000,"Actor reserve too small");
-    assert(momentary(3) && momentary(4) && !momentary(2) && !momentary(9));
     constexpr unsigned base=0xC73000,tv=base+0x2ACD4;
+    static_assert((previewSlots-baselineSlots)*(96000+2944)<=deviceTransfer-0x16C000,"Actor reserve too small");
+    assert(passiveDecoration(1,0x0e,0));
+    assert(!passiveDecoration(1,0x16,0) && !passiveDecoration(1,0x26,0));
+    assert(!passiveDecoration(1,0,0x100) && !passiveDecoration(2,0,0));
+    assert(passiveDecoration(1,0,0x100,true));
+    assert(family(0)==Family::Unknown && family(86)==Family::Unknown);
+    assert(poseStates(10)==4 && poseOffset(tv,base+0x2883C,base+0xDBE8,10)==0x834);
+    assert(!poseOffset(tv,base+0x2883C,base+0xDBE8,9));
+    assert(!poseOffset(tv,base+0x2883C,base+0xDBEC,10));
+    assert(momentary(3) && momentary(4) && !momentary(2) && !momentary(9));
     assert(poseOffset(tv,base+0x2B4B0,base+0x1E0AC,8)==0x83C);
     assert(poseOffset(tv,base+0x2B210,base+0x1DB54,9)==0x834);
     assert(!poseOffset(tv,base+0x2B210,base+0x1DB54,8));

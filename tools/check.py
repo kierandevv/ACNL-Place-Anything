@@ -62,8 +62,17 @@ def main():
     if args.vapecord:
         check_vapecord(args.vapecord, sites)
     if args.catalog:
-        rows = catalog.audit(args.catalog.read_bytes())
-        print(f'Catalog verified, {len(rows)} entries')
+        data = args.catalog.read_bytes()
+        rows = catalog.audit(data)
+        details = list(catalog.checklist(data, rows))
+        groups = list(catalog.representatives(details))
+        kinds = {row[3] for row in details}
+        if kinds != set(catalog.CLASSES):
+            raise ValueError('Catalog and interaction class list disagree')
+        if sum(group[4] for group in groups) != sum(r[1] in ('candidate', 'large trial') for r in rows):
+            raise ValueError('Representative groups lost entries')
+        print(f'Catalog verified, {len(rows)} entries in {len(kinds)} classes, '
+              f'{len(groups)} floor test groups')
     subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', ROOT / 'tools'], check=True)
     with tempfile.TemporaryDirectory(prefix='acnl-check-') as directory:
         path = Path(directory)

@@ -47,6 +47,12 @@ The combined VapeCord plugin loads the hooks automatically and provides diagnost
 
 [Indoor behavior checklist](docs/parity.md) · [Progress and test matrix](docs/plan.md) · [Azahar test](docs/test.md) · [Engine findings](docs/engine.md) · [VapeCord compatibility](docs/vapecord.md) · [Placement tests](core/README.md)
 
+## Interaction coverage
+
+Furniture that behaves alike shares code. The [class list](core/families.def) covers all 56 classes in the EUR WA table. The [catalog checklist](docs/test.md#catalog-checklist) groups floor candidates into 144 test cases and keeps individual observations separate. A passing example only confirms the actions tested on that piece.
+
+In the latest Azahar trial, face an automatic washer and tap **A** to open the lid. Wait for it to finish, then tap again to close it. A restored tabletop item that missed its first update can now rejoin its table. Tapping a garden gnome no longer reports a switch action.
+
 ## Run the checks
 
 With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the twelve host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.

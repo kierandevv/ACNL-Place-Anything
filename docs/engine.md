@@ -563,3 +563,21 @@ The laptop's two-state switch uses ModuleFtr vtable +0x268D0 and method +0x6198.
 ## R75 — TV with VCR and metronome
 
 The TV with VCR uses the four-state sequence at vtable +0x25E48, method +0x49FC and state byte +0x8DC. The first tap stopped the picture and the second restored the broadcast while the adjacent laptop stayed lit. The metronome uses vtable +0x2830C, method +0xCEFC and byte +0x836. Its running state 4 stops through 0 and 1 to rest at 2. Starting uses 3 and settles at 4. The adapter accepts a tap only at 2 or 4 and records the destination, leaving the intermediate updates to the native actor. The test reached 2 after a stop with a quick repeat and returned to 4 after the next tap. Audible timing and a cold boot of these interaction states remain unverified.
+
+## R76–R77 — Grouped tests and late attachment
+
+EUR WA has 56 furniture classes across 1,773 IDs. The plugin and catalog now use one class list. The compiler turns the class IDs into dispatch choices. The host tool alone needs the descriptive text. The normal plugin contains no test inventory or catalog file reader.
+
+Four temporary tabletop actors at a time were exchanged in an isolated, unsaved Azahar session. On the first replacement all four had a valid parent and a first model matrix, yet the table reported four vacant links. The models stayed visible but never got the 30 updates required for interaction. The next group could not be tested.
+
+For a stationary upper actor still starting up, check registration, the table predicate, the saved support and the native parent index before filling an empty child link. Existing links are left alone. A full list or mismatched parent blocks the repair. Keep the 30-update check. In the repeat run the table held four links, the actors reached at least 88 updates by the last startup sample and turning worked again.
+
+The garden gnome shared a native switch function with working lamps. Two taps previously reported success and marked the layout dirty without changing its appearance. With the decoration check, the same taps produced no switch event and left generation 14 clean.
+
+## R78–R79 — Appliance switch and light check
+
+The EUR WA class 10 table contains ten IDs. The automatic washer initially reported a pending interaction. Its four-state switch uses the same transitions as the boxes, with a different native table. Require the linked module, table +0x2883C, method +0xDBE8, state count 4 and a matching store at actor +0x834. From resting pose 3 request 0 and wait for 1. From 1 request 2 and wait for 3. Ignore taps while the transition is running. The existing layout field records the destination. No new save format is needed.
+
+In a muted, unsaved test town the automatic washer lid visibly opened and closed. The washer dryer, amazing machine, hologram machine, shop sign and monitor also reached 1 then 3. These were temporary actors. Test normal Display, sound, house return, pickup and save separately.
+
+The desk light uses bit 0x10 in byte 27, whereas the modern lamp uses 0x20. Keep both as switch candidates. Also retain non-table decorations with nonzero bytes 8–9 for further testing. The filter is a heuristic. The desk light changed from 1 to 0 and back to 1, but the floor test pictures did not demonstrate illumination. Compare it on a tabletop indoors and outside before marking it complete.

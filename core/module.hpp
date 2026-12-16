@@ -1,4 +1,5 @@
 #pragma once
+#include "interaction.hpp"
 #include <stdint.h>
 
 namespace outdoor {
@@ -33,7 +34,7 @@ inline bool linkedMethod(uint32_t ptr) {
 }
 // The bell and the paper tiger share a native trigger. Both return
 // to idle automatically. Never replay a trigger from a saved power bit.
-inline bool momentary(unsigned kind) { return kind==3 || kind==4; }
+inline bool momentary(unsigned kind) { return family(kind)==Family::Trigger; }
 
 // Two-state TV, Switch and the class observed on the green lamp.
 // Offsets are relative to the relocated EUR ModuleFtr mapping.
@@ -57,6 +58,7 @@ inline unsigned poseOffset(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind
     const uint32_t base=tv-0x2ACD4;
     if (kind==42 && vt==base+0x25E48 && method==base+0x49FC) return 0x8DC;
     if (kind==48 && vt==base+0x2830C && method==base+0xCEFC) return 0x836;
+    if (kind==10 && vt==base+0x2883C && method==base+0xDBE8) return 0x834;
     if (kind==8 && vt==base+0x2B4B0 && method==base+0x1E0AC) return 0x83C;
     if (kind==9 && vt==base+0x2B210 && method==base+0x1DB54) return 0x834;
     return 0;

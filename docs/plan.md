@@ -102,6 +102,15 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
 - [ ] Check playlist text in other languages, multiple groups beyond range and scene changes during fades.
 
+## Interaction families
+
+- [x] Share class definitions between the plugin and the catalog. Generate representative tests for 144 combinations from 1,654 floor candidates.
+- [x] Restore missing table links for stationary children during startup. Retest four replacements, individual taps and table turns.
+- [x] Check the garden gnome for a false activation and retain the table guard.
+- [x] Test both resting states of the automatic washer, washer dryer, amazing machine, hologram machine, shop sign and monitor with the same handler.
+- [ ] Compare the compass, alarm clock and round clock indoors. Check passive movement separately from A-button behavior.
+- [ ] Check sound and persistence of the new appliance states after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
+
 ## Tabletop progress
 
 - [x] Place single-cell items on an eligible support through pockets. Test the desktop TV and paper tiger separately and together.

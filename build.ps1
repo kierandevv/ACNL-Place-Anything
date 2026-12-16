@@ -13,6 +13,8 @@ try {
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.
     (Get-Item "$repo/src/Outdoor.cpp").LastWriteTimeUtc = [DateTime]::UtcNow
+    Copy-Item "$PSScriptRoot/core/families.def" "$repo/include/families.def" -Force
+    Copy-Item "$PSScriptRoot/core/interaction.hpp" "$repo/include/interaction.hpp" -Force
     Copy-Item "$PSScriptRoot/core/placement.hpp" "$repo/include/placement.hpp" -Force
     Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
     Copy-Item "$PSScriptRoot/core/stage.hpp" "$repo/include/stage.hpp" -Force

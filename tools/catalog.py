@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -9,6 +10,32 @@ from pathlib import Path
 SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
+    0x2B45: 'amazing machine | both resting poses after two taps',
+    0x2E50: 'hologram machine | both resting poses after two taps',
+    0x2C40: 'automatic washer | lid visibly opened and closed',
+    0x2C41: 'washer dryer | both resting poses after two taps',
+    0x2ECD: 'shop sign | both resting poses after two taps',
+    0x2E56: 'monitor | both resting poses after two taps',
+    0x2C7E: 'desk light | switch states changed, illumination unverified',
+    0x2B2B: 'garden gnome | two taps left layout clean after false switch fix',
+    0x2C2A: 'mixer | tabletop coast-down and restart',
+    0x2E2F: 'hula doll | two tabletop switch changes',
+    0x2B7F: 'coffeemaker | two tabletop switch changes',
+    0x2B81: 'cash register | two tabletop activations',
+    0x2C29: 'toaster | two tabletop activations',
+    0x2C28: 'microwave | one tabletop activation',
+    0x2CA5: 'aluminum briefcase | tabletop open and close requests',
+    0x2D5D: 'makeup case | tabletop open and close requests',
+    0x2D3A: 'rice cooker | tabletop open and close requests',
+    0x2C32: 'treasure chest | tabletop open and close requests',
+    0x2C11: 'compass | pending on tap, compare passive behavior indoors',
+    0x2C58: 'alarm clock | pending on tap, indoor comparison needed',
+    0x2C51: 'round clock | pending on tap, indoor comparison needed',
+    0x2ED6: 'toy piano | two tabletop note starts, audio muted',
+    0x2D68: 'digital photo frame | two tabletop switch changes',
+    0x2B3C: 'merry-go-round | tabletop coast-down and restart',
+    0x2D45: 'humidifier | two tabletop switch changes',
+    0x2A40: 'modern lamp | two tabletop switch changes, illumination unverified',
     0x29E2: 'exotic bench | both seats, alternate placement, stand, pickup and reload',
     0x2A6A: 'polka-dot stool | side approach after a turn, stand, pickup and save',
     0x2E43: 'zodiac rat | two activations, pickup, six-piece reload, tabletop trigger',
@@ -73,38 +100,49 @@ def audit(data):
         record = data[offset:offset + 30]
         if record[10] != 5:
             raise ValueError(f'Unexpected category for {item:04X}')
+        if record[17] not in CLASSES:
+            raise ValueError(f'Unmapped furniture class {record[17]} for {item:04X}')
         status = gate(record[17], record[25], record[23], item)
         rows.append((f'{item:04X}', status, OBSERVED.get(item, 'untested')))
     return rows
 
 
-def interaction(kind, shape):
-    """Dispatch candidates, independent of whether placement is allowed."""
-    if kind in (3, 4):
-        return "one-shot trigger"
-    if kind in (8, 9):
-        return 'opening and closing'
-    if kind == 15 and shape == 0:
-        return 'corner seat'
-    if kind == 19 and shape == 0:
-        return 'front and side seat'
-    if (kind in (16, 19, 20) and shape <= 1) or (kind in (17, 18) and shape == 0):
-        return 'front seat'
-    if 23 <= kind <= 26:
-        return 'regular dresser'
-    if kind == 35 and shape == 1:
-        return 'single bed'
-    if 38 <= kind <= 40:
-        return 'music player'
-    if kind in (41, 42):
-        return 'broadcast'
-    if kind == 48:
-        return 'metronome'
-    if kind == 45:
-        return 'instrument'
-    if 57 <= kind <= 60:
-        return 'clock'
-    return 'check actor'
+def read_classes(lines):
+    classes = {}
+    for n, line in enumerate(lines, 1):
+        line = line.strip()
+        if not line or line.startswith('//'):
+            continue
+        match = re.fullmatch(r'ACNL_CLASS\((\d+), (\w+), "([^"]+)"\)', line)
+        if not match:
+            raise ValueError(f'Invalid families.def line {n}')
+        kind, route, label = match.groups()
+        kind = int(kind)
+        if not 0 < kind < 86 or kind in classes:
+            raise ValueError(f'Invalid or repeated furniture class {kind}')
+        classes[kind] = (route, label)
+    return classes
+
+
+CLASSES = read_classes((Path(__file__).resolve().parents[1] /
+                        'core/families.def').read_text().splitlines())
+
+
+def interaction(kind, shape, flags=0, effect=0):
+    """Metadata selects a test family. Individual actors still need verification."""
+    route, label = CLASSES.get(kind, ('Unknown', 'check actor'))
+    if route == 'Seat':
+        if shape > 1 or (kind in (15, 17, 18) and shape):
+            return 'check actor'
+        if kind == 19 and shape == 0:
+            return 'front and side seat'
+    if route == 'Decor' and flags & 0x30:
+        return 'light candidate'
+    if route == 'Decor' and effect:
+        return 'check decoration effect'
+    if route == 'Bed':
+        return 'single bed' if shape == 1 else 'double bed'
+    return label
 
 
 def tabletop(mounting, shape):
@@ -120,17 +158,33 @@ def checklist(data, rows):
     for item, gate_name, observation in rows:
         start = (int(item, 16) - 0x2000) * 30
         kind, shape = data[start + 17], data[start + 23] & 15
-        yield (item, gate_name, observation, kind, shape, interaction(kind, shape),
+        effect = int.from_bytes(data[start + 8:start + 10], 'little')
+        behavior = interaction(kind, shape, data[start + 27],
+                               0 if data[start + 25] >> 4 == 1 else effect)
+        yield (item, gate_name, observation, kind, shape, behavior,
                tabletop(data[start + 25], shape))
 
 
+def representatives(rows):
+    """Choose a recorded example if possible for each distinct test case."""
+    groups = {}
+    for row in rows:
+        if row[1] in ('candidate', 'large trial'):
+            key = row[3:]  # class, shape, behavior and surface role
+            groups.setdefault(key, []).append(row)
+    for key, members in sorted(groups.items()):
+        observed = [r for r in members if r[2] != 'untested']
+        example = (observed or members)[0]
+        yield (*key, len(members), len(observed), example[0], example[2])
+
+
 def test_order(rows):
-    """Exercise unseen floor class/shape combinations before repeats."""
-    covered = {(row[3], row[4]) for row in rows
+    """Prioritize uncovered combinations, including distinct mounting and light flags."""
+    covered = {row[3:] for row in rows
                if row[2] != 'untested' and row[1] in ('candidate', 'large trial')}
     first, rest, observed, deferred = [], [], [], []
     for row in rows:
-        group = (row[3], row[4])
+        group = row[3:]
         if row[1] not in ('candidate', 'large trial'):
             deferred.append(('deferred', *row))
         elif row[2] != 'untested':
@@ -147,6 +201,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('table', type=Path)
     output = parser.add_mutually_exclusive_group()
+    output.add_argument('--groups', action='store_true',
+                        help='One representative per class, footprint, behavior and surface role')
     output.add_argument('--queue', action='store_true', help='Prioritized local CSV for the next test runs')
     output.add_argument('--csv', action='store_true', help='Write the checklist to stdout')
     args = parser.parse_args()
@@ -155,7 +211,12 @@ def main():
         rows = audit(data)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    if args.csv or args.queue:
+    if args.groups:
+        out = csv.writer(sys.stdout, lineterminator='\n')
+        out.writerow(('class', 'shape', 'test_family', 'tabletop', 'items', 'observed_items',
+                      'example_hex', 'example_observation'))
+        out.writerows(representatives(checklist(data, rows)))
+    elif args.csv or args.queue:
         out = csv.writer(sys.stdout, lineterminator='\n')
         header = ('item_hex', 'placement_gate', 'eur_wa_azahar_observation',
                       'class', 'shape', 'test_family', 'tabletop')

@@ -739,16 +739,17 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     const auto& piece=requests[i];
     const auto param=parameters(&piece.item);
     actionState=0xffff;
-    // Plain tables share the generic switch method with lamps. Calling
-    // it on an empty surface reports a false activation and dirties saves.
-    if (param && param[17]==1 && (param[25]>>4)==1 && !(param[27]&0x20)) return;
-    const bool trigger=param && outdoor::momentary(param[17]);
+    // Static decorations share a native switch method with lamps.
+    // A successful call on those objects has no effect except a dirty save.
+    if (!param || outdoor::passiveDecoration(param[17],param[27],param[8]|(param[9]<<8),
+                                             (param[25]>>4)==1)) return;
+    const bool trigger=outdoor::momentary(param[17]);
     if (desired && trigger) return;
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
     const bool linked=furnitureLinked() && Process::Read32(vt+0x98,method);
-    const unsigned pose=linked && param ? outdoor::poseOffset(tvTable.load(),vt,method,param[17]) : 0;
-    const unsigned states=pose ? (param[17]==48 ? 5 : 4) :
+    const unsigned pose=linked ? outdoor::poseOffset(tvTable.load(),vt,method,param[17]) : 0;
+    const unsigned states=pose ? outdoor::poseStates(param[17]) :
         (linked ? outdoor::powerStates(tvTable.load(),vt,method,trigger) : 0);
     const unsigned offset=pose ? pose : 0x834;
     const bool supported=states && matches(method,0xE92D4070) &&
@@ -823,20 +824,22 @@ void interact(u32 player,unsigned i,u32 actor) {
     const Arg& piece=requests[i];
     const auto param=parameters(&piece.item);
     if (!param) return;
-    if (param[17]==35) { event=Bed; return; }
-    if (outdoor::chest(param[17])) {
+    using outdoor::Family;
+    const auto group=outdoor::family(param[17]);
+    if (group==Family::Bed) { event=Bed; return; }
+    if (group==Family::Dresser) {
         openStorage(player);
         return;
     }
-    if (outdoor::stereo(param[17])) {
+    if (group==Family::Stereo) {
         stereoAction(player,i,actor);
         return;
     }
-    if (param[17]==45) {
+    if (group==Family::Instrument) {
         playNote(actor);
         return;
     }
-    if (outdoor::frontChair(param[17],param[23]&15)) {
+    if (group==Family::Seat && outdoor::frontChair(param[17],param[23]&15)) {
         const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
         float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
         const u32 cell=origin.load();
@@ -1212,6 +1215,25 @@ void retire(unsigned i,u32 actor) {
     loans[i]={};
     if (used.load()) --used;
 }
+// Stationary actors restored after the table finished initializing can
+// receive a parent and one matrix but never join its update list.
+void checkAttachment(unsigned i) {
+    const auto actor=traces[i].actor.load();
+    if (!actor || !requests[i].layer || requests[i].type ||
+        !traces[i].matrices.load() || traces[i].matrices.load()>=30 ||
+        !registered(actor) || !findPreview(actor) ||
+        *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
+        *reinterpret_cast<const u8*>(actor+0xF) ||
+        *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return;
+    const auto support=layout.pieces[recordIndex[i]].support;
+    if (!support) return;
+    const int base=liveSlot(support-1);
+    if (base<0 || !canSupport(base,&requests[i].item)) return;
+    const u32 parent=readyActor(base);
+    if (parent) outdoor::linkChild(reinterpret_cast<u32*>(parent+0x61C),
+        actorIndex(parent),actorIndex(actor),*reinterpret_cast<const u16*>(actor+0x60C));
+}
+
 void reconcile(u32 player) {
     if (!used.load() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         !inTown() || Game::BaseInvPointer()) return;
@@ -1221,6 +1243,8 @@ void reconcile(u32 player) {
         auto& loan=loans[i];
         if (!loan.owner || loan.owner!=inventory.bag) continue;
         const bool intact=loan.intact(inventory);
+        if (intact && requests[i].layer && !requests[i].type && traces[i].matrices.load()<30)
+            checkAttachment(i);
         if (intact && !pendingPower[i]) continue;
         const u32 actor=readyActor(i);
         if (!actor) continue;
@@ -1237,7 +1261,7 @@ void reconcile(u32 player) {
                     const auto offset=outdoor::poseOffset(tvTable.load(),vt,method,param[17]);
                     if (offset && matches(method+0x50,0x15C54000|offset)) {
                         const u8 state=*reinterpret_cast<const u8*>(actor+offset);
-                        const unsigned count=param[17]==48 ? 5 : 4;
+                        const unsigned count=outdoor::poseStates(param[17]);
                         saved.power=outdoor::savedPose(state,count);
                         pendingPower[i]=!saved.power && state<count;
                         if (saved.power) dirty=true;
@@ -1636,7 +1660,7 @@ Event preview(u32 owner) {
     recordIndex[index]=n;
     dormant&=~(1u<<n);
     const auto param=parameters(&selected);
-    pendingPower[index]=param && (param[17]==8 || param[17]==9 || param[17]==42 || param[17]==48);
+    pendingPower[index]=param && outdoor::poseStates(param[17]);
     layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};
     dirty=true;
     traces[index].actor.store(actor);

@@ -1,10 +1,11 @@
 #pragma once
+#include "interaction.hpp"
 #include "loan.hpp"
 
 namespace outdoor {
 constexpr unsigned songCount=91;
 constexpr unsigned noSong=songCount;
-inline bool stereo(unsigned kind) { return kind>=38 && kind<=40; }
+inline bool stereo(unsigned kind) { return family(kind)==Family::Stereo; }
 inline bool registeredSong(const uint32_t* library,unsigned song) {
     return library && song<songCount && (library[song/32] & (1u<<(song%32)));
 }

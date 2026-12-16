@@ -48,12 +48,17 @@ Use the matching local RomFS table. The tool checks its SHA-256 and refuses othe
 python tools/test_catalog.py
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin'
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --csv > local/catalog.csv
+python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --groups > local/representatives.csv
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --queue > local/test-queue.csv
 ~~~
 
 The local sample contains 1,126 single-cell candidates, 40 two-cell bed candidates, 488 other large pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for individual items. The class, shape and test family guide testing. A family label does not establish successful interaction. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
 
-The R32 queue starts with 79 unobserved floor class and shape combinations, one example per pair. Follow with the 19 previously observed items as regressions and 1,556 individual floor checks. The 119 wall items are deferred until there is a supported mounting surface. Every ID appears once. A recorded observation is partial evidence. For each row, compare the same item indoors and outside using the [behavior checklist](parity.md), including changes after loading and removal. Record the exact steps and outcome before updating the observation column in the generator.
+The shared class list lives in [families.def](../core/families.def). The catalog check rejects a missing or duplicate class. The representative report groups the 1,654 floor candidates by class, shape, interaction and surface role. It separates lamps from ordinary decorations and tabletop candidates from floor-only items. Each group lists an observed example when available, otherwise the first candidate. An observation may be a failure or a partial test. The counts do not measure parity.
+
+R79 has 66 recorded item observations across 40 of the 144 groups. That leaves 104 groups without a first example, 1,484 additional individual checks and 119 deferred wall items. These totals include pending interactions in the observation count.
+
+Use the queue to start with one item from each unobserved group. Repeat the recorded cases next, then check other items individually and leave wall placements deferred. Compare against an indoor reference and record the actual actions, visual result, sound, pickup and reload separately. Never mark sibling items tested based on the representative alone.
 
 ## Two-cell placement beside an obstacle
 

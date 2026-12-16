@@ -143,6 +143,20 @@ bool findAnchor(uint32_t item,uint8_t shape,int x,int z,uint8_t rotation,
     return false;
 }
 
+// A late restore can leave a one-way attachment. Fill a vacant link
+// only if the child still points at this table. Never evict a sibling.
+inline bool linkChild(uint32_t* links,unsigned parent,unsigned child,unsigned reported) {
+    if (parent>=38 || child>=38 || child==parent || parent!=reported) return false;
+    unsigned empty=4;
+    for (unsigned i=0;i<4;++i) {
+        if (links[i]==child) return true;
+        if (links[i]==~0u && empty==4) empty=i;
+    }
+    if (empty==4) return false;
+    links[empty]=child;
+    return true;
+}
+
 // Active cells have the same indices as the native request records.
 struct Previews {
     acnl_outdoor::Registry<previewSlots> cells;

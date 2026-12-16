@@ -38,7 +38,11 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.interaction(18, 0), 'front seat')
         self.assertEqual(catalog.interaction(19, 0), 'front and side seat')
         self.assertEqual(catalog.interaction(19, 1), 'front seat')
-        self.assertEqual(catalog.interaction(19, 1), 'front seat')
+        self.assertEqual(catalog.interaction(1, 0, 0x26), 'light candidate')
+        self.assertEqual(catalog.interaction(1, 0, 0x16), 'light candidate')
+        self.assertEqual(catalog.interaction(1, 0, 6, 256), 'check decoration effect')
+        self.assertEqual(catalog.interaction(1, 0, 6), 'decoration')
+        self.assertEqual(catalog.interaction(35, 2), 'double bed')
         self.assertEqual(catalog.interaction(39, 0), 'music player')
         self.assertEqual(catalog.interaction(41, 0), 'broadcast')
 
@@ -50,6 +54,23 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.tabletop(0x10, 2), 'support candidate')
         self.assertFalse(catalog.tabletop(0x40, 0))
         self.assertFalse(catalog.tabletop(0, 0))
+
+    def test_class_rules(self):
+        for lines in (['bad rule'], ['ACNL_CLASS(0, Bed, "bed")'],
+                      ['ACNL_CLASS(35, Bed, "bed")'] * 2):
+            with self.assertRaises(ValueError):
+                catalog.read_classes(lines)
+
+    def test_representatives(self):
+        rows = [('1', 'candidate', 'untested', 1, 0, 'light', ''),
+                ('2', 'candidate', 'observed', 1, 0, 'light', ''),
+                ('3', 'candidate', 'untested', 1, 0, 'light', 'top'),
+                ('4', 'candidate', 'untested', 1, 0, 'decoration', ''),
+                ('5', 'wall', 'untested', 1, 0, 'light', '')]
+        groups = list(catalog.representatives(rows))
+        self.assertEqual(len(groups), 3)
+        self.assertEqual(groups[1][4:], (2, 1, '2', 'observed'))
+        self.assertEqual([r[1] for r in catalog.test_order(rows)], ['3', '4', '2', '1', '5'])
 
     def test_queue(self):
         rows = [('a', 'candidate', 'untested', 1, 0),
@@ -74,6 +95,9 @@ class CatalogTest(unittest.TestCase):
             data[start + 17] = 1
         data[start + 25] = 0x40
         with patch.object(catalog, 'SHA256', catalog.hashlib.sha256(data).hexdigest()):
+            with patch.dict(catalog.CLASSES, clear=True):
+                with self.assertRaisesRegex(ValueError, 'Unmapped furniture class'):
+                    catalog.audit(data)
             rows = catalog.audit(data)
         self.assertEqual(len(rows), 1773)
         self.assertEqual(rows[0], ('29DF', 'candidate', catalog.OBSERVED[0x29DF]))

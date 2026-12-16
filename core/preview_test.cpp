@@ -207,6 +207,16 @@ int main(int argc,char** argv) {
     assert(farEnd(wide,2128,2192,211200,219200));
     assert(!farEnd(wide,2128,2192,212800,219200));
     assert(!farEnd(wide,2160,2192,211200,219200));
+    {
+        uint32_t links[]={1,~0u,3,~0u};
+        assert(!linkChild(links,0,2,1) && links[1]==~0u);
+        assert(!linkChild(links,0,38,0) && !linkChild(links,0,0,0));
+        assert(linkChild(links,0,3,0) && links[1]==~0u);
+        assert(linkChild(links,0,2,0) && links[1]==2);
+        assert(linkChild(links,0,4,0) && links[3]==4);
+        assert(!linkChild(links,0,5,0));
+        assert(links[0]==1 && links[1]==2 && links[2]==3 && links[3]==4);
+    }
     Previews state{};
     size_t a=previewSlots,b=previewSlots;
     assert(state.reserveTop(a) && a==0);
