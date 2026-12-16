@@ -43,6 +43,45 @@ static void checkTable(const char* path) {
 
 int main(int argc,char** argv) {
     if (argc==2) checkTable(argv[1]);
+    Structure buildings[56]{};
+    for (auto& b:buildings) b={0xFC,65,65};
+    assert(!houseAccess(buildings,56,65,65));
+    for (unsigned id=0;id<4;++id) {
+        buildings[55]={uint16_t(0x100|id),65,65};
+        for (int z=63;z<=69;++z) for (int x=62;x<=68;++x)
+            assert(houseAccess(buildings,56,x,z)==(x==65 && z>=65 && z<=67));
+    }
+    auto freeTile=[](void* data,uint16_t x,uint16_t z) {
+        return !houseAccess(static_cast<const Structure*>(data),56,x,z);
+    };
+    acnl_outdoor::Map town{96,80,freeTile,buildings};
+    acnl_outdoor::Registry<2> accessGrid;
+    size_t table=0;
+    using acnl_outdoor::Result;
+    assert(accessGrid.place({0x29E4,64,67,2,1,0},town,table)==Result::blocked);
+    assert(accessGrid.place({0x29E4,64,68,2,1,0},town,table)==Result::ok);
+    assert(accessGrid.move(table,64,67,0,town)==Result::blocked);
+    assert(accessGrid.slotAt(65,68)==0 && accessGrid.slotAt(65,67)==-1);
+    // Occupancy is evaluated again after a villager moves. A missing
+    // actor between live entries must not hide the last actor.
+    int npcX=65,npcZ=68;
+    auto villagers=[&](unsigned i,int& x,int& z) {
+        if (i==1) return false;
+        x=i==0 ? 90 : npcX;
+        z=i==0 ? 72 : npcZ;
+        return true;
+    };
+    const auto& displayed=*accessGrid.get(table);
+    assert(clearOfVillagers(displayed,0,villagers));
+    assert(clearOfVillagers(displayed,2,villagers));
+    assert(!clearOfVillagers(displayed,3,villagers));
+    ++npcX;
+    assert(clearOfVillagers(displayed,3,villagers));
+    for (unsigned rotation=0;rotation<4;++rotation) {
+        acnl_outdoor::Placement large{1,40,40,3,2,uint8_t(rotation)};
+        for (npcX=39;npcX<=43;++npcX) for (npcZ=39;npcZ<=43;++npcZ)
+            assert(clearOfVillagers(large,3,villagers)!=large.covers(npcX,npcZ));
+    }
     acnl_outdoor::Placement p{};
     assert(!footprint(1,5,20,20,0,0,0,p));
     assert(!footprint(1,0,20,20,4,0,0,p));

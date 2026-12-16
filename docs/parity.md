@@ -44,6 +44,7 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Withdraw the displayed wardrobe through its own menu and verify exactly one saved copy.
 - [x] Test both side approaches and rear refusal on a green chair. Test three additional front seats.
 - [x] Restore the captain’s seat front exit and exercise both entrances on the box corner sofa. Test one occupied neighboring tile.
+- [x] Check the player-house approach with a two-tile table and compare two TV screens with independent power states.
 - [ ] Validate every seat approach and full power-state coverage.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.

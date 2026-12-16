@@ -350,6 +350,12 @@ bool profile() {
         matches(0x18D000,0xEB0F9552) && matches(0x18D020,0x3F800000) &&
         matches(0x4E4BC4,0xEB09B398) && matches(0x751A38,0x13500012) &&
         matches(0x4E4C24,0xEBFFF321) &&
+        matches(0x2FB340,0xE59F0004) && matches(0x2FB34C,0x95BF8C) &&
+        matches(0x765CE0,0x950154) && matches(0x31704C,0xE2801B3A) &&
+        matches(0x317054,0xE2811FD5) && matches(0x317058,0xE2800FD6) &&
+        matches(0x69512C,0xE5913014) && matches(0x695144,0xE591101C) &&
+        matches(0x6DA73C,0xEBF088CC) && matches(0x2FCA74,0xE92D4030) &&
+        matches(0x2FCAB8,0xEB0F22DE) && matches(0x2FCABC,0xE3500002) &&
         matches(0x4E90F8,0xE92D4070) && matches(0x4E90FC,0xEB0970DF) &&
         matches(0x4E4D60,0xEB0A0FFD) && matches(0x768D80,0xEBF730E2) &&
         matches(0x768D84,0xE5D00004) && matches(0x4E4EB4,0xEBFFF27D) &&
@@ -535,9 +541,35 @@ void setChoice(u32 menu,int index,const outdoor::Choice* source) {
     outdoor::remap(row);
     original(menu,index,&row);
 }
-bool clearCell(void* map,uint16_t x,uint16_t z) {
+bool clearGround(void* map,uint16_t x,uint16_t z) {
+    if (!map || x<16 || x>=96 || z<16 || z>=80) return false;
+    // Same field-attribute predicate used by BsStrcMgr::FindStrcAt.
+    if (reinterpret_cast<bool(*)(int,int,int)>(0x2FCA74)(x,z,0)) return false;
     auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
     return item && item->ID==0x7FFE && Game::GetLockedSpotIndex(x,z,0)==0xFFFFFFFF;
+}
+bool clearCell(void* map,uint16_t x,uint16_t z) {
+    if (!clearGround(map,x,z)) return false;
+    const auto garden=reinterpret_cast<u32(*)()>(0x2FB340)();
+    return garden && !outdoor::houseAccess(
+        reinterpret_cast<const outdoor::Structure*>(garden+0x4BE88),56,x,z);
+}
+// BsNpcMgr::IsNpcAt collects ten positions into a stack array. Visit
+// the same vector directly once per footprint, without copying it.
+bool npcFree(const acnl_outdoor::Placement& area) {
+    const auto mgr=*reinterpret_cast<const u32*>(0x950154);
+    if (!mgr) return false;
+    const auto vector=reinterpret_cast<const u32*>(mgr+0xEB54);
+    const u32 first=vector[0],last=vector[1];
+    if (first==last) return true;
+    if (!first || (first&3) || (last&3) || last<first || (last-first)/4>vector[2]) return false;
+    const auto actors=reinterpret_cast<const u32*>(first);
+    return outdoor::clearOfVillagers(area,(last-first)/4,[&](unsigned n,int& x,int& z) {
+        const u32 npc=actors[n];
+        if (!npc) return false;
+        reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&x,&z,npc+0x14);
+        return true;
+    });
 }
 bool facingCell(u32 player,outdoor::Target& target) {
     if (!player) return false;
@@ -859,7 +891,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
         !outdoor::footprint(piece.item,param[23],x,z,next,px,pz,rotated) ||
         !outdoor::roomFor(layout,recordIndex[i],x,z) ||
         !outdoor::reserveTurn(pending,i,rotated,px,pz,field,
-            [&](const acnl_outdoor::Placement& swept) { return storedClear(swept) && levelFootprint(swept,pos[1]); }))
+            [&](const acnl_outdoor::Placement& swept) { return storedClear(swept) && npcFree(swept) && levelFootprint(swept,pos[1]); }))
         return MoveBlocked;
     u16 old=*target;
     *target=next<<14;
@@ -916,7 +948,7 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     // the center of the occupied cells. Translate only verified pivots.
     if (!outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
         !outdoor::roomFor(layout,recordIndex[i],x,z) || !storedClear(*pending.get(i)) ||
-        !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
+        !npcFree(*pending.get(i)) || !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
     // Match the native slide target. The actor owns interpolation,
     // its registration and the final collision transform.
     struct Slide { float x,y,z; u16 yaw; };
@@ -1090,9 +1122,10 @@ bool input(u32 player) {
                 pending.move(i,tx,tz,bounds->quarterTurns,field)==acnl_outdoor::Result::ok &&
                 outdoor::roomFor(layout,recordIndex[i],requests[i].x+step.dx,requests[i].z+step.dz) &&
                 storedClear(retreat) && storedClear(*pending.get(i)) &&
+                npcFree(retreat) && npcFree(*pending.get(i)) &&
                 !pending.get(i)->covers(x,z) && levelFootprint(*pending.get(i),ground) &&
                 pending.remove(i)==acnl_outdoor::Result::ok &&
-                pending.place(retreat,field,other)==acnl_outdoor::Result::ok &&
+                pending.place(retreat,{96,80,clearGround,field.context},other)==acnl_outdoor::Result::ok &&
                 levelTile(x,z,ground)) {
                 grip.pulling=true;
                 return ok;
@@ -1220,7 +1253,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
         !outdoor::footprint(p.item,shape,p.x,p.z,p.rotation,-1,-1,bounds)) {
         return Stored;
     }
-    if (bounds.covers(px,pz)) return Waiting;
+    if (bounds.covers(px,pz) || !npcFree(bounds)) return Waiting;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
     size_t index;
     if (!levelFootprint(bounds,p.height) ||
@@ -1316,7 +1349,7 @@ Event preview(u32 owner) {
     if (!(ground>=0 && ground<=248) || ground!=u8(ground)) return Blocked;
     if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
             [&](const acnl_outdoor::Placement& bounds) {
-                return storedClear(bounds) && levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
+                return storedClear(bounds) && npcFree(bounds) && levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
             },pos.x,pos.z)) return Blocked;
     if (!outdoor::roomFor(layout,n,pos.x,pos.z)) {
         previews.cells.remove(index);

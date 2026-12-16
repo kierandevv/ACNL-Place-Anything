@@ -12,6 +12,8 @@ On EUR Welcome amiibo 1.5 in Azahar, the layout holds up to **24 pieces per resi
 
 The placement trial checks the complete footprint of floor pieces up to 3×3. It keeps the selected front tile under the furniture and rejects overlapping or uneven placements. Wall pieces and tabletop stacking are pending. Walk into the long side of the **common bed** to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y.
 
+**Keep entrances clear.** Display, movement and rotation check the game's structure markers and reserve the two approach tiles directly south of each player house. Furniture cannot be placed on a villager's current tile. These checks do not predict where a villager will walk next. Keep other doorways clear manually. If construction blocks an old placement, its item stays in the dresser. Withdraw it there and use Display on a clear spot.
+
 **Storage and saves.** Display puts the real item in the last available regular dresser slot. Leave that slot untouched while the piece is outside. On returning to town, the plugin checks that the slot still holds the same item before recreating the model. Press Y to return it to the original pocket or another empty one. Full pockets leave the piece outside.
 
 The layout belongs to the current town and resident. Save normally to keep placements, movement, turns and pickups across restarts. Supported switches remember on or off. One-shot animations reset. Back up the town and its matching `sdmc/Vapecord/Outdoor-*.bin` files together. If the layout cannot be loaded, check the dresser before replacing anything. Older builds cannot read the expanded layout. Before downgrading or uninstalling, collect the pieces with Y and save first.

@@ -3,6 +3,30 @@
 #include "stage.hpp"
 
 namespace outdoor {
+// EUR WA SvStrc entries in the town's building list. The low byte is the
+// building ID. The first four IDs are player houses, regardless of slot.
+struct Structure {
+    uint16_t id;
+    uint8_t x,z;
+};
+static_assert(sizeof(Structure)==4,"Unexpected structure entry size");
+inline bool houseAccess(const Structure* entries,unsigned count,int x,int z) {
+    for (unsigned i=0;i<count;++i) {
+        const auto& b=entries[i];
+        if ((b.id&255)<4 && x==b.x && z>=b.z && z<=b.z+2) return true;
+    }
+    return false;
+}
+// Read only the active entries. Never cache a villager across updates.
+template<class ReadTile>
+bool clearOfVillagers(const acnl_outdoor::Placement& area,unsigned count,ReadTile tile) {
+    for (unsigned i=0;i<count;++i) {
+        int x,z;
+        if (tile(i,x,z) && area.covers(x,z)) return false;
+    }
+    return true;
+}
+
 // FtrUnits::GetNum uses the footprint table, not the number of
 // candidate anchors inspected by FindPlace. Shape 1 spans two cells.
 inline unsigned footprintCells(uint8_t shapeByte) {

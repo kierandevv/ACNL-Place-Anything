@@ -14,6 +14,7 @@ OBSERVED = {
     0x2E43: 'zodiac rat | two activations, pickup, six-piece reload',
     0x2F48: 'sandbox | turn through house visit, push, pull, pickup and save',
     0x3039: 'giant teddy bear | nine cells, turn, push, pull and pickup',
+    0x29E4: 'exotic table | two cells, rotation, house visit, push, pull, doorway refusal',
     0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',
     0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
     0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
@@ -32,7 +33,7 @@ OBSERVED = {
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
     0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
     0x2C7B: 'fan | loop and off handles, saved state, distant restore after cold boot',
-    0x2F28: 'desktop TV | scheduled picture, push, pull and pickup',
+    0x2F28: 'desktop TV | two synchronized pictures, independent power through house visit, push, pull and pickup',
 }
 
 

@@ -44,7 +44,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify south and west placement, three simultaneous pieces, refusal at capacity and reuse of the third slot. Test fan stop and restart and log TV and lamp state changes.
 - [x] Play a scheduled desktop TV broadcast outdoors, toggle off, enter and leave the house, verify heap recovery and pick up a playing TV.
 - [x] Watch the outdoor TV change programs without another tap at 00:57 on Friday.
-- [ ] Compare the lamp shade and scenery against indoor captures. Confirm audible TV sound and test multiple TVs.
+- [x] Compare two desktop TV pictures, separate switch states through a house visit and pickup while the other screen stays on.
+- [ ] Compare lighting on nearby scenery against indoor captures. Confirm audible TV sound and compare different receiver models.
 - [x] Sit on the pine chair from the front with A and by walking. Stand, pick up, check the pocket name and verify Put on Ground still drops a leaf.
 - [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
@@ -53,7 +54,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check the pinned VapeCord Move Furniture addresses against all 30 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
-- [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
+- [x] Verify the green lamp and the two-tile exotic table. Test table rotation, push, pull, doorway refusal and return from the house.
+- [ ] Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
 - [x] Verify full dresser refusal and two simultaneous returns on room exit in Azahar.
 - [x] Trigger two paper tiger animations on the same actor, confirm both resets and recover the piece with Y.
@@ -68,7 +70,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test both open faces and both backrests on the box corner sofa. Verify centering and the forward exit.
 - [x] Compare the seat lookup against registered outdoor footprints. Verify a clear sideways exit, a blocked direction beside the zodiac rat and forward escape. Retest the captain’s seat while another piece occupies the first slot.
 - [ ] Compare powered massage effects, occupied seats and blocked exits against the house.
-- [ ] Add terrain and access checks.
+- [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
+- [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
+- [ ] Validate public buildings, villager doors and new construction on other town layouts. Check moving NPCs during the throw and slide animations.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [ ] Verify moved and turned furniture across repeated house visits and restarts, including occupied tiles and full pockets.
 - [x] Verify version 1 layout import, fan off after save and continue, and a moved desktop TV.
