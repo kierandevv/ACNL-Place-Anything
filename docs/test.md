@@ -146,3 +146,18 @@ Use the same furniture and camera angle in the house and in town. Capture both s
 3. Leave the lamp off and enter the house. Return and check that it stays off, the shade is dim and each nearby item returns once. Expect at most one success notification for that scene. Turn it on, repeat at night and check a second lamp at the edge of range.
 4. Face a landed piece and press Y. Check the pickup bend, disappearance, sound and pocket count. Repeat with full pockets. On an instrumented copy interrupt the clip before frame six and verify that no inventory transfer occurs. Keep the town and layout paired during recovery tests.
 5. Record separate results for audible output and sound handles. Listen for a late or doubled sound, a drop in town ambience or ongoing audio after removal. Repeat with camera captures and with the lamp beside a playing stereo.
+
+## Two stereos and a full collection
+
+Use a disposable town. Start with two nearby robo stereos, a few empty pockets and two registered songs. Repeat with all 91 titles.
+
+1. Open the first player. From the first page go left to the last. With a complete collection only one title belongs there. Touch an empty row and verify the panel stays open without changing playback. Choose the last track.
+2. Pick up the playing stereo. Verify one inventory return and check whether the other stereo keeps the same track and playback position. Check the sound handle, native source index and both placement records separately.
+3. Enter the house and return. The remaining player should restart the selected song. Use X to stop, start another track, then pick up the final unit. Check that no sound or saved selection remains.
+4. Repeat with shuffle and with one player still landing. Test a second stereo beyond streaming range separately. Keep natural unloading distinct from deliberate pickup when checking saved ownership.
+
+## Chair approaches
+
+Use a level area with the four adjacent cells empty. Test the lab chair, massage chair, and massage recliner from the front. The space captain's seat should report Seat unavailable on A. Verify the player stays mobile and Y can collect it. Check the player's final location against the seat center, the stand-up path, collision after standing and the return to pockets. Check sounds and powered effects separately from sitting.
+
+For a green chair, test from the front and both sides. Keep the player on the same tile and rotate the chair between attempts to compare left, back and right. Entry from behind should be rejected. Check that the player ends facing forward relative to the chair. Try the same setup against the arm of a sofa. For a stool, check that the approach still determines the final facing. Test occupied seats and obstructed exits on a separate copy.

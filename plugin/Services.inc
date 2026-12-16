@@ -126,6 +126,13 @@ void stopStereo(u32 actor) {
     currentSong=outdoor::noSong;
 }
 
+unsigned stereoIndex(u32 actor) {
+    const auto entries=reinterpret_cast<const u32*>(table);
+    unsigned index=0;
+    while (index<38 && entries[index]!=actor) ++index;
+    return index;
+}
+
 void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false) {
     const auto inv=storage();
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
@@ -133,11 +140,13 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     auto library=songLibrary(inv);
     if (!selection || !outdoor::registeredSong(library,selection-1) || (!manual && musicSource)) return;
     const unsigned song=selection-1;
-    const auto entries=reinterpret_cast<const u32*>(table);
-    unsigned index=0;
-    while (index<38 && entries[index]!=actor) ++index;
+    const unsigned index=stereoIndex(actor);
     if (index==38 || !startMusicService()) { event=MusicBusy; return; }
-    if (musicSource) stopStereo(musicSource);
+    // Selecting the playing track on a second stereo changes its spatial
+    // source. Keep the sequence running if its playback mode is unchanged.
+    const bool continuing=manual && musicSource && currentSong==song &&
+        shuffle==shuffling() && *reinterpret_cast<const u8*>(musicInstance+0x19)==7;
+    if (musicSource && !continuing) stopStereo(musicSource);
     if (manual) {
         shuffleResident=shuffle ? layout.key : 0;
         shuffleRecord=shuffle ? recordIndex[slot] : outdoor::layoutSlots;
@@ -146,7 +155,10 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     *reinterpret_cast<u8*>(mgr+0x860)=shuffling() && shuffleRecord==recordIndex[slot];
     *reinterpret_cast<u32*>(mgr+0x850)=index;
     *reinterpret_cast<u32*>(mgr+0x854)=song;
-    reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,song);
+    if (!continuing) {
+        reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,song);
+        event=MusicOn;
+    }
     currentSong=song;
     musicSource=actor;
     if (manual) {
@@ -154,7 +166,6 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
         layout.pieces[recordIndex[slot]].song=song+1;
         dirty=true;
     }
-    event=MusicOn;
 }
 
 #include "Playlist.inc"

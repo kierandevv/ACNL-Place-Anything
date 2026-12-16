@@ -22,9 +22,11 @@ Tap **A** on a wardrobe to open regular storage. Close it with **B**. If you wit
 
 Tap **A** on a music player to open its bottom-screen selector. Use the D-pad to browse and **A** or a tap to play. **R** starts shuffle. **X** stops playback and **B** closes the selector. **Y** inside the selector opens the game's song registration screen when a new record is in pockets. Confirm **Register** to move the selected record into the resident's library. Outside the selector, **Y** picks up the stereo. The saved track restarts when the stereo returns. This custom selector replaces the unavailable indoor screen. Selecting a song manually ends shuffle. Only the song selection survives a restart.
 
+Outdoor stereos share one song. Select the same song on a second stereo in the same playback mode to move the sound there without restarting. Picking up the active stereo passes the song to another ready outdoor player if one is loaded. Picking up the last one stops playback. Walking out of streaming range leaves the saved selection attached to the original piece.
+
 Tap **A** on the conga to play individual notes.
 
-To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
+To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. The green chair also accepts entry from either side. Front seating worked on the lab chair, massage chair and massage recliner. Massage effects are unverified. The space captain’s seat is display-only because the player could get stuck sitting. Push the Circle Pad toward a clear exit to stand. Face it again and press **Y** to pick it up.
 
 **Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. Timing and foot placement remain experimental.
 

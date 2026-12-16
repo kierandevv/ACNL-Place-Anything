@@ -11,6 +11,37 @@ int main() {
     Layout town{key,1,{}}, loaded{};
     town.pieces[1]={0x12342F28,65,68,2,14,179,112,0,0};
     LayoutFile file{};
+    {
+        Layout pair{key,1,{}};
+        pair.pieces[0]={0x2A5E,65,68,2,14,179,112,0,91};
+        pair.pieces[2]={0x2A5E,64,68,2,15,178,112,0,0};
+        assert(!pair.moveSong(0,1,90) && !pair.moveSong(0,0,90));
+        assert(!pair.moveSong(0,2,3) && !pair.moveSong(0,layoutSlots,90));
+        pair.pieces[2].power=1;
+        assert(!pair.moveSong(0,2,90));
+        pair.pieces[2].power=0;
+        assert(pair.moveSong(0,2,90) && !pair.moveSong(0,2,90));
+        assert(pair.valid() && !pair.pieces[0].song && pair.pieces[2].song==91);
+        pair.pieces[0]={};
+        file.encode(pair);
+        assert(file.decode(key,loaded) && sameLayout(pair,loaded));
+    }
+    // Round-trip every track after repeated source changes. The song bits
+    // share bytes with pocket and rotation, including on the last record.
+    for (unsigned song=0;song<songCount;++song) {
+        Layout group{key,1,{}};
+        for (unsigned i=0;i<layoutSlots;++i)
+            group.pieces[i]={0x2A5E,uint8_t(40+i),40,uint8_t(i%4),
+                             uint8_t(i%16),uint8_t(i),112,0,0};
+        group.pieces[0].song=song+1;
+        for (unsigned i=0;i<layoutSlots;++i) {
+            const unsigned next=(i+1)%layoutSlots;
+            assert(group.moveSong(i,next,song));
+            assert(group.valid() && group.pieces[next].song==song+1);
+            file.encode(group);
+            assert(file.decode(key,loaded) && sameLayout(group,loaded));
+        }
+    }
     file.encode(town);
     assert(!file.decode(key+1,loaded));
     assert(file.decode(key,loaded));

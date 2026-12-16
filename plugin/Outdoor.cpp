@@ -80,7 +80,7 @@ struct Grip {
     outdoor::Retreat retreat{};
     bool pulling=false;
 } grip;
-Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook;
+Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook;
 using outdoor::Transform;
 struct PreviewTrace {
     std::atomic<u32> actor{0}, matrices{0}, flight{0}, intervalUs{0}, stageFree{0};
@@ -121,6 +121,19 @@ void throwItem(const u32* item,const float* target) {
     if (coords && outdoor::liftFlight(coords[1],*reinterpret_cast<const u8*>(entry+0x2C),
                                      *reinterpret_cast<float*>(entry+4),
                                      *reinterpret_cast<float*>(entry+0x1C))) trace->flight=2;
+}
+
+// The chair idle callback requests three animation channels. Some
+// outdoor models advertise a clip without binding its controller.
+void chairLoop(u32 actor) {
+    unsigned mask=31;
+    if (findPreview(actor)) {
+        if (!*reinterpret_cast<const u32*>(actor+0x2C8+0x14)) mask&=~1u;
+        if (!*reinterpret_cast<const u32*>(actor+0x57C+0x14)) mask&=~14u;
+        if (!*reinterpret_cast<const u32*>(actor+0x59C+0x14)) mask&=~16u;
+    }
+    using Loop=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u32,unsigned,float);
+    if (mask) reinterpret_cast<Loop>(0x572550)(actor,0,1,0,mask,1.f);
 }
 
 // Intercept only the main furniture model, after the game builds its 3x4
@@ -333,6 +346,8 @@ bool profile() {
         matches(0x53FCA4,0xE59F00BC) && matches(0x53FD68,0x15D0) &&
         matches(0x53FCAC,0xEBF84AF2) && matches(0x611E84,0xEB034ACF) &&
         matches(0x1908D8,0xEB0F65BD) &&
+        matches(0x18D000,0xEB0F9552) && matches(0x18D020,0x3F800000) &&
+        matches(0x572550,0xE92D47F0) && matches(0x5725D4,0xEBFDF2A6) &&
         matches(0x57014C,0xEB04E49B) && matches(0x6A93C0,0xE52D4004) &&
         matches(0x2AE1E0,0xEB09CBC9) &&
         matches(0x2AE0B8,0xEBFB8AB2) &&
@@ -706,6 +721,8 @@ void interact(u32 player,unsigned i,u32 actor) {
     const auto param=parameters(&piece.item);
     if (!param) return;
     if (param[17]==35) { event=Bed; return; }
+    // The space captain's seat accepts entry but fails its exit check.
+    if (param[17]==18) { event=SeatBusy; return; }
     if (outdoor::chest(param[17])) {
         openStorage(player);
         return;
@@ -724,10 +741,10 @@ void interact(u32 player,unsigned i,u32 actor) {
         const u32 cell=origin.load();
         const u32 contact=destination.load();
         outdoor::Target target{int(contact>>16),int(contact&65535),piece.rotation};
-        target.rotation=outdoor::seatFacing(param[17],target,cell>>16,cell&65535);
+        outdoor::SeatEntry entry;
         const float reach=*reinterpret_cast<const float*>(0x94DF14);
         // Room parameters can be absent in town. SetChairDistAt then uses 16.
-        const bool ready=(height==0 || height==16) && outdoor::seatAnchor(target,
+        const bool ready=(height==0 || height==16) && entry.resolve(param[17],param[23]&15,target,
                 cell>>16,cell&65535,reach,seat);
         actionTable=height;
         actionMethod=outdoor::fixed(reach);
@@ -737,7 +754,7 @@ void interact(u32 player,unsigned i,u32 actor) {
             return;
         }
         using Sit=bool(*)(const float*,u32,u32,u32);
-        event=reinterpret_cast<Sit>(0x5C4E40)(seat,outdoor::approach(target.rotation),0,0) ? Seat : SeatBusy;
+        event=reinterpret_cast<Sit>(0x5C4E40)(seat,entry.angle,entry.side,0) ? Seat : SeatBusy;
         return;
     }
     switchPiece(i,actor);
@@ -887,13 +904,37 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     return pull ? Pull : Push;
 }
 
+// Keep one native music sequence and one saved owner. Only permanent
+// removal transfers ownership. Streaming out must preserve the old record.
+bool transferStereo(unsigned from) {
+    const auto inv=storage();
+    const u32 mgr=*reinterpret_cast<const u32*>(manager);
+    if (!mgr || !musicActive() || !layout.key || resident(inv)!=layout.key ||
+        !outdoor::registeredSong(songLibrary(inv),currentSong)) return false;
+    for (unsigned i=0;i<previewSlots;++i) {
+        if (i==from || !loans[i].intact(inv)) continue;
+        const u32 actor=readyActor(i);
+        if (!actor) continue;
+        const auto param=parameters(&requests[i].item);
+        if (!param || !outdoor::stereo(param[17])) continue;
+        const unsigned index=stereoIndex(actor);
+        if (index==38 || !layout.moveSong(recordIndex[from],recordIndex[i],currentSong)) continue;
+        *reinterpret_cast<u32*>(mgr+0x850)=index;
+        musicSource=actor;
+        if (shuffling()) shuffleRecord=recordIndex[i];
+        dirty=true;
+        return true;
+    }
+    return false;
+}
+
 // Only inspect loans during normal local play. A menu can temporarily
 // remove an item during drag and drop, so wait until the menu closes.
 // Retirement frees only the live actor. Its dresser slot and placement
 // remain owned until an explicit pickup or withdrawal.
 void retire(unsigned i,u32 actor) {
     if (grip.actor==actor) grip=Grip{};
-    if (musicSource==actor && !loans[i].intact(storage())) shuffleResident=0;
+    if (musicSource==actor && !loans[i].intact(storage()) && !transferStereo(i)) shuffleResident=0;
     stopStereo(actor);
     reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
@@ -1280,6 +1321,7 @@ void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
+    chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&chairLoop)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
     lightHook.Initialize(0x1908D8,reinterpret_cast<u32>(&lightPath)).SetFlags(USE_LR_TO_RETURN);
     lightUpdateHook.Initialize(0x2AE1E0,reinterpret_cast<u32>(&lightUpdate)).SetFlags(USE_LR_TO_RETURN);
@@ -1305,7 +1347,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&chairLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
     unsigned installed=0;

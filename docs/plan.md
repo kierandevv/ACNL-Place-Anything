@@ -50,7 +50,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
 - [ ] Compare native hold and movement clips with indoor timing. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
-- [x] Check the pinned VapeCord Move Furniture addresses against all 19 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
+- [x] Check the pinned VapeCord Move Furniture addresses against all 27 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
@@ -62,6 +62,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match all 20 footprint layouts and centers to the EUR tables on the host. Test blocked second tiles, turns into the player and rejected moves without changing the old reservation.
 - [x] Enable the common bed as a two-cell trial. Verify the pivot, lie down, get up, pick up from either half and reject overlaps in both placement orders.
 - [ ] Test bed entry and exit in every orientation and near obstacles. Test six- and nine-cell pieces across repeated room transitions.
+- [x] Guard the chair idle animation channels. Repeat the lab chair placement that crashed and verify seating, standing and pickup on the lab and massage chairs.
+- [x] Test the massage recliner and both side approaches on a green chair. Verify rear rejection, stand and pickup. Confirm the captain's seat denies A and still allows Y.
+- [ ] Resolve the space captain's seat exit failure before accepting A to sit. Compare powered massage effects, occupied seats and blocked exits against the house.
 - [ ] Add terrain and access checks.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [ ] Verify moved and turned furniture across repeated house visits and restarts, including occupied tiles and full pockets.
@@ -74,7 +77,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify playback handles on two registered tracks, track change, explicit stop, pickup and restored selection after saving.
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
-- [ ] Check audible stereo output and interaction between multiple players.
+- [x] Test two robo stereos, a full English playlist, empty last-page rows, source changes, pickup during shuffle, a natural track change after pickup and the last stereo leaving the scene.
+- [ ] Check audible output and compare spatial behavior with two indoor players. Exercise different stereo models, blocked restores and removal through a dresser.
 - [ ] Test interruptions between the game save and layout write, day changes, building construction, uninstall and conflicting map edits.
 - [x] Store up to 24 placements in the new file format. Exercise four actual placements across two locations with a three-actor cap.
 - [x] Verify three distance round trips, four saved pieces, a six-cell turn through a house visit and a second save after two pickups.
@@ -89,7 +93,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare green lamp shade on and off, turn both ways, push and pull. Restore the off state on leaving the house and toggle on again.
 - [x] Load the extra player animation bank on the copied town and verify release on entry to the house. Exercise the camera while the bank is loaded.
 - [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
-- [ ] Check long playlists in all languages, concurrent players, scene changes during fades and actual speaker output.
+- [ ] Check playlist text in other languages, multiple groups beyond range and scene changes during fades.
 
 No release has been requested. Maintain the table as observations arrive.
 

@@ -42,11 +42,13 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] R17 baseline for offline EUR WA save, pickup and rebuilding actors.
 - [x] Test initial storage transfers, wider seat recognition and a saved fan switch.
 - [x] Withdraw the displayed wardrobe through its own menu and verify exactly one saved copy.
+- [x] Test both side approaches and rear refusal on a green chair. Test three additional front seats.
 - [ ] Validate every seat approach and full power-state coverage.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
 - [x] Compare the green lamp shade with indoor photos and observe light on the character.
 - [x] Select registered songs by touch and buttons, add a record and observe a shuffle transition.
+- [x] Transfer one playing sequence between two robo stereos and check that shuffle continues after pickup.
 - [ ] Compare gesture timing, hand placement, pickup effects, simultaneous lights and player synchronization against a house.
 - [ ] Verify actual audio output independently of emulator speaker volume.
 - [ ] Expand shape support, collision and handling. Test each class and its special interactions.

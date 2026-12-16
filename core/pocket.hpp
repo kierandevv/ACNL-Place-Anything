@@ -58,7 +58,8 @@ struct Target { int x, z; uint8_t rotation; };
 // Decimal class IDs from the EUR WA item table.
 inline bool chest(unsigned kind) { return kind>=23 && kind<=26; }
 inline bool frontChair(unsigned kind,unsigned shape) {
-    return shape<=1 && (kind==16 || kind==19 || kind==20);
+    return (shape<=1 && (kind==16 || kind==19 || kind==20)) ||
+           (shape==0 && kind==17);
 }
 // Backless stools accept a cardinal approach. For a bench the selected
 // half is the seat. Never slide the player to the other end of the item.
@@ -86,6 +87,30 @@ inline bool seatAnchor(Target chair,int px,int pz,float reach,float* out) {
     out[2]=chair.z*32+16+z*(reach-7);
     return true;
 }
+// Action 121 advances along the entry angle, then offsets seven units
+// along the final facing. The two axes differ for a side approach.
+struct SeatEntry {
+    uint16_t angle=0;
+    uint8_t side=0;
+    bool resolve(unsigned kind,unsigned shape,Target chair,int px,int pz,float reach,float* out) {
+        if (chair.rotation>3 || !frontChair(kind,shape)) return false;
+        chair.rotation=seatFacing(kind,chair,px,pz);
+        if (seatAnchor(chair,px,pz,reach,out)) {
+            angle=approach(chair.rotation);
+            side=0;
+            return true;
+        }
+        if (kind!=19 || shape!=0 || !(reach>=7 && reach<=32)) return false;
+        const unsigned entry=seatFacing(20,chair,px,pz);
+        if (entry>3 || !((entry^chair.rotation)&1)) return false;
+        const int dx[]={0,1,0,-1}, dz[]={1,0,-1,0};
+        angle=approach(entry);
+        side=((entry+3)&3)==chair.rotation ? 1 : 2;
+        out[0]=chair.x*32+16+dx[entry]*reach-dx[chair.rotation]*7;
+        out[2]=chair.z*32+16+dz[entry]*reach-dz[chair.rotation]*7;
+        return true;
+    }
+};
 inline Target front(int x, int z, uint16_t angle) {
     static const int8_t dx[] = {0,1,1,1,1,1,1,0,0,-1,-1,-1,-1,-1,-1,0};
     static const int8_t dz[] = {1,1,1,0,0,-1,-1,-1,-1,-1,-1,0,0,1,1,1};

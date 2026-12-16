@@ -6,7 +6,8 @@ int main() {
     for (unsigned kind=0;kind<256;++kind) {
         assert(chest(kind)==(kind==23 || kind==24 || kind==25 || kind==26));
         for (unsigned shape=0;shape<16;++shape) {
-            assert(frontChair(kind,shape)==(shape<=1 && (kind==16 || kind==19 || kind==20)));
+            assert(frontChair(kind,shape)==((shape<=1 && (kind==16 || kind==19 || kind==20)) ||
+                                           (!shape && kind==17)));
         }
     }
     const Target stool{40,40,2};
@@ -34,6 +35,20 @@ int main() {
         assert(approach(chair.rotation)==i<<14);
         assert(seat[0]+(chair.x-40)*24==chair.x*32+16 && seat[1]==112);
         assert(seat[2]+(chair.z-40)*24==chair.z*32+16);
+        SeatEntry entry;
+        for (unsigned r=0;r<4;++r) {
+            chair.rotation=r;
+            assert(entry.resolve(19,0,chair,40,40,31,seat)==(r!=unsigned(i)));
+            if (r==unsigned(i)) continue;
+            assert(entry.angle==i<<14);
+            const unsigned turn=entry.side==0 ? 2 : entry.side==1 ? 1 : 3;
+            assert(((i+turn)&3)==r);
+            const auto end=front(chair.x,chair.z,r<<14);
+            assert(seat[0]+(chair.x-40)*31+(end.x-chair.x)*7==chair.x*32+16);
+            assert(seat[2]+(chair.z-40)*31+(end.z-chair.z)*7==chair.z*32+16);
+            assert(entry.resolve(17,0,chair,40,40,31,seat)==(turn==2));
+            assert(entry.resolve(19,1,chair,40,40,31,seat)==(turn==2));
+        }
     }
     Hold tap{};
     assert(tap.update(true,2)==Gesture::wait && tap.update(false,0)==Gesture::tap);

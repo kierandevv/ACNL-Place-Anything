@@ -18,10 +18,14 @@ OBSERVED = {
     0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
     0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
     0x2A44: 'kiddie wardrobe | drag, swap, withdraw displayed wardrobe, save',
-    0x2A5E: 'robo stereo | register, touch and D-pad playlist, shuffle transition, stop, restored selection, pickup',
+    0x2A5E: 'robo stereo | register, 91-song playlist, two-unit transfer during shuffle, stop, house return, pickup',
     0x29EF: 'ranch chair | front sit, stand and pickup',
-    0x2A24: 'green chair | front sit, stand and pickup',
+    0x2A24: 'green chair | front, both sides, rear refusal, stand and pickup',
     0x2A28: 'green lamp | shade, point light, house return, both turns, push and pull',
+    0x2B42: 'lab chair | idle crash fixed, front sit, stand and pickup',
+    0x2C71: 'massage chair | front sit, stand and pickup, massage unverified',
+    0x2E51: "space captain's seat | failed to stand, A seating disabled",
+    0x2F8D: 'massage recliner | front sit, stand and pickup, massage unverified',
     0x2BA3: 'paper tiger | repeated animation and pickup',
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
@@ -61,7 +65,11 @@ def interaction(kind, shape):
     """Dispatch candidates, independent of whether placement is allowed."""
     if kind == 4:
         return "one-shot trigger"
-    if kind in (16, 19, 20) and shape <= 1:
+    if kind == 18:
+        return 'seating disabled'
+    if kind == 19 and shape == 0:
+        return 'front and side seat'
+    if (kind in (16, 19, 20) and shape <= 1) or (kind == 17 and shape == 0):
         return 'front seat'
     if 23 <= kind <= 26:
         return 'regular dresser'

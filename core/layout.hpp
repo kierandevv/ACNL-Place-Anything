@@ -18,6 +18,15 @@ struct Layout {
     uint32_t key, generation;
     Record pieces[layoutSlots];
 
+    bool moveSong(unsigned from,unsigned to,unsigned song) {
+        if (from>=layoutSlots || to>=layoutSlots || from==to || song>=songCount ||
+            !pieces[from].item || pieces[from].song!=song+1 ||
+            !pieces[to].item || pieces[to].power || pieces[to].song) return false;
+        pieces[to].song=pieces[from].song;
+        pieces[from].song=0;
+        return true;
+    }
+
     bool valid() const {
         if (!key) return false;
         for (unsigned i=0;i<layoutSlots;++i) {
