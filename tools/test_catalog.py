@@ -29,7 +29,9 @@ class CatalogTest(unittest.TestCase):
         for kind in range(23, 27):
             self.assertEqual(catalog.interaction(kind, 0), 'regular dresser')
         self.assertEqual(catalog.interaction(17, 0), 'front seat')
-        self.assertEqual(catalog.interaction(18, 0), 'seating disabled')
+        self.assertEqual(catalog.interaction(15, 0), 'corner seat')
+        self.assertEqual(catalog.interaction(15, 1), 'check actor')
+        self.assertEqual(catalog.interaction(18, 0), 'front seat')
         self.assertEqual(catalog.interaction(19, 0), 'front and side seat')
         self.assertEqual(catalog.interaction(19, 1), 'front seat')
         self.assertEqual(catalog.interaction(19, 1), 'front seat')

@@ -57,6 +57,12 @@ public:
         return index < Capacity && slots_[index].width ? &slots_[index] : nullptr;
     }
 
+    int slotAt(int x,int z) const {
+        for (size_t i=0;i<Capacity;++i)
+            if (slots_[i].width && slots_[i].covers(x,z)) return int(i);
+        return -1;
+    }
+
     Result place(Placement p, const Map& map, size_t& index) {
         for (size_t i = 0; i < Capacity; ++i) {
             if (slots_[i].width) continue;

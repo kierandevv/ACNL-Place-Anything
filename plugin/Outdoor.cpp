@@ -81,6 +81,7 @@ struct Grip {
     bool pulling=false;
 } grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook;
+Hook chairExitHook, cornerExitHook, seatGridHook;
 using outdoor::Transform;
 struct PreviewTrace {
     std::atomic<u32> actor{0}, matrices{0}, flight{0}, intervalUs{0}, stageFree{0};
@@ -347,6 +348,11 @@ bool profile() {
         matches(0x53FCAC,0xEBF84AF2) && matches(0x611E84,0xEB034ACF) &&
         matches(0x1908D8,0xEB0F65BD) &&
         matches(0x18D000,0xEB0F9552) && matches(0x18D020,0x3F800000) &&
+        matches(0x4E4BC4,0xEB09B398) && matches(0x751A38,0x13500012) &&
+        matches(0x4E4C24,0xEBFFF321) &&
+        matches(0x4E90F8,0xE92D4070) && matches(0x4E90FC,0xEB0970DF) &&
+        matches(0x4E4D60,0xEB0A0FFD) && matches(0x768D80,0xEBF730E2) &&
+        matches(0x768D84,0xE5D00004) && matches(0x4E4EB4,0xEBFFF27D) &&
         matches(0x572550,0xE92D47F0) && matches(0x5725D4,0xEBFDF2A6) &&
         matches(0x57014C,0xEB04E49B) && matches(0x6A93C0,0xE52D4004) &&
         matches(0x2AE1E0,0xEB09CBC9) &&
@@ -630,11 +636,7 @@ int facingPreview(u32 player) {
     if ((progress.load()&15)!=15 || !inTown() ||
         player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         !facingCell(player,target)) return -1;
-    for (unsigned i=0;i<previewSlots;++i) {
-        auto piece=previews.cells.get(i);
-        if (piece && piece->covers(target.x,target.z)) return i;
-    }
-    return -1;
+    return previews.cells.slotAt(target.x,target.z);
 }
 
 u32 readyActor(unsigned i) {
@@ -714,6 +716,43 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     event=changed ? Switched : Declined;
 }
 
+// A vacant village tile can resolve to the actor in slot zero. Correct
+// only the seated player's tile and adjacent probes, leaving NPCs and
+// distant queries on the native path.
+u32 seatGrid(u32 grid,int x,int z,u32 layer) {
+    const auto native=HookContext::GetCurrent().OriginalFunction<u32,u32,int,int,u32>(grid,x,z,layer);
+    if (grid!=0x9C7AD4 || layer || !used.load() || (progress.load()&15)!=15 ||
+        !inTown() || (native && !findPreview(native))) return native;
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    if (!player || *reinterpret_cast<const u8*>(player+0x1A9)!=124) return native;
+    int px,pz;
+    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);
+    if (x<px-1 || x>px+1 || z<pz-1 || z>pz+1 ||
+        previews.cells.slotAt(px,pz)<0) return native;
+    const int slot=previews.cells.slotAt(x,z);
+    if (slot<0) return 0;
+    const u32 actor=traces[slot].actor.load();
+    return findPreview(actor) && registered(actor) ? actor : native;
+}
+
+// The class 18 special exit returns 3 before checking the floor. The
+// village stick handler cannot act on 3. Continue to the native clearance
+// check at 0x4E4C24 for this one outdoor item, including walking entry.
+bool chairSpecialExit(u32 actor) {
+    const bool special=reinterpret_cast<bool(*)(u32)>(0x751A2C)(actor);
+    if (!special || !findPreview(actor) || !inTown()) return special;
+    return outdoor::specialExit(special,true,*reinterpret_cast<const u16*>(actor+0x5E4));
+}
+
+// The corner sofa's right-side probe looks up room-only furniture data.
+// Match the native missing-item default and keep the subsequent tile,
+// self-overlap and clearance checks. The argument points to actor + 0x5E4.
+bool cornerExit(const u32* item) {
+    if (item && findPreview(reinterpret_cast<u32>(item)-0x5E4) && inTown() &&
+        !reinterpret_cast<u32(*)(const u32*)>(0x535110)(item)) return true;
+    return reinterpret_cast<bool(*)(const u32*)>(0x768D5C)(item);
+}
+
 // Outdoor A branch. Use the actor's own state transition with the same
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
 void interact(u32 player,unsigned i,u32 actor) {
@@ -721,8 +760,6 @@ void interact(u32 player,unsigned i,u32 actor) {
     const auto param=parameters(&piece.item);
     if (!param) return;
     if (param[17]==35) { event=Bed; return; }
-    // The space captain's seat accepts entry but fails its exit check.
-    if (param[17]==18) { event=SeatBusy; return; }
     if (outdoor::chest(param[17])) {
         openStorage(player);
         return;
@@ -1322,6 +1359,9 @@ void AddOutdoor(PluginMenu* menu) {
     if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&chairLoop)).SetFlags(USE_LR_TO_RETURN);
+    chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
+    seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
+    cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
     lightHook.Initialize(0x1908D8,reinterpret_cast<u32>(&lightPath)).SetFlags(USE_LR_TO_RETURN);
     lightUpdateHook.Initialize(0x2AE1E0,reinterpret_cast<u32>(&lightUpdate)).SetFlags(USE_LR_TO_RETURN);
@@ -1347,7 +1387,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&chairLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
     unsigned installed=0;

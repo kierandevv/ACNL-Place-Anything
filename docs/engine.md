@@ -425,3 +425,29 @@ After the guard, the lab chair reached seated action 124 at (2096,2192), returne
 On a fresh boot the massage recliner reached action 124, the player stood and Y returned the piece. The captain's seat displayed normally, refused A with Seat unavailable and returned to pockets with Y. The green chair faced west at rotation 3 and east at rotation 1. From the north, both side entries reached action 124 at (2096,2192). The two photos show the player facing west and east respectively. Both exits returned to action 6. At rotation 0 the same approach from behind was refused. Y recovered the chair. No unmapped access or guest exception appeared in the final emulator log.
 
 The initial seat tests cover seating only. Massage motion and sound, seats approached with tools, occupied seats, the corner sofa and blocked exits need further work. The standard installation contains no temporary inventory or automated input.
+
+## R50 — Space captain’s seat
+
+On EUR WA 1.5 the stick handler calls the front exit check at 0x66B160. The chair class test at 0x4E4BC4 recognizes classes 11 and 18. A match returns 3 before the tile check. The stick handler starts standing on 0 and handles an obstruction on 2. On 3 it remains seated. This explains why a clear exit still failed. The earlier action 127 sample alone could not identify the cause.
+
+Intercept only that front test. Keep its original result for untracked furniture, indoor scenes and every item except 2E51. A tracked outdoor captain’s seat continues to the game's standard clearance check at 0x4E4C24. Direction, collision, animation and position remain under game control.
+
+The paired test kept the original result for the first 18 checks, then applied the change on the same seated actor. The initial forward attempt stayed at action 124. The next attempt passed through 125 and 126 to 6. The player moved from (2096,2192) to (2096,2161). This diagnostic delay exists only in the isolated test harness.
+
+After a house visit the captain's seat returned at the same location. A new sit, forward exit and Y pickup succeeded on the recreated actor. The test town ran offline without saving.
+
+## R51–52 — Two entrances on the box corner sofa
+
+The box corner sofa (2DA0, class 15) uses a single tile. Accept approaches on the two open faces at rotation and rotation plus one, modulo four. Use the approach face for the final facing so the player looks out of the sofa. Preserve the standard front entry clip. The host checks cover every combination of four rotations and four approaches along with diagonal and same-cell rejection.
+
+On a fresh test boot without the captain's seat diagnostic delay, A sat on the captain's seat and a single forward attempt stood up. Y collected it. The sofa then accepted the north approach at rotations 2 and 1, centered at (2096,2192) both times. Rotations 3 and 0 rejected it. Forward exit worked. Two sideways attempts at rotation 1 produced action 127 and two unmapped reads at 0x768D84. The right exit probe calls 0x768D5C at 0x4E4D60. The item exists but its room parameter does not. The function reads byte 4 through the null pointer. Use the missing-item default for that call when the argument belongs to tracked outdoor furniture and the parameter is absent. Keep the remaining native checks, including the final side clearance test at 0x4E4EB4.
+
+## R53–54 — Correcting the seat lookup
+
+Suppressing the null read stopped the memory error but the game still rejected a clear side. During a seated exit, the native grid at 0x9C7AD4 returned the same actor for the sofa at (65,68) and empty ground at (66,68). That actor was in native slot zero. The stand-up code therefore saw an obstruction.
+
+Use the existing footprint registry for the seated player's tile and neighboring floor tiles during action 124. Preserve untracked native actors. Skip the correction on other layers, outside the offline village, away from a tracked seat or outside that neighborhood. The mod does not edit the native grid. Pocket interaction and seat probes share the same tile lookup. Host tests include adjacent reservations and empty cells after rotation and removal.
+
+In the diagnostic build the player left the sofa to the east, from (2096,2192) to (2128,2192). After rotation, entry from the west allowed a south exit to (2096,2224). Moving the sofa to (64,68) put the zodiac rat at (63,68) beside it. A west exit produced action 127 and left the player seated. The north exit returned control. After pickup of the rat, the captain’s seat at (63,68) accepted A and the front exit while the sofa occupied slot zero. No unmapped access or guest exception appeared in this run.
+
+With the final neighborhood limit, the box corner sofa again accepted A and the east exit reached (2128,2192). Y returned the sofa. On the same boot the captain’s seat accepted Display, A, a front exit and Y pickup. The final log showed no unmapped access or guest exception. Tests used the isolated EUR WA 1.5 town without saving. Hardware, other executable profiles and comprehensive blocked-exit combinations are still pending.

@@ -24,7 +24,8 @@ OBSERVED = {
     0x2A28: 'green lamp | shade, point light, house return, both turns, push and pull',
     0x2B42: 'lab chair | idle crash fixed, front sit, stand and pickup',
     0x2C71: 'massage chair | front sit, stand and pickup, massage unverified',
-    0x2E51: "space captain's seat | failed to stand, A seating disabled",
+    0x2DA0: 'box corner sofa | both open faces, both backrests, forward and sideways exits, blocked neighbor',
+    0x2E51: "space captain's seat | front seat and native stand-up verified",
     0x2F8D: 'massage recliner | front sit, stand and pickup, massage unverified',
     0x2BA3: 'paper tiger | repeated animation and pickup',
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
@@ -65,11 +66,11 @@ def interaction(kind, shape):
     """Dispatch candidates, independent of whether placement is allowed."""
     if kind == 4:
         return "one-shot trigger"
-    if kind == 18:
-        return 'seating disabled'
+    if kind == 15 and shape == 0:
+        return 'corner seat'
     if kind == 19 and shape == 0:
         return 'front and side seat'
-    if (kind in (16, 19, 20) and shape <= 1) or (kind == 17 and shape == 0):
+    if (kind in (16, 19, 20) and shape <= 1) or (kind in (17, 18) and shape == 0):
         return 'front seat'
     if 23 <= kind <= 26:
         return 'regular dresser'

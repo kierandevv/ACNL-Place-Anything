@@ -26,7 +26,12 @@ Outdoor stereos share one song. Select the same song on a second stereo in the s
 
 Tap **A** on the conga to play individual notes.
 
-To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. The green chair also accepts entry from either side. Front seating worked on the lab chair, massage chair and massage recliner. Massage effects are unverified. The space captain’s seat is display-only because the player could get stuck sitting. Push the Circle Pad toward a clear exit to stand. Face it again and press **Y** to pick it up.
+**Seating.** Approach an open side and tap **A**. Release the Circle Pad once seated, then push it toward a clear exit to stand. Face the seat again and press **Y** to pick it up.
+
+- **Space captain’s seat** — Enter and leave from the front.
+- **Box corner sofa** — Either open face works. The two backrests block entry.
+- **Green chair** — Enter from the front or either side.
+- **Pine chair, ranch chair, lab chair, massage chair and massage recliner** — Front seating worked in Azahar. Walking into the pine chair also worked. Massage effects remain unverified.
 
 **Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. Timing and foot placement remain experimental.
 

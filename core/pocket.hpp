@@ -59,21 +59,24 @@ struct Target { int x, z; uint8_t rotation; };
 inline bool chest(unsigned kind) { return kind>=23 && kind<=26; }
 inline bool frontChair(unsigned kind,unsigned shape) {
     return (shape<=1 && (kind==16 || kind==19 || kind==20)) ||
-           (shape==0 && kind==17);
+           (shape==0 && (kind==15 || kind==17 || kind==18));
+}
+constexpr uint16_t captainSeat=0x2E51;
+inline bool specialExit(bool special,bool outdoorActor,uint16_t item) {
+    return special && !(outdoorActor && item==captainSeat);
 }
 // Backless stools accept a cardinal approach. For a bench the selected
 // half is the seat. Never slide the player to the other end of the item.
 inline uint8_t seatFacing(unsigned kind,Target contact,int px,int pz) {
-    if (kind!=20) return contact.rotation;
-    if (px==contact.x) {
-        if (pz==contact.z+1) return 0;
-        if (pz==contact.z-1) return 2;
-    }
-    if (pz==contact.z) {
-        if (px==contact.x+1) return 1;
-        if (px==contact.x-1) return 3;
-    }
-    return 4;
+    if (kind!=20 && kind!=15) return contact.rotation;
+    uint8_t facing=4;
+    if (px==contact.x && pz==contact.z+1) facing=0;
+    if (px==contact.x && pz==contact.z-1) facing=2;
+    if (pz==contact.z && px==contact.x+1) facing=1;
+    if (pz==contact.z && px==contact.x-1) facing=3;
+    // The box corner sofa has two adjacent open faces.
+    if (kind==15 && facing!=contact.rotation && facing!=((contact.rotation+1)&3)) return 4;
+    return facing;
 }
 // Action 121 takes the approach angle and turns 180 degrees at the seat.
 inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }

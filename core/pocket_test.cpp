@@ -7,9 +7,13 @@ int main() {
         assert(chest(kind)==(kind==23 || kind==24 || kind==25 || kind==26));
         for (unsigned shape=0;shape<16;++shape) {
             assert(frontChair(kind,shape)==((shape<=1 && (kind==16 || kind==19 || kind==20)) ||
-                                           (!shape && kind==17)));
+                                           (!shape && (kind==15 || kind==17 || kind==18))));
         }
     }
+    assert(!specialExit(true,true,0x2E51));
+    assert(specialExit(true,false,0x2E51));
+    assert(specialExit(true,true,0x2E50));
+    assert(!specialExit(false,true,0x2E50));
     const Target stool{40,40,2};
     assert(seatFacing(20,stool,40,41)==0);
     assert(seatFacing(20,stool,41,40)==1);
@@ -38,6 +42,15 @@ int main() {
         SeatEntry entry;
         for (unsigned r=0;r<4;++r) {
             chair.rotation=r;
+            const bool corner=entry.resolve(15,0,chair,40,40,31,seat);
+            assert(corner==(r==unsigned((i+2)&3) || r==unsigned((i+1)&3)));
+            if (corner) {
+                assert(entry.angle==i<<14 && entry.side==0);
+                assert(seat[0]+(chair.x-40)*24==chair.x*32+16);
+                assert(seat[2]+(chair.z-40)*24==chair.z*32+16);
+            }
+            assert(!entry.resolve(15,0,chair,chair.x+1,chair.z+1,31,seat));
+            assert(!entry.resolve(15,0,chair,chair.x,chair.z,31,seat));
             assert(entry.resolve(19,0,chair,40,40,31,seat)==(r!=unsigned(i)));
             if (r==unsigned(i)) continue;
             assert(entry.angle==i<<14);
@@ -47,6 +60,7 @@ int main() {
             assert(seat[0]+(chair.x-40)*31+(end.x-chair.x)*7==chair.x*32+16);
             assert(seat[2]+(chair.z-40)*31+(end.z-chair.z)*7==chair.z*32+16);
             assert(entry.resolve(17,0,chair,40,40,31,seat)==(turn==2));
+            assert(entry.resolve(18,0,chair,40,40,31,seat)==(turn==2));
             assert(entry.resolve(19,1,chair,40,40,31,seat)==(turn==2));
         }
     }
