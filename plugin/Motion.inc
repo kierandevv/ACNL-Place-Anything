@@ -58,11 +58,12 @@ u32 lightUpdate(u32 light) {
                 !matches(actor,tvTable.load()-0x2ACD4+0x2B764)) continue;
             // The village skips the shade transition at 0x5700DC. Keep
             // the native material tick and never invoke the room manager.
-            const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
+            const bool dark=outdoor::restoringDark(pendingPower[n]!=0,layout.pieces[recordIndex[n]].power);
+            const u8 power=dark ? 0 : *reinterpret_cast<const u8*>(actor+0x7A3);
             if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),
                                     *reinterpret_cast<const u32*>(actor+0x784)))
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
-            if (*reinterpret_cast<const u8*>(actor+0x834)==1) {
+            if (!dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
                 // Attached actors keep the original XZ after their table moves.
                 const auto pos=reinterpret_cast<const float*>(actor+0x14);
                 const auto& piece=requests[n];

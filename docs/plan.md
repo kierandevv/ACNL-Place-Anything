@@ -108,8 +108,12 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Restore missing table links for stationary children during startup. Retest four replacements, individual taps and table turns.
 - [x] Check the garden gnome for a false activation and retain the table guard.
 - [x] Test both resting states of the automatic washer, washer dryer, amazing machine, hologram machine, shop sign and monitor with the same handler.
+- [x] Confirm native time progression, clock tick requests and the space console loop. Keep passive clock taps out of switch dispatch.
+- [x] Check lamp selection during saved-off startup for a green lamp, desk light and outdoor sign.
+- [x] Fix the open washer's stale motor handle and test both poses after an in-memory layout round trip.
 - [ ] Compare the compass, alarm clock and round clock indoors. Check passive movement separately from A-button behavior.
-- [ ] Check sound and persistence of the new appliance states after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
+- [x] Save an open automatic washer, verify player checksums, cold boot and return through a house. Confirm both motor handles are clear after settling and retest with empty hands.
+- [ ] Compare equipped-tool priority, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 
 ## Tabletop progress
 

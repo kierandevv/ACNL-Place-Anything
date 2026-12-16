@@ -21,7 +21,20 @@ int main() {
     assert(!poseOffset(tv,base+0x2B210,base+0x1E0AC,9));
     assert(powerStates(tv,base+0x268D0,base+0x6198)==2);
     assert(!powerStates(tv,base+0x268D0,base+0x619C));
+    for (unsigned kind=57; kind<=60; ++kind) {
+        assert(passiveClock(kind,0x572D44));
+        assert(!passiveClock(kind,0x572D48));
+    }
+    assert(!passiveClock(46,0x572D44));
     assert(savedPose(1)==1 && savedPose(3)==2 && !savedPose(0) && !savedPose(2));
+    assert(poseTarget(10,3,1,4)==0 && poseTarget(10,1,2,4)==2);
+    assert(poseTarget(10,3,2,4)<0 && poseTarget(10,1,1,4)<0);
+    assert(poseTarget(10,2,1,4)<0 && poseTarget(10,1,3,4)<0);
+    assert(poseTarget(8,3,1,4)==1 && poseTarget(48,2,2,5)==4);
+    assert(transitionPending(2,3,false) && !transitionPending(1,3,false));
+    assert(!transitionPending(2,2,false) && !transitionPending(255,4,true));
+    assert(transitionPending(0,4,true) && !transitionPending(1,4,true));
+    assert(transitionPending(3,5,true) && !transitionPending(4,5,true));
     assert(poseRequest(1,0)==2 && poseRequest(3,0)==0);
     assert(poseRequest(1,2)==3 && poseRequest(3,1)==1);
     assert(poseRequest(3,2)<0 && poseRequest(1,1)<0);

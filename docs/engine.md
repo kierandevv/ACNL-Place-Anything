@@ -581,3 +581,25 @@ The EUR WA class 10 table contains ten IDs. The automatic washer initially repor
 In a muted, unsaved test town the automatic washer lid visibly opened and closed. The washer dryer, amazing machine, hologram machine, shop sign and monitor also reached 1 then 3. These were temporary actors. Test normal Display, sound, house return, pickup and save separately.
 
 The desk light uses bit 0x10 in byte 27, whereas the modern lamp uses 0x20. Keep both as switch candidates. Also retain non-table decorations with nonzero bytes 8–9 for further testing. The filter is a heuristic. The desk light changed from 1 to 0 and back to 1, but the floor test pictures did not demonstrate illumination. Compare it on a tabletop indoors and outside before marking it complete.
+
+## R80 — Clock timing, lights and sound
+
+The local [clock display source](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsFtrMgr_ClockDisplay.cpp) describes the six digits and blink timer. In an isolated EUR WA run, the village manager advanced these digits across a minute boundary. The 30-frame blink and 60-frame phase counters wrapped. Leave these updates to the game. Clock classes 57–60 returned method 0x572D44 at the switch slot on the tested examples. Skip switch dispatch only for clocks with that method. Hold and movement remain separate.
+
+The cabin clock requested cue 0x01000860 and the classic clock requested 0x01000862. Both showed short-lived handles. The alarm and round clocks also produced short-lived handles for 0x01000860 in R81. The space console used 0x01000946 with a live handle. These are observations from the actor audio object, not a recording. Tick loudness, positional mixing and hourly chimes remain unverified.
+
+Bit 0x10 in byte 27 marks two floor candidates and a wall sign. The desk light and outdoor sign shared the lamp method and material flag. Including them in nearest-light selection let both reach full falloff and fade to zero. Wall placement remains blocked. The desk light produced cues 0x01000879 and 0x0100095F. The player brightened when it lit.
+
+Rebuilding a saved-off lamp exposed a brief full light while the actor was starting. A separate washer test twice reproduced a live 0x01000841 motor handle on a restored open lid. Opening the lid by hand cleared the handle. Both problems survived a layout encode and decode in memory.
+
+## R81 — Restoring power and audio
+
+During a saved-off lamp's startup, use the off shade and exclude that lamp from nearest-light selection. Never turn off a neighboring lamp to hide a pending actor. The 30-update interaction gate is unchanged. In R80 each of the desk light, outdoor sign and green lamp emitted light during a saved-off rebuild. In R81 none of 105 samples from those three saved-off rebuilds had the point light enabled. Samples have gaps and cannot establish frame-perfect parity.
+
+For a class 10 actor whose current pose differs from the saved one, enter the same transition as a tap. Other pose families retain their existing restore rules. When the actor is already transitioning, wait up to 120 ready samples for a resting pose. Discard invalid states and avoid replaying a transition that has reached the target. The retry counter replaces the old pending flag in each slot. The save format, actor limit and sound allocation are unchanged.
+
+The washer test used the same item, tile and initial power as R80. After the layout round trip the lid visibly opened, settled at pose 1 and cleared the motor handle. Closing and restoring gave pose 3 with a live motor handle. The cue ID alone remained 0x01000841 even when the motor handle was zero.
+
+**Save and restart.** A separate copy of the town used a temporary automatic washer in place of the table. The normal save menu committed generation 15 with one record at (65,68), power 1 and dresser slot 179. All eight player checksums passed. On a full Azahar restart the generation 14 test setup was skipped. The washer opened, both audio handles were zero and the layout stayed clean. Entering the house cleared the actor. Leaving restored a new actor in pose 1 with both handles clear. With a tool equipped, two taps did not switch the washer. After putting it away with D-pad Down, tapping closed and reopened the washer. Compare tool priority with indoor input before changing it. The original six-piece test profile was restored after archiving the trial.
+
+A brief startup sound may still precede the restore transition. The test verifies the settled motor state. It does not establish silent loading or a match to the indoor mix.

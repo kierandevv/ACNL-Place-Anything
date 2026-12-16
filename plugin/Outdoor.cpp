@@ -83,7 +83,9 @@ bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false;
 unsigned restoreIndex=0, delay=0;
 u32 dormant=0;
 unsigned recordIndex[previewSlots]{};
-bool pendingPower[previewSlots]{};
+// Counts ready samples, not loading frames. Zero means nothing pending.
+constexpr u8 powerBudget=120;
+u8 pendingPower[previewSlots]{};
 struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
@@ -219,7 +221,7 @@ const StageInfo* moduleInfo(u32 stage) {
     loading=stage==0;
     restoreAnnounced=false;
     restoreIndex=delay=dormant=0;
-    for (auto& pending:pendingPower) pending=false;
+    for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
@@ -735,7 +737,7 @@ const u8* parameters(const u32* item) {
 
 // Call the same guarded native method for a tap and a saved power change.
 // Never replay one-shot actions when recreating a piece.
-void switchPiece(unsigned i,u32 actor,u8 desired=0) {
+void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     const auto& piece=requests[i];
     const auto param=parameters(&piece.item);
     actionState=0xffff;
@@ -748,6 +750,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
     const bool linked=furnitureLinked() && Process::Read32(vt+0x98,method);
+    if (linked && outdoor::passiveClock(param[17],method)) return;
     const unsigned pose=linked ? outdoor::poseOffset(tvTable.load(),vt,method,param[17]) : 0;
     const unsigned states=pose ? outdoor::poseStates(param[17]) :
         (linked ? outdoor::powerStates(tvTable.load(),vt,method,trigger) : 0);
@@ -764,8 +767,12 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0) {
     }
     auto state=reinterpret_cast<const volatile u8*>(actor+offset);
     const u32 before=*state;
+    if (desired && outdoor::transitionPending(before,states,pose!=0)) {
+        if (remaining) pendingPower[i]=remaining-1;
+        return;
+    }
     if (!pose && desired && (before==unsigned(desired-1) || before>1)) return;
-    const int next=pose ? outdoor::poseRequest(before,desired,states) : outdoor::nextPower(states,before,trigger);
+    const int next=pose ? outdoor::poseTarget(param[17],before,desired,states) : outdoor::nextPower(states,before,trigger);
     if (next<0) return;
     bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
     actionState=(before<<8)|*state;
@@ -1210,7 +1217,7 @@ void retire(unsigned i,u32 actor) {
     }
     reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
-    pendingPower[i]=false;
+    pendingPower[i]=0;
     previews.release(i);
     loans[i]={};
     if (used.load()) --used;
@@ -1249,7 +1256,8 @@ void reconcile(u32 player) {
         const u32 actor=readyActor(i);
         if (!actor) continue;
         if (intact) {
-            pendingPower[i]=false;
+            const auto remaining=pendingPower[i];
+            pendingPower[i]=0;
             auto& saved=layout.pieces[recordIndex[i]];
             const auto param=parameters(&saved.item);
             // Display and stationary creation can choose different poses.
@@ -1263,7 +1271,7 @@ void reconcile(u32 player) {
                         const u8 state=*reinterpret_cast<const u8*>(actor+offset);
                         const unsigned count=outdoor::poseStates(param[17]);
                         saved.power=outdoor::savedPose(state,count);
-                        pendingPower[i]=!saved.power && state<count;
+                        if (!saved.power && state<count) pendingPower[i]=remaining-1;
                         if (saved.power) dirty=true;
                     }
                 }
@@ -1271,7 +1279,7 @@ void reconcile(u32 player) {
             }
             if (saved.song && param && outdoor::stereo(param[17]))
                 playStereo(i,actor,saved.song);
-            else if (saved.power) switchPiece(i,actor,saved.power);
+            else if (saved.power) switchPiece(i,actor,saved.power,remaining);
             continue;
         }
         // Never mint a replacement when the player withdraws a reserved item.
@@ -1541,7 +1549,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
     loan.shelf=p.shelf;
     loan.item=p.item;
     recordIndex[index]=n;
-    pendingPower[index]=p.power || p.song;
+    pendingPower[index]=(p.power || p.song) ? powerBudget : 0;
     traces[index].actor.store(actor);
     ++used;
     return Restored;
@@ -1660,7 +1668,7 @@ Event preview(u32 owner) {
     recordIndex[index]=n;
     dormant&=~(1u<<n);
     const auto param=parameters(&selected);
-    pendingPower[index]=param && outdoor::poseStates(param[17]);
+    pendingPower[index]=(param && outdoor::poseStates(param[17])) ? powerBudget : 0;
     layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};
     dirty=true;
     traces[index].actor.store(actor);

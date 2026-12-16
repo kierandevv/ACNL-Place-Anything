@@ -63,6 +63,11 @@ inline unsigned poseOffset(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind
     if (kind==9 && vt==base+0x2B210 && method==base+0x1DB54) return 0x834;
     return 0;
 }
+// EUR WA clock actors use the base no-switch method. Their hands,
+// digits and cues run on the native manager update without a tap.
+inline bool passiveClock(unsigned kind,uint32_t method) {
+    return family(kind)==Family::Clock && method==0x572D44;
+}
 inline unsigned savedPose(unsigned state,unsigned count=4) {
     if (count==5) return state==2 ? 1 : state==4 ? 2 : 0;
     return state==1 ? 1 : state==3 ? 2 : 0;
@@ -72,6 +77,17 @@ inline int poseRequest(unsigned current,unsigned saved,unsigned count=4) {
     if (!pose || saved>2 || saved==pose) return -1;
     if (!saved) return pose==1 ? int(count-2) : 0;
     return saved==1 ? int(count-3) : int(count-1);
+}
+// The washer loop stops in the opening transition. Jumping directly
+// to the resting pose leaves the old sound handle playing.
+inline int poseTarget(unsigned kind,unsigned state,unsigned saved,unsigned count) {
+    const int next=poseRequest(state,saved,count);
+    if (next<0 || !saved || kind!=10) return next;
+    return poseRequest(state,0,count);
+}
+// Wait only for known transitional states, with a finite startup budget.
+inline bool transitionPending(unsigned state,unsigned count,bool pose) {
+    return state<count && (pose ? !savedPose(state,count) : count==3 && state==2);
 }
 inline int nextPower(unsigned states,unsigned current,bool trigger=false) {
     // A trigger resets itself when its animation finishes.

@@ -20,6 +20,10 @@ int main() {
         assert(!motionReady(m,3,0,2));
         assert(motionReady(m,3,1,2));
     }
+    assert(lampType(0x2C7E,1,0x16) && lampType(0x2FAA,1,0x1A));
+    assert(!lampType(0x2B2B,1,0x0E) && !lampType(0x2C51,59,0x30));
+    assert(restoringDark(true,1) && !restoringDark(false,1));
+    assert(!restoringDark(true,0) && !restoringDark(true,2));
     assert(lampType(0x2A28,1,0x2A));
     assert(!lampType(0x2A14,1,0x20));
     assert(!lampType(0x2f28,41,0x20));

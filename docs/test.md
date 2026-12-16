@@ -56,9 +56,16 @@ The local sample contains 1,126 single-cell candidates, 40 two-cell bed candidat
 
 The shared class list lives in [families.def](../core/families.def). The catalog check rejects a missing or duplicate class. The representative report groups the 1,654 floor candidates by class, shape, interaction and surface role. It separates lamps from ordinary decorations and tabletop candidates from floor-only items. Each group lists an observed example when available, otherwise the first candidate. An observation may be a failure or a partial test. The counts do not measure parity.
 
-R79 has 66 recorded item observations across 40 of the 144 groups. That leaves 104 groups without a first example, 1,484 additional individual checks and 119 deferred wall items. These totals include pending interactions in the observation count.
+R81 has 71 recorded item observations across 43 of the 144 groups. That leaves 101 groups without a first example, 1,482 additional individual checks and 119 deferred wall items. These totals include pending interactions in the observation count.
 
 Use the queue to start with one item from each unobserved group. Repeat the recorded cases next, then check other items individually and leave wall placements deferred. Compare against an indoor reference and record the actual actions, visual result, sound, pickup and reload separately. Never mark sibling items tested based on the representative alone.
+
+### Checks for lighting, clocks and sound
+
+1. Face a desk light and switch it off at night. Save, leave and reload while standing nearby. Watch from the first visible frame for a bright shade or light on the player. Repeat with power on. A second nearby lit lamp should take over when the closer one goes dark.
+2. Leave an automatic washer open, then reload. Check that its lid stays open and listen for a motor continuing after the opening finishes. Close it, wait for the motor, and repeat. Test the fan independently after coast-down.
+3. Check a clock across a minute boundary, compare with the town time and watch its hands or digits. Tap once, then hold A and turn the piece. A tap on a passive clock should leave the layout unchanged. Compare ticks and the hour change with the same clock indoors.
+4. Check the selected sound cue, start and stop handles and actual audible output separately. A cached cue ID can remain after the handle has cleared.
 
 ## Two-cell placement beside an obstacle
 
