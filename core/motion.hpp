@@ -26,13 +26,19 @@ inline bool gripOnPress(unsigned kind) {
 }
 inline bool disposal(unsigned kind) { return kind==75 || kind==76; }
 inline bool fortune(unsigned kind) { return kind==49 || kind==54; }
+inline bool consoleGame(unsigned kind) { return kind==79 || kind==80; }
+// New Nintendo 3DS opens over two script phases. Wii U uses a single phase.
+inline bool consolePhase(unsigned kind,unsigned script,unsigned next) {
+    if (kind==79) return (script==3 && next==0) || (script==4 && next==2);
+    return kind==80 && script==2 && next<=1;
+}
 inline bool scripted(unsigned kind) { return kind==56 || kind==83 || kind==84; }
 inline bool menuGrip(unsigned kind) {
-    return disposal(kind) || fortune(kind) || scripted(kind) ||
+    return disposal(kind) || fortune(kind) || scripted(kind) || consoleGame(kind) ||
            family(kind)==Family::Dresser || family(kind)==Family::Stereo;
 }
 inline int gripFrames(unsigned kind) {
-    return menuGrip(kind) || kind==80 ? 6 : 7;
+    return menuGrip(kind) && kind!=79 ? 6 : 7;
 }
 enum class Cue { wait, take, cancel };
 inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame) {

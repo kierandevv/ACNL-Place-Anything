@@ -54,6 +54,15 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
 // Only one resident service can own the standing pose. The engine runs
 // the dialogue, advances its timer and owns the item selection UI.
 struct SpecialService {
+    // The console embeds a secondary message interface. Keep the two header
+    // words and all fourteen method slots, including the text callbacks.
+    u32 dialogue[16]{}, original=0;
+    u32 interface() const { return reinterpret_cast<u32>(dialogue+2); }
+    void detach() {
+        if (original && actor && matches(actor+0x12C,interface()))
+            *reinterpret_cast<u32*>(actor+0x12C)=original;
+        original=0;
+    }
     u32 actor=0;
     unsigned slot=0,kind=0;
     outdoor::Disposal selection{};
@@ -63,6 +72,22 @@ struct SpecialService {
         const auto inv=storage();
         if (!layout.key || resident(inv)!=layout.key || !loans[slot].intact(inv)) return false;
         const u32 base=tvTable.load()-0x2ACD4;
+        if (outdoor::consoleGame(kind)) {
+            const bool handheld=kind==79;
+            const u32 vt=base+(handheld?0x29A94:0x2A790);
+            const u32 script=vt+(handheld?0x26C:0x270);
+            const u32 query=base+(handheld?0x21B3C:0x21DC4);
+            const u32 method=base+(handheld?0x1DB54:0x6198);
+            const u32 callback=base+(handheld?0x16F38:0x18CA8);
+            return matches(actor,vt) && matches(vt+0x50,callback) &&
+                matches(callback,0xE92D4070) && matches(callback+0x10,0xE59030F0) &&
+                matches(vt+0x98,method) && matches(method,0xE92D4070) &&
+                matches(method+0x10,handheld?0xE3540004:0xE3540002) &&
+                matches(method+0x50,0x15C54834) && matches(script-8,0xFFFFFED4) &&
+                matches(script+12,query) && matches(query,0xE92D40F8) &&
+                matches(query+4,0xE2405F4B) &&
+                matches(actor+0x12C,original?interface():script);
+        }
         if (outdoor::scripted(kind)) {
             const u32 table=base+(kind==56?0x2AF68:kind==83?0x28FF8:0x29550);
             const u32 signal=base+(kind==56?0x1D720:kind==83?0xEB10:0x167D0);
@@ -98,12 +123,34 @@ struct SpecialService {
     }
 } special;
 
-// The Gossip Stone script waits for its own clip to set the completion byte.
-bool startStoneAnimation(u32 actor) {
-    if (!actor || special.actor!=actor || special.kind!=84 || !chestPlayer ||
-        !inTown() || !special.valid() || *reinterpret_cast<const u8*>(actor+0x840)!=1)
-        return false;
-    return special.phase(1);
+// Let the native script handle all choices, checks and stage transitions.
+// Answer only its own-room question once, on the selected town console.
+u32 consoleQuery(u32 self,u32* answer,u32 message) {
+    const auto query=*reinterpret_cast<const u32*>(special.original+12);
+    const auto result=reinterpret_cast<u32(*)(u32,u32*,u32)>(query)(self,answer,message);
+    const auto command=*reinterpret_cast<const u32*>(message+4);
+    if (self==special.actor+0x12C && command &&
+        *reinterpret_cast<const u16*>(command+10)==0x62) {
+        special.detach();
+        if (result==1 && answer && *answer==1 &&
+            !*reinterpret_cast<const u32*>(command+4) && inTown() && special.valid())
+            *answer=0;
+    }
+    return result;
+}
+
+unsigned consoleState() {
+    return *reinterpret_cast<const u8*>(special.actor+(special.kind==79?0x840:0x8DC));
+}
+
+// The scripts wait for their own clips. Leave completion flags to the game.
+bool serviceAnimation(u32 actor,u32 next) {
+    if (!actor || special.actor!=actor || !chestPlayer || !inTown()) return false;
+    if (special.kind==84) {
+        if (next!=1 || *reinterpret_cast<const u8*>(actor+0x840)!=1) return false;
+    } else if (!outdoor::consoleGame(special.kind) ||
+               !outdoor::consolePhase(special.kind,consoleState(),next)) return false;
+    return special.valid() && special.phase(next);
 }
 
 void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
@@ -128,6 +175,14 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
         special.phase(1);
         reinterpret_cast<void(*)(u32)>(0x5719D4)(actor);
     } else {
+        if (outdoor::consoleGame(kind)) {
+            auto& script=*reinterpret_cast<u32*>(actor+0x12C);
+            special.original=script;
+            const auto source=reinterpret_cast<const u32*>(script-8);
+            for (unsigned i=0;i<16;++i) special.dialogue[i]=source[i];
+            special.dialogue[5]=reinterpret_cast<u32>(&consoleQuery);
+            script=special.interface();
+        }
         special.signal(4);
         if (outdoor::fortune(kind)) special.phase(1);
     }
@@ -140,6 +195,12 @@ bool finishSpecial() {
     if (!outdoor::disposal(special.kind)) {
         if (special.slot>=previewSlots || traces[special.slot].actor.load()!=special.actor ||
             !registered(special.actor)) return true;
+        if (outdoor::consoleGame(special.kind)) {
+            if (consoleState()>=2) return false;
+            special.detach();
+            if (special.valid()) special.signal(14);
+            return true;
+        }
         if (outdoor::scripted(special.kind)) {
             const unsigned offset=special.kind==56?0x834:special.kind==83?0x848:0x840;
             if (*reinterpret_cast<const u8*>(special.actor+offset)==1) return false;
@@ -179,6 +240,7 @@ void finishServiceMenu() {
     if (!chestPlayer) return;
     if (special.actor) {
         if (!finishSpecial()) return;
+        special.detach();
         special.actor=0;
     } else if (!menuIdle()) return;
     const u32 player=chestPlayer;
@@ -247,6 +309,7 @@ bool musicExit() {
     const bool active=musicActive();
     resetRecords();
     selectingSong=false;
+    special.detach();
     special.actor=0;
     chestActor=musicInstance=musicSource=chestPlayer=0;
     currentSong=outdoor::noSong;

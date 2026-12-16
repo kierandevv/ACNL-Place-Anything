@@ -727,3 +727,27 @@ R142 and R143 exposed an indefinite wait on the Gossip Stone. Its script at Modu
 R144 returned to idle on all eight scripted and trash trials. In R145, Display correctly refused the tile at the house entrance without consuming the stone. On clear ground the stone offered a secret, gave a catalog search tip and returned to idle. Y restored the original pocket. The Bellpoint showed the welcome and touch-control prompts, closed on cancellation and returned to pockets. No money was transferred. The manual also displayed its own prompt and could be dismissed and recovered in R142.
 
 R146 checks the stone's phase method before entering the standing pose and again at the animation request. All eight [follow-up cases](services.csv) returned to idle with this check enabled. The test uses the same animation hook as the existing trigger resets.
+
+## Bellpoint transactions (R149)
+
+On the offline EUR WA town copy, place 2CA4 from pockets, face the machine, press A and advance the greeting. Choose Deposit on the lower screen, enter 123 and confirm. Menu 37 opened with 63,658 Bells available. The wallet changed to 63,535 and the account from 0 to 123. After returning to idle, reopen the machine and select Withdrawal. The keypad showed a balance of 123. Withdrawing 123 restored 63,658 in the wallet and 0 in the bank. Both operations closed with cue 1000961. Y returned the machine to the same pocket and the player entered the house normally.
+
+The game owns the keypad, validation and transfer. No second balance update is needed in the mod. The lab read both counters independently of the menu text. No save was made. This test does not cover loan payments, coupon exchange or persistence.
+
+The in-store Bellpoint 2ECA refused Withdrawal on an empty account. Quitting after entering 1 on the deposit keypad preserved both balances. Confirming the same deposit on a new visit produced 63,657 and 1. Withdrawing the Bell restored both original amounts. Each operation returned to idle.
+
+## Console references (R148–R153)
+
+The indoor Wii U (2F92) used cue 1000996 and launched Desert Island Escape in room 9D. The New Nintendo 3DS (3015) used 100098C and launched Puzzle League in room 9E. START and End game returned to the original house and idle action 6 in both trials. The first outdoor test displayed only a description. Passing the consoles' own phase changes through the animation hook restored the cues and fixed the handheld repeating its greeting.
+
+The room query is dispatched by the dialogue object at actor + 0x12C. Its query 62 with argument 0 returned 0 in the house and 1 outdoors. An early lab probe copied too few method entries and crashed at the next call through offset 0x20. Never use the short probe for gameplay.
+
+## Console dialogue and animation (R154–R155)
+
+The offline town service checks the resident, stored copy, actor and ModuleFtr methods. It temporarily gives only the selected console a copy of its dialogue table. The copy uses 64 bytes including the header. The original handler runs first. At query 62 the original table is restored immediately, then the service checks for argument 0, result 1, answer 1 and a still-valid town interaction before returning the house answer. The common service exit and room teardown also detach the table. No global room identity changes. The native dialogue owns the choice and scene transition.
+
+The existing animation hook handles phase 0 then 1 for the Wii U while its script byte at 0x8DC is 2. For the handheld, the script byte at 0x840 progresses from 3 to 4, requesting phases 0 and 2 respectively. Keep the player in the interaction through both stages. The handheld uses the seven-update grip from the indoor trace and the Wii U uses six. R154 launched Desert Island Escape from town and returned to the same coordinates with the Wii U still present.
+
+R155 exercised both games through Pockets → Display → A on separate EUR WA copies. The player stood at X 2096, Z 2193 facing a console at X 2096, Z 2224. Each game reached the same room and title or mode screen as indoors. START → End game returned to town with action 6 at the original position and the console still occupying the same tile. Each console could be used again, declined and picked up with Y. The seeded pocket row returned to its original six IDs. The runs stopped before playing a round or saving. Cue observations are from muted runs.
+
+R156 tapped and cancelled all eight handheld models in town. Each requested a native opening and closing cue and returned to idle. The [per-model results](services.csv) include both cue pairs. Only 3015 was used to launch Puzzle League. After the Wii U round trip in R155, a cancelled Bellpoint deposit also left the original wallet and account balances unchanged.

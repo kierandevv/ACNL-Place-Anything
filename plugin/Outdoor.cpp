@@ -764,9 +764,9 @@ bool shortResetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c) {
     return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32>(
         actor,next,a,b,c);
 }
-bool startStoneAnimation(u32 actor);
+bool serviceAnimation(u32 actor,u32 next);
 bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
-    if (next==1 && a==~0u && b==~0u && !c && !d && e==1 && startStoneAnimation(actor))
+    if (next<=2 && a==~0u && b==~0u && !c && !d && e==1 && serviceAnimation(actor,next))
         return true;
     if (auto method=resetMethod(actor,next,a,b))
         return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
@@ -904,7 +904,8 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (!param) return;
     using outdoor::Family;
     const auto group=outdoor::family(param[17]);
-    if (outdoor::disposal(param[17]) || outdoor::fortune(param[17]) || outdoor::scripted(param[17])) {
+    if (outdoor::disposal(param[17]) || outdoor::fortune(param[17]) ||
+        outdoor::scripted(param[17]) || outdoor::consoleGame(param[17])) {
         startSpecial(player,i,actor,param[17]);
         return;
     }

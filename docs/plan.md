@@ -119,7 +119,12 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check two Lovely Phone calls, bamboo grass and the instruction manual outdoors. Confirm dialogue closes and furniture can be picked up.
 - [ ] Check the remaining trash models with confirmed disposal, including special lid effects. Test restricted items, full pockets, different residents and persistence across a save.
 - [x] Dismiss both Bellpoint variants and verify the Gossip Stone gives a tip and can be picked up.
-- [ ] Verify Bellpoint deposits and withdrawals with touch controls and game console launch and exit. Check all alternate dialogue branches.
+- [x] Deposit and withdraw 123 Bells with the town Bellpoint using touch controls. Compare both balances after each transfer and recover the machine.
+- [x] Test a one-Bell deposit and withdrawal, cancellation after amount entry and an empty-account withdrawal on the in-store model.
+- [ ] Check bank balances after saving, the upper limit, payments and coupon exchange.
+- [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
+- [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.
+- [ ] Complete actual rounds, check rewards and progress after reload, and test the remaining dialogue branches and handheld variants.
 - [ ] Compare the native indoor music menu controls with the town panel. Recheck audible cues and track volume, including short notes, without conflating a live handle with heard sound.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 

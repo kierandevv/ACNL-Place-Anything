@@ -40,16 +40,17 @@ The report combines instrumented trials R112 through R128. The normal build excl
 
 ### Special actions after the baseline
 
-The [engine notes](engine.md) describe the R137–R145 follow-up. The original CSV preserves the earlier measurements. The [16 outdoor traces](services.csv) show the first grip and standing updates, last sampled return to idle, picker ID and first occurrence of each cue during cancellation or dialogue dismissal in R141 and R146. Update counts include time waiting for input. These new results are from muted EUR WA Azahar runs. Cue IDs establish requests only. Listen for audio quality and check visual timing separately.
+The [engine notes](engine.md) describe the R137–R145 follow-up. The original CSV preserves the earlier measurements. The [24 outdoor traces](services.csv) show the first grip and standing updates, last sampled return to idle, picker ID and first occurrence of each cue during cancellation or dialogue dismissal in R141, R146 and R156. Update counts include time waiting for input. These new results are from muted EUR WA Azahar runs. Cue IDs establish requests only. Listen for audio quality and check visual timing separately.
 
 | Item | Outdoor observation |
 | --- | --- |
 | Trash can 2BF5 and trash bin 2BF8 | Both opened menu 2A with indoor cue 1000463. Confirmed one and two items respectively in separate pocket tests. |
 | Lovely Phone 2CA1 | Opening cues 10008A0 and 10008A2 matched indoors. Closing cue 10008A1 and return to idle observed outdoors. |
-| Bellpoint 2CA4 and 2ECA | Both requested 1000960 at update 9 and 1000961 at 217, then returned to idle at 229 on the cancellation path. |
+| Bellpoint 2CA4 and 2ECA | Both requested 1000960 at update 9 and 1000961 at 217, then returned to idle at 229 on the cancellation path. [R149](engine.md#bellpoint-transactions-r149) also checked balances for actual deposits and withdrawals. |
 | Bamboo grass 2CA8 | Native wish dialogue with indoor cue 1000948. |
 | Instruction manual 30CB and Gossip Stone 3084 | Native text and clean exit. No new cue required by the baseline. |
-| Console 2F92 | Still pending. |
+| Wii U 2F92 | R155 requested 1000996, entered Desert Island Escape (9D) and returned to the same town tile. |
+| New Nintendo 3DS 3015 | R155 requested 100098C, entered Puzzle League (9E) and returned to the same town tile. |
 
 For the eight disposal entries, repeat Display, tap A, check menu 2A, cancel and verify the original pockets. R141 passed on 2BF5, 2BF6, 2BF7, 2BF8, 2F76, 2F98, 2FB9 and 30B0. The busing station 2F76 requested 10009C2. Use a disposable town for confirmation tests. Select expendable items, confirm once, verify the exact pocket changes, then reopen and cancel to check for a stale selection.
 
