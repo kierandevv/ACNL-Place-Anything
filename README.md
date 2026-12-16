@@ -55,7 +55,7 @@ In the EUR WA trial, face an automatic washer and tap **A** to open the lid. Wai
 
 The desk light and outdoor sign now contribute to the nearest lamp's light on the player. Lamps saved off stay out of light selection while loading. Passive clocks keep time through the game's furniture manager. Tapping one no longer reports a pending switch. The washer now runs its lid transition during restoration so its motor stops when the lid opens. Expect a short animation on reload. If A uses a tool instead, put it away with D-pad Down. Audio checks used a muted emulator and measured sound handles.
 
-Candle flames now respond to **A** outdoors. The snow machine and sprinkler share the same switch path. The campfire and fireplace still burn continuously and show a pending interaction on tap. Only one nearby lamp or lit effect contributes to the player light at a time.
+Candle flames now respond to **A** outdoors. The snow machine and sprinkler share the same switch path. The campfire and fireplace keep burning through a tap, just as they did in the indoor test. The compass and round clock are passive. Only one nearby lamp or lit effect contributes to the player light at a time.
 
 ## Run the checks
 

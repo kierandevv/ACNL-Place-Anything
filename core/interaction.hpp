@@ -20,11 +20,6 @@ inline Family family(unsigned kind) {
 inline bool passiveDecoration(unsigned kind,unsigned flags,unsigned effect,bool table=false) {
     return family(kind)==Family::Decor && !(flags&0x30) && (table || !effect);
 }
-// The generic switch changes a byte on these fires, but neither the
-// visible flame nor the ambient loop responds. Do not save a false toggle.
-inline bool unhandledFire(unsigned kind,uint16_t id) {
-    return kind==2 && (id==0x2C19 || id==0x2C44);
-}
 inline unsigned poseStates(unsigned kind) {
     const auto group=family(kind);
     return group==Family::Opening ? 4 : group==Family::Metronome ? 5 : 0;

@@ -111,7 +111,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Confirm native time progression, clock tick requests and the space console loop. Keep passive clock taps out of switch dispatch.
 - [x] Check lamp selection during saved-off startup for a green lamp, desk light and outdoor sign.
 - [x] Fix the open washer's stale motor handle and test both poses after an in-memory layout round trip.
-- [ ] Compare the compass, alarm clock and round clock indoors. Check passive movement separately from A-button behavior.
+- [x] Compare the indoor compass and round clock responses to centered taps.
+- [ ] Check the alarm clock indoors and compare compass orientation, clock hands and chimes.
 - [x] Save an open automatic washer, verify player checksums, cold boot and return through a house. Confirm both motor handles are clear after settling and retest with empty hands.
 - [ ] Compare equipped-tool priority, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 
@@ -134,7 +135,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Check the metronome beat by ear and cold boot each additional interaction in a normal save.
 - [x] Resolve the candle flame that remained visible after the native off request. Check festive candle and birthday cake flames and the snow machine spray.
 - [x] Save four tabletop effects on one table alongside a faucet, verify all six records after cold boot and relight just the candle.
-- [ ] Compare campfire and fireplace behavior with an indoor reference. Check other class 2 objects before changing the shared switch.
+- [x] Compare the campfire, fireplace and candle indoors. Keep the two fires on the shared class 2 switch.
 - [ ] Compare oil lamp brightness, spray position on moved pieces and audible effect timing indoors and outside.
 - [ ] Compare tabletop slide timing with a house and test the remaining 18 two-cell candidates and special interactions. Use the tabletop column of the catalog CSV to select cases.
 

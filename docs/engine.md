@@ -625,3 +625,25 @@ After a full emulator restart the setup for generation 14 no longer ran. All fou
 ## R85 — Reuse and switch guards
 
 A mismatched effect table or method cannot fall through to the generic switch. Tapping the fireplace and campfire produced the pending message for the correct item. The layout remained clean. In the same actor slot, a candle switched off and returned dark after an in-memory rebuild. The green lamp then switched off and on. The space heater, kitchen sink and snow machine all stayed out of point light selection. The space heater and snow machine cleared their loop handles and returned with different handles. The sink cleared 0x01000871 and requested 0x0100086F when reopened. No hardware test or listening test has been performed.
+
+## R86 — Indoor controls for fires, candle and passive items
+
+The R85 fire exceptions assumed that a switch must extinguish a flame. The indoor comparison disproved that assumption. In the isolated EUR WA house, use pockets → Display and put the player directly in front of the item. The first fireplace check from X 256 missed the interaction. Repeat with the player at (272,431), facing the piece at (272,400). Step sideways after each tap for an unobstructed picture. Compare the native state byte, sound handle and cue before and after. These samples came from the game running in Azahar. REA's Windows adapter declined the raw ARM target, so the conclusions rely on the runtime comparison.
+
+| Indoor item | Effect of centered taps |
+| --- | --- |
+| Campfire 2C19 | State changed 1 → 0 → 1. Visible flame and loop handle for 0x010007E6 persisted. |
+| Fireplace 2C44 | Same transitions. Visible flame and loop handle for 0x010007E8 persisted. |
+| Candle 2C7C | State 0 extinguished the flame with 0x01000874. State 1 relit it with 0x01000873. The indoor room brightened as well. |
+| Compass 2C11 | Two taps left the state at 0 with no new sound or action observed. |
+| Round clock 2C51 | Two taps left the state at 1. Seconds cue 0x01000860 continued with brief handles. |
+
+Remove the two fire exceptions. A continuing handle alone cannot establish what the player hears. Indoor whole-room lighting and the outdoor player light also differ. The test did not measure clock-hand accuracy, compass orientation, exact clip timing or the audio mix.
+
+## R87 — Repeat the centered tests outside
+
+The outdoor fireplace and campfire each changed from 1 to 0 to 1. The state 0 photographs still showed fire. Each actor retained its own sound handle across both taps, with the same cue IDs observed in the house. Retesting a green lamp and snow machine in that slot still gave separate off and on states. This removes the two R85 item exceptions without changing the model or audio allocations.
+
+## R88 — Compass and clock taps
+
+The compass uses the same switch method as a lamp but a different actor table. Only skip the tap for the compass family with its linked table at +0x2663C and method at +0x1E434. Movement and pickup are separate. Two outdoor taps each on the compass and round clock left the saved power untouched and generation 14 clean. The clock continued returning short-lived handles for 0x01000860. The muted test confirms sound requests only.

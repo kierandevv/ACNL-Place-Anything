@@ -751,11 +751,12 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     const u32 vt=*reinterpret_cast<const u32*>(actor);
     u32 method=0;
     const bool linked=furnitureLinked() && Process::Read32(vt+0x98,method);
-    if (linked && outdoor::passiveClock(param[17],method)) return;
     const u32 tv=tvTable.load();
+    if (linked && (outdoor::passiveClock(param[17],method) ||
+                   outdoor::passiveCompass(tv,vt,method,param[17]))) return;
     const unsigned pose=linked ? outdoor::poseOffset(tv,vt,method,param[17]) : 0;
     unsigned states=0;
-    if (linked && !outdoor::unhandledFire(param[17],piece.item&65535)) {
+    if (linked) {
         if (pose) states=outdoor::poseStates(param[17]);
         else if (outdoor::family(param[17])==outdoor::Family::Effect)
             states=outdoor::effectSwitch(tv,vt,method,param[17]) ? 2 : 0;

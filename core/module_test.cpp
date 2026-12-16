@@ -6,8 +6,10 @@ using namespace outdoor;
 int main() {
     constexpr unsigned base=0xC73000,tv=base+0x2ACD4;
     static_assert((previewSlots-baselineSlots)*(96000+2944)<=deviceTransfer-0x16C000,"Actor reserve too small");
-    assert(unhandledFire(2,0x2C19) && unhandledFire(2,0x2C44));
-    assert(!unhandledFire(2,0x2B69) && !unhandledFire(61,0x2C19));
+    // Campfire and fireplace use the generic two-state switch indoors.
+    assert(family(2)==Family::Switch && !momentary(2));
+    assert(powerStates(tv,base+0x2B764,base+0x1E434)==2);
+    assert(nextPower(2,1)==0 && nextPower(2,0)==1);
     assert(effectSwitch(tv,base+0x27DDC,base+0xA3A0,61));
     assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A0,62));
     assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A4,61));
@@ -33,6 +35,10 @@ int main() {
         assert(!passiveClock(kind,0x572D48));
     }
     assert(!passiveClock(46,0x572D44));
+    assert(passiveCompass(tv,base+0x2663C,base+0x1E434,46));
+    assert(!passiveCompass(tv,base+0x2663C,base+0x1E434,1));
+    assert(!passiveCompass(tv,base+0x2B764,base+0x1E434,46));
+    assert(!passiveCompass(tv,base+0x2663C,base+0x1E438,46));
     assert(savedPose(1)==1 && savedPose(3)==2 && !savedPose(0) && !savedPose(2));
     assert(poseTarget(10,3,1,4)==0 && poseTarget(10,1,2,4)==2);
     assert(poseTarget(10,3,2,4)<0 && poseTarget(10,1,1,4)<0);
