@@ -63,6 +63,40 @@ int main(int argc,char** argv) {
             assert(footprint(1,shape,20,20,turn,x,z,q)!=p.covers(x,z));
         }
     }
+    for (unsigned shape=0;shape<=4;++shape) for (unsigned dir=0;dir<4;++dir) {
+        const int dx[]={0,1,0,-1},dz[]={1,0,-1,0};
+        int px=40+dx[dir],pz=40+dz[dir],x=-1,z=-1;
+        auto clear=[](const acnl_outdoor::Placement&) { return true; };
+        assert(findAnchor(1,shape,40,40,dir,px,pz,clear,x,z));
+        assert(footprint(1,shape,x,z,dir,px,pz,p) && p.covers(40,40));
+        assert(!p.covers(px,pz));
+        assert(slideOrigin(p,x,z,p.centerX(),p.centerZ()));
+        assert(slideOrigin(p,x,z,x*32+16,z*32+16));
+        assert(!slideOrigin(p,x,z,p.centerX()+1,p.centerZ()));
+        assert(!slideOrigin(p,px,pz,p.centerX(),p.centerZ()));
+        auto reject=[](const acnl_outdoor::Placement&) { return false; };
+        x=z=-1;
+        assert(!findAnchor(1,shape,40,40,dir,px,pz,reject,x,z));
+        assert(x==-1 && z==-1);
+    }
+    {
+        using namespace acnl_outdoor;
+        Registry<2> grid;
+        const Map clear{96,80,[](void*,uint16_t,uint16_t){return true;},nullptr};
+        auto level=[](const Placement&){return true;};
+        Placement prior{},target{};
+        size_t slot=2,other=2;
+        assert(footprint(1,1,40,40,2,-1,-1,prior));
+        assert(footprint(1,1,40,40,3,-1,-1,target));
+        assert(grid.place(prior,clear,slot)==Result::ok);
+        assert(!reserveTurn(grid,slot,target,40,41,clear,level));
+        assert(grid.place({2,39,41,1,1,0},clear,other)==Result::ok);
+        assert(!reserveTurn(grid,slot,target,40,39,clear,level));
+        assert(grid.get(slot)->covers(39,40));
+        grid.remove(other);
+        assert(reserveTurn(grid,slot,target,40,39,clear,level));
+        assert(grid.get(slot)->covers(40,41) && !grid.get(slot)->covers(39,40));
+    }
     const unsigned expected[]={1,2,4,6,9};
     for (unsigned n=0;n<256;++n) {
         unsigned shape=n&15;

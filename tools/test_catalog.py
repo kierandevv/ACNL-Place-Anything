@@ -11,18 +11,27 @@ class CatalogTest(unittest.TestCase):
         for high in range(16):
             for low in range(16):
                 expected = 'wall' if high in (4, 5) else (
-                    'large' if low else 'candidate')
+                    'unknown shape' if low > 4 else 'large trial' if low else 'candidate')
                 self.assertEqual(catalog.gate(0x55, high << 4 | 15, 0xF0 | low), expected)
 
     def test_unknown_table(self):
         with self.assertRaises(ValueError):
             catalog.audit(b'')
 
-    def test_two_cell_trial(self):
-        self.assertEqual(catalog.gate(35, 4, 1, 0x2C81), 'two-cell trial')
-        self.assertEqual(catalog.gate(35, 4, 2, 0x2C81), 'large')
+    def test_large_trial(self):
+        self.assertEqual(catalog.gate(35, 4, 1, 0x2C81), 'large trial')
+        self.assertEqual(catalog.gate(35, 4, 2, 0x2C81), 'large trial')
         self.assertEqual(catalog.gate(35, 0x40, 1, 0x2C81), 'wall')
-        self.assertEqual(catalog.gate(35, 4, 1, 0x2C82), 'large')
+        self.assertEqual(catalog.gate(35, 4, 1, 0x29DF), 'large trial')
+        self.assertEqual(catalog.gate(16, 4, 1, 0x29E2), 'large trial')
+
+    def test_family(self):
+        for kind in range(23, 27):
+            self.assertEqual(catalog.interaction(kind, 0), 'regular dresser')
+        self.assertEqual(catalog.interaction(19, 0), 'front seat')
+        self.assertNotEqual(catalog.interaction(19, 1), 'front seat')
+        self.assertEqual(catalog.interaction(39, 0), 'music player')
+        self.assertEqual(catalog.interaction(41, 0), 'broadcast')
 
     def test_rows(self):
         # Synthetic records only. No game files needed for this test.
@@ -35,7 +44,7 @@ class CatalogTest(unittest.TestCase):
         with patch.object(catalog, 'SHA256', catalog.hashlib.sha256(data).hexdigest()):
             rows = catalog.audit(data)
         self.assertEqual(len(rows), 1773)
-        self.assertEqual(rows[0], ('29DF', 'candidate', 'untested'))
+        self.assertEqual(rows[0], ('29DF', 'candidate', catalog.OBSERVED[0x29DF]))
         self.assertEqual(rows[-1], ('30CB', 'wall', 'untested'))
         self.assertEqual(sum(r[2] != 'untested' for r in rows), len(catalog.OBSERVED))
 

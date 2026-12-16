@@ -9,10 +9,16 @@ from pathlib import Path
 SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
+    0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',
+    0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
+    0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
+    0x2A44: 'kiddie wardrobe | dresser drag, swap, return, close and pickup',
+    0x2A5E: 'robo stereo | two tracks, stop, resume after save, handle cleared on pickup',
     0x29EF: 'ranch chair | front sit, stand and pickup',
     0x2A24: 'green chair | front sit, stand and pickup',
     0x2A28: 'green lamp | switch state changed, illumination unverified',
     0x2BA3: 'paper tiger | repeated animation and pickup',
+    0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
     0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
     0x2C7B: 'fan | stopped and restarted',
@@ -26,9 +32,10 @@ def gate(kind, mounting, shape, item=0):
         return 'invalid'
     if mounting >> 4 in (4, 5):
         return 'wall'
-    if item == 0x2C81 and (shape & 15) == 1:
-        return 'two-cell trial'
-    return 'large' if shape & 15 else 'candidate'
+    size = shape & 15
+    if size > 4:
+        return 'unknown shape'
+    return 'large trial' if size else 'candidate'
 
 
 def audit(data):
@@ -45,19 +52,47 @@ def audit(data):
     return rows
 
 
+def interaction(kind, shape):
+    """Dispatch candidates, independent of whether placement is allowed."""
+    if kind in (16, 19, 20) and not shape:
+        return 'front seat'
+    if 23 <= kind <= 26:
+        return 'regular dresser'
+    if kind == 35 and shape == 1:
+        return 'single bed'
+    if 38 <= kind <= 40:
+        return 'music player'
+    if kind in (41, 42):
+        return 'broadcast'
+    if kind == 45:
+        return 'instrument'
+    if 57 <= kind <= 60:
+        return 'clock'
+    return 'check actor'
+
+
+def checklist(data, rows):
+    for item, gate_name, observation in rows:
+        start = (int(item, 16) - 0x2000) * 30
+        kind, shape = data[start + 17], data[start + 23] & 15
+        yield (item, gate_name, observation, kind, shape, interaction(kind, shape))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('table', type=Path)
     parser.add_argument('--csv', action='store_true', help='Write the checklist to stdout')
     args = parser.parse_args()
     try:
-        rows = audit(args.table.read_bytes())
+        data = args.table.read_bytes()
+        rows = audit(data)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if args.csv:
         out = csv.writer(sys.stdout, lineterminator='\n')
-        out.writerow(('item_hex', 'placement_gate', 'eur_wa_azahar_observation'))
-        out.writerows(rows)
+        out.writerow(('item_hex', 'placement_gate', 'eur_wa_azahar_observation',
+                      'class', 'shape', 'test_family'))
+        out.writerows(checklist(data, rows))
     else:
         print(f'{len(rows)} furniture IDs, {len(OBSERVED)} with recorded observations')
         for status, count in sorted(Counter(row[1] for row in rows).items()):

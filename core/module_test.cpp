@@ -1,15 +1,15 @@
 #include "module.hpp"
 #include <cassert>
+#include <map>
 using namespace outdoor;
 int main() {
-    assert(villageSound(0x200016,0,true,0x180000));
-    assert(!villageSound(0x200016,0,true,0x17FFFF));
-    assert(!villageSound(0x200016,0,false,0x180000));
-    assert(!villageSound(0x200016,3,true,0x180000));
-    assert(!villageSound(0x26,0,true,0x180000));
-    assert(routeAudio(0xC800,0x110000));
-    assert(!routeAudio(0xC800,0x10FFFF));
-    assert(!routeAudio(0x6800,0x110000));
+    for (auto sound:effects) assert(sharedEffect(sound));
+    assert(!sharedEffect(0x06000006) && !sharedEffect(0x1000887));
+    assert(villageSound(0x200016,0,true,deviceTransfer));
+    assert(!villageSound(0x200016,0,true,deviceTransfer-1));
+    assert(!villageSound(0x200016,0,false,deviceTransfer));
+    assert(!villageSound(0x200016,3,true,deviceTransfer));
+    assert(!villageSound(0x26,0,true,deviceTransfer));
     assert(powerStates(0xC9DCD4,0xC99E08,0xC7984C)==3);
     assert(powerStates(0xC9DCD4,0xC9A09C,0xC79D18,0x2BA3)==2);
     assert(!powerStates(0xC9DCD4,0xC9A09C,0xC79D18,0x2B22));
@@ -33,25 +33,25 @@ int main() {
     assert(!powerStates(unresolved,unresolved,0));
     assert(dllBytes(originalInstruction)+originalNet==0x3CD800);
     assert(0x400A8+transfer >= fileBytes+4096);
-    uint32_t dll=originalInstruction, net=originalNet;
-    bool busy=true, fail=true;
-    auto match=[&](uint32_t addr,uint32_t word) {
-        if (addr==dllSite) return word==dll;
-        if (addr==netSite) return word==net;
-        if (addr==0x952CB4) return !busy;
-        return true;
-    };
-    auto write=[&](uint32_t addr,uint32_t word) {
-        if (addr==netSite) net=word;
-        else if (!fail) dll=word;
-        assert(dllBytes(dll)+net<=0x3CD800);
-    };
-    assert(!reserveModules(match,write));
-    busy=false;
-    assert(!reserveModules(match,write));
-    assert(dll==originalInstruction && net==originalNet);
-    fail=false;
+    std::map<uint32_t,uint32_t> image={{0x100050,0xA10A03E4},{0x952CB4,0},
+        {0x952CA8,0},{0x952C48,0},{0x953390,0}};
+    for (auto w:budget) assert(image.emplace(w.site,w.before).second);
+    const auto original=image;
+    uint32_t fail=0;
+    auto match=[&](uint32_t addr,uint32_t word){ return image.at(addr)==word; };
+    auto write=[&](uint32_t addr,uint32_t word){ if (addr!=fail) image.at(addr)=word; };
+    for (auto w:budget) {
+        fail=w.site;
+        assert(!reserveModules(match,write) && image==original);
+    }
+    fail=0;
+    for (auto pair:original) {
+        image[pair.first]^=1;
+        auto changed=image;
+        assert(!reserveModules(match,write) && image==changed);
+        image=original;
+    }
     assert(reserveModules(match,write));
-    assert(dll==expandedInstruction && net==adjustedNet);
+    for (auto w:budget) assert(image.at(w.site)==w.after);
     assert(!reserveModules(match,write));
 }

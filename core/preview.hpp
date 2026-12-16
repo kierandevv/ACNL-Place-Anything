@@ -37,6 +37,55 @@ inline bool footprint(uint32_t item,uint8_t shapeByte,int ax,int az,uint8_t turn
     return true;
 }
 
+inline bool slideOrigin(const acnl_outdoor::Placement& cells,int ax,int az,float x,float z) {
+    if (!cells.covers(ax,az)) return false;
+    return (x==cells.centerX() && z==cells.centerZ()) ||
+           (x==ax*32+16 && z==az*32+16);
+}
+
+// Test the bounding rectangle swept by the old and new cells. Allow
+// the actor's own footprint, but reject a player or another displayed item.
+template<size_t N,class Level>
+bool reserveTurn(acnl_outdoor::Registry<N>& grid,size_t index,
+                 const acnl_outdoor::Placement& target,int px,int pz,
+                 const acnl_outdoor::Map& field,Level level) {
+    const auto old=grid.get(index);
+    if (!old || old->item!=target.item || old->width!=target.width || old->height!=target.height)
+        return false;
+    const auto x=old->x<target.x ? old->x : target.x;
+    const auto z=old->y<target.y ? old->y : target.y;
+    const auto ex=old->endX()>target.endX() ? old->endX() : target.endX();
+    const auto ez=old->endY()>target.endY() ? old->endY() : target.endY();
+    if (ex>field.width || ez>field.height || ex-x>3 || ez-z>3) return false;
+    acnl_outdoor::Placement sweep{target.item,x,z,uint8_t(ex-x),uint8_t(ez-z),0};
+    if (sweep.covers(px,pz) || !level(sweep)) return false;
+    auto check=grid;
+    check.remove(index);
+    size_t slot=N;
+    using acnl_outdoor::Result;
+    return check.place(sweep,field,slot)==Result::ok &&
+           grid.move(index,target.x,target.y,target.quarterTurns,field)==Result::ok;
+}
+
+// Search anchors whose rectangle still contains the selected front cell.
+// An off-center anchor can otherwise put a wide item over the player.
+template<class Accept>
+bool findAnchor(uint32_t item,uint8_t shape,int x,int z,uint8_t rotation,
+                int px,int pz,Accept accept,int& ax,int& az) {
+    const int offsets[][2]={{0,0},{0,-1},{1,0},{0,1},{-1,0},{-1,-1},{1,-1},{1,1},{-1,1}};
+    for (const auto& offset:offsets) {
+        if (shape<2 && (offset[0] || offset[1])) break;
+        const int tx=x+offset[0],tz=z+offset[1];
+        acnl_outdoor::Placement bounds{};
+        if (!footprint(item,shape,tx,tz,rotation,px,pz,bounds) ||
+            !bounds.covers(x,z) || !accept(bounds)) continue;
+        ax=tx;
+        az=tz;
+        return true;
+    }
+    return false;
+}
+
 // Active cells have the same indices as the native request records.
 struct Previews {
     acnl_outdoor::Registry<previewSlots> cells;

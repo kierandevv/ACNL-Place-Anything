@@ -10,29 +10,33 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 On EUR Welcome amiibo 1.5 in Azahar, Display supports up to three pieces at a time. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
 
-The **common bed** is the first two-tile trial. Walk into its long side to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y. To move or turn the bed, pick it up and display it again facing the desired direction. All other supported pieces use a single tile.
+The placement trial checks the complete footprint of floor pieces up to 3×3. It keeps the selected front tile under the furniture and rejects overlapping or uneven placements. Wall pieces and tabletop stacking are pending. Walk into the long side of the **common bed** to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y.
 
-**R17 persistence trial.** Display puts the real item in the last available regular dresser slot. Leave that slot untouched while the piece is outside. On returning to town, the plugin checks that the slot still holds the same item before recreating the model. Press Y to return it to the original pocket or another empty one. Full pockets leave the piece outside.
+**Storage and saves.** Display puts the real item in the last available regular dresser slot. Leave that slot untouched while the piece is outside. On returning to town, the plugin checks that the slot still holds the same item before recreating the model. Press Y to return it to the original pocket or another empty one. Full pockets leave the piece outside.
 
-The layout belongs to the current town and resident. Save normally to keep placements, movement, turns and pickups across restarts. Power and animation states reset. Back up the town and its matching `sdmc/Vapecord/Outdoor-*.bin` files together. If the layout cannot be loaded, check the dresser before replacing anything. To uninstall, collect the pieces with Y and save first.
+The layout belongs to the current town and resident. Save normally to keep placements, movement, turns and pickups across restarts. Supported switches remember on or off. One-shot animations reset. Back up the town and its matching `sdmc/Vapecord/Outdoor-*.bin` files together. If the layout cannot be loaded, check the dresser before replacing anything. To uninstall, collect the pieces with Y and save first.
 
 Face a landed piece and tap **A** to interact. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The paper tiger nods and resets for another tap. The green lamp changes state. Audible TV sound and visible outdoor lighting still need verification.
 
+Tap **A** on a wardrobe to open regular storage. Close it with **B**. If you withdraw a displayed item from its reserved slot, the plugin is designed to retire its outdoor actor when normal play resumes. Use Y for routine pickup.
+
+Tap **A** on a music player to cycle registered tracks. The next tap after the last song stops playback. Register songs indoors for now. The mod saves the selected track and starts it again when the stereo returns. The original indoor playlist screen is still pending. Tap A on the conga to play individual notes.
+
 To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Walking into the front also worked on the pine chair. Push the Circle Pad away from the chair back to stand. Face it again and press **Y** to pick it up.
 
-**Hold A** facing a landed single-tile piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
+**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player does not perform the indoor grabbing animation yet.
 
-Other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
+Other standard one-tile seats are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 
-**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Village TV support also uses 484 KiB from the offline network heap. Use a backed-up test town for save experiments.
+**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,456 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks and 100 KiB of TV buffers. Use a backed-up test town for save experiments.
 
 The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
 
-[Progress and test matrix](docs/plan.md) · [Azahar test](docs/test.md) · [Engine findings](docs/engine.md) · [VapeCord compatibility](docs/vapecord.md) · [Placement tests](core/README.md)
+[Indoor behavior checklist](docs/parity.md) · [Progress and test matrix](docs/plan.md) · [Azahar test](docs/test.md) · [Engine findings](docs/engine.md) · [VapeCord compatibility](docs/vapecord.md) · [Placement tests](core/README.md)
 
 ## Run the checks
 
-With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the eight host suites in a temporary directory, runs the catalog tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
+With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the nine host suites in a temporary directory, runs the catalog tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
 
 ~~~powershell
 python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --vapecord refs/Vapecord-ACNL-Plugin

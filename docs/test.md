@@ -43,11 +43,18 @@ python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin'
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --csv > local/catalog.csv
 ~~~
 
-The local sample contains 1,126 single-cell candidates, one two-cell trial, 527 other large pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for eight items. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
+The local sample contains 1,126 single-cell candidates, 40 two-cell bed candidates, 488 other large pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for individual items. The class, shape and test family guide testing. A family label does not establish successful interaction. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
 
 ## Common bed trial
 
-Face south on level ground with the tile ahead and its western neighbor empty. Display the common bed. Walk into the long side, then move the stick north to get up. Try to place a TV on the foot half. Confirm the TV stays in pockets. Face the foot half and press Y. Place the TV there and try the bed again from the original spot. The bed should stay in pockets even when the pillow tile is clear. Clear the TV and repeat pickup at the pillow end. Direct bed rotation, pushing and pulling remain disabled.
+Face south on level ground with the tile ahead and its western neighbor empty. Display the common bed. Walk into the long side, then move the stick north to get up. Try to place a TV on the foot half. Confirm the TV stays in pockets. Face the foot half and press Y. Place the TV there and try the bed again from the original spot. The bed should stay in pockets even when the pillow tile is clear. Clear the TV and repeat pickup at the pillow end. Test pushing by one tile into empty space, then into an obstruction. Record both actor coordinates after each attempt. Test direct rotation and pulling separately.
+
+## Native services on an isolated town
+
+1. Display a kiddie wardrobe. Tap A and wait for the regular dresser. Select each page, move an ordinary item from a pocket into storage and back, close with B and pick up with Y. Check exact item words and inventory counts. Repeat with a full dresser and a changed reserved slot on a separate copy.
+2. Start with two songs registered indoors. Place a robo stereo. Tap A four times, pausing between presses. Expect the first song, second song, silence, then the first song. Walk away and back. Save on the second song, restart, collect the stereo and confirm silence. Check the library and an empty library separately.
+3. Place a conga next to the stereo. Tap A twice with and without music. Check the handle, then listen for both notes and any interruption to the stereo. Confirm the house music is unchanged after entering and leaving.
+4. Place a running fan and turn it off. Let it coast to a stop. Save and continue. A must start it again. Repeat with a lamp and TV. Check what is visible and audible in addition to switch state.
 
 ## Install or revert
 

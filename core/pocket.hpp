@@ -55,10 +55,12 @@ struct Retreat {
     }
 };
 struct Target { int x, z; uint8_t rotation; };
-// Only standard one-cell front-entry seats verified in the EUR profile.
-inline bool frontSeat(uint16_t item) {
-    return item==0x2BC7 || item==0x2A24 || item==0x29EF;
+// Decimal class IDs from the EUR WA item table.
+inline bool chest(unsigned kind) { return kind>=23 && kind<=26; }
+inline bool frontChair(unsigned kind,unsigned shape) {
+    return shape==0 && (kind==16 || kind==19 || kind==20);
 }
+inline bool singleBed(unsigned kind,unsigned shape) { return kind==35 && shape==1; }
 // Action 121 takes the approach angle and turns 180 degrees at the seat.
 inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }
 // The game advances along that approach by reach minus seven units.

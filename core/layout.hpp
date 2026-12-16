@@ -1,5 +1,6 @@
 #pragma once
 #include "loan.hpp"
+#include "music.hpp"
 #include "stage.hpp"
 
 namespace outdoor {
@@ -7,6 +8,9 @@ namespace outdoor {
 struct Record {
     uint32_t item;
     uint8_t x,z,rotation,pocket,shelf,height;
+    // 0 follows the native initial state, 1 requests off, 2 requests on.
+    uint8_t power;
+    uint8_t song; // 0 silent, otherwise registered track index + 1
 };
 struct Layout {
     uint32_t key, generation;
@@ -16,12 +20,16 @@ struct Layout {
         if (!key) return false;
         for (unsigned i=0;i<previewSlots;++i) {
             const Record& p=pieces[i];
-            if (!p.item) continue;
+            if (p.song>songCount || p.power>2 || (p.song && p.power)) return false;
+            if (!p.item) {
+                if (p.song || p.power) return false;
+                continue;
+            }
             const unsigned id=p.item&65535;
             if (id<0x29DF || id>0x30CB || p.x<16 || p.x>=96 || p.z<16 ||
                 p.z>=80 || p.rotation>3 || p.pocket>=16 || p.shelf>=180 || p.height>248) return false;
             for (unsigned j=0;j<i;++j)
-                if (pieces[j].item && pieces[j].shelf==p.shelf) return false;
+                if ((pieces[j].item && pieces[j].shelf==p.shelf) || (pieces[j].song && p.song)) return false;
         }
         return true;
     }
@@ -49,7 +57,7 @@ struct LayoutFile {
         return v;
     }
     void encode(const Layout& layout) {
-        put(0,0x01414C50); // PLA, version 1
+        put(0,0x02414C50); // PLA, version 1
         put(4,layout.key);
         put(8,layout.generation);
         for (unsigned i=0;i<previewSlots;++i) {
@@ -58,21 +66,25 @@ struct LayoutFile {
             put(n,p.item);
             bytes[n+4]=p.x;
             bytes[n+5]=p.z;
-            bytes[n+6]=p.rotation;
-            bytes[n+7]=p.pocket;
+            bytes[n+6]=uint8_t(p.rotation | (p.power<<2) | (p.song<<4));
+            bytes[n+7]=uint8_t(p.pocket | (p.song&0xf0));
             bytes[n+8]=p.shelf;
             bytes[n+9]=p.height;
         }
         put(sizeof(bytes)-4,fingerprint(bytes,sizeof(bytes)-4));
     }
     bool decode(uint32_t key,Layout& out) const {
-        if (get(0)!=0x01414C50 || get(4)!=key || !get(8) ||
+        const bool legacy=get(0)==0x01414C50;
+        if ((!legacy && get(0)!=0x02414C50) || get(4)!=key || !get(8) ||
             get(sizeof(bytes)-4)!=fingerprint(bytes,sizeof(bytes)-4)) return false;
         Layout layout{key,get(8),{}};
         for (unsigned i=0;i<previewSlots;++i) {
             unsigned n=12+i*10;
-            layout.pieces[i]={get(n),bytes[n+4],bytes[n+5],bytes[n+6],
-                              bytes[n+7],bytes[n+8],bytes[n+9]};
+            const uint8_t packed=bytes[n+6];
+            if (legacy && (packed>3 || bytes[n+7]>15)) return false;
+            layout.pieces[i]={get(n),bytes[n+4],bytes[n+5],uint8_t(packed&3),
+                              uint8_t(bytes[n+7]&15),bytes[n+8],bytes[n+9],uint8_t((packed>>2)&3),
+                              uint8_t((packed>>4)|(bytes[n+7]&0xf0))};
         }
         if (!layout.valid()) return false;
         out=layout;

@@ -1,0 +1,58 @@
+"""Check the EUR sound archive layout locally without exporting any audio."""
+import argparse
+import hashlib
+from pathlib import Path
+import struct
+
+SHA256 = '985371339649cb9d43bd6b9a6f40ae1be04c0e213be78b020be9da538f80d6b5'
+
+
+def verify(data):
+    if hashlib.sha256(data).hexdigest() != SHA256:
+        raise ValueError('Unrecognized GardenSound.bcsar revision')
+
+    def word(offset):
+        return struct.unpack_from('<I', data, offset)[0]
+
+    def entry(table, index):
+        if index >= word(table):
+            raise ValueError('Index outside sound table')
+        return table + word(table + 8 + index * 8)
+
+    def info(kind, index):
+        base = word(36) + 8
+        return entry(base + word(base + 4 + kind * 8), index)
+
+    def offset(file_id):
+        return word(48) + 8 + word(info(6, file_id) + 16)
+
+    def group_files(index):
+        group = offset(word(info(4, index)))
+        if data[group:group+4] != b'CGRP':
+            raise ValueError('Expected a native group')
+        table = group + word(group + 24) + 8
+        return {word(entry(table, i)) for i in range(word(table))}
+
+    village, house, extension = map(group_files, (1, 5, 6))
+    sequences = set()
+    for sound, expected in ((0x886, 626), (0x945, 627), (0x966, 629)):
+        file_id = word(info(0, sound))
+        start = offset(file_id)
+        if file_id != expected or data[start:start+4] != b'CSEQ':
+            raise ValueError('Unexpected shared sequence')
+        sequences.add(file_id)
+    if not sequences <= house or sequences & (village | extension):
+        raise ValueError('Unexpected furniture sequence membership')
+    if word(info(2, 0x115)) not in extension:
+        raise ValueError('Unexpected conga bank')
+    return sum(word(info(6, seq) + 20) for seq in sequences)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('archive', type=Path)
+    try:
+        size = verify(parser.parse_args().archive.read_bytes())
+        print(f'Validated the conga bank and three shared sequences ({size:,} bytes)')
+    except (OSError, ValueError) as error:
+        parser.error(str(error))

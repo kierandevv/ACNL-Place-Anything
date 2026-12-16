@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Three active pieces, Y pickup, pocket recovery, fan, three chairs, paper tiger, common bed and scheduled TV picture tested. Sound and lamp partial | Pending |
+| EUR Welcome amiibo 1.5 | Three active pieces, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Lighting and audible output pending | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -57,18 +57,28 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
 - [x] Verify full dresser refusal and two simultaneous returns on room exit in Azahar.
 - [x] Trigger two paper tiger animations on the same actor, confirm both resets and recover the piece with Y.
-- [x] Classify all 1,773 IDs in the local furniture range by placement eligibility. Track the eight observed items separately in the [catalog checklist](test.md#catalog-checklist).
+- [x] Classify all 1,773 IDs in the local furniture range by placement eligibility. Track observed items separately in the [catalog checklist](test.md#catalog-checklist).
 - [x] Reject the common bed before spawning. Test front sitting, standing and pickup with green and ranch chairs.
 - [x] Match all 20 footprint layouts and centers to the EUR tables on the host. Test blocked second tiles, turns into the player and rejected moves without changing the old reservation.
 - [x] Enable the common bed as a two-cell trial. Verify the pivot, lie down, get up, pick up from either half and reject overlaps in both placement orders.
-- [ ] Test bed entry and exit in every orientation and near obstacles. Add two-cell movement and rotation with clearance checks before extending support to other large items.
+- [ ] Test bed entry and exit in every orientation and near obstacles. Test six- and nine-cell pieces across repeated room transitions.
 - [ ] Add terrain and access checks.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [ ] Verify moved and turned furniture across repeated house visits and restarts, including occupied tiles and full pockets.
-- [ ] Test interrupted writes, day changes, building construction, uninstall and conflicting map edits. Restore switch states separately.
+- [x] Verify version 1 layout import, fan off after save and continue, and a moved desktop TV.
+- [x] In an isolated town, open and dismiss regular storage with a kiddie wardrobe. Verify input resumes with Y.
+- [x] Move a chair into an empty pocket from native storage, swap with an occupied slot and reverse both operations.
+- [x] Move and turn a ranch bed, reject a turn into the player and a push into the TV, turn a four-cell bed four times and recover both with Y.
+- [ ] Exercise stacking and withdrawal of a displayed item in the storage UI.
+- [x] Verify playback handles on two registered tracks, track change, explicit stop, pickup and restored selection after saving.
+- [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
+- [ ] Check stereo output, song registration, playlist selection, shuffle, natural track end and interaction between multiple players.
+- [ ] Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Resolve outdoor wall support and layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 
 No release has been requested. Maintain the table as observations arrive.
+
+The [indoor behavior checklist](parity.md) tracks the full acceptance scope.

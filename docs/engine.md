@@ -241,3 +241,63 @@ The two 46-byte files alternate by generation. Each contains a version, a town a
 On an isolated EUR WA 1.5 town, generation 1 contained a desktop TV at (65,69) with rotation 3. Display placed a pine chair at (65,68). Save and continue wrote generation 2 and restored both actors at the same coordinates. Y returned the chair to pocket 11. Save and quit wrote generation 3 with only the TV, cleared dresser slot 178 and left the existing chair in slot 3 alone. All eight player checksums passed. The test adapter supplied inputs and logged state. The normal build excludes it.
 
 A cold boot selected generation 3 over generation 2. Only the TV was restored. Entering the house (room 3) cleared the actor. On exit the game created a new TV actor at the same map coordinates, with matrix updates and no placement throw. This checks actor state through logs. Screen appearance and interaction after restoration still need a visual play test.
+
+### R18 class dispatch and layout upgrade
+
+Use the local 30-byte item record's class at decimal offset 17 and low shape nibble at 23. The one-cell gate includes 123 potential front seats (16, 19 and 20), 74 regular storage candidates (23–26) and 14 stereos (38–40). Forty class-35 beds use the tested two-cell geometry. These are test counts. They do not measure working items. Reject wall mounting before interpreting shape.
+
+Version 2 retains 46 bytes and the previous generation scheme. The low two bits of the old rotation byte hold orientation. Bits 2–3 store 0 for the actor default, 1 for off and 2 for on. Version 1 accepts only unmodified rotations. Reapply persistent state to ready actors through validated methods. Skip the paper tiger and other transient events. A fan's coast-down requests off. Back up both generations before downgrading because the old build cannot read version 2.
+
+### R19 service trials
+
+The general VapeCord menu helper begins a talk pose. The first isolated kiddie wardrobe trial reached menu 3D and closed on B, but further actions failed. A raw request alone allowed Y afterward without a confirmed open menu. The next build pairs the standing talk pose with BsMenuMgr::OpenChest, waits for BsMenuMgr::IsIdle and requests rest only if the same resident is still in action 15. Check dresser ownership after closing the menu to avoid treating a drag as a withdrawal.
+
+The combined trial held menu 3D for multiple updates with action 15. B dismissed it. Y then returned the kiddie wardrobe (2A44) to pockets. This confirms the open and close paths. A successful item transfer needs a separate check. The exotic chair (29E3) accepted a seating request and Y returned it after a stick exit. The fan (2C7B) went from 1 to 2, saved and continued, then accepted a transition from 0 to 1 after restoration.
+
+### Native music
+
+The [reference furniture manager](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsFtrMgr.cpp) gates the room music service on stage kind. The native audio selection screens belong to ModuleIndoor. Requesting those screens without that module would be unsafe.
+
+Start the native room music service on demand when the sound extension exists and the largest aligned stage block is at least 24 KiB. The player object takes 1,944 bytes and the rhythm manager another 452 bytes before their dependencies. Use the actor table index as the sound source. Extend the music checks in Calc and EndFinalize only for the matching service instance. The game updates volume, tracking and playback. Let it destroy the service during furniture manager teardown.
+
+In the muted test profile the robo stereo (2A5E) cycled two registered tracks at indices 0 and 3. Both reached state 7 with different live handles, volume scale 1 and distance gain 1. A third tap stopped playback. Starting again then picking up with Y also cleared the handle and object. Save and continue subsequently returned to town with no music instance. The test library was a fixture in a copied save. This does not verify speaker output or record registration.
+
+### R20 wider placements and saved music
+
+Check the facing tile first. For larger rectangles, search nearby anchors that still contain that tile and exclude the player. Check every covered cell and its terrain before reserving the rectangle. A failed search leaves the item in pockets. For a translation the origin and the entire stored footprint move by the same vector. Quarter turns that would need a new pivot require separate testing.
+
+In the 46-byte version 2 layout each record stores rotation in bits 0–1 and power in bits 2–3 of byte 6. A one-based song selection shares the high nibbles of bytes 6 and 7. The low nibble of byte 7 is the pocket. Zero means silent. Only one source may have a song, and restoration requires a registered track on a stereo. This saves the selection, not the playback cursor.
+
+### R21–R25 device memory and sound loading
+
+The conga returned note numbers but the sound handle was null. In the test adapter StartSound returned 5 (missing sequence). Loading GROUP_HOUSE_EXT into the old network-backed heap failed with request state 4. The [archive loader](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/lib/nw/src/nw/snd/internal/snd_SoundArchiveLoader.cpp) requires device memory for wave data. Native playback needs both the bank and the sequence.
+
+| EUR WA allocation | Stock | Device audio trial |
+|---|---:|---:|
+| Device memory | 0x31B8000 | 0x3324000 |
+| Stage heap within device memory | 0xEB8000 | 0x1024000 |
+| Non-device root | 0x3CD800 | 0x261800 |
+| Module heap within root | 0x1B8000 | 0x1C8000 |
+| Network heap within root | 0x215800 | 0x99800 |
+
+The nested budgets balance. Startup transfers 0x16C000 between the root and device pools, with 0x10000 more inside the root for ModuleFtr. Check both device limits and both app-memory calculations before the first write. Reject late startup or mismatched words. The host test injects a failure at each write and verifies restoration. The stage now owns a 0x150000 extension and both original 0xC800 TV buffers. The old TV allocator hooks are gone. This remains emulator-only. Offline play is essential.
+
+The first device-backed run loaded group 6 into heap 4 and loaded the conga sequence. The sound engine reported success twice and returned live handles for notes 8 and 4. A robo stereo was playing registered song 3. Entering the house destroyed the village player and used a different indoor instance. Leaving created a fresh village player with song 3, a new sound handle and distance gain responding to movement. The largest observed free network block was 0x708B8. This is a snapshot, not a worst-case bound.
+
+The group has the conga bank but lacks sequences 626, 627 and 629. These total 45,152 bytes and belong to group 5. Requesting every dependency of a representative sound failed for two sequences. The next trial narrows the worker load flag to sequence only for those three IDs on the exact outdoor heap during setup. Other loads retain their original flags. Verify archive membership locally with the read-only command below.
+
+~~~powershell
+python tools/sound.py 'path/to/romfs/Sound/GardenSound.bcsar'
+~~~
+
+The sequence-only worker trial completed all three requests with state 3. The conga produced two further successful starts. Loading the shared sequences does not prove that every sound bank is available. In particular, the full dependency query for the fan remained false. Check its active sound object while running before marking the fan audible. Save and continue restored song 3. With the stereo and TV reloaded, the sampled stage block was 0x1F5A4 and the average update interval was about 33 ms.
+
+### R26 and R27 movement
+
+The ranch bed's anchor was (65,68). Its actor reported (2096,2192) in map space, while its model center was (2080,2192). The original single-tile guard rejected the difference. A slide now accepts either the exact center or the cell center at the recorded anchor. The native occupied count at actor +0x684 was two for the ranch bed and four for the exotic bed. Compare it with the reserved area before movement.
+
+A south push moved the ranch bed model to (2080,2224). A pull targeted the vacated row and Y returned the item after the player faced it again. The four-cell exotic bed accepted four successive quarter turns and returned to pockets. A TV blocked placement when it occupied one of the four required cells. The rotated bed returned at (2112,2192) after a house visit. Save and quit then wrote generation 7 with all three pieces. A turn now validates the rectangle enclosing both footprints, including corner cells outside both endpoints. An unverified terrain sample, another piece or the player in that rectangle blocks the operation.
+
+In the controller-free trial, the ranch bed originally covered (65,68) and (64,68). One turn shifted its model center from (2080,2192) to (2096,2208). A south push would have occupied the TV tile (65,70) and failed. A further turn placed the center at (2112,2192). The next turn would have crossed the player at (65,67) and failed without moving the model.
+
+Using generated touch drags in menu 3D, the pine chair went from dresser index 3 to empty pocket 11. Swapping it with dresser index 4 put item 2C92 into that pocket. Reversing both drags restored all 16 pocket entries and all ten visible storage entries to their opening values. B closed storage and Y returned the wardrobe. The adapter and test inventory remain local.

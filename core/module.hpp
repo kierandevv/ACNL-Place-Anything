@@ -2,18 +2,20 @@
 #include <stdint.h>
 
 namespace outdoor {
-// Reserve both native sound banks and both TV buffers inside the
-// existing offline net heap, leaving at least 1 MiB of headroom.
-constexpr uint32_t soundBytes=0x60000;
-constexpr uint32_t tvBuffer=0xC800;
+// Audio wave archives require linear device memory. The extra stage
+// allocation includes both TV buffers, alignment and the house bank.
+constexpr uint32_t soundBytes=0x150000, deviceTransfer=0x16C000;
+static_assert(soundBytes+2*0xC800+0x3000==deviceTransfer,"Audio budget mismatch");
 inline bool villageSound(uint32_t mask,uint32_t stage,bool offline,uint32_t available) {
-    return offline && stage==0 && mask==0x200016 && available>=0x180000;
+    return offline && stage==0 && mask==0x200016 && available>=deviceTransfer;
 }
-inline bool routeAudio(uint32_t bytes,uint32_t available) {
-    return bytes==tvBuffer && available>=0x110000;
-}
-static_assert(soundBytes+2*tvBuffer<=0x80000,"TV exceeds offline allowance");
 
+// Individual sequence files 626, 629 and 627, shared by furniture cues.
+constexpr uint32_t effects[]={0x01000886,0x01000966,0x01000945};
+inline bool sharedEffect(uint32_t id) {
+    for (auto sound:effects) if (sound==id) return true;
+    return false;
+}
 // EUR WA 1.5 static.crs relocates the TV constructor's literal to the
 // ModuleFtr read-only segment at +0x7CCC with an eight-byte addend.
 constexpr uint32_t tvImport = 0x7F2008;
@@ -53,26 +55,47 @@ inline int nextPower(unsigned states,unsigned current,uint16_t item=0) {
 constexpr uint32_t dllSite=0x100048, netSite=0x1000BC;
 constexpr uint32_t originalInstruction=0x2437B530, originalNet=0x215800;
 constexpr uint32_t transfer=0x10000;
-constexpr uint32_t expandedInstruction=0x2439B530, adjustedNet=originalNet-transfer;
+constexpr uint32_t expandedInstruction=0x2439B530, adjustedNet=originalNet-transfer-deviceTransfer;
 constexpr uint32_t dllBytes(uint32_t instruction) {
     return ((instruction>>16)&255u)<<15;
 }
-static_assert(dllBytes(expandedInstruction)+adjustedNet==0x3CD800, "Root budget changed");
+static_assert(dllBytes(expandedInstruction)+adjustedNet+deviceTransfer==0x3CD800, "Root budget changed");
 static_assert(dllBytes(expandedInstruction)-dllBytes(originalInstruction)==transfer,
               "Heap sizes do not balance");
 
-// Run only in the plugin's pre-start callback. Never increase DLLHeap
-// unless the paired smaller NetHeap setting is verified first.
+// EUR WA only. Both device-memory literals, both system branches and
+// the app heap subtraction must agree before the game creates its heaps.
+struct MemoryWord { uint32_t site,before,after; };
+constexpr uint32_t device=0x31B8000;
+constexpr uint32_t subtractDevice=0xE2400900 | ((device+deviceTransfer-0x3000000)>>14);
+static_assert(((subtractDevice&255)<<14)+0x3000000==device+deviceTransfer,"ARM immediate");
+constexpr MemoryWord budget[]={
+    {netSite,originalNet,adjustedNet},
+    {0x11D6B4,0x3CD800,0x3CD800-deviceTransfer},
+    {0x11CD78,0xE240096E,subtractDevice},
+    {0x11CDA0,0xE240096E,subtractDevice},
+    {0x11CDF0,device,device+deviceTransfer},
+    {0x11CB40,device,device+deviceTransfer},
+    {0x100318,0xEB8000,0xEB8000+deviceTransfer},
+    {dllSite,originalInstruction,expandedInstruction}
+};
 template<class Match,class Write>
 bool reserveModules(Match match, Write write) {
-    if (!match(dllSite,originalInstruction) || !match(netSite,originalNet) ||
-        !match(0x100050,0xA10A03E4) || !match(0x11D6B4,0x3CD800) ||
-        !match(0x952CB4,0) || !match(0x952CA8,0)) return false;
-    write(netSite,adjustedNet);
-    if (!match(netSite,adjustedNet)) return false;
-    write(dllSite,expandedInstruction);
-    if (match(dllSite,expandedInstruction)) return true;
-    if (match(dllSite,originalInstruction)) write(netSite,originalNet);
-    return false;
+    if (!match(0x100050,0xA10A03E4) || !match(0x952CB4,0) ||
+        !match(0x952CA8,0) || !match(0x952C48,0) || !match(0x953390,0)) return false;
+    for (const auto& word:budget) if (!match(word.site,word.before)) return false;
+    unsigned done=0;
+    for (const auto& word:budget) {
+        write(word.site,word.after);
+        if (!match(word.site,word.after)) {
+            while (done) {
+                const auto& old=budget[--done];
+                write(old.site,old.before);
+            }
+            return false;
+        }
+        ++done;
+    }
+    return true;
 }
 }

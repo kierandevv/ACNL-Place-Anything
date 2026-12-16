@@ -7,6 +7,7 @@
 #include "stage.hpp"
 #include "render.hpp"
 #include "module.hpp"
+#include "music.hpp"
 #include <atomic>
 
 namespace CTRPluginFramework {
@@ -22,7 +23,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -36,7 +37,9 @@ const char* messages[] = {
     "Sit requested", "Seat unavailable", "Ready to move or turn", "Turning", "Pushing", "Pulling", "Cannot move here",
     "Walk into the long side to lie down", "Outdoor furniture restored",
     "Outdoor layout saved", "Layout save failed. Check dresser",
-    "Check outdoor files and dresser", "Restoring outdoor furniture"
+    "Check outdoor files and dresser", "Restoring outdoor furniture",
+    "Storage", "Dresser item moved. Display removed.",
+    "Loading music", "Music stopped", "Register songs at home first", "Music unavailable", "Instrument note"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -59,6 +62,7 @@ outdoor::Layout layout{};
 bool dirty=false, loading=false, layoutError=false;
 unsigned restoreIndex=0, delay=0;
 unsigned recordIndex[previewSlots]{};
+bool pendingPower[previewSlots]{};
 struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
@@ -168,6 +172,7 @@ const StageInfo* moduleInfo(u32 stage) {
     previews=outdoor::Previews{};
     loading=stage==0;
     restoreIndex=delay=0;
+    for (auto& pending:pendingPower) pending=false;
     grip=Grip{};
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
@@ -191,27 +196,41 @@ u32 largestBlock(u32 heap) {
 }
 // Keep the original stage decision. The game owns the resulting heap
 // and destroys it with the stage. Never redirect the indoor buffers.
-Hook soundHook, audio0, audio1;
+Hook soundHook, groupHook, effectHook;
+// The worker may run concurrently with the scene. Scope the override to
+// exactly one stage-owned bank. A zero pointer leaves the loader untouched.
+std::atomic<u32> effectHeap{0};
+bool loadSequence(u32 data,u32 id,u32 flags,u32 chunk,u32 heap) {
+    if (heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000 &&
+        outdoor::sharedEffect(id)) flags=1;
+    return reinterpret_cast<bool(*)(u32,u32,u32,u32,u32)>(0x12CB98)(data,id,flags,chunk,heap);
+}
 u32 soundStage=0;
+unsigned soundQueue=0;
 bool soundSetup(u32 mask,u32 stage) {
     const bool original=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    effectHeap=0;
     soundStage=0;
+    soundQueue=0;
     if (original || !matches(0x952CA4,0) || !matches(outdoor::netSite,outdoor::adjustedNet)) return original;
-    u32 net=0;
-    if (Process::Read32(0x952CA8,net) &&
-        outdoor::villageSound(mask,stage,Game::GetGameMode()==Game::OFFLINE,largestBlock(net)))
-        soundStage=reinterpret_cast<u32(*)(u32,u32)>(0x10C4B5)(net,outdoor::soundBytes);
+    u32 heap=0;
+    if (Process::Read32(0x952C48,heap) && heap>=0x14000000 &&
+        outdoor::villageSound(mask,stage,Game::GetGameMode()==Game::OFFLINE,largestBlock(heap)))
+        soundStage=reinterpret_cast<u32(*)(u32,u32)>(0x10C4B5)(heap,outdoor::soundBytes);
     return original;
 }
-bool tvAudio(u32 alloc,u32 bytes,u32 parent,u32 name,u32 direction,u32 locked) {
-    u32 net=0;
-    if (soundStage && matches(0x952CA4,soundStage) &&
-        matches(0x952C48,parent) && Process::Read32(0x952CA8,net) &&
-        outdoor::routeAudio(bytes,largestBlock(net)))
-        parent=net;
-    return reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C)(alloc,bytes,parent,name,direction,locked);
+// Extra stage groups are managed by heap 4. The town normally skips
+// this check. Load the house extension only for our own village heap.
+bool stageAudioGroup(u32 mask,u32 stage) {
+    const bool regular=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    if (!regular && mask==0x200016 && !stage && soundStage &&
+        matches(0x952CA4,soundStage) && Game::GetGameMode()==Game::OFFLINE) {
+        const u32 loader=*reinterpret_cast<const u32*>(0x94CD20);
+        if (loader && reinterpret_cast<int(*)(u32,u32,u32)>(0x2BCF14)(loader,0x06000006,4)>=0)
+            soundQueue=1;
+    }
+    return regular;
 }
-
 u32 loadModule(u32 job,u32 path,u32 heap,u32 align) {
     u32 name, netHeap;
     if ((progress.load()&ModuleRequested) && align==4096 &&
@@ -298,6 +317,38 @@ void report() {
 
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
+        matches(0x53589C,0xE92D4010) &&
+        matches(0x693924,0xEBFFFDA1) &&
+        matches(0x69124C,0xEB000757) &&
+        matches(0x692FB0,0xE92D4010) &&
+        matches(0x5C43E0,0xE92D47F0) &&
+        matches(0x5C616C,0xE92D4070) &&
+        matches(0x6D201C,0xE3A01000) &&
+        matches(0x6D2020,0xE3A0003D) &&
+        matches(0x6D18A0,0xE59F0024) &&
+        matches(0x58CD78,0xE59F0018) &&
+        matches(0x58CD50,0xE59F0018) &&
+        matches(0x58CDA0,0xE59F1008) &&
+        matches(0x331414,0xE2800008) &&
+        matches(0x3313A8,0xE2800008) &&
+        matches(0x32C00C,0xE2800008) &&
+        matches(0x32C014,0xE5901098) &&
+        matches(0x32C0A0,0xE2800008) &&
+        matches(0x32C0C4,0xEAFEF79A) &&
+        matches(0x6B1FFC,0xEBF114F0) &&
+        matches(0x6B202C,0x0094CD20) &&
+        matches(0x6B2048,0x06000006) &&
+        matches(0x2BCF14,0xE92D47F0) &&
+        matches(0x71CF7C,0xE3510006) &&
+        matches(0x71CF6C,0xE5900010) &&
+        matches(0x71CF78,0xEAE85E8D) &&
+        matches(0x2FF020,0xEBF8B6DC) &&
+        matches(0x12CB98,0xE92D43F8) &&
+        matches(0x12CBA8,0xE59D4020) &&
+        matches(0x11C7EC,0xE59F134C) &&
+        matches(0x11CD58,0xE59F1090) &&
+        matches(0x11CD68,0xEB000191) &&
+        matches(0x11CD90,0xEB000187) &&
         matches(0x611968,0xEBF39695) &&
         matches(0x609088,0xE92D4010) && matches(0x60908C,0xEB084C3B) &&
         matches(0x609090,0xE8BD8010) && matches(0x81C180,0xE280101C) &&
@@ -395,8 +446,7 @@ Event eligible(const u32* item,u8* shape=nullptr) {
     if (!param) return Invalid;
     if (shape) *shape=param[0x17]&15;
     const auto count=outdoor::footprintCells(param[0x17]);
-    if (count==2 && (*item&0xffff)==0x2C81) return Listed;
-    return count==1 ? Listed : Large;
+    return count ? Listed : Large;
 }
 // Replace only the pocket menu's two-choice predicate. The game constructs
 // both translated rows and its own Cancel entry, with no extra array writes.
@@ -559,11 +609,72 @@ bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
         actor,next,a,b,c,d,e);
 }
 
+#include "Services.inc"
+
+const u8* parameters(const u32* item) {
+    return reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
+}
+
+// Call the same guarded native method for a tap and a saved power change.
+// Never replay one-shot actions when recreating a piece.
+void switchPiece(unsigned i,u32 actor,u8 desired=0) {
+    const auto& piece=requests[i];
+    const u16 id=piece.item&0xffff;
+    if (desired && id==0x2BA3) return;
+    const u32 vt=*reinterpret_cast<const u32*>(actor);
+    u32 method=0;
+    const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
+        outdoor::powerStates(tvTable.load(),vt,method,piece.item&0xffff) : 0;
+    const bool supported=states && matches(method,0xE92D4070) &&
+        matches(method+0x10,0xE3540000|states) &&
+        matches(method+0x50,0x15C54834);
+    actionTable=vt;
+    actionMethod=method;
+    itemId=requests[i].item&0xffff;
+    actionState=0xffff;
+    if (!supported) {
+        if (!desired) event=NoSwitch;
+        return;
+    }
+    auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
+    const u32 before=*state;
+    if (desired && (before==unsigned(desired-1) || before>1)) return;
+    const int next=outdoor::nextPower(states,before,piece.item&0xffff);
+    if (next<0) return;
+    bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
+    actionState=(before<<8)|*state;
+    const bool changed=ok && *state==next;
+    if (desired) {
+        if (!changed) event=Declined;
+        return;
+    }
+    if (changed && id!=0x2BA3) {
+        layout.pieces[recordIndex[i]].power=next==1 ? 2 : 1;
+        dirty=true;
+    }
+    event=changed ? Switched : Declined;
+}
+
 // Outdoor A branch. Use the actor's own state transition with the same
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
 void interact(u32 player,unsigned i,u32 actor) {
     const Arg& piece=requests[i];
-    if (outdoor::frontSeat(piece.item&0xffff)) {
+    const auto param=parameters(&piece.item);
+    if (!param) return;
+    if (param[17]==35) { event=Bed; return; }
+    if (outdoor::chest(param[17])) {
+        openChest(player);
+        return;
+    }
+    if (outdoor::stereo(param[17])) {
+        playStereo(i,actor);
+        return;
+    }
+    if (param[17]==45) {
+        playNote(actor);
+        return;
+    }
+    if (outdoor::frontChair(param[17],param[23]&15)) {
         const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
         float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
         const u32 cell=origin.load();
@@ -582,28 +693,7 @@ void interact(u32 player,unsigned i,u32 actor) {
         event=reinterpret_cast<Sit>(0x5C4E40)(seat,outdoor::approach(piece.rotation),0,0) ? Seat : SeatBusy;
         return;
     }
-    const u32 vt=*reinterpret_cast<const u32*>(actor);
-    u32 method=0;
-    const unsigned states=furnitureLinked() && Process::Read32(vt+0x98,method) ?
-        outdoor::powerStates(tvTable.load(),vt,method,piece.item&0xffff) : 0;
-    const bool supported=states && matches(method,0xE92D4070) &&
-        matches(method+0x10,0xE3540000|states) &&
-        matches(method+0x50,0x15C54834);
-    actionTable=vt;
-    actionMethod=method;
-    itemId=requests[i].item&0xffff;
-    actionState=0xffff;
-    if (!supported) {
-        event=NoSwitch;
-        return;
-    }
-    auto state=reinterpret_cast<const volatile u8*>(actor+0x834);
-    const u32 before=*state;
-    const int next=outdoor::nextPower(states,before,piece.item&0xffff);
-    if (next<0) return;
-    bool ok=reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,next,-1,-1);
-    actionState=(before<<8)|*state;
-    event=ok && *state==next ? Switched : Declined;
+    switchPiece(i,actor);
 }
 
 bool press(u32 player,u32 checkOnly) {
@@ -611,11 +701,6 @@ bool press(u32 player,u32 checkOnly) {
     const u32 actor=i<0 ? 0 : readyActor(i);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
-    if ((requests[i].item&0xffff)==0x2C81) {
-        itemId=0x2C81;
-        event=Bed;
-        return true;
-    }
     if (!grip.player) {
         grip.player=player;
         grip.actor=actor;
@@ -625,21 +710,31 @@ bool press(u32 player,u32 checkOnly) {
     return true;
 }
 
+bool levelFootprint(const acnl_outdoor::Placement&,float);
 Event turnPiece(unsigned i,u32 actor,int delta) {
     auto bounds=previews.cells.get(i);
-    if (!bounds || bounds->width!=1 || bounds->height!=1) return MoveBlocked;
+    if (!bounds) return MoveBlocked;
     auto& piece=requests[i];
     auto yaw=reinterpret_cast<const u16*>(actor+0x2E);
     auto target=reinterpret_cast<u16*>(actor+0x608);
     if (*reinterpret_cast<const u8*>(actor+0x5F8)!=2 ||
-        *yaw!=(piece.rotation<<14) || *reinterpret_cast<const u32*>(actor+0x684)!=1)
+        *yaw!=(piece.rotation<<14) || *reinterpret_cast<const u32*>(actor+0x684)!=u32(bounds->width)*bounds->height)
         return MoveBlocked;
     const u8 next=(piece.rotation+delta+4)&3;
     const auto map=Game::GetCurrentMap();
     if (!map) return Blocked;
     auto pending=previews.cells;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
-    if (pending.move(i,piece.x,piece.z,next,field)!=acnl_outdoor::Result::ok) return Blocked;
+    const auto param=parameters(&piece.item);
+    const auto pos=reinterpret_cast<const float*>(actor+0x14);
+    const u32 playerCell=origin.load();
+    const int px=playerCell>>16,pz=playerCell&65535;
+    acnl_outdoor::Placement rotated{};
+    if (!param || !outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
+        !outdoor::footprint(piece.item,param[23],piece.x,piece.z,next,px,pz,rotated) ||
+        !outdoor::reserveTurn(pending,i,rotated,px,pz,field,
+            [&](const acnl_outdoor::Placement& swept) { return levelFootprint(swept,pos[1]); }))
+        return MoveBlocked;
     u16 old=*target;
     *target=next<<14;
     if (!reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,3)) {
@@ -675,20 +770,22 @@ bool levelFootprint(const acnl_outdoor::Placement& p,float ground) {
 
 Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     auto& piece=requests[i];
+    auto bounds=previews.cells.get(i);
+    if (!bounds) return MoveBlocked;
     const int x=piece.x+dx,z=piece.z+dz;
     const u32 map=Game::GetCurrentMap();
     if (!map || dx*dx+dz*dz!=1 || x<16 || z<16 ||
         *reinterpret_cast<const u8*>(actor+0x5F8)!=2 ||
         *reinterpret_cast<const u8*>(actor+0x7A4) ||
-        *reinterpret_cast<const u32*>(actor+0x684)!=1) return MoveBlocked;
+        *reinterpret_cast<const u32*>(actor+0x684)!=u32(bounds->width)*bounds->height) return MoveBlocked;
     auto pending=previews.cells;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
-    auto bounds=previews.cells.get(i);
-    if (!bounds || bounds->width!=1 || bounds->height!=1 ||
-        bounds->x+dx<16 || bounds->y+dz<16 ||
+    if (bounds->x+dx<16 || bounds->y+dz<16 ||
         pending.move(i,bounds->x+dx,bounds->y+dz,piece.rotation,field)!=acnl_outdoor::Result::ok) return Blocked;
     const auto pos=reinterpret_cast<const float*>(actor+0x14);
-    if (pos[0]!=bounds->centerX() || pos[2]!=bounds->centerZ() ||
+    // Native actors can report the anchor tile while the model uses
+    // the center of the occupied cells. Translate only verified pivots.
+    if (!outdoor::slideOrigin(*bounds,piece.x,piece.z,pos[0],pos[2]) ||
         !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
     // Match the native slide target. The actor owns interpolation,
     // its registration and the final collision transform.
@@ -714,10 +811,49 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     return pull ? Pull : Push;
 }
 
+// Only inspect loans during normal local play. A menu can temporarily
+// remove an item during drag and drop, so wait until the menu closes.
+void reconcile(u32 player) {
+    if (!used.load() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        !inTown() || Game::BaseInvPointer()) return;
+    const auto inventory=storage();
+    if (!inventory.dresser || !layout.key || resident(inventory)!=layout.key) return;
+    for (unsigned i=0;i<previewSlots;++i) {
+        auto& loan=loans[i];
+        if (!loan.owner || loan.owner!=inventory.bag) continue;
+        const bool intact=loan.intact(inventory);
+        if (intact && !pendingPower[i]) continue;
+        const u32 actor=readyActor(i);
+        if (!actor) continue;
+        if (intact) {
+            pendingPower[i]=false;
+            const auto& saved=layout.pieces[recordIndex[i]];
+            const auto param=parameters(&saved.item);
+            if (saved.song && param && outdoor::stereo(param[17]))
+                playStereo(i,actor,saved.song);
+            else if (saved.power) switchPiece(i,actor,saved.power);
+            continue;
+        }
+        // Never mint a replacement when the player withdraws a reserved item.
+        if (grip.actor==actor) grip=Grip{};
+        stopStereo(actor);
+        reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
+        traces[i].actor.store(0);
+        pendingPower[i]=false;
+        previews.cells.remove(i);
+        layout.pieces[recordIndex[i]]={};
+        loan={};
+        --used;
+        dirty=true;
+        event=Detached;
+    }
+}
+
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
     if (ok && player && loading && (progress.load()&15)==15) restoreVillage(player);
+    else if (ok && player && (progress.load()&15)==15) reconcile(player);
     if (!player || player!=grip.player) return ok;
     const unsigned i=grip.index;
     const u32 gripActor=grip.actor;
@@ -770,10 +906,17 @@ bool input(u32 player) {
             auto pending=previews.cells;
             const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
             const float ground=*reinterpret_cast<const float*>(player+0x18);
-            if (map && x>=16 && z>=16 && bounds->width==1 && bounds->height==1 &&
-                pending.move(i,x,z,0,field)==acnl_outdoor::Result::ok &&
-                pending.move(i,step.x,step.z,0,field)==acnl_outdoor::Result::ok &&
-                levelTile(x,z,ground) && levelTile(step.x,step.z,ground)) {
+            const int tx=bounds->x+step.dx,tz=bounds->y+step.dz;
+            // Validate the player's retreat cell separately from the whole
+            // translated footprint. The held piece cannot occupy it.
+            size_t other=0;
+            const acnl_outdoor::Placement retreat{1,u16(x),u16(z),1,1,0};
+            if (map && x>=16 && z>=16 && tx>=16 && tz>=16 &&
+                pending.move(i,tx,tz,bounds->quarterTurns,field)==acnl_outdoor::Result::ok &&
+                !pending.get(i)->covers(x,z) && levelFootprint(*pending.get(i),ground) &&
+                pending.remove(i)==acnl_outdoor::Result::ok &&
+                pending.place(retreat,field,other)==acnl_outdoor::Result::ok &&
+                levelTile(x,z,ground)) {
                 grip.pulling=true;
                 return ok;
             }
@@ -809,6 +952,7 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     }
     // ProcessManager finalizes asynchronously. The table count below
     // prevents reusing the pool until the game unregisters this actor.
+    stopStereo(actor);
     reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
     previews.cells.remove(i);
@@ -911,6 +1055,7 @@ void restoreVillage(u32 player) {
     loan.shelf=p.shelf;
     loan.item=p.item;
     recordIndex[index]=n;
+    pendingPower[index]=p.power || p.song;
     traces[index].actor.store(actor);
     ++used;
     event=Restored;
@@ -941,20 +1086,16 @@ Event preview(u32 owner) {
     const u32 map=Game::GetCurrentMap();
     outdoor::Target pos{};
     if (!map || !facingCell(player,pos)) return Blocked;
-    acnl_outdoor::Placement bounds{};
     const u32 cell=origin.load();
-    if (!outdoor::footprint(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,bounds) ||
-        !levelFootprint(bounds,*reinterpret_cast<const float*>(player+0x18))) return Blocked;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
     size_t index;
-    if (!previews.reserve(slot,bounds,field,index))
-        return Blocked;
-    // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
     const float ground=*reinterpret_cast<const float*>(player+0x18);
-    if (!(ground>=0 && ground<=248) || ground!=u8(ground)) {
-        previews.cells.remove(index);
-        return Blocked;
-    }
+    if (!(ground>=0 && ground<=248) || ground!=u8(ground)) return Blocked;
+    if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
+            [&](const acnl_outdoor::Placement& bounds) {
+                return levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
+            },pos.x,pos.z)) return Blocked;
+    // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
     const u32 actor=spawn(index,{*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}});
     if (!actor) return Refused;
     if (!loans[index].store(inventory,slot,shelf,selected)) {
@@ -963,7 +1104,8 @@ Event preview(u32 owner) {
         return Invalid;
     }
     recordIndex[index]=n;
-    layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground)};
+    pendingPower[index]=false;
+    layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0};
     dirty=true;
     traces[index].actor.store(actor);
     ++used;
@@ -987,10 +1129,12 @@ void PrepareOutdoorMemory() {
 }
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
-    if (!profile()) { event=Unsupported; return; }
+    if (!profile() || !matches(outdoor::dllSite,outdoor::expandedInstruction)) { event=Unsupported; return; }
+    musicUpdateHook.Initialize(0x693924,reinterpret_cast<u32>(&musicUpdate)).SetFlags(USE_LR_TO_RETURN);
+    musicExitHook.Initialize(0x69124C,reinterpret_cast<u32>(&musicExit)).SetFlags(USE_LR_TO_RETURN);
+    effectHook.Initialize(0x2FF020,reinterpret_cast<u32>(&loadSequence)).SetFlags(USE_LR_TO_RETURN);
+    groupHook.Initialize(0x6B1FFC,reinterpret_cast<u32>(&stageAudioGroup)).SetFlags(USE_LR_TO_RETURN);
     soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
-    audio0.Initialize(0x343084,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
-    audio1.Initialize(0x3430BC,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
     resetHook.InitializeForMitm(0x4E7A14,reinterpret_cast<u32>(&resetAnimation));
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
@@ -1007,7 +1151,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&soundHook,&audio0,&audio1,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+    Hook* hooks[]={&effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {

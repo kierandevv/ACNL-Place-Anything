@@ -3,8 +3,13 @@
 
 int main() {
     using namespace outdoor;
-    assert(frontSeat(0x2BC7) && frontSeat(0x2A24) && frontSeat(0x29EF));
-    assert(!frontSeat(0x2C81) && !frontSeat(0x2A25) && !frontSeat(0x2F28));
+    for (unsigned kind=0;kind<256;++kind) {
+        assert(chest(kind)==(kind==23 || kind==24 || kind==25 || kind==26));
+        for (unsigned shape=0;shape<16;++shape) {
+            assert(frontChair(kind,shape)==(!shape && (kind==16 || kind==19 || kind==20)));
+            assert(singleBed(kind,shape)==(kind==35 && shape==1));
+        }
+    }
     for (int i=0;i<4;++i) {
         auto chair=front(40,40,i<<14);
         Retreat step{};
