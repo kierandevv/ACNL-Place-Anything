@@ -28,6 +28,16 @@ def cases(path=CASES):
     return rows
 
 
+def matched_cases(rows):
+    """Keep the retest cohort tied to the frozen baseline IDs."""
+    path = CASES.parents[2] / "docs/comparison.csv"
+    with path.open(newline="", encoding="utf-8") as src:
+        baseline = list(csv.DictReader(src))
+    if [r["item"] for r in baseline] != [r["item"] for r in rows]:
+        raise ValueError("Baseline order differs from manifest")
+    return [i for i, r in enumerate(baseline) if r["result"] == "different start"]
+
+
 def validate(rows, data):
     details = list(catalog.checklist(data, catalog.audit(data)))
     groups = {r[0]: r[3:] for r in details if r[1] in ("candidate", "large trial")}
@@ -63,7 +73,7 @@ def read_log(lines, rows):
             state, cue, hits, action, changed, power, shade = values
             r.update(status="recorded", final=int(state), cue=int(cue, 16), live=int(hits)>0,
                      action=int(action), changed=int(changed), power=int(power), shade=int(shade))
-        elif event in ("refused", "timeout", "busy") and r and not values:
+        elif event in ("refused", "timeout", "busy", "misaligned") and r and not values:
             r["status"] = event
         else:
             raise ValueError(f"Unexpected event at {idx}: {event}")
@@ -76,7 +86,13 @@ def compare(row, a, b):
     if row["input"] == "idle":
         return "idle only"
     if row["input"] == "tap/cancel":
-        return "check menu" if (a["action"] == 999) != (b["action"] == 999) else "manual review"
+        # 999 is the older pointer-only marker. New probes encode the menu byte.
+        menus = [r["action"] if r["action"] >= 999 else None for r in (a, b)]
+        if menus == [1061, 1061] and row["family"] == "regular dresser":
+            return "same storage menu"
+        if menus[0] != menus[1]:
+            return "check menu"
+        return "manual review"
     kind = int(row["kind"])
     if kind in SWITCH:
         if a["initial"] != b["initial"]:
@@ -97,8 +113,10 @@ def compare(row, a, b):
 def summary(r):
     if r.get("status") != "recorded":
         return r.get("status", "missing")
+    action = r["action"]
+    marker = f"menu={action - 1000:02X}" if action > 1000 else f"action={action}"
     return (f"{r['initial']}>{r['final']} changed={r['changed']} "
-            f"cue={r['cue']:X} handle={int(r['live'])} action={r['action']}")
+            f"cue={r['cue']:X} handle={int(r['live'])} {marker}")
 
 
 def report(rows, inside, outside, output):
@@ -125,10 +143,34 @@ def collect(paths, rows):
     return samples
 
 
+def matched_report(rows, forward, reverse, output):
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["item", "kind", "shape", "direction", "result", "indoor", "outdoor"])
+    counts = Counter()
+    for i in matched_cases(rows):
+        row = rows[i]
+        base = int(int(row["kind"]) in (8, 9, 10, 42))
+        other = 3 if base else 1
+        for direction, pair, start, end in (("forward", forward, base, other),
+                                            ("reverse", reverse, other, base)):
+            a, b = (scene.get(i, {}) for scene in pair)
+            result = compare(row, a, b)
+            if result != "incomplete":
+                if any(r["initial"] != start for r in (a, b)):
+                    result = "wrong start"
+                elif any(r["final"] != end or not r["changed"] for r in (a, b)):
+                    result = "check switch"
+            counts[result] += 1
+            writer.writerow([row["item"], row["kind"], row["shape"], direction,
+                             result, summary(a), summary(b)])
+    return counts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inside", type=Path)
     parser.add_argument("outside", type=Path)
+    parser.add_argument("--reverse", type=Path, nargs=2, metavar=("INSIDE", "OUTSIDE"))
     parser.add_argument("--catalog", type=Path)
     parser.add_argument("--more-inside", type=Path, action="append", default=[])
     parser.add_argument("--more-outside", type=Path, action="append", default=[])
@@ -140,6 +182,13 @@ def main():
         validate(rows, args.catalog.read_bytes())
     inside = collect([args.inside, *args.more_inside], rows)
     outside = collect([args.outside, *args.more_outside], rows)
+    if args.reverse:
+        if args.follow_inside or args.follow_outside:
+            parser.error("Use separate logs for matched and follow-up passes")
+        reverse = [collect([path], rows) for path in args.reverse]
+        counts = matched_report(rows, (inside, outside), reverse, sys.stdout)
+        print(dict(counts), file=sys.stderr)
+        return
     if args.follow_inside or args.follow_outside:
         rows = follow_up(rows)
         for samples, logs in ((inside, args.follow_inside), (outside, args.follow_outside)):

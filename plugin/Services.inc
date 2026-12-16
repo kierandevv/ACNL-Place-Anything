@@ -18,7 +18,24 @@ bool menuIdle() {
     return reinterpret_cast<bool(*)()>(0x6D18A0)();
 }
 
-void openStorage(u32 player) {
+unsigned chestSlot=previewSlots;
+u32 chestActor=0;
+
+// The four-state dresser method is specific to this ModuleFtr build.
+bool drawerPose(unsigned slot,u32 actor,bool opening) {
+    if (!actor || slot>=previewSlots || readyActor(slot)!=actor || !furnitureLinked()) return false;
+    const u32 base=tvTable.load()-0x2ACD4;
+    const u32 vt=base+0x24478, method=base+0x1164;
+    if (!matches(actor,vt) || !matches(vt+0x98,method) ||
+        !matches(method,0xE92D4070) || !matches(method+0x10,0xE3540004) ||
+        !matches(method+0x50,0x15C54834)) return false;
+    const auto state=*reinterpret_cast<const u8*>(actor+0x834);
+    const int target=outdoor::drawerTarget(state,opening);
+    if (target<0) return false;
+    return reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,target,-1,-1);
+}
+
+void openStorage(u32 player,unsigned slot,u32 actor) {
     if (chestPlayer || !menuIdle() ||
         !reinterpret_cast<u32(*)(u32,bool)>(0x5C43E0)(1,true)) {
         event=Busy;
@@ -26,6 +43,11 @@ void openStorage(u32 player) {
     }
     chestPlayer=player;
     const bool opened=reinterpret_cast<bool(*)()>(0x6D201C)();
+    // A missing animation must never block access to the resident's items.
+    if (opened && drawerPose(slot,actor,true)) {
+        chestSlot=slot;
+        chestActor=actor;
+    }
     event=opened ? StorageOpened : Declined;
 }
 
@@ -33,6 +55,10 @@ void finishServiceMenu() {
     if (!chestPlayer || !menuIdle()) return;
     const u32 player=chestPlayer;
     chestPlayer=0;
+    if (chestActor) {
+        if (inTown()) drawerPose(chestSlot,chestActor,false);
+        chestActor=0;
+    }
     const bool songs=selectingSong;
     selectingSong=false;
     if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
@@ -93,7 +119,7 @@ bool musicExit() {
     const bool active=musicActive();
     resetRecords();
     selectingSong=false;
-    musicInstance=musicSource=chestPlayer=0;
+    chestActor=musicInstance=musicSource=chestPlayer=0;
     currentSong=outdoor::noSong;
     return active || reinterpret_cast<bool(*)()>(0x692FB0)();
 }

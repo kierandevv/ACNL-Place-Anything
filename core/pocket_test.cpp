@@ -10,6 +10,10 @@ int main() {
                                            (!shape && (kind==15 || kind==17 || kind==18))));
         }
     }
+    for (unsigned state=0;state<256;++state) {
+        assert(drawerTarget(state,true)==(state==1 ? 2 : -1));
+        assert(drawerTarget(state,false)==(state==2 || state==3 ? 0 : -1));
+    }
     assert(!specialExit(true,true,0x2E51));
     assert(specialExit(true,false,0x2E51));
     assert(specialExit(true,true,0x2E50));

@@ -58,6 +58,12 @@ struct Retreat {
 struct Target { int x, z; uint8_t rotation; };
 // Decimal class IDs from the EUR WA item table.
 inline bool chest(unsigned kind) { return family(kind)==Family::Dresser; }
+// ModuleFtr settles opening (2) at open (3) and closing (0) at closed (1).
+// Cancel may arrive while the opening clip is still running.
+inline int drawerTarget(unsigned state,bool opening) {
+    if (opening) return state==1 ? 2 : -1;
+    return state==2 || state==3 ? 0 : -1;
+}
 inline bool frontChair(unsigned kind,unsigned shape) {
     return (shape<=1 && (kind==16 || kind==19 || kind==20)) ||
            (shape==0 && (kind==15 || kind==17 || kind==18));

@@ -9,11 +9,43 @@ The [97 paired results](comparison.csv) cover one item from every previously uns
 | Check menu | 6 | A menu was detected on one side only. Check facing, actual Display placement and native menu handling |
 | Manual review | 54 | The available samples do not establish equivalent behavior. Check movement, dialogue, visuals, touch actions or playback separately |
 
+## Storage through Display
+
+The six original flags were false negatives for front access. These results use actual pocket placement on the floor in both profiles. Each row passed Display, A to open, B to close, and Y to pick up. IDs are hexadecimal. An open menu alone does not establish matching motion or audio.
+
+| Item | Class | Shape | House menu | Town menu | Open / close cues in both scenes |
+| --- | ---: | ---: | --- | --- | --- |
+| 29E0 | 23 | 0 | 3D | 3D | 100084D / 100084E |
+| 29EB | 23 | 1 | 3D | 3D | 100084D / 100084E |
+| 29F6 | 23 | 1 | 3D | 3D | 100084D / 100084E |
+| 2A38 | 23 | 0 | 3D | 3D | 100084D / 100084E |
+| 2C3E | 24 | 0 | 3D | 3D | 1000859 / 100085A |
+| 2C6E | 26 | 0 | 3D | 3D | 100085B / 100085C |
+
+The original outdoor code opened storage without requesting the drawer motion. The updated build used the same open and close cue IDs as the house for all six. The control 29E1 used 100084F and 1000850. In the final 200-update outdoor test, all seven reached menu 3D and ended closed with saved power zero. The sound device was muted. The player pose and the relative timing of the menu and drawer remain separate checks.
+
+For the indoor reference, face north in the main room away from the door. Display from pockets, then walk up to the front before tapping A. The player stood near X 272, Z 335 with furniture at X 272, Z 304. Outside, face south at X 2096, Z 2144. For both scenes confirm menu 3D, close it and pick up before the next attempt. The isolated profiles used temporary pocket items and were never saved.
+
+The doorway test for 29F6 failed even after Display. Farther into the room, Z 342 was still too far in this trial. At Z 335 the same item opened twice. Directly creating successive actors in the room also produced inconsistent starting poses and missed menus. Use the pocket workflow above to adjudicate storage results. Keep the original flags in the baseline for reproducibility.
+
+## Matched switch retest
+
+[All 32 direction pairs](retest.csv) matched on the measured transition, last nonempty cue and handle presence. This brings the total to 37 groups with a matching sample. For 30A6, the earlier 48-update window caught state 2 in progress. The longer window captured 1 to 3 and back in both scenes. Handle duration can still differ, and the muted runs do not verify audible playback.
+
+Use `-Matched` in place of `-Follow` for the 16 rows marked different start. This targets the original manifest indices. It requires both a fresh log and a fresh `.log.reverse` file. After 36 ready updates the sampler taps A if needed to reach the indoor starting pose. At update 146 it checks the pose, then measures a tap for 100 updates and repeats in reverse on the same actor. The second tap has its own counters. A stale cue ID may remain after playback ends, so check handle presence alongside the ID.
+
+~~~powershell
+./build.ps1 -Comparison inside -Matched
+./build.ps1 -Comparison outside -Matched
+# Collect both files from each disposable profile
+python tools/compare.py local/compare-inside-matched-0.log local/compare-outside-matched-0.log --reverse local/compare-inside-matched-0.log.reverse local/compare-outside-matched-0.log.reverse > local/retest.csv
+~~~
+
 ## How to read the results
 
 Each row identifies the test item, numeric class, shape, behavior and potential surface role. All fixtures used the ground layer, including tabletop candidates. The indoor run used native stationary actor creation in a house. The outdoor run used the normal restore path. Neither exercises the entire pocket placement workflow. A tap is five input polls. Sampling starts after initialization, and usually runs for 48 further updates. Different initial poses may reflect previously used indoor tiles or native defaults. The two sides use different player actions. A difference in action number alone does not imply a broken interaction.
 
-Each trace gives the initial and final byte, whether it changed in between, last nonempty sampled cue in hexadecimal, whether a sound handle was seen and the last non-idle player action. The marker 999 means the inventory pointer appeared during the cancellation pass. It is not an action ID. A menu can be missed, and custom selectors use different state. The raw byte is class-specific. Only known switch families are scored for transitions. The report does not measure actual sound output, frame-perfect timing, screen contents, collision, storage transfers or persistence.
+Each trace gives the initial and final byte, whether it changed in between, last nonempty sampled cue in hexadecimal, whether a sound handle was seen and the last non-idle player action. The new probe records the menu ID in hexadecimal when readable. It encodes the ID as 1000 plus the byte in the action column of raw logs. The marker 999 means the inventory pointer appeared during the cancellation pass. It is not an action ID. A menu can be missed, and custom selectors use different state. The raw byte is class-specific. Only known switch families are scored for transitions. The report does not measure actual sound output, frame-perfect timing, screen contents, collision, storage transfers or persistence.
 
 The report uses the last attempt for a case, including retries after an interrupted attempt. One initial dresser timeout was retried. A bench crash was fixed and repeated. Eight outdoor follow-ups from index 74 were repeated after a stool exit left the resident facing away. The full run used a development driver with automatic boot and input. The reusable overlay below requires manual positioning and pauses if the player moves out of alignment. Its outdoor baseline was smoke-tested from index 92 through 96. Both overlay modes compiled independently of the normal build.
 
@@ -21,7 +53,7 @@ The report uses the last attempt for a case, including retries after an interrup
 
 **Use a disposable, offline Azahar profile only. Never save a comparison session.** The overlay uses fixed coordinates from the test town, replaces the in-memory layout and temporarily writes to dresser slot 179. A different town, room or terrain needs a new fixture. Keep the normal plugin and the original save outside this profile. The lab build does not install itself.
 
-1. Prepare separate copies for indoors and outdoors. Verify that the floor area in front of the resident is clear, including space for 3×3 furniture. Use the house main room with the player at X 272, Z 431 facing north, or the town at X 2096, Z 2144 facing south. These are world units. Make an empty file named `sdmc/Vapecord/DisposableComparison.flag` in the disposable profile before boot.
+1. Prepare separate copies for indoors and outdoors. Verify that the floor area in front of the resident is clear, including space for 3×3 furniture. Use the house main room with the player at X 272, Z 431 facing north, or the town at X 2096, Z 2144 facing south. For indoor follow-up dresser cases, use Z 335 facing north and return to Z 431 for other cases. These are world units. Make an empty file named `sdmc/Vapecord/DisposableComparison.flag` in the disposable profile before boot.
 2. Build from the project root as below. Use the generated `local/Comparison-inside.3gx` or `local/Comparison-outside.3gx` as the profile's only plugin. The second pair of commands replaces those lab artifacts, so collect the first logs before starting the second pair.
 3. Start normally and move into position. The sampler runs automatically once aligned. After a seat exit, face the fixture again if progress pauses. The last case ends at index 96. Close emulation without saving. Remove the marker and discard the test profiles after copying the logs.
 4. Each log in `sdmc/Vapecord` includes the scene, pass and start index in its name. The sampler refuses to append to a previous run. Use `-StartIndex N` to resume from a zero-based index. Preserve the earlier log. The comparison tool accepts repeated `--more-inside`, `--more-outside`, `--follow-inside` and `--follow-outside` arguments in chronological order. A missing or interrupted follow-up stays incomplete.

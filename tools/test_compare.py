@@ -32,6 +32,21 @@ class TraceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_comparison.generate("outside", start=97)
 
+    def test_matched_cohort(self):
+        ids = compare.matched_cases(self.rows)
+        self.assertEqual(len(ids), 16)
+        source, _ = make_comparison.generate("outside", matched=True)
+        self.assertIn("constexpr bool matched = true", source)
+        self.assertEqual(source.split("constexpr Case cases[] = {")[1].split("};")[0].count("{"), 16)
+        with self.assertRaises(ValueError):
+            make_comparison.generate("inside", follow=True, matched=True)
+        sample = compare.read_log(self.log, self.rows)[2]
+        pair = [{ids[0]: sample}] * 2
+        counts = compare.matched_report(self.rows, pair, pair, io.StringIO())
+        self.assertEqual(counts["same sampled transition"], 1)
+        self.assertEqual(counts["wrong start"], 1)
+        self.assertEqual(counts["incomplete"], 30)
+
     def test_identity_and_order(self):
         for bad in ("2 29E4 1 0 1 begin", "2 29E5 1 0 0 begin",
                     "-1 30CB 83 0 0 begin", self.log[1], self.log[2]):
@@ -44,6 +59,17 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(outside[2]["status"], "ready")
         counts = compare.report(self.rows, inside, outside, io.StringIO())
         self.assertEqual(counts["incomplete"], len(self.rows))
+
+    def test_menu_identity(self):
+        row = compare.follow_up(self.rows)[0]
+        sample = compare.read_log(self.log, self.rows)[2]
+        storage = dict(sample, action=1061)
+        self.assertIn("menu=3D", compare.summary(storage))
+        for action in (98, 999, 1011):
+            self.assertEqual(compare.compare(row, storage, dict(sample, action=action)), "check menu")
+        self.assertEqual(compare.compare(row, storage, storage), "same storage menu")
+        other = dict(storage, action=1011)
+        self.assertEqual(compare.compare(row, other, other), "manual review")
 
     def test_follow_up_requires_taps(self):
         with self.assertRaises(ValueError):

@@ -868,7 +868,7 @@ void interact(u32 player,unsigned i,u32 actor) {
     const auto group=outdoor::family(param[17]);
     if (group==Family::Bed) { event=Bed; return; }
     if (group==Family::Dresser) {
-        openStorage(player);
+        openStorage(player,i,actor);
         return;
     }
     if (group==Family::Stereo) {

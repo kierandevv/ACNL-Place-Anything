@@ -106,8 +106,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 
 - [x] Freeze the 97 unobserved combinations and collect paired, single-item Azahar samples, including the follow-up inputs for the 38 initial idle checks. See the [comparison report](comparison.md).
 - [x] Reproduce the lab bench crash, limit its idle request to bound model channels and retest. Check the three missing one-shot cues after fixing dispatch and reset.
-- [ ] Revisit the six storage discrepancies through Display. Check which side of the furniture the resident is facing.
-- [ ] Align the 16 differing initial states and compare both switch directions. Review the other 54 rows with family-specific checks.
+- [x] Retest the six flagged dressers through Display from the front. All six opened storage, closed and returned to pockets in both scenes. See [storage results](comparison.md#storage-through-display).
+- [x] Align the 16 differing initial states and compare both switch directions. [All 32 pairs](retest.csv) matched the measured fields.
+- [x] Request native drawer motion when storage opens and closes. Verify cue IDs, menu identity and return to closed for all six plus 29E1.
+- [ ] Compare dresser player actions 149/150 with the standing outdoor action, test side and rear access through Display, and check the audible mix.
+- [ ] Review the other 54 rows with family-specific checks.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

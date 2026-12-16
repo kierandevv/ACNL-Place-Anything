@@ -1,6 +1,6 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
 $driveName = "${Drive}:"
@@ -16,11 +16,12 @@ try {
     if ($Comparison) {
         $options = @($Comparison,'--start',$StartIndex)
         if ($Follow) { $options += '--follow' }
+        if ($Matched) { $options += '--matched' }
         python "$PSScriptRoot/tools/make_comparison.py" @options
         if ($LASTEXITCODE) { throw 'Comparison overlay generation failed' }
         $overlay = "$PSScriptRoot/local/comparison"
         $artifact = "Comparison-$Comparison.3gx"
-    } elseif ($Follow -or $StartIndex) { throw 'Select a comparison scene first' }
+    } elseif ($Follow -or $Matched -or $StartIndex) { throw 'Select a comparison scene first' }
     Copy-Item "$overlay/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.

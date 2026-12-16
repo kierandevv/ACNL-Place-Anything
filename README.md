@@ -57,7 +57,7 @@ The desk light and outdoor sign now contribute to the nearest lamp's light on th
 
 Candle flames now respond to **A** outdoors. The snow machine and sprinkler share the same switch path. The campfire and fireplace keep burning through a tap, just as they did in the indoor test. The compass and round clock are passive. Only one nearby lamp or lit effect contributes to the player light at a time.
 
-The [automated Azahar comparison](docs/comparison.md) covers the other 97 groups. Each representative received an A input indoors and outdoors. The report separates measured transitions from cases requiring another test. The lab bench now uses the same guarded animation channels as the lab chair. Three additional one-shot interactions return to idle without saving the temporary state.
+The [automated Azahar comparison](docs/comparison.md) covers the other 97 groups. Each representative received an A input indoors and outdoors. The [matched retest](docs/retest.csv) covers both directions for 16 switches. All six flagged dressers opened the same storage menu after placement through Display. Outdoor dressers now use the native drawer motion and sound cues. The lab bench now uses the same guarded animation channels as the lab chair. Three additional one-shot interactions return to idle without saving the temporary state.
 
 ## Run the checks
 
