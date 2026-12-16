@@ -10,7 +10,7 @@ Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader
 4. Close pockets. Wait for landing, face the TV from one tile away and press **A** twice with a pause. If the screen faces away, hold A and turn the TV twice, releasing between turns. During a scheduled program, check that the picture moves and the sound follows the switch. Repeat after entering and leaving the house. On the second run, leave the TV playing for pickup and listen for lingering sound. Press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile. Close pockets and face its front. Press A to sit and move forward to stand. Walk into the front to sit again. Stand, turn toward the chair and press Y. Confirm the pine chair is back. Try Put on Ground and check for an ordinary leaf.
 5. On flat ground, hold A facing the chair and wait for the prompt. Tilt sideways. Release both controls, then repeat three times. Check that the seat faces you again and tap A to sit. Test forward pushes with space beyond the chair. With A held, move straight away and check that the item slides into the tile you just left. Turn back to face it. Verify Y from the new location. Check for collision left on previous tiles. A blocked push must leave the piece where it was.
 6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Place a third piece, then try a fourth. Expect **Preview pool full** and an unchanged pocket. Pick up one and try the fourth again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
-7. Enter a building with a piece still outside. Check that the item is back in pockets, or in the dresser if pockets filled. Verify the usual indoor choices. Return outdoors and check another Display. **Quit without saving.**
+7. Enter a building with a piece still outside. Check the pocket stays empty and the ordinary indoor menu works. Return outdoors and wait for the piece to reappear. Check its orientation and collision. Use the save test below on a disposable town.
 8. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
 ## Inventory recovery checks
@@ -19,13 +19,13 @@ Display the paper tiger on a clear tile and close pockets. Tap A briefly, watch 
 
 Use an unsaved copy. Display the green lamp with exactly one other pocket empty. Withdraw 100 Bells into the lamp's former pocket and 1,000 Bells into the other. Y should report **Pockets full** and leave the lamp usable. Put away only the 1,000 Bells. Y should return the lamp to that free slot. Verify both the lamp name and the untouched 100 Bells.
 
-For a room change, display two different pieces. Fill only the first original pocket, leave one spare slot and enter the house. Check that the second item returned to its original slot and the first used the spare. With no spare, verify the first remains in the dresser. With a full dresser, Display should refuse before spawning anything.
+For a room change, display two different pieces. Enter the house, verify both original pockets remain empty, then return outside. Check both models and use Y on each. With a full dresser, Display should refuse before spawning anything.
 
 ## Checking a disposable save
 
-Use isolated copies only. Close the emulator before copying the complete town directory. In one experiment, start with the desktop TV in pockets, display it and use Save and continue. Verify the piece returns to the original pocket. Display it again, use Save and quit and load the same resident from the title screen. Check the TV name and the empty outdoor tile. Leave other pockets and storage unchanged throughout.
+Use isolated copies only. Close the emulator before copying the complete town directory. Back up the matching Outdoor files too. Start with the desktop TV in pockets. Display it away from doors and turn it twice. Enter and leave a building. Verify the TV reappears on the same tile with its new rotation. Use Save and continue, then Save and quit and cold boot the same resident. Check for one TV outdoors, one reserved slot in the dresser and an empty pocket. The dresser item is the original. Do not move it. Pick the TV up with Y and save again. Reload and check the TV name in pockets and the empty outdoor tile. Leave other pockets and storage unchanged throughout.
 
-Compare two distinct saves of that same town. The script is read-only and prints no resident names or item contents.
+Compare the baseline with the final save **after pickup**. The intermediate save intentionally differs. The script is read-only and prints no resident names or item contents.
 
 ~~~powershell
 python tools/check_recovery.py local/before/garden_plus.dat local/after/garden_plus.dat

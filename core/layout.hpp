@@ -1,0 +1,82 @@
+#pragma once
+#include "loan.hpp"
+#include "stage.hpp"
+
+namespace outdoor {
+// Little-endian EUR WA profile. Encode fields explicitly, never pointers.
+struct Record {
+    uint32_t item;
+    uint8_t x,z,rotation,pocket,shelf,height;
+};
+struct Layout {
+    uint32_t key, generation;
+    Record pieces[previewSlots];
+
+    bool valid() const {
+        if (!key) return false;
+        for (unsigned i=0;i<previewSlots;++i) {
+            const Record& p=pieces[i];
+            if (!p.item) continue;
+            const unsigned id=p.item&65535;
+            if (id<0x29DF || id>0x30CB || p.x<16 || p.x>=96 || p.z<16 ||
+                p.z>=80 || p.rotation>3 || p.pocket>=16 || p.shelf>=180 || p.height>248) return false;
+            for (unsigned j=0;j<i;++j)
+                if (pieces[j].item && pieces[j].shelf==p.shelf) return false;
+        }
+        return true;
+    }
+};
+inline uint32_t fingerprint(const uint8_t* data,unsigned length) {
+    uint32_t h=2166136261u;
+    for (unsigned i=0;i<length;++i) h=(h^data[i])*16777619u;
+    return h;
+}
+inline uint32_t residentKey(const uint8_t* id) {
+    if (!id || !(id[0]|id[1]) || !(id[22]|id[23])) return 0;
+    return fingerprint(id,44);
+}
+inline bool backed(const Record& p,Storage s) {
+    return p.item && s.bag && s.dresser && p.shelf<180 && s.dresser[p.shelf]==p.item;
+}
+struct LayoutFile {
+    uint8_t bytes[16+10*previewSlots];
+    void put(unsigned offset,uint32_t value) {
+        for (unsigned i=0;i<4;++i) bytes[offset+i]=uint8_t(value>>(8*i));
+    }
+    uint32_t get(unsigned offset) const {
+        uint32_t v=0;
+        for (unsigned i=0;i<4;++i) v|=uint32_t(bytes[offset+i])<<(8*i);
+        return v;
+    }
+    void encode(const Layout& layout) {
+        put(0,0x01414C50); // PLA, version 1
+        put(4,layout.key);
+        put(8,layout.generation);
+        for (unsigned i=0;i<previewSlots;++i) {
+            const auto& p=layout.pieces[i];
+            unsigned n=12+i*10;
+            put(n,p.item);
+            bytes[n+4]=p.x;
+            bytes[n+5]=p.z;
+            bytes[n+6]=p.rotation;
+            bytes[n+7]=p.pocket;
+            bytes[n+8]=p.shelf;
+            bytes[n+9]=p.height;
+        }
+        put(sizeof(bytes)-4,fingerprint(bytes,sizeof(bytes)-4));
+    }
+    bool decode(uint32_t key,Layout& out) const {
+        if (get(0)!=0x01414C50 || get(4)!=key || !get(8) ||
+            get(sizeof(bytes)-4)!=fingerprint(bytes,sizeof(bytes)-4)) return false;
+        Layout layout{key,get(8),{}};
+        for (unsigned i=0;i<previewSlots;++i) {
+            unsigned n=12+i*10;
+            layout.pieces[i]={get(n),bytes[n+4],bytes[n+5],bytes[n+6],
+                              bytes[n+7],bytes[n+8],bytes[n+9]};
+        }
+        if (!layout.valid()) return false;
+        out=layout;
+        return true;
+    }
+};
+}

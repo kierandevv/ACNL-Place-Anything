@@ -2,6 +2,7 @@
 #include "core/HUD.hpp"
 #include "preview.hpp"
 #include "loan.hpp"
+#include "layout.hpp"
 #include "pocket.hpp"
 #include "stage.hpp"
 #include "render.hpp"
@@ -21,7 +22,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -33,7 +34,9 @@ const char* messages[] = {
     "No empty dresser slot", "Pockets full", "Check dresser", "Furniture left in dresser",
     "Switch activated", "Interaction pending", "Switch declined",
     "Sit requested", "Seat unavailable", "Ready to move or turn", "Turning", "Pushing", "Pulling", "Cannot move here",
-    "Walk into the long side to lie down"
+    "Walk into the long side to lie down", "Outdoor furniture restored",
+    "Outdoor layout saved", "Layout save failed. Check dresser",
+    "Check outdoor files and dresser", "Restoring outdoor furniture"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -51,7 +54,11 @@ std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
                   LayoutMismatch=16, ModeSkipped=32, MissingModule=64 };
 
-Hook inputHook, resetHook;
+Hook inputHook, resetHook, commitHook;
+outdoor::Layout layout{};
+bool dirty=false, loading=false, layoutError=false;
+unsigned restoreIndex=0, delay=0;
+unsigned recordIndex[previewSlots]{};
 struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
@@ -159,6 +166,8 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
+    loading=stage==0;
+    restoreIndex=delay=0;
     grip=Grip{};
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
@@ -290,6 +299,8 @@ void report() {
 bool profile() {
     return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
         matches(0x611968,0xEBF39695) &&
+        matches(0x609088,0xE92D4010) && matches(0x60908C,0xEB084C3B) &&
+        matches(0x609090,0xE8BD8010) && matches(0x81C180,0xE280101C) &&
         matches(0x4E7A14,0xE92D40F0) && matches(0x4E7A50,0x0A000029) &&
         matches(0x10C4B4,0x4605B530) &&
         matches(0x10C4EC,0x00140000) &&
@@ -442,10 +453,69 @@ outdoor::Storage storage() {
             reinterpret_cast<uint32_t*>(current+0x92F0)};
 }
 
-// Before the manager unloads, return what fits. On failure the original
-// remains accessible in the dresser. Never edit a different player's bag.
+u32 resident(outdoor::Storage s) {
+    if (!s.bag) return 0;
+    return outdoor::residentKey(reinterpret_cast<const uint8_t*>(
+        reinterpret_cast<u32>(s.bag)-0x6BD0+0x55A6));
+}
+std::string layoutPath(u32 key,unsigned slot) {
+    return Utils::Format("E:/Vapecord/Outdoor-%08X-%u.bin",key,slot);
+}
+bool readLayout(const std::string& path,u32 key,outdoor::Layout& dest) {
+    File f;
+    outdoor::LayoutFile data{};
+    return File::Open(f,path,File::READ)==File::SUCCESS && f.GetSize()==sizeof(data) &&
+           f.Read(&data,sizeof(data))==File::SUCCESS && data.decode(key,dest);
+}
+void openLayout(u32 key) {
+    if (layout.key==key) return;
+    layout={key,0,{}};
+    dirty=layoutError=false;
+    for (unsigned slot=0;slot<2;++slot) {
+        const auto path=layoutPath(key,slot);
+        if (File::Exists(path)==0) continue;
+        outdoor::Layout candidate{};
+        if (!readLayout(path,key,candidate) || (candidate.generation&1)!=slot) {
+            layoutError=true;
+            continue;
+        }
+        if (candidate.generation>layout.generation) layout=candidate;
+    }
+    if (layoutError) {
+        event=LayoutBad;
+        layoutError=!layout.generation;
+    }
+}
+bool writeLayout() {
+    if (!layout.valid() || layout.generation==0xFFFFFFFF || layoutError) return false;
+    auto next=layout;
+    ++next.generation;
+    const auto path=layoutPath(next.key,next.generation&1);
+    outdoor::LayoutFile data{};
+    data.encode(next);
+    File file;
+    if (File::Open(file,path,File::RWC|File::TRUNCATE|File::SYNC)!=File::SUCCESS ||
+        file.Write(&data,sizeof(data))!=File::SUCCESS || file.Close()!=File::SUCCESS) return false;
+    outdoor::Layout check{};
+    if (!readLayout(path,next.key,check) || check.generation!=next.generation) return false;
+    layout=next;
+    dirty=false;
+    return true;
+}
+// MinimumWait follows successful commit in both offline save sequences.
+// Intercept its direct call to Next, leaving the virtual save dispatch alone.
+void committed(u32 step) {
+    if (dirty) {
+        event=writeLayout() ? Saved : SaveFailed;
+    }
+    reinterpret_cast<void(*)(u32)>(0x81C180)(step);
+}
+
+// The dresser is the only owner across stage teardown. The layout contains
+// no actor or player pointers. Do not put displayed items back on unload.
 void unload(u32 anim) {
-    if ((progress.load()&15)==15 && !outdoor::returnAll(storage(),loans)) event=Stored;
+    loading=false;
+    if (!dirty) layout={};
     reinterpret_cast<void(*)(u32)>(0x4EC598)(anim);
 }
 
@@ -577,6 +647,8 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
         return MoveBlocked;
     }
     piece.rotation=next;
+    layout.pieces[recordIndex[i]].rotation=next;
+    dirty=true;
     previews.cells=pending;
     return Turn;
 }
@@ -634,12 +706,18 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     previews.cells=pending;
     piece.x=x;
     piece.z=z;
+    auto& saved=layout.pieces[recordIndex[i]];
+    saved.x=x;
+    saved.z=z;
+    dirty=true;
     destination=(u32(x)<<16)|u32(z);
     return pull ? Pull : Push;
 }
 
+void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
+    if (ok && player && loading && (progress.load()&15)==15) restoreVillage(player);
     if (!player || player!=grip.player) return ok;
     const unsigned i=grip.index;
     const u32 gripActor=grip.actor;
@@ -734,25 +812,14 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
     previews.cells.remove(i);
+    layout.pieces[recordIndex[i]]={};
+    dirty=true;
     --used;
     event=Removed;
     return true;
 }
 
-Event preview(u32 owner) {
-    if (!inTown()) return Busy;
-    const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
-    if (slot>=16) return Invalid;
-    auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
-    u8 shape=0;
-    if (!item || *item!=selected || eligible(item,&shape)!=Listed) return Invalid;
-    const auto inventory=storage();
-    for (const auto& loan:loans)
-        if (loan.owner && !loan.intact(inventory)) return Changed;
-    if (!inventory.bag || inventory.bag->items[slot]!=selected ||
-        inventory.bag->appearance[slot]) return Invalid;
-    const int shelf=inventory.available();
-    if (shelf<0) return StorageFull;
+Event poolStatus() {
     blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
     if (!Process::Read32(manager,mgr) || !Process::Read32(pool,size) ||
@@ -777,6 +844,98 @@ Event preview(u32 owner) {
     for (const auto& trace:traces) reserved+=trace.actor.load()!=0;
     if (occupied>=count || reserved>=count) return Full;
     if (occupied!=reserved) return Unready;
+    return None;
+}
+u32 spawn(size_t index,Arg request) {
+    requests[index]=request;
+    auto& trace=traces[index];
+    trace.matrices=0;
+    trace.intervalUs=trace.stageFree=0;
+    trace.flight=0;
+    creating=index;
+    const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
+    creating=previewSlots;
+    if (!actor) previews.cells.remove(index);
+    return actor;
+}
+void restoreVillage(u32 player) {
+    if (player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) || !inTown()) return;
+    if (++delay<12) return;
+    const auto inventory=storage();
+    const u32 key=resident(inventory);
+    if (!key || !Game::GetCurrentMap()) return;
+    openLayout(key);
+    if (layoutError) { loading=false; return; }
+    while (restoreIndex<previewSlots && !layout.pieces[restoreIndex].item) ++restoreIndex;
+    if (restoreIndex==previewSlots) { loading=false; return; }
+    const unsigned n=restoreIndex;
+    auto& p=layout.pieces[n];
+    itemId=p.item&65535;
+    if (!outdoor::backed(p,inventory)) {
+        p={};
+        dirty=true;
+        event=Changed;
+        ++restoreIndex;
+        return;
+    }
+    Event status=poolStatus();
+    if (status!=None) {
+        if (delay<180) return;
+        event=status;
+        loading=false;
+        return;
+    }
+    u8 shape=0;
+    acnl_outdoor::Placement bounds{};
+    int px,pz;
+    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);
+    if (eligible(&p.item,&shape)!=Listed ||
+        !outdoor::footprint(p.item,shape,p.x,p.z,p.rotation,-1,-1,bounds)) {
+        event=Stored;
+        ++restoreIndex;
+        return;
+    }
+    if (bounds.covers(px,pz) && delay<180) return;
+    ++restoreIndex;
+    delay=0;
+    const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
+    size_t index;
+    if (bounds.covers(px,pz) || !levelFootprint(bounds,p.height) ||
+        !previews.reserve(p.pocket,bounds,field,index)) { event=Stored; return; }
+    // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
+    const u32 actor=spawn(index,{p.item,p.x,p.z,p.rotation,0,0,{}});
+    if (!actor) { event=Refused; return; }
+    auto& loan=loans[index];
+    loan.owner=inventory.bag;
+    loan.pocket=p.pocket;
+    loan.shelf=p.shelf;
+    loan.item=p.item;
+    recordIndex[index]=n;
+    traces[index].actor.store(actor);
+    ++used;
+    event=Restored;
+}
+Event preview(u32 owner) {
+    if (!inTown()) return Busy;
+    if (loading) return Waiting;
+    const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
+    if (slot>=16) return Invalid;
+    auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
+    u8 shape=0;
+    if (!item || *item!=selected || eligible(item,&shape)!=Listed) return Invalid;
+    const auto inventory=storage();
+    if (!layout.key || layoutError || resident(inventory)!=layout.key) return LayoutBad;
+    for (const auto& loan:loans)
+        if (loan.owner && !loan.intact(inventory)) return Changed;
+    if (!inventory.bag || inventory.bag->items[slot]!=selected ||
+        inventory.bag->appearance[slot]) return Invalid;
+    const int shelf=inventory.available();
+    if (shelf<0) return StorageFull;
+    Event status=poolStatus();
+    if (status!=None) return status;
+    unsigned n=0;
+    while (n<previewSlots && layout.pieces[n].item) ++n;
+    if (n==previewSlots) return Stored;
     // Match FindPlaceOfPlayer. VapeCord GetRotation reads +0x2C (pitch).
     const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     const u32 map=Game::GetCurrentMap();
@@ -791,25 +950,23 @@ Event preview(u32 owner) {
     if (!previews.reserve(slot,bounds,field,index))
         return Blocked;
     // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
-    requests[index]={*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}};
-    auto& trace=traces[index];
-    trace.matrices=0;
-    trace.intervalUs=trace.stageFree=0;
-    trace.flight=0;
-    creating=index;
-    const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
-    creating=previewSlots;
-    if (!actor) {
+    const float ground=*reinterpret_cast<const float*>(player+0x18);
+    if (!(ground>=0 && ground<=248) || ground!=u8(ground)) {
         previews.cells.remove(index);
-        return Refused;
+        return Blocked;
     }
+    const u32 actor=spawn(index,{*item,u8(pos.x),u8(pos.z),pos.rotation,0,1,{}});
+    if (!actor) return Refused;
     if (!loans[index].store(inventory,slot,shelf,selected)) {
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
         previews.cells.remove(index);
         return Invalid;
     }
-    trace.actor.store(actor);
-    used=occupied+1;
+    recordIndex[index]=n;
+    layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground)};
+    dirty=true;
+    traces[index].actor.store(actor);
+    ++used;
     reinterpret_cast<void(*)(u32,u32)>(0x26DBFC)(owner+0x1EC0,slot);
     return Sent;
 }
@@ -835,6 +992,7 @@ void AddOutdoor(PluginMenu* menu) {
     audio0.Initialize(0x343084,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
     audio1.Initialize(0x3430BC,reinterpret_cast<u32>(&tvAudio)).SetFlags(USE_LR_TO_RETURN);
     resetHook.InitializeForMitm(0x4E7A14,reinterpret_cast<u32>(&resetAnimation));
+    commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
@@ -850,7 +1008,7 @@ void AddOutdoor(PluginMenu* menu) {
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&soundHook,&audio0,&audio1,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
-                   &actionHook,&labelHook,&choiceHook,&resetHook};
+                   &actionHook,&labelHook,&choiceHook,&resetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {
         if (hook->Enable()!=HookResult::Success) {

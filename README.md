@@ -12,7 +12,9 @@ On EUR Welcome amiibo 1.5 in Azahar, Display supports up to three pieces at a ti
 
 The **common bed** is the first two-tile trial. Walk into its long side to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y. To move or turn the bed, pick it up and display it again facing the desired direction. All other supported pieces use a single tile.
 
-**Temporary placement uses one free dresser slot per piece.** Display moves the exact item from pockets to the last available dresser slot while the model is outside. Pickup returns it to the original pocket or another empty one. Full pockets leave the piece outside. Leaving the village removes the model and tries to return the item. Check the dresser if it cannot return. Avoid editing the dresser or inventory through other plugins. These placements do not persist across room changes or restarts.
+**R17 persistence trial.** Display puts the real item in the last available regular dresser slot. Leave that slot untouched while the piece is outside. On returning to town, the plugin checks that the slot still holds the same item before recreating the model. Press Y to return it to the original pocket or another empty one. Full pockets leave the piece outside.
+
+The layout belongs to the current town and resident. Save normally to keep placements, movement, turns and pickups across restarts. Power and animation states reset. Back up the town and its matching `sdmc/Vapecord/Outdoor-*.bin` files together. If the layout cannot be loaded, check the dresser before replacing anything. To uninstall, collect the pieces with Y and save first.
 
 Face a landed piece and tap **A** to interact. The fan stops and restarts. The desktop TV plays the game's scheduled broadcast outdoors. The paper tiger nods and resets for another tap. The green lamp changes state. Audible TV sound and visible outdoor lighting still need verification.
 
@@ -22,7 +24,7 @@ To sit on a **pine, green or ranch chair**, approach its front and tap **A**. Wa
 
 Other seats and physical 3DS support are pending. See the [engine notes](docs/engine.md) for results and limitations.
 
-**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Village TV support also uses 484 KiB from the offline network heap. Back up your town and quit without saving.
+**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. Village TV support also uses 484 KiB from the offline network heap. Use a backed-up test town for save experiments.
 
 The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
 
@@ -30,7 +32,7 @@ The combined VapeCord plugin loads the hooks automatically and provides diagnost
 
 ## Run the checks
 
-With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the seven host suites in a temporary directory, runs the catalog tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
+With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the eight host suites in a temporary directory, runs the catalog tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
 
 ~~~powershell
 python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --vapecord refs/Vapecord-ACNL-Plugin

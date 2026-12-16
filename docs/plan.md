@@ -40,7 +40,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Confirm the desktop TV casing and stand render outside and remain visible after player movement in Azahar 2127.1.
 - [x] Verify the throw height correction, two visible models, north and east placement and refusal at 2/2 without enlarging the pool.
 - [x] Remove the desktop TV using Y. Reuse the same tile and actor block for the pine chair.
-- [x] Move the exact item into a free dresser slot during temporary placement. Confirm the pocket empties, Y restores the TV, another Display works and house entry returns it to pockets.
+- [x] R16 only. Move the exact item into a free dresser slot during temporary placement. Confirm the pocket empties, Y restores the TV, another Display works and house entry returns it to pockets.
 - [x] Verify south and west placement, three simultaneous pieces, refusal at capacity and reuse of the third slot. Test fan stop and restart and log TV and lamp state changes.
 - [x] Play a scheduled desktop TV broadcast outdoors, toggle off, enter and leave the house, verify heap recovery and pick up a playing TV.
 - [x] Watch the outdoor TV change programs without another tap at 00:57 on Friday.
@@ -50,8 +50,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
 - [ ] Add player grab and backward movement animations. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
-- [x] Check the pinned VapeCord Move Furniture addresses against all 18 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
-- [x] Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
+- [x] Check the pinned VapeCord Move Furniture addresses against all 19 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
+- [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
 - [ ] Verify an interactive light and a multi-cell table. Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
@@ -63,7 +63,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Enable the common bed as a two-cell trial. Verify the pivot, lie down, get up, pick up from either half and reject overlaps in both placement orders.
 - [ ] Test bed entry and exit in every orientation and near obstacles. Add two-cell movement and rotation with clearance checks before extending support to other large items.
 - [ ] Add terrain and access checks.
-- [ ] Store placements separately per town with versioning, recovery and save synchronization. Preserve customization, orientation and states. Test interrupted writes, day changes, building construction, uninstall and conflicting map edits.
+- [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
+- [ ] Verify moved and turned furniture across repeated house visits and restarts, including occupied tiles and full pockets.
+- [ ] Test interrupted writes, day changes, building construction, uninstall and conflicting map edits. Restore switch states separately.
 - [ ] Budget active actors using measured headroom. Stream by distance with hysteresis, keep occupied seats live, throttle loads and release resources on transition. Verify collision and NPC paths when culled. Do not increase the game's native pool blindly.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Resolve outdoor wall support and layered placements. Require per-item evidence before claiming full coverage.

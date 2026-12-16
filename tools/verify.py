@@ -27,6 +27,8 @@ def verify(code):
         return struct.unpack_from(f'<{count}I', code, address-0x100000)
     for address, value in {
         0x611968: 0xEBF39695,
+        0x609088: 0xE92D4010, 0x60908C: 0xEB084C3B,
+        0x609090: 0xE8BD8010, 0x81C180: 0xE280101C,
         0x4E7A14: 0xE92D40F0,
         0x4E7A50: 0x0A000029,
         0x10C4B4: 0x4605B530,

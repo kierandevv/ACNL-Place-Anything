@@ -20,6 +20,7 @@ try {
     Copy-Item "$PSScriptRoot/core/render.hpp" "$repo/include/render.hpp" -Force
     Copy-Item "$PSScriptRoot/core/preview.hpp" "$repo/include/preview.hpp" -Force
     Copy-Item "$PSScriptRoot/core/loan.hpp" "$repo/include/loan.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/layout.hpp" "$repo/include/layout.hpp" -Force
     $patchPath = 'src/platform/ctrpf/Plugin_Patches.cpp'
     $patches = (git -C $repo show "HEAD:$patchPath") -join "`n"
     if (!$patches.Contains('Address::LoadRegion();')) { throw 'Missing pre-start callback' }
