@@ -32,6 +32,7 @@ Tap **A** on the conga to play individual notes.
 
 **Seating.** Approach an open side and tap **A**. Release the Circle Pad once seated, then push it toward a clear exit to stand. Face the seat again and press **Y** to pick it up.
 
+- **Cushions and floor seats** — The [seven low seats](docs/seats.csv) now use their individual sitting heights. Approach the floor seat from the front.
 - **Space captain’s seat** — Enter and leave from the front.
 - **Box corner sofa** — Either open face works. The two backrests block entry.
 - **Green chair** — Enter from the front or either side.
@@ -66,7 +67,7 @@ The [54-group animation review](docs/comparison.md#motion-and-sound-review) trac
 With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the twelve host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
 
 ~~~powershell
-python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --vapecord refs/Vapecord-ACNL-Plugin
+python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --indoor 'path/to/romfs/Item/Param/ItemIndoor.bin' --vapecord refs/Vapecord-ACNL-Plugin
 ~~~
 
 The game input can be a matching update or its extracted executable. These checks complement the [Azahar tests](docs/test.md).

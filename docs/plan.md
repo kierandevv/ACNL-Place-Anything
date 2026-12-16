@@ -51,7 +51,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
 - [ ] Compare native hold and movement clips with indoor timing, including the idle sample between the short reach and long grip in R130. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
-- [x] Check the pinned VapeCord Move Furniture addresses against all 30 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
+- [x] Check the pinned VapeCord Move Furniture addresses against all 34 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
 - [x] Verify the green lamp and the two-tile exotic table. Test table rotation, push, pull, doorway refusal and return from the house.
@@ -112,7 +112,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Compare dresser player actions 149/150 with the standing outdoor action, test side and rear access through Display, and check the audible mix.
 - [x] Record the player clip, cue IDs and instrument onset for the [remaining 54 groups](review.csv). In the five-poll tap trial 46 groups matched the sampled grip and return to idle. Two contact effects had no grip in either scene.
 - [x] Retest instrument timing, the urinal flush and the piggy bank with the native counters on disposable profiles.
-- [ ] Recheck the five seat fixtures through Display and approach from the correct side. Investigate the floor cushion separately. Repeat the dresser control with a fresh indoor placement.
+- [x] Fix low seat height resolution. Verify [seven low seats and four controls](seats.csv) against the room parameters and outdoor actor trials. Check the cushion through Display in the house and town.
+- [x] Complete Display, sit, stand and pickup for all eleven seat samples.
+- [ ] Repeat the dresser control with a fresh indoor placement.
 - [ ] Test actual item disposal with cancel before allowing any confirmation. Trace the phone, Bellpoint, bamboo grass, game console, instruction manual and gossip stone dialogue paths. The first reach alone does not implement those services.
 - [ ] Compare the native indoor music menu controls with the town panel. Recheck audible cues and track volume, including short notes, without conflating a live handle with heard sound.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.

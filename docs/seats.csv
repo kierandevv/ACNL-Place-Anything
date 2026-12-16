@@ -1,0 +1,12 @@
+item,name,kind,shape,height,seated_distance,model_offset,entry_cue,exit_cue
+300B,round pillow,20,0,2,2,-14,1000971,1000958
+3010,round cushion,20,0,9,9,-7,100099A,100099B
+3012,zen cushion,20,0,5,5,-11,100099A,100099B
+309A,donut cushion,20,0,8,8,-8,100099A,100099B
+30A2,fruit panel cushion,20,0,9,9,-7,100099A,100099B
+2D42,cushion,20,0,9,9,-7,100099A,100099B
+3008,floor seat,19,0,4,4,-12,100099A,100099B
+2D88,ladybug chair,20,0,16,16,0,1000957,1000958
+2A0F,blue bench,19,1,16,16,0,1000959,1000958
+2F2A,balance beam,20,1,16,16,0,1000959,1000958
+2FD8,elegant bench,20,1,16,16,0,1000845,1000846

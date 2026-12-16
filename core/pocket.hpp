@@ -68,6 +68,12 @@ inline bool frontChair(unsigned kind,unsigned shape) {
     return (shape<=1 && (kind==16 || kind==19 || kind==20)) ||
            (shape==0 && (kind==15 || kind==17 || kind==18));
 }
+// Zero means the default chair height. Low seats need an explicit
+// room parameter so the game can lower the player's model.
+inline bool seatHeightAllowed(unsigned kind,unsigned shape,int height) {
+    return frontChair(kind,shape) && (height==0 || height==16 ||
+        (shape==0 && (kind==19 || kind==20) && height>0 && height<16));
+}
 constexpr uint16_t captainSeat=0x2E51;
 inline bool specialExit(bool special,bool outdoorActor,uint16_t item) {
     return special && !(outdoorActor && item==captainSeat);

@@ -689,3 +689,17 @@ R127 repeated the seat cases from the front after a short approach. The blue ben
 ## Short taps and held inputs (R130)
 
 One-poll A inputs still reached the stereo standing action, opened and dismissed storage, toggled the test lamp, started an instrument voice, produced the piggy-bank cue and flushed the urinal. A fourteen-poll hold left the lamp and piggy bank unchanged. The instrument sounded once on press. These holds showed an idle sample at update 9 before the longer grip at update 10. Check the visible transition against a house before changing the grab threshold. Both disposable layouts remained at generation 14 with all six placements and eight valid player checksums.
+
+## Low seat investigation (R131-R132)
+
+The indoor reference used Pockets, Display, then continuous movement toward the seat. A tap alone produced a grip and was a poor seating test. The cushion (2D42) and ladybug chair (2D88) both reached action 124 with clip 174 at X 272, Z 304. The cushion used cue 100099A on entry and 100099B on exit. Y returned the cushion after facing it.
+
+The height filter admitted only 0 and 16. The cushion's native height is 9. Allowing the action alone restored entry, sound and exit in R132, but the game still computed chair distance 16 at player +0x8C8. Its lower-layer lookup looked at the ground item. The mod does not store the outdoor actor there. A reference to the live furniture item is needed at the height calculation.
+
+## Low-seat height correction (R133-R135)
+
+At EUR WA 0x682D60 the lower-layer item lookup for SetChairDistAt now returns the tracked item descriptor for a ready low seat. Other queries retain their original result. The game reads the signed height from byte 3 of the five-byte room record and computes the model offset itself. Neither the map nor player animation data needs to be rewritten. This adds one call-site hook with no new resource allocation or per-frame scan. The existing chair and stool entry rules still determine the approach.
+
+R133 confirmed that the cushion reached distance 9 and offset -7. Several later inputs went to action 15 and were discarded. R135 repeated the test from a fresh boot. All eleven actors reached action 124 and clips 171, 174 and 175 were observed in sequence before idle. The round pillow reached distance 2 and offset -14. The four controls retained distance 16 and offset 0. See [the recorded samples](seats.csv).
+
+R134 used the pocket route separately. The cushion, round pillow, floor seat, zen cushion, donut cushion and fruit panel cushion each completed Display, sit, stand and Y pickup. The cushion and round pillow were also checked visually. R136 completed the same pocket workflow with the round cushion, blue bench, balance beam, elegant bench and ladybug chair. After a conversation interrupted placement, the elegant bench and ladybug chair were tested on clear ground farther east. This completes the pocket workflow for all eleven samples. Both copied profiles were closed without saving and retained the six original placements and eight valid player checksums.

@@ -97,7 +97,7 @@ struct Grip {
     bool pulling=false,upper=false;
 } grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
-Hook chairExitHook, cornerExitHook, seatGridHook;
+Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook;
 Hook indoorParamsHook;
 // Only this stage resource test selects Item/Param/ItemIndoor.bin.
 // The game owns its asynchronous load and unload.
@@ -389,6 +389,8 @@ bool profile() {
         matches(0x69512C,0xE5913014) && matches(0x695144,0xE591101C) &&
         matches(0x6DA73C,0xEBF088CC) && matches(0x2FCA74,0xE92D4030) &&
         matches(0x2FCAB8,0xEB0F22DE) && matches(0x2FCABC,0xE3500002) &&
+        matches(0x682D60,0xEBF97595) && matches(0x4E03BC,0xE92D4FFF) &&
+        matches(0x682E10,0xE5C508C8) && matches(0x768CE4,0xE92D4070) &&
         matches(0x4E90F8,0xE92D4070) && matches(0x4E90FC,0xEB0970DF) &&
         matches(0x4E4D60,0xEB0A0FFD) && matches(0x768D80,0xEBF730E2) &&
         matches(0x768D84,0xE5D00004) && matches(0x4E4EB4,0xEBFFF27D) &&
@@ -829,6 +831,22 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     event=changed ? Switched : Declined;
 }
 
+// Only SetChairDistAt's lower-layer lookup needs the item descriptor.
+// The game owns the actual sitting height, interpolation and exit.
+const u32* seatItem(int x,int z,u32 layer,u32 field,u32 flags) {
+    using Lookup=const u32*(*)(int,int,u32,u32,u32);
+    const auto native=reinterpret_cast<Lookup>(0x4E03BC)(x,z,layer,field,flags);
+    if (layer || flags || !used.load() || (progress.load()&15)!=15 || !inTown()) return native;
+    const int i=previews.cells.slotAt(x,z);
+    if (i<0 || !readyActor(i)) return native;
+    const auto item=&requests[i].item;
+    const auto param=parameters(item);
+    if (!param || !outdoor::frontChair(param[17],param[23]&15)) return native;
+    const int height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(item);
+    return height>0 && height<16 && outdoor::seatHeightAllowed(param[17],param[23]&15,height)
+        ? item : native;
+}
+
 // A vacant village tile can resolve to the actor in slot zero. Correct
 // only the seated player's tile and adjacent probes, leaving NPCs and
 // distant queries on the native path.
@@ -898,7 +916,8 @@ void interact(u32 player,unsigned i,u32 actor) {
         outdoor::SeatEntry entry;
         const float reach=*reinterpret_cast<const float*>(0x94DF14);
         // Room parameters can be absent in town. SetChairDistAt then uses 16.
-        const bool ready=(height==0 || height==16) && entry.resolve(param[17],param[23]&15,target,
+        const bool ready=outdoor::seatHeightAllowed(param[17],param[23]&15,height) &&
+                entry.resolve(param[17],param[23]&15,target,
                 cell>>16,cell&65535,reach,seat);
         actionTable=height;
         actionMethod=outdoor::fixed(reach);
@@ -1776,6 +1795,7 @@ void AddOutdoor(PluginMenu* menu) {
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
     indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
+    seatItemHook.Initialize(0x682D60,reinterpret_cast<u32>(&seatItem)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
     cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
@@ -1804,7 +1824,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&indoorParamsHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&indoorParamsHook,&seatItemHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;

@@ -32,7 +32,7 @@ The doorway test for 29F6 failed even after Display. Farther into the room, Z 34
 
 The [54-group trace](review.csv) follows the original manual-review cohort. Each run used offline EUR WA 1.5 on a disposable Azahar profile with audio muted. A clip entry such as `159@2` means that the player started the second sampled update with the furniture grip animation. Clip 12 is idle. Cue IDs are hexadecimal. A cue may already be present when the test starts, especially on clocks. Note onset is the first update with an instrument voice handle. Blank fields mean no observation. A recorded sample describes the end of a trial, without certifying the behavior. Busy means the interaction did not return to idle before the timeout.
 
-Of the 54 groups, 46 showed the same non-idle grip sequence and transition updates in both scenes. Two contact effects remained in idle during A. The remaining six were the dresser control and five seats. Four outdoor seats showed clips 171, 174 and 175 after approach, while the indoor actor fixtures only produced grip. Cushion 2D42 did not seat the resident outdoors. The house dresser fixture began open on a reused tile. Keep the separate storage test as the reference.
+Of the 54 groups, 46 showed the same non-idle grip sequence and transition updates in both scenes. Two contact effects remained in idle during A. The remaining six were the dresser control and five seats. Four outdoor seats showed clips 171, 174 and 175 after approach, while the indoor actor fixtures only produced grip. Cushion 2D42 failed in this baseline. The [low-seat follow-up](#low-seat-follow-up) fixed it. The house dresser fixture began open on a reused tile. Keep the separate storage test as the reference.
 
 The six indoor music players entered menu 62 and the automatic B sequence did not reliably dismiss it. Each was checked on a fresh visit. The phone also timed out. Keep these busy rows for onset comparisons only. Cue mismatches remain for the trash containers 2BF5 and 2BF8, phone 2CA1, Bellpoint 2CA4, bamboo grass 2CA8 and console 2F92. Dialogue, transactions, controller behavior and rendered motion still need their own tests, even on rows with matching clip IDs.
 
@@ -45,6 +45,14 @@ Use the same disposable profiles and marker described below. Face north at X 272
 ./build.ps1 -Comparison outside -Review
 python tools/compare.py local/compare-inside-review-0.log local/compare-outside-review-0.log --review > local/review.csv
 ~~~
+
+## Low-seat follow-up
+
+The [11 seat measurements](seats.csv) cover all seven low seats in the EUR WA table plus four controls. The resident sat down, reached the seated loop, stood up and returned to idle for every row. Separate pocket tests also confirmed Display and Y pickup on all eleven items. The vertical offset is relative to the standard chair height of 16. The check uses world units. The entry and exit columns are sampled cue IDs from a muted emulator.
+
+To repeat the player test, use Pockets → Display on a clear tile, approach the front and tap A outside. Indoors, keep walking toward the placed seat. Release the stick after sitting, then move toward a clear exit. Face the seat and press Y. An NPC conversation is a different action and invalidates the attempt.
+
+Use the optional `--indoor` path in the [host checks](../README.md) with the matching `--catalog` file to compare the recorded heights and offsets to the room table. The host checks do not launch Azahar.
 
 ## Matched switch retest
 

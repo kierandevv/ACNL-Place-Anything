@@ -14,6 +14,19 @@ int main() {
         assert(drawerTarget(state,true)==(state==1 ? 2 : -1));
         assert(drawerTarget(state,false)==(state==2 || state==3 ? 0 : -1));
     }
+    // The room table encodes default seats as zero or 16. Only single
+    // floor seats and stools in this catalog have a smaller height.
+    for (int height=-1;height<=17;++height) {
+        const bool valid=height>=0 && height<=16;
+        const bool regular=height==0 || height==16;
+        assert(seatHeightAllowed(19,0,height)==valid);
+        assert(seatHeightAllowed(20,0,height)==valid);
+        assert(seatHeightAllowed(19,1,height)==regular);
+        assert(seatHeightAllowed(20,1,height)==regular);
+        assert(seatHeightAllowed(18,0,height)==regular);
+        assert(!seatHeightAllowed(20,2,height));
+        assert(!seatHeightAllowed(1,0,height));
+    }
     assert(!specialExit(true,true,0x2E51));
     assert(specialExit(true,false,0x2E51));
     assert(specialExit(true,true,0x2E50));
