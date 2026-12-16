@@ -10,15 +10,15 @@ SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
     0x29E2: 'exotic bench | both seats, stand and pickup',
-    0x2A6A: 'polka-dot stool | side approach after a turn, stand',
+    0x2A6A: 'polka-dot stool | side approach after a turn, stand, pickup and save',
     0x2E43: 'zodiac rat | two successive activations then pickup',
-    0x2F48: 'sandbox | six occupied cells and pickup',
+    0x2F48: 'sandbox | turn through house visit, push, pull, pickup and save',
     0x3039: 'giant teddy bear | nine cells, turn, push, pull and pickup',
     0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',
     0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
     0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
-    0x2A44: 'kiddie wardrobe | dresser drag, swap, return, close and pickup',
-    0x2A5E: 'robo stereo | two tracks, stop, resume after save, handle cleared on pickup',
+    0x2A44: 'kiddie wardrobe | drag, swap, withdraw displayed wardrobe, save',
+    0x2A5E: 'robo stereo | register, two playback handles, stop, restored selection, pickup',
     0x29EF: 'ranch chair | front sit, stand and pickup',
     0x2A24: 'green chair | front sit, stand and pickup',
     0x2A28: 'green lamp | switch state changed, illumination unverified',
@@ -26,7 +26,7 @@ OBSERVED = {
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
     0x2C81: 'common bed | lie down, stand, pickup at either end, overlap blocked',
-    0x2C7B: 'fan | live loop and off sound handles, state restored after saving',
+    0x2C7B: 'fan | loop and off handles, saved state, distant restore after cold boot',
     0x2F28: 'desktop TV | scheduled picture, push, pull and pickup',
 }
 
@@ -85,21 +85,44 @@ def checklist(data, rows):
         yield (item, gate_name, observation, kind, shape, interaction(kind, shape))
 
 
+def test_order(rows):
+    """Exercise unseen floor class/shape combinations before repeats."""
+    covered = {(row[3], row[4]) for row in rows
+               if row[2] != 'untested' and row[1] in ('candidate', 'large trial')}
+    first, rest, observed, deferred = [], [], [], []
+    for row in rows:
+        group = (row[3], row[4])
+        if row[1] not in ('candidate', 'large trial'):
+            deferred.append(('deferred', *row))
+        elif row[2] != 'untested':
+            observed.append(('regression', *row))
+        elif group not in covered:
+            first.append(('new combination', *row))
+            covered.add(group)
+        else:
+            rest.append(('individual check', *row))
+    return first + observed + rest + deferred
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('table', type=Path)
-    parser.add_argument('--csv', action='store_true', help='Write the checklist to stdout')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--queue', action='store_true', help='Prioritized local CSV for the next test runs')
+    output.add_argument('--csv', action='store_true', help='Write the checklist to stdout')
     args = parser.parse_args()
     try:
         data = args.table.read_bytes()
         rows = audit(data)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    if args.csv:
+    if args.csv or args.queue:
         out = csv.writer(sys.stdout, lineterminator='\n')
-        out.writerow(('item_hex', 'placement_gate', 'eur_wa_azahar_observation',
-                      'class', 'shape', 'test_family'))
-        out.writerows(checklist(data, rows))
+        header = ('item_hex', 'placement_gate', 'eur_wa_azahar_observation',
+                      'class', 'shape', 'test_family')
+        details = list(checklist(data, rows))
+        out.writerow(('priority', *header) if args.queue else header)
+        out.writerows(test_order(details) if args.queue else details)
     else:
         print(f'{len(rows)} furniture IDs, {len(OBSERVED)} with recorded observations')
         for status, count in sorted(Counter(row[1] for row in rows).items()):

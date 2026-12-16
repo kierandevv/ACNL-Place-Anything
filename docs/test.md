@@ -48,9 +48,12 @@ Use the matching local RomFS table. The tool checks its SHA-256 and refuses othe
 python tools/test_catalog.py
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin'
 python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --csv > local/catalog.csv
+python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --queue > local/test-queue.csv
 ~~~
 
 The local sample contains 1,126 single-cell candidates, 40 two-cell bed candidates, 488 other large pieces and 119 wall pieces. The candidate count measures only the current ID, furniture class, mounting and shape filters. There is no claim that these items are safe to place or fully functional. The observation column records limited Azahar results for individual items. The class, shape and test family guide testing. A family label does not establish successful interaction. Add evidence from the indoor comparison, placement, interaction and recovery tests as each item is checked. Keep the generated checklist local.
+
+The R32 queue starts with 79 unobserved floor class and shape combinations, one example per pair. Follow with the 19 previously observed items as regressions and 1,556 individual floor checks. The 119 wall items are deferred until there is a supported mounting surface. Every ID appears once. A recorded observation is partial evidence. For each row, compare the same item indoors and outside using the [behavior checklist](parity.md), including changes after loading and removal. Record the exact steps and outcome before updating the observation column in the generator.
 
 ## Common bed trial
 

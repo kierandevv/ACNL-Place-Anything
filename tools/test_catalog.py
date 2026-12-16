@@ -33,6 +33,20 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.interaction(39, 0), 'music player')
         self.assertEqual(catalog.interaction(41, 0), 'broadcast')
 
+    def test_queue(self):
+        rows = [('a', 'candidate', 'untested', 1, 0),
+                ('b', 'candidate', 'untested', 1, 0),
+                ('c', 'large trial', 'untested', 1, 1),
+                ('d', 'candidate', 'observed', 1, 0),
+                ('e', 'wall', 'untested', 2, 0),
+                ('f', 'candidate', 'untested', 2, 0),
+                ('g', 'candidate', 'untested', 2, 0)]
+        queue = catalog.test_order(rows)
+        self.assertEqual([r[1] for r in queue], list('cfdabge'))
+        self.assertEqual([r[0] for r in queue], ['new combination'] * 2 +
+                         ['regression'] + ['individual check'] * 3 + ['deferred'])
+        self.assertCountEqual([r[1:] for r in queue], rows)
+
     def test_rows(self):
         # Synthetic records only. No game files needed for this test.
         data = bytearray((catalog.LAST - 0x2000 + 1) * 30)
