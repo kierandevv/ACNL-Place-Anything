@@ -6,6 +6,8 @@ See [active density measurements](density.md) for the 16, 20, 24 and 32 actor tr
 
 See [Hardware32](hardware32.md) for the physical test candidate and the repeated building route.
 
+The [allocation comparison](hardware32.md#fragmentation-follow-up) measures in-place recovery after replacing six heavy items. It keeps the native request size and changes the search order for the experimental model pool.
+
 ## Baseline and constraints
 
 EUR Welcome amiibo 1.5, commit 0662c0c. Six active slots, 24 saved records per resident. Each slot reserves 96,000 bytes for a model and 2,944 for work at town creation, plus allocator overhead and graphics resources. Six cost 593,664 bytes before overhead. At eight the lower bound is 791,552, at twelve 1,187,328. The 38-entry town table limits indices. It does not tell us how much memory is available.

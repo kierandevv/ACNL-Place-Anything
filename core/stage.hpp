@@ -126,6 +126,17 @@ static_assert(modelBudget(32,true)+descriptorBytes(32)<=arenaBytes+2*graphicsMet
               modelBudget(32,false)+2*descriptorBytes(32)<=arenaBytes+2*graphicsMetadata,
               "Trial stage budget");
 #endif
+// EUR sead::ExpHeap. Select smallest fit only on a newly created,
+// empty model pool. Unexpected layouts retain the game's default.
+constexpr uint32_t expHeapType=0x905A88;
+constexpr uint32_t modeOffset=0x74, usedCountOffset=0x90;
+inline bool selectSmallestFit(unsigned cap,uint32_t heapSize,uint32_t expected,
+                              uint32_t type,uint32_t usedCount,uint8_t& mode) {
+    if (cap<=24 || cap>32 || type!=expHeapType || heapSize!=expected ||
+        !expected || usedCount || mode!=0) return false;
+    mode=1;
+    return true;
+}
 constexpr uint32_t offlineReserve=60*1024;
 inline bool canSplitDescriptors(uint32_t available,uint32_t stageAvailable,unsigned cap) {
     // Count the second descriptor heap when it remains on the stage.

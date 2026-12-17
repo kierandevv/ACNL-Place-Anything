@@ -302,7 +302,16 @@ struct Stream {
             if (active.records.words[w]&~retained.words[w]) return false;
         return true;
     }
-    unsigned next(const Layout& layout,const ActiveSet& active) {
+    // A short batch of identical nearby models can free one large
+    // block later. Keep distance order within each type and beyond
+    // six tiles. The low nine bits hold the original inner rank.
+    unsigned restoreRank(const Record& base,bool group) const {
+        const unsigned priority=view.rank(base);
+        if (!group) return priority;
+        if (priority>=7*64) return 0x08000000u+priority;
+        return ((base.item&0xffffu)<<9)+priority;
+    }
+    unsigned next(const Layout& layout,const ActiveSet& active,bool group=false) {
         unsigned best=layoutSlots, score=~0u;
         // Iterate only eligible records. Ascending bits preserve ties.
         for (unsigned w=0;w<(layoutSlots+31)/32;++w) {
@@ -311,7 +320,7 @@ struct Stream {
                 const unsigned n=w*32+ActiveSet::take(bits);
                 const auto& p=layout.pieces[n];
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
-                const unsigned cost=view.rank(anchor(layout,p));
+                const unsigned cost=restoreRank(anchor(layout,p),group);
                 if (cost<score) { best=n; score=cost; }
             }
         }

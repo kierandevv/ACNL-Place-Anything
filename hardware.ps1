@@ -33,6 +33,7 @@ if ($Action -eq 'Package') {
     if ($Hardware32) {
         Copy-OutdoorVerified "$PSScriptRoot/docs/hardware32.md" "$package/../hardware32.md"
         Copy-OutdoorVerified "$PSScriptRoot/docs/hardware32.csv" "$package/../hardware32.csv"
+        Copy-OutdoorVerified "$PSScriptRoot/docs/fragmentation.csv" "$package/../fragmentation.csv"
         Set-Content -LiteralPath "$package/../OutdoorLimit.txt" -Value '32' -NoNewline -Encoding ascii
     }
     Write-Output "$package ($id, $(Get-OutdoorDigest $artifact))"

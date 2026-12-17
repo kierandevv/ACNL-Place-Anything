@@ -1,7 +1,24 @@
 #include "stage.hpp"
 #include <cassert>
+#include <initializer_list>
 using namespace outdoor;
 int main() {
+    // A private allocation policy belongs only to a fresh native model
+    // heap. Do not overwrite a preconfigured or foreign allocator.
+    for (const bool split : {false,true}) {
+        const auto bytes=modelBudget(32,split);
+        uint8_t mode=0;
+        assert(!selectSmallestFit(24,bytes,bytes,expHeapType,0,mode));
+        assert(!selectSmallestFit(33,bytes,bytes,expHeapType,0,mode));
+        assert(!selectSmallestFit(32,bytes-4,bytes,expHeapType,0,mode));
+        assert(!selectSmallestFit(32,0,0,expHeapType,0,mode));
+        assert(!selectSmallestFit(32,bytes,bytes,expHeapType+4,0,mode));
+        assert(!selectSmallestFit(32,bytes,bytes,expHeapType,1,mode));
+        assert(mode==0 && selectSmallestFit(32,bytes,bytes,expHeapType,0,mode));
+        assert(mode==1 && !selectSmallestFit(32,bytes,bytes,expHeapType,0,mode));
+        mode=2;
+        assert(!selectSmallestFit(32,bytes,bytes,expHeapType,0,mode) && mode==2);
+    }
     constexpr auto net=offlineReserve+metadataBudget;
     constexpr auto stage=arenaBytes+extraModelBytes+4096;
 #ifdef OUTDOOR_HARDWARE32

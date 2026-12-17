@@ -443,7 +443,7 @@ u32 descriptorParent(u32 stage) {
     u32 net=0;
     if (Game::GetGameMode()!=Game::OFFLINE || !matches(outdoor::netSite,outdoor::adjustedNet) ||
         !Process::Read32(0x952CA8,net) || net<0x08000000 || net>=0x10000000 ||
-        (net&3) || !matches(net,0x905A88) || !matches(net+32,outdoor::adjustedNet) ||
+        (net&3) || !matches(net,outdoor::expHeapType) || !matches(net+32,outdoor::adjustedNet) ||
         !outdoor::canSplitDescriptors(largestBlock(net),largestBlock(stage),actorLimit))
         return stage;
     return net;
@@ -462,6 +462,14 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
         arena.descriptorParent=descriptorParent(parent);
         const u32 bytes=outdoor::modelBudget(actorLimit,arena.descriptorParent!=parent);
         if (!create(alloc,bytes,parent,name,direction,1) || !heap) return false;
+#ifdef OUTDOOR_HARDWARE32
+        // The first bank still owns this locked heap exclusively here.
+        if (actorLimit>24 && matches(heap,outdoor::expHeapType)) {
+            outdoor::selectSmallestFit(actorLimit,*reinterpret_cast<const u32*>(heap+32),bytes,
+                *reinterpret_cast<const u32*>(heap),*reinterpret_cast<const u32*>(heap+outdoor::usedCountOffset),
+                *reinterpret_cast<u8*>(heap+outdoor::modeOffset));
+        }
+#endif
     } else heap=arena.heap;
     graphicsBank=arena.bound;
     arena.attach(alloc,heap);
@@ -2283,7 +2291,14 @@ void restoreVillage(u32 player) {
     }
     stream.refresh(layout,px,pz,cx,cz);
     const auto& view=stream.view;
-    const unsigned candidate=stream.next(layout,liveActors);
+#ifdef OUTDOOR_HARDWARE32
+    // Group local restores on town entry or after a distant jump.
+    // Preserve the normal order on walking approaches.
+    const bool group=actorLimit>24 && !view.dx && !view.dz;
+#else
+    constexpr bool group=false;
+#endif
+    const unsigned candidate=stream.next(layout,liveActors,group);
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 

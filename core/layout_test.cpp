@@ -122,6 +122,30 @@ int main() {
     assert(!live.occupied && !live.records.has(179) && !live.visual);
     live.add(23,12,false);
     assert(live.slot(12)==23 && !live.visual);
+    {
+        Layout patch{key,0,{}};
+        ActiveSet active{};
+        Stream stream{};
+        patch.pieces[0]={0x2F28,41,40,0,0,0,112,0,0,0};
+        patch.pieces[1]={0x2D42,42,40,0,0,1,112,0,0,0};
+        patch.pieces[2]={0x2C7B,46,40,0,0,2,112,0,0,0};
+        patch.pieces[3]={0x2A28,47,40,0,0,3,112,0,0,0};
+        patch.pieces[4]={0x2C7B,44,40,0,0,4,112,0,0,0};
+        patch.pieces[5]={0x2A28,42,40,0,0,5,112,0,0,2};
+        stream.refresh(patch,40,40,40,40);
+        assert(stream.next(patch,active)==0);
+        active.add(0,0,false);
+        assert(stream.next(patch,active)==1);
+        assert(stream.next(patch,active,true)==4);
+        active.add(1,4,false);
+        assert(stream.next(patch,active,true)==2);
+        stream.deferred.set(2);
+        assert(stream.next(patch,active,true)==1);
+        active.add(2,1,false);
+        assert(stream.next(patch,active,true)==5);
+        active.add(3,5,false);
+        assert(stream.next(patch,active,true)==3);
+    }
     Inventory bag{};
     uint32_t shelves[180]={};
     Storage s{&bag,shelves};

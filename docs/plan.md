@@ -49,6 +49,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Exercise heavier actors, capacity refusal and subsequent restoration. Verify both package variants.
 - [ ] Measure physical Old and New 3DS responsiveness and audio, both save paths and longer sessions before promoting the limits.
 
+## Model fragmentation
+
+- [x] Compare native first fit and smallest fit under identical fan withdrawals. Separate contiguous capacity from total free space.
+- [x] Repeat the pressure route across room changes with multiple item mixes. Verify dresser backing, high slots, lamp switches and heap recovery.
+- [x] Reproduce sequential withdrawals, compare initial load order and verify 32 ready actors in place with [three replacement mixes](hardware32.md#loading-order).
+- [x] Validate the guarded allocator choice and rebuild both hardware test packages.
+
 ## Phase 2 • streaming and storage
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.
