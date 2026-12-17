@@ -1,6 +1,6 @@
 # European 3DS test build
 
-**Experimental and offline only. Physical hardware has not yet been tested.** The European original cartridge profile is provisional. This folder contains a local test, not a release.
+**Experimental and offline only. A player reported a positive first 3DS trial before the villager routing change. The console model, exact build and performance measurements remain unconfirmed.** The European original cartridge profile is provisional. This folder contains a local test, not a release.
 
 ## First test on the European original
 

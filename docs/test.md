@@ -1,5 +1,12 @@
 # Pocket placement test on Azahar
 
+## Villagers and furniture
+
+1. On level ground, choose a spot where a villager walks between two landmarks. Leave a clear lane on either side of a single cushion. Check the villager can pass in either direction without walking in place or crossing the piece. Try a diagonal approach and a two-tile dresser.
+2. Leave the piece on the villager's destination and check the villager can stop beside it and start a different action. Confirm normal conversation, player collision and seating still work. Avoid trapping a villager inside a ring of objects.
+3. Push, turn or pick up the obstruction while the villager approaches. Check the old footprint clears and the next walk uses the new layout. Walk far enough away to unload the group, return, then repeat after entering a building. Verify open paths stay direct.
+4. On hardware, compare the same route in a sparse area and at the active limit. Record the model, edition, cap, frame intervals and any blocked location. See [the controlled Azahar walks](engine.md#villager-navigation).
+
 ## Test the player workflow
 
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.

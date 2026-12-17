@@ -58,6 +58,7 @@ try {
     Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
     Copy-Item "$PSScriptRoot/core/profile.hpp" "$repo/include/profile.hpp" -Force
     Copy-Item "$PSScriptRoot/core/stage.hpp" "$repo/include/stage.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/navigation.hpp" "$repo/include/navigation.hpp" -Force
     Copy-Item "$PSScriptRoot/core/module.hpp" "$repo/include/module.hpp" -Force
     Copy-Item "$PSScriptRoot/core/render.hpp" "$repo/include/render.hpp" -Force
     Copy-Item "$PSScriptRoot/core/preview.hpp" "$repo/include/preview.hpp" -Force

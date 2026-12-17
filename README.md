@@ -8,7 +8,7 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## 3DS hardware trial
 
-[Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. The original 1.5 address map is provisional. Neither edition has passed a physical console test. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.
+[Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. The original 1.5 address map is provisional. A player reported a successful initial 3DS trial. Formal hardware measurements are still pending. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.
 
 ## Development status
 
@@ -28,7 +28,7 @@ The loader prioritises nearby furniture around the player and camera and looks a
 
 The placement trial checks the complete footprint of floor pieces up to 3×3. It keeps the selected front tile under the furniture and rejects overlapping or uneven placements. Wall pieces are pending. Walk into the long side of the **common bed** to lie down and move the Circle Pad toward a clear side to get up. Pick it up from either half with Y.
 
-**Keep entrances clear.** Display, movement and rotation check the game's structure markers and reserve the two approach tiles directly south of each player house. Furniture cannot be placed on a villager's current tile. These checks do not predict where a villager will walk next. Keep other doorways clear manually. If construction blocks an old placement, its item stays in the dresser. Withdraw it there and use Display on a clear spot.
+**Keep entrances clear.** Display, movement and rotation check the game's structure markers and reserve the two approach tiles directly south of each player house. Furniture cannot be placed on a villager's current tile. Walking villagers [detour around nearby furniture](docs/engine.md#villager-navigation) when there is room. Leave space between rows and avoid enclosing an NPC. Keep other doorways clear manually. If construction blocks an old placement, its item stays in the dresser. Withdraw it there and use Display on a clear spot.
 
 **Storage and saves.** Display puts the real item in the last available regular dresser slot. Leave that slot untouched while the piece is outside. On returning to town, the plugin checks that the slot still holds the same item before recreating the model. Press Y to return it to the original pocket or another empty one. Full pockets leave the piece outside.
 

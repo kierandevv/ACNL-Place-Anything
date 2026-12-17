@@ -36,6 +36,15 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [ ] Verify the original European 1.5 executable against a real update or on-console preflight. Confirm the CRO import, room returns, interactions, save and cold reload on the original cartridge.
 - [ ] Measure actual Old and New 3DS frame delivery, memory, audio and sustained play to set device limits. Follow the [hardware tests](hardware.md).
 
+The first player report on 3DS was positive overall. The exact build, hardware model and sustained performance remain unconfirmed. Two issues also affect emulator play.
+
+## Villager movement and furniture sounds
+
+- [x] [Route ordinary walks around furniture](engine.md#villager-navigation). Compare the same blocked path with steering disabled and enabled. Verify blocked destinations, clear lanes, large pieces and streaming on Azahar. Host tests cover footprint changes and rotation.
+- [ ] Repeat [villager walks](test.md#villagers-and-furniture) during live pickup and movement on console. Check spontaneous schedules, special events and performance at the active limit.
+- [ ] Restore indoor grab, push, pull and turn sounds. Compare release timing and check that a denied move does not play a successful slide.
+- [ ] Pickup already plays the shrinking sound. Restore the separate pocket rustle when the furniture enters inventory. Check a full pocket and interrupted pickup for false or doubled audio.
+
 ## Required placement workflow
 
 The mod enables native pocket placement automatically. Open inventory outdoors, choose a piece and select Display to place it in front of the player. Keep ordinary drops separate. A VapeCord menu, hotkey or item spawner must never be required to place furniture. The next test must begin in pockets.

@@ -5,6 +5,7 @@
 #include "layout.hpp"
 #include "pocket.hpp"
 #include "stage.hpp"
+#include "navigation.hpp"
 #include "profile.hpp"
 #include "render.hpp"
 #include "module.hpp"
@@ -16,6 +17,8 @@
 
 namespace CTRPluginFramework {
 namespace {
+u32 walkRevision=1;
+Hook npcWalkHook;
 Hook choiceHook, labelHook, actionHook;
 constexpr u32 factory=0x68FFC4, manager=0x94F320, pool=0x98AF24, table=0x9C7A14;
 struct Arg { u32 item; u8 x,z,rotation,layer,type,padding[3]; };
@@ -164,6 +167,7 @@ void publishActor(unsigned i,u32 actor) {
     if (!actorLookup.base) actorLookup.base=buffer;
     if (actorLookup.base!=buffer || actorLookup.block(actor)==previewSlots) linearLookup=true;
     else actorLookup.bind(actor,i);
+    ++walkRevision;
     liveActors.add(i,recordIndex[i],visuals[i]!=outdoor::Visual::None);
     traces[i].actor.store(actor);
 }
@@ -288,6 +292,7 @@ const StageInfo* moduleInfo(u32 stage) {
     for (auto& trace:traces) trace.actor.store(0);
     for (auto& visual:visuals) visual=outdoor::Visual::None;
     actorLookup=outdoor::ActorLookup{};
+    ++walkRevision;
     liveActors=outdoor::ActiveSet{};
     linearLookup=false;
     previews=outdoor::Previews{};
@@ -547,6 +552,13 @@ bool profile() {
         guard(0x74FB2C,0xE92D4070) &&
         guard(0x906028,0x74FAE8) &&
         guard(0x7B1C78,0xE1A04000) &&
+        guard(0x6E9E00,0xE59424EC) &&
+        guard(0x6E9E18,0xE584200C) &&
+        guard(0x6E9E40,0xEBFC91B1) &&
+        guard(0x6E9E4C,0xEB01CE9C) &&
+        guard(0x6E9E50,0xE3500000) &&
+        guard(0x75D8C4,0xE92D4030) &&
+        guard(0x60E50C,0xE92D4010) &&
         guard(0x53FC74,0xE2841D57) && guard(0x53FC94,0xE2811F75) &&
         guard(0x53FCA4,0xE59F00BC) && guard(0x53FD68,0x15D0) &&
         guard(0x53FCAC,0xEBF84AF2) && guard(0x611E84,0xEB034ACF) &&
@@ -1285,6 +1297,7 @@ void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) 
         requests[j].z=p.z;
         requests[j].rotation=p.rotation;
     }
+    ++walkRevision;
     previews.cells=pending;
 }
 
@@ -1449,6 +1462,44 @@ bool levelTile(int x,int z,float height) {
     return true;
 }
 
+// UpdateWalk rebuilds this transient target from the action request on
+// every tick. Keep arrival tied to the real goal until a route ends.
+bool walkArrival(u32 action,u32 npc) {
+    const bool arrived=reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x75D8C4))(action,npc);
+    if (arrived || !liveActors.occupied || action!=npc+0x78 || !inTown()) return arrived;
+    using namespace outdoor::nav;
+    const auto pos=reinterpret_cast<const float*>(npc+0x14);
+    auto target=reinterpret_cast<float*>(action+4);
+    const Point start{pos[0],pos[2]},goal{target[0],target[2]};
+    static Search scratch{};
+    static Route routes[16]{};
+    Route* route=nullptr;
+    for (auto& entry:routes) {
+        if (entry.owner==npc) { route=&entry; break; }
+        if (!route && (!entry.owner || entry.revision!=walkRevision)) route=&entry;
+    }
+    if (!route) route=&routes[(npc>>4)&15];
+    auto blocked=[](Point from,Point to) {
+        for (auto bits=liveActors.occupied;bits;) {
+            const auto p=previews.cells.get(outdoor::ActiveSet::take(bits));
+            if (p && crosses(from,to,*p)) return true;
+        }
+        return false;
+    };
+    auto occupied=[](int x,int z) { return previews.cells.slotAt(x,z)>=0; };
+    void* map=nullptr;
+    auto open=[&](int x,int z) {
+        if (!map) map=reinterpret_cast<void*>(Game::GetCurrentMap());
+        return clearGround(map,x,z) && levelTile(x,z,pos[1]);
+    };
+    Point next{};
+    if (!route->steer(scratch,npc,walkRevision,start,goal,blocked,occupied,open,next)) return arrived;
+    target[0]=next.x;
+    target[2]=next.z;
+    reinterpret_cast<void(*)(u32,u32)>(0x60E50C)(action,npc);
+    return route->stop;
+}
+
 bool levelFootprint(const acnl_outdoor::Placement& p,float ground) {
     if (p.x<16 || p.y<16 || p.endX()>96 || p.endY()>80) return false;
     for (unsigned z=p.y;z<p.endY();++z)
@@ -1589,6 +1640,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     }
     traces[i].actor.store(0);
+    ++walkRevision;
     liveActors.remove(i,recordIndex[i]);
     visuals[i]=outdoor::Visual::None;
     pendingPower[i]=0;
@@ -2348,6 +2400,7 @@ void AddOutdoor(PluginMenu* menu) {
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
     buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
+    npcWalkHook.Initialize(gameSite(0x6E9E4C),reinterpret_cast<u32>(&walkArrival)).SetFlags(USE_LR_TO_RETURN);
     graphicsAHook.Initialize(0x69043C,reinterpret_cast<u32>(&makeGraphics<0>)).SetFlags(USE_LR_TO_RETURN);
     graphicsBHook.Initialize(0x6905DC,reinterpret_cast<u32>(&makeGraphics<1>)).SetFlags(USE_LR_TO_RETURN);
     workHook.Initialize(0x690278,reinterpret_cast<u32>(&initWork)).SetFlags(USE_LR_TO_RETURN);
@@ -2358,7 +2411,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;

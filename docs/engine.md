@@ -2,6 +2,33 @@
 
 Current storage and loading behaviour is documented in [Phase 2](streaming.md). Earlier trials below describe the limits at the time of each test.
 
+## Villager navigation
+
+In the EUR Welcome amiibo 1.5 test town, a cushion at (38,33) blocked the character's body. The game kept requesting (1296,1072) while the character stayed at (1200.5,1072). The placement check only protected the villager's current tile. It had no effect on later walks.
+
+The [walk update](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Npc/dNpcAction.cpp) copies the requested destination into a temporary target every update. The [movement routine](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Npc/dNpcMove.cpp) uses that target for the next step. In the European Welcome amiibo executable, the guarded call at `0x6E9E4C` first checks arrival against the original goal at `0x75D8C4`. For a blocked walk the plugin changes only the temporary X/Z and refreshes the heading with `0x60E50C`. Normal steering, walking speed, animation and collision remain in the game. Intermediate corners do not signal arrival. A blocked destination ends the walk at the closest reachable tile centre in the search window and allows the next action. After 90 updates without a unit of progress the walk can also yield.
+
+[Navigation code](../core/navigation.hpp) runs in the offline town. Clear segments require no terrain probes. The segment check expands rotated floor footprints by 15.5 world units, based on the observed stopping distance. Tabletop objects share their support's footprint. A blocked segment triggers a four-direction breadth-first search within seven tiles each way. Check ground, locked spots, structures, water and elevation along candidate paths. Cache each tile check during that search and retain only turns and endpoints. Longer journeys can extend from the window edge. A sealed route can end early. The algorithm cannot create a way out of an enclosure.
+
+The shared search and 16 cached routes fit within 5 KiB, verified at compile time in [the host test](../core/navigation_test.cpp). No heap allocations or persistent save data are added. Cached routes use actor addresses as identity keys only. Publishing or retiring an actor, committing a floor move or resetting the room invalidates the routes. The host suite covers revision changes, rotation, edge tiles, a sealed barrier, a terrain detour, long crossings and a stall. Scripted actions outside the walking routine are out of scope for this hook.
+
+### Controlled walking tests
+
+R255 reproduced the obstruction. R256 checked both directions and R257 repeated the comparison with the final route cache in a muted EUR Welcome amiibo 1.5 Azahar copy. The diagnostic driver selected a walking actor, set its starting coordinates and requested a native walk toward a fixed goal. These controls are absent from the normal plugin. The trace sampled positions every four movement updates. Counts below are the first observed samples, not timings or a hardware benchmark.
+
+| R257 case | Observation |
+|---|---|
+| Steering off, (1168,1072) to (1296,1072) | Still trying to move at X 1200.5 on update 333 |
+| Same crossing with steering | Passed via Z 1040, arrived by update 221 |
+| Reverse crossing | Reached the west side by update 225 |
+| Goal at cushion centre | Stopped beside the cushion, interruptible at 41, idle at 101 |
+| Clear parallel route | Direct target throughout the crossing, arrived by 149 |
+| Alpine dresser, (1360,816) to (1488,816) | Passed via Z 784, arrived by 221 |
+| Off-centre and diagonal | Reached (1296,1082) by 253 and (1296,1104) by 221 |
+| Stream away mid-walk and return | Active count 24 to 0 to 24, all 128 records backed throughout. Resumed the direct route on unload and passed around the restored cushion on the reverse walk by 221 |
+
+The driver can request another walk after an idle transition. Only the first arrival or release is scored. [Manual follow-up](test.md#villagers-and-furniture) covers unscripted schedules, moving obstructions and physical hardware.
+
 ## Evidence and limits
 
 **S1, source.** [ACNL decompilation cee95bb](https://github.com/RedShyGuy/acnl-decomp/tree/cee95bb59b3a96955e5037a191bf8f6a3c5cb728) targets USA 1.5. See [BsFtrMgr](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsFtrMgr.cpp), [placement menu](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsMenuItem.cpp#L2668-L2688) and [chair stubs](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Ac/dAcFtrChair.cpp). The indoor path finds a place, requests an actor and clears the inventory slot. Reusing the last step prematurely could lose an item. The prototype skips it.
@@ -464,7 +491,7 @@ Before the change the two-tile exotic table (29E4) rotated and pulled from (65,6
 
 ## R57 — NPC positions and two televisions
 
-The game's [IsNpcAt](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsNpcMgrThumb.cpp) converts actor positions to unit coordinates. Scan the active vector at BsNpcMgr + 0xEB54 once per candidate rectangle and use the native conversion at 0x316FAC. Check the whole swept rectangle on turns, and both the retreat and destination when starting a pull. Recheck the destination when committing the slide. No actor pointers persist between checks. During restoration, a villager on a saved tile postpones the spawn. A blocked static tile leaves the record stored until a later approach. Movement after the acceptance check remains a separate risk.
+The game's [IsNpcAt](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsNpcMgrThumb.cpp) converts actor positions to unit coordinates. Scan the active vector at BsNpcMgr + 0xEB54 once per candidate rectangle and use the native conversion at 0x316FAC. Check the whole swept rectangle on turns, and both the retreat and destination when starting a pull. Recheck the destination when committing the slide. The placement check retains no actor pointers. During restoration, a villager on a saved tile postpones the spawn. A blocked static tile leaves the record stored until a later approach. Movement after the acceptance check remains a separate risk.
 
 The muted test adapter compared the footprint check against the native Thumb function at 0x11782C. The first 62 samples yielded 744 tile comparisons, including 372 occupied results and no disagreement. Samples can revisit a tile. A separate test displayed two desktop TVs at (63,68) and (65,68). Both showed the same program. Switching the first off left the second on. After entering and leaving the house their power states still differed. Switching the first back on synchronized the pictures again. Picking up that playing TV left the other showing the program. Speaker output was not tested.
 
