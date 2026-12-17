@@ -167,7 +167,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [the captain’s seat panel](engine.md#captains-seat-panel) in both scenes. Track [overlapping sounds](engine.md#overlapping-seat-sounds) for the recliner ending and captain’s seat loop.
 - [ ] Verify the output mix and spatial audio with a separate recording. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
-- [x] Check [VapeCord Move Furniture](vapecord.md#optional-move-furniture-on-azahar) against 49 outdoor hooks. Test live toggles, loading, movement, pickup, Display, a cushion, a lamp, normal drops and indoor placement on Azahar.
+- [x] Check [VapeCord Move Furniture](vapecord.md#optional-move-furniture-on-azahar) against the original 49 outdoor hooks. Test live toggles, loading, movement, pickup, Display, a cushion, a lamp, normal drops and indoor placement on Azahar.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, optional VapeCord conflicts and physical save recovery. Full pockets and interrupted writes passed on Azahar.
 - [x] Verify the green lamp and the two-tile exotic table. Test table rotation, push, pull, doorway refusal and return from the house.
@@ -232,7 +232,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Fix rear and side storage access, release timing and actor cue timing. Retest seven dressers from four sides and repeat large-model approaches away from the door.
 - [x] Verify long grabs, both slides and turns, pickup and re-Display with 32 actors and optional Move Furniture toggles.
 - [x] Match the theremin state changes on two taps. Compare seven switch models using both live audio handles.
-- [ ] Compare rendered menu transitions, launcher collisions, final drawer settling, full dialogue paths, independent audio output and untested individual variants. Check hardware separately.
+- [x] Align menu onset for four drawer classes, restore launcher travel and compare furniture distance gain and stereo pan. See [R359–372](timing.md).
+- [ ] Check final drawer settling, full dialogue paths, physical audio output and untested individual variants. Check hardware separately.
 
 ## Automated comparisons
 

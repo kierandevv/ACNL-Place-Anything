@@ -80,6 +80,8 @@ The combined VapeCord plugin loads the hooks automatically and provides diagnost
 
 ## Interaction coverage
 
+See the [storage, launcher and stereo comparisons](docs/timing.md) for measured differences and remaining limits.
+
 [Fresh indoor and outdoor comparisons](docs/display.md) cover 97 representative groups. Face the front to open storage. A tap from the back or either side gives the short reach. Hold A to move furniture.
 
 Furniture that behaves alike shares code. The [class list](core/families.def) covers all 56 classes in the EUR WA table. The [catalog checklist](docs/test.md#catalog-checklist) groups floor candidates into 146 test cases and keeps individual observations separate. A passing example only confirms the actions tested on that piece.

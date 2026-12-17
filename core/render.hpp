@@ -50,6 +50,33 @@ inline Transform curveModel(const Transform& flat,const Transform& frame) {
             out.m[r+c]=frame.m[r]*flat.m[c]+frame.m[r+1]*flat.m[c+4]+frame.m[r+2]*flat.m[c+8];
     return out;
 }
+// The launcher joint is already curved for drawing. Project its offset
+// back onto the village Z axis. X is unchanged by the zero-yaw curve.
+inline bool projectileTile(const Transform& joint,const Transform& frame,float pivotZ,
+                           int& x,int& z) {
+    const float yAxis=frame.m[6],zAxis=frame.m[10];
+    const float length=yAxis*yAxis+zAxis*zAxis;
+    if (!(length>0.001f)) return false;
+    const float worldZ=pivotZ+((joint.m[7]-frame.m[7])*yAxis+
+                              (joint.m[11]-frame.m[11])*zAxis)/length;
+    const float worldX=joint.m[3];
+    if (!(worldX>=0 && worldX<4096 && worldZ>=0 && worldZ<4096)) return false;
+    x=int(worldX)/32;
+    z=int(worldZ)/32;
+    return true;
+}
+
+// SoundObjBase uses camera X and Y for panning and distance. Match the
+// house listener on a level floor, retaining height and stereo separation.
+inline void furnitureListener(float* relative,const float* world,const float* listener) {
+    const float dx=world[0]-listener[0],dy=world[1]-listener[1],dz=listener[2]-world[2];
+    if (!(dx>=-4096 && dx<=4096 && dy>=-512 && dy<=512 && dz>=-4096 && dz<=4096)) return;
+    relative[0]=dx;
+    // The room uses a 35 degree projection. SoundObjBase adds 50 to
+    // this coordinate, then multiplies negative depths by 1.7 in town.
+    const float depth=10.679f+0.57355f*dz+0.81917f*dy;
+    relative[1]=(depth<0 ? depth/1.7f : depth)-50.f;
+}
 inline int fixed(float f) {
     return f>=-10000 && f<=10000 ? int(f*100) : -2147483647;
 }

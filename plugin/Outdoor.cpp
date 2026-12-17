@@ -19,6 +19,8 @@
 namespace CTRPluginFramework {
 namespace {
 u32 walkRevision=1;
+float listener[3]{};
+bool listenerReady=false;
 u32 switchActor=0;
 unsigned switchSlot=0;
 // A single local grip can move one floor piece. A pickup may outlive
@@ -335,6 +337,7 @@ const StageInfo* moduleInfo(u32 stage) {
     sittingActor=0;
     topMotion={};
     shrinking={};
+    listenerReady=false;
     switchActor=0;
     walkMotion={};
     pocketSound={};
@@ -723,6 +726,16 @@ bool profile() {
         guard(0x20E9B8,0x0094FD3B) &&
         guard(0x5719D4,0xE2801C07) &&
         guard(0x57201C,0xE2801C07) &&
+        guard(0x2C5410,0xEBFC8296) &&
+        guard(0x2C54FC,0xEBFC825B) &&
+        guard(0x324370,0xEBFB06BE) &&
+        guard(0x324458,0xEBFB0684) &&
+        guard(0x32CF94,0xEBFAE3B5) &&
+        guard(0x32D088,0xEBFAE378) &&
+        guard(0x32D194,0xEBFAE335) &&
+        guard(0x32D2B4,0xEBFAE2ED) &&
+        guard(0x6D1EAC,0x0094FD68) && guard(0x6D1CA8,0xE246804C) &&
+        guard(0x6D1D9C,0xE5D80009) && guard(0x6D1DD0,0xE5C89009) &&
         guard(0x6D201C,0xE3A01000) &&
         guard(0x6D2020,0xE3A0003D) &&
         guard(0x6D18A0,0xE59F0024) &&
@@ -759,6 +772,7 @@ bool profile() {
         guard(0x609C60,0xE8830006) && guard(0x609C64,0xEBF3EB01) &&
         guard(0x609088,0xE92D4010) && guard(0x60908C,0xEB084C3B) &&
         guard(0x609090,0xE8BD8010) && guard(0x81C180,0xE280101C) &&
+        guard(0x7456DC,0xE92D47F0) && guard(0x7456E0,0xE1A05002) &&
         guard(0x570320,0xE92D41F0) && guard(0x570370,0xEB075682) &&
         guard(0x4E7508,0xE92D40F0) && guard(0x4E7530,0xE59CC098) &&
         guard(0x4E7574,0x0A00001B) &&
@@ -1182,16 +1196,32 @@ u32 resetMethod(u32 actor,u32 next,u32 a,u32 b) {
     }
     return 0;
 }
+// Only called on a failed room tile lookup for a tracked launcher.
+// The game has already selected the projectile bone for this animation.
+bool launcherImpact(u32 actor) {
+    const int bone=*reinterpret_cast<const int*>(actor+0x838);
+    if (bone<0 || !*reinterpret_cast<const u32*>(actor+0x1B8)) return false;
+    Transform joint{},frame;
+    reinterpret_cast<void(*)(u32,Transform*,int)>(gameSite(0x7456DC))(actor+0x1B4,&joint,bone);
+    const auto pivot=reinterpret_cast<const float*>(actor+0x14);
+    villageFrame(frame,pivot);
+    int x,z;
+    if (!outdoor::projectileTile(joint,frame,pivot[2],x,z)) return false;
+    if (x<16 || x>=96 || z<16 || z>=80) return true;
+    return reinterpret_cast<bool(*)(int,int,int)>(0x2FCA74)(x,z,0);
+}
 // Some two-state toys use the five-argument variant. Preserve its
 // original calling convention for all other furniture and rooms.
 bool shortResetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c) {
     if (auto method=resetMethod(actor,next,a,b)) {
-        // Class 51 also requests a reset when the indoor tile lookup
-        // fails in town. Wait for its normal clip completion instead.
-        if (method==tvTable.load()-0x2ACD4+0x4448) {
-            using Complete=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,float);
-            if (!reinterpret_cast<Complete>(0x570320)(actor,31,-10.f)) return false;
-        }
+        // The house uses two call sites for launchers. The room-only
+        // tile test fails in town. Ignore just that request. Calling
+        // 0x570320 again advances the projectile twice per game tick.
+        const u32 base=tvTable.load()-0x2ACD4;
+        if (method==base+0x4448 && u32(__builtin_return_address(0))==base+0x436C &&
+            matches(base+0x4368,0xEBFFEFEC) && matches(base+0x439C,0xEBFFEFDF) &&
+            !launcherImpact(actor))
+            return false;
         return reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,next,a,b);
     }
     return HookContext::GetCurrent().OriginalFunction<bool,u32,u32,u32,u32,u32>(
@@ -1207,7 +1237,13 @@ bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
         actor,next,a,b,c,d,e);
 }
 
+Hook ftrStartHook,ftrUpdateHook,instStartHook,instUpdateHook,stereoStartHook,stereoUpdateHook,orgelStartHook,orgelUpdateHook;
+void furnitureAudio(float* relative,const float* world) {
+    reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
+    if (listenerReady) outdoor::furnitureListener(relative,world,listener);
+}
 #include "Services.inc"
+
 
 const u8* parameters(const u32* item) {
     return reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
@@ -1397,12 +1433,6 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (group==Family::Instrument) return;
     // Contact owns entry, including approach direction, height and exit.
     if (group==Family::Seat) return;
-    // Launchers have their own completion guard in shortResetAnimation.
-    // Their normal input tick matches the room's one-shot timing.
-    if (param[17]==51) {
-        switchPiece(i,actor);
-        return;
-    }
     // Dispatch after the native actor update, as in the house. Starting
     // in the input hook advances the animation and loop cutoff one tick.
     switchSlot=i;
@@ -2061,6 +2091,11 @@ bool input(u32 player) {
             if (!(liveActors.occupied&~before)) break;
         }
     }
+    // Storage and the playlist can suppress input without moving the
+    // listener. Keep furniture spatialized throughout the native menu.
+    listenerReady=player && liveActors.occupied && (progress.load()&15)==15 && !loading &&
+        player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    if (listenerReady) __builtin_memcpy(listener,reinterpret_cast<const void*>(player+0x14),sizeof(listener));
     if (ok && player && (progress.load()&15)==15) {
         entryFade=false;
         if (!loading) reconcile(player);
@@ -2842,7 +2877,16 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    ftrStartHook.Initialize(0x2C5410,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    ftrUpdateHook.Initialize(0x2C54FC,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    instUpdateHook.Initialize(0x324458,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    stereoStartHook.Initialize(0x32CF94,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    Hook* hooks[]={&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
+                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;

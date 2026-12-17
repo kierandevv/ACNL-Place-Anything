@@ -1,5 +1,5 @@
 item,approach,house clips,town clips,house menus,town menus,house cue changes,town cue changes,house pickup,town pickup
-29E0,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+29E0,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@19,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
 29E0,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29E0,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29E0,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
@@ -9,18 +9,18 @@ item,approach,house clips,town clips,house menus,town menus,house cue changes,to
 29E1,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29E5,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29E7,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
-29EB,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+29EB,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@19,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
 29EB,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29EB,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29EB,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29F2,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
-29F6,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+29F6,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@19,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
 29F6,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29F6,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 29F6,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2A07,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2A0F,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
-2A38,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+2A38,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@19,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
 2A38,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2A38,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2A38,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
@@ -59,7 +59,7 @@ item,approach,house clips,town clips,house menus,town menus,house cue changes,to
 2C0A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2C20,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,1000822@7,returned,returned
 2C3C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000875@7,1000875@7,returned,returned
-2C3E,front,12@1 159@3 181@10 182@26 181@91 12@106,12@1 159@3 181@10 182@26 181@91 12@106,3D@25,3D@21,1000859@10 100085A@90,1000859@10 100085A@90,returned,returned
+2C3E,front,12@1 159@3 181@10 182@26 181@91 12@106,12@1 159@3 181@10 182@26 181@91 12@106,3D@25,3D@25,1000859@10 100085A@90,1000859@10 100085A@90,returned,returned
 2C3E,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2C3E,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2C3E,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
@@ -71,7 +71,7 @@ item,approach,house clips,town clips,house menus,town menus,house cue changes,to
 2C5C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2C67,front,12@1,12@1,,,,,returned,returned
 2C68,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10008A9@7,10008A9@7,returned,returned
-2C6E,front,12@1 159@3 12@111,12@1 159@3 12@111,3D@30,3D@21,100085B@10 100085C@90,100085B@10 100085C@90,returned,returned
+2C6E,front,12@1 159@3 12@111,12@1 159@3 12@111,3D@30,3D@30,100085B@10 100085C@90,100085B@10 100085C@90,returned,returned
 2C6E,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2C6E,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
 2C6E,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned

@@ -24,7 +24,11 @@ const u8* parameters(const u32* item);
 bool drawerClip(u32 player,u16 id,bool waiting,bool closing);
 outdoor::DrawerMotion drawer{};
 unsigned drawerAge=0;
-bool drawerClosing=false;
+bool drawerClosing=false,drawerPending=false;
+
+bool requestStorage() {
+    return reinterpret_cast<bool(*)()>(gameSite(0x6D201C))();
+}
 
 // The four-state dresser method is specific to this ModuleFtr build.
 bool drawerPose(unsigned slot,u32 actor,bool opening) {
@@ -47,17 +51,23 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
         return;
     }
     chestPlayer=player;
-    const bool opened=reinterpret_cast<bool(*)()>(gameSite(0x6D201C))();
-    // A missing animation must never block access to the resident's items.
-    if (opened) {
-        chestSlot=slot;
-        chestActor=actor;
-        const auto param=parameters(&requests[slot].item);
-        drawer=param ? outdoor::drawerMotion(param[17]) : outdoor::DrawerMotion{};
-        drawerAge=0;
-        drawerClosing=false;
+    const auto param=parameters(&requests[slot].item);
+    const unsigned kind=param ? param[17] : 0;
+    drawerPending=outdoor::waitForDrawer(kind);
+    if (!drawerPending && !requestStorage()) {
+        event=Declined;
+        return;
     }
-    event=opened ? StorageOpened : Declined;
+    // Start the normal map close with the short drawer. UpdateMap
+    // consumes request 0. Leave pending transitions and map flags alone.
+    auto request=reinterpret_cast<volatile u8*>(0x94FD25);
+    if (kind==23 && *request==2) *request=0;
+    chestSlot=slot;
+    chestActor=actor;
+    drawer=outdoor::drawerMotion(kind);
+    drawerAge=0;
+    drawerClosing=false;
+    event=StorageOpened;
 }
 
 // Only one resident service can own the standing pose. The engine runs
@@ -282,11 +292,17 @@ void finishServiceMenu() {
                readyActor(chestSlot)==chestActor) {
         // Keep the normal storage menu and standing action. The indoor
         // player action handlers live in an unloaded module in town.
-        if (!menuIdle()) {
+        if (drawerPending && (!menuIdle() || drawerAge>=drawer.frames)) {
+            drawerPending=false;
+            if (!menuIdle() || !requestStorage()) event=Declined;
+        }
+        if (drawerPending || !menuIdle()) {
             if (!drawerAge) drawerClip(chestPlayer,drawer.clip,false,false);
             // The player pose is visible on the next update. Start the
             // drawer and its cue there as well, as in the house.
             if (drawerAge==1 && !drawerPose(chestSlot,chestActor,true)) {
+                if (drawerPending && (!menuIdle() || !requestStorage())) event=Declined;
+                drawerPending=false;
                 chestActor=0;
                 return;
             }
@@ -302,6 +318,7 @@ void finishServiceMenu() {
         }
         if (++drawerAge<drawer.frames) return;
     } else if (!menuIdle()) return;
+    drawerPending=false;
     const u32 player=chestPlayer;
     chestPlayer=0;
     if (chestActor) {
@@ -372,6 +389,7 @@ bool musicExit() {
     selectingSong=false;
     special.detach();
     special.actor=0;
+    drawerPending=false;
     chestActor=musicInstance=musicSource=chestPlayer=0;
     currentSong=outdoor::noSong;
     return active || reinterpret_cast<bool(*)()>(0x692FB0)();

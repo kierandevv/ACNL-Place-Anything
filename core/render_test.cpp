@@ -13,6 +13,25 @@ int main() {
         assert(curved.m[i]==expected.m[i]);
         assert(unchanged.m[i]==flat.m[i]);
     }
+    const float listener[]={1000,112,975};
+    float source[]={1064,112,944},relative[]={0,0,7};
+    furnitureListener(relative,source,listener);
+    assert(relative[0]==64 && std::abs(relative[1]+50-28.459)<0.002 && relative[2]==7);
+    source[0]=936;
+    source[2]=1038;
+    furnitureListener(relative,source,listener);
+    assert(relative[0]==-64 && std::abs((relative[1]+50)*1.7+25.455)<0.003);
+    source[0]=NAN;
+    furnitureListener(relative,source,listener);
+    assert(relative[0]==-64);
+    Transform joint=tilt;
+    int x=0,z=0;
+    joint.m[3]-=64;
+    joint.m[7]-=32;
+    assert(projectileTile(joint,tilt,1776,x,z) && x==75 && z==56);
+    assert(!projectileTile(joint,Transform{},1776,x,z));
+    joint.m[3]=NAN;
+    assert(!projectileTile(joint,tilt,1776,x,z));
     CurveCache cache{};
     CurveView view{5,1,2,3,4,5,6};
     Transform frame{};

@@ -102,6 +102,9 @@ struct DrawerMotion {
     uint16_t clip;
     unsigned frames;
 };
+// The two longer animations can finish the reach while the town map
+// closes. Short drawers start their menu request immediately.
+inline bool waitForDrawer(unsigned kind) { return kind==24 || kind==26; }
 inline DrawerMotion drawerMotion(unsigned kind) {
     switch (kind) {
     case 23: return {179,10};
