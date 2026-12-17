@@ -2,6 +2,8 @@
 
 **Tested configuration** — Azahar 2127.1, European Welcome amiibo 1.5, offline, with the menu from the pinned VapeCord checkout and optional cheats off. Inventory Display, interaction, pickup and house entry worked in the copied town. Physical hardware, the optional Move Furniture feature and third-party extensions remain unverified.
 
+The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 43 outdoor hooks against both editions of the Move Furniture address table.
+
 ## Identify the executable first
 
 The [VapeCord title table](https://github.com/RedShyGuy/Vapecord-ACNL-Plugin/blob/31257966100051f3ae134f6dea3786f400d310d2/include/core/infrastructure/Address.hpp#L6-L29) distinguishes the original release from the separately sold Welcome amiibo edition.
@@ -38,7 +40,7 @@ For simultaneous use, keep stock VapeCord as the only plugin and use a separate 
 | Light switch function | 0x326B3C | 0x326B3C |
 | Move button | 0x325EEC | 0x325EEC |
 
-The source audit found no exact address shared by the 21 outdoor hooks and the eight EUR WA sites above. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to repeat it. It checks the hook list against both instruction profiles and reads the fourth column of the pinned address table. Two hooks at different sites can still affect the same action. Keep Move Furniture off during placement tests.
+The source audit found no exact address shared by the 43 outdoor hooks and the eight EUR WA sites above. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to repeat it. It checks the hook list against both instruction profiles and reads the fourth column of the pinned address table. Two hooks at different sites can still affect the same action. Keep Move Furniture off during placement tests.
 
 Avoid sharing these sites. Verify original instructions before installing each hook, and restore only instructions the mod still owns. Check for conflicts after startup too, since the user can toggle Move Furniture later. Include the light switch and move button patches in that audit. Never globally force the indoor flag.
 

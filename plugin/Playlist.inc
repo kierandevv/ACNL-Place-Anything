@@ -141,7 +141,7 @@ void updateRecords() {
             if (!songChoice.begin(*inv.bag,library)) { event=NoRecords; return; }
             panel.reset();
             chestPlayer=player;
-            selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(0x6D2DA0)(songChoice.disabled,11,61);
+            selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(gameSite(0x6D2DA0))(songChoice.disabled,11,61);
             event=selectingSong ? ChooseSong : Busy;
             return;
         }

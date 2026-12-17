@@ -1,0 +1,57 @@
+# European 3DS test build
+
+**Experimental and offline only. Physical hardware has not yet been tested.** The European original cartridge profile is provisional. This folder contains a local test, not a release.
+
+## First test on the European original
+
+1. Confirm the game is updated to 1.5. Back up the town, both matching `Vapecord/Outdoor-*.bin` files if present, and your existing plugin folder. Use a disposable town or a save you can restore. Do not override a version warning.
+2. Use the **Original** package for title `0004000000086400`. The separate Welcome amiibo edition uses **Welcome**, title `0004000000198F00`. The title ID stays the same when the original game is updated.
+3. With the console off, use the installer below or copy the contents of the matching package's `SD` folder to the card root. Keep just **one** .3gx in the selected title folder. This build already includes VapeCord. Preserve any existing plugin and language data first. The package does not include firmware or game data.
+4. Use a console already set up with a compatible [Luma3DS plugin loader](https://github.com/LumaTeam/Luma3DS/blob/master/sysmodules/rosalina/data/config_template.ini). Enable the plugin loader in Rosalina. Keep wireless play and optional cheats off throughout the test. Do not change CPU or clock settings during a comparison.
+5. On startup expect **Pocket Display enabled**. If it reports a profile failure, stop the test without saving. Copy `Vapecord/PlaceAnything.log` from the card for review. The HW1 line identifies the low title ID, detected hardware, active limit, address shifts, early memory result and profile result. A mismatch includes the first failing address. If no HW1 line appears, also note the exact title ID, version and whether the VapeCord menu opened.
+6. First test one chair on clear ground via pockets → **Display**. Confirm the animation, pocket removal, collision, sitting, standing and Y pickup. Place a lamp and a TV, toggle both, enter a building, then return. Confirm ordinary indoor furniture still works. Stop before saving on any unexpected behaviour.
+7. On the backed-up test town, use Save and Continue, then Save and Quit and a cold restart. Recheck placement, rotation, sound, power, Y pickup and the dresser. Keep save files and both companion files together. A game save and companion file write are separate operations.
+
+## Windows setup
+
+Run from the project root in PowerShell 7. Substitute the actual card root for `X:\`. The installer checks the expected language data, preserves existing shared data and backs up a single existing Vapecord_Public.3gx. An unknown extra plugin or incompatible language file stops installation.
+
+```powershell
+./hardware.ps1 Install -Edition Original -SD 'X:\'
+./hardware.ps1 Check -Edition Original -SD 'X:\'
+./hardware.ps1 Restore -Edition Original -SD 'X:\'
+```
+
+Run Restore only when you are done testing. It restores the previous plugin or disables the new file if none existed. It keeps shared assets and companion files. If you copied manually, use your own backup. Collect furniture with Y and save before removing the mod or restore the matching pretest backup.
+
+## Capacity and profiling
+
+Initial test ceilings are 12 active actors on Old 3DS and 16 on New 3DS. These settings are provisional. The plugin reserves the same fixed work, graphics and model pools on both. Reducing the limit reduces live update and draw work. It does not shrink the startup reservation. Each resident can save up to 180 records subject to free dresser slots. The model, stage and graphics checks can refuse placement below the selected ceiling.
+
+To set a test ceiling, put a single decimal number from 1 to 24 in `Vapecord/OutdoorLimit.txt` on the card. Use plain ASCII with no BOM. Restart the game. Remove the file to restore the default. This setting applies to both European test titles. Only the hardware builds read it.
+
+Use the separate **Hardware-Benchmark** package or add `-Benchmark` to Install and Check. Keep each run's `Vapecord/FurnitureBench.bin` separate. Copy the previous file off the card before starting a different configuration. The recorder writes a 768-byte window per 180 eligible game-thread intervals. It reports input cadence, largest stage and model blocks, and total and aligned graphics space. File writes and the recorder can affect timing. Compare with a normal build and inspect the screen and audio directly.
+
+```powershell
+python tools/benchmark.py 'X:\Vapecord\FurnitureBench.bin'
+```
+
+Start with empty, one, three, six and eight pieces. Include duplicates, large furniture, a table and children, a lamp, a TV and a stereo. Hold each group steady for at least a minute. Walk through the group, turn, push, pick up a middle piece, replace it and visit a house ten times. Increase to 12, 16, 20 and 24 only while the previous step stays stable. Check repeated saves and a longer walk. Stop on crashes, missing models, audio dropouts, repeated stutter or lost items. Report the console model, edition, limit, sequence of items, first failing action and log files. Safe hardware limits require measurements on each device class.
+
+## Build and validation
+
+```powershell
+./build.ps1 -Hardware
+./build.ps1 -Hardware -Benchmark
+./hardware.ps1 Package -Edition Original
+./hardware.ps1 Package -Edition Welcome
+./hardware.ps1 Package -Edition Original -Benchmark
+./hardware.ps1 Package -Edition Welcome -Benchmark
+python tools/verify.py --original 'path/to/decrypted/update/code.bin'
+```
+
+Use the original European 1.5 **update** (`0004000E00086400`) for the final command. The verifier accepts an uncompressed .code or readable NCCH. The known Welcome amiibo executable has a pinned SHA-256. The original verifier reports the digest and tests the proposed instruction and data map. It does not certify an unknown binary. No game executable or personal save belongs in the repository.
+
+The pinned VapeCord address table has 513 distinct European pairs in the inspected range. 455 agree, 58 differ by 40 bytes. The hardware build checks two boundary groups independently, translates ARM branches and known code pointers, and checks both sides of the startup heap changes. It rejects ambiguous boundaries and mismatched guards. A passing check cannot establish that every original-edition service behaves identically. The base VapeCord plugin has its own startup behaviour even if the outdoor additions refuse a profile.
+
+The regular Azahar build remains restricted to European Welcome amiibo. R253 used that edition in muted, isolated Old and New 3DS emulation. Both hardware plugin boots passed their checks. Instrumented runs restored 12 of 24 nearby pieces on the 128-piece town on Old, and 16 mixed pieces on New after two house returns. The 17th stayed in pockets. The eight-piece override allowed middle dresser pickup and replacement and refused a ninth. The 24-piece override restored all 180 distinct placements across 13 checkpoints. No physical console or original EUR update executable was available for those runs.

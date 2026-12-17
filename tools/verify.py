@@ -1,4 +1,4 @@
-"""Validate a local EUR WA 1.5 ExeFS .code or Azahar update. Never writes game data."""
+"""Validate a local European 1.5 ExeFS .code or Azahar update. Never writes game data."""
 import argparse
 import hashlib
 import struct
@@ -19,13 +19,21 @@ def extract(data):
     raise ValueError('Expected a readable ExeFS .code entry')
 
 
-def verify(code):
-    digest = hashlib.sha256(code).hexdigest()
-    if digest != SHA256:
-        raise ValueError(f'Unsupported .code SHA-256 {digest}')
-    def words(address, count=1):
-        return struct.unpack_from(f'<{count}I', code, address-0x100000)
-    for address, value in {
+def profile_words():
+    return {
+        0x6B847C: 0xE1A04000,
+        0x6B8480: 0xE1A06001,
+        0x6B8484: 0xEBF13693,
+        0x6B2000: 0xE3500000,
+        0x6B2008: 0x0A000005,
+        0x6C82C0: 0xE92D4010,
+        0x724098: 0xE92D4010,
+        0x7240A0: 0xEBEF5E88,
+        0x7516A0: 0xE92D4010,
+        0x751A2C: 0xE52DE004,
+        0x768D5C: 0xE92D4010,
+        0x74FAE8: 0xE92D4070,
+        0x74FB2C: 0xE92D4070,
         0x53FC74: 0xE2841D57, 0x53FC94: 0xE2811F75,
         0x53FCA4: 0xE59F00BC, 0x53FD68: 0x15D0,
         0x53FCAC: 0xEBF84AF2,
@@ -255,9 +263,64 @@ def verify(code):
         0x19C0AC: 0xE3A0002A, 0x68FFC4: 0xE92D40F8, 0x68FFD0: 0xE5907004, 0x690070: 0xEBFBAD25,
         0x690078: 0x94F31C, 0x690564: 0x98AF24, 0x4E9720: 0x9C7A14,
         0x2F73B8: 0x957338, 0x693840: 0xE2804E41, 0x693838: 0xE92D40F0,
-    }.items():
-        if words(address)[0] != value:
-            raise ValueError(f'Profile mismatch at {address:#x}')
+    }
+
+
+def translate(address, value, audio, stats):
+    # Keep in sync with core/profile.hpp. Text moves, ordinary data and
+    # CRO-relative offsets do not. Only listed pointer words need rebasing.
+    def site(a):
+        if 0x6B9690 <= a <= 0x81E9B0:
+            return a + 40
+        if 0x6B1FFC <= a <= 0x6B2048:
+            return a + audio
+        if 0x6B8478 <= a <= 0x6B848C:
+            return a + stats
+        return a
+
+    if address in (0x906028, 0x90602C, 0x956404, 0x7F2008):
+        value = site(value)
+    elif address < 0x83A000 and value & 0x0E000000 == 0x0A000000:
+        delta = ((value & 0xFFFFFF) ^ 0x800000) - 0x800000
+        target = site(address + 8 + 4*delta)
+        value = (value & 0xFF000000) | (((target - site(address) - 8) // 4) & 0xFFFFFF)
+    return site(address), value
+
+
+def verify(code, original=False):
+    digest = hashlib.sha256(code).hexdigest()
+    if not original and digest != SHA256:
+        raise ValueError(f'Unsupported .code SHA-256 {digest}')
+    if len(code) < 0x956408-0x100000:
+        raise ValueError('Expected uncompressed EUR .code')
+    def words(address, count=1):
+        if address < 0x100000 or address-0x100000+4*count > len(code):
+            raise ValueError(f'Address outside .code at {address:#x}')
+        return struct.unpack_from(f'<{count}I', code, address-0x100000)
+
+    label = 'EUR WA 1.5'
+    if original:
+        guards = profile_words()
+
+        def boundary(keys):
+            matches = [delta for delta in (0, 40)
+                       if all(words(a)[0] == v for a, v in
+                              (translate(k, guards[k], delta, delta) for k in keys))]
+            if len(matches) != 1:
+                raise ValueError('Unrecognised or ambiguous original EUR code boundary')
+            return matches[0]
+
+        audio = boundary((0x6B1FFC, 0x6B202C))
+        stats = boundary((0x6B8478, 0x6B847C))
+        if audio > stats:
+            raise ValueError('Inconsistent original EUR code boundary')
+        label = f'EUR original candidate | offsets {audio}/{stats}/40 | SHA-256 {digest}'
+    for address, value in profile_words().items():
+        if original:
+            address, value = translate(address, value, audio, stats)
+        observed = words(address)[0]
+        if observed != value:
+            raise ValueError(f'Profile mismatch at {address:#x}, expected {value:08X}, read {observed:08X}')
     if words(0x88A508,5) != (2,0x88B3F0,0,0x88B400,0) or words(0x88B3F0,4) != (
             0x10002,0x95A8F4,0xF0000,0xAC2888):
         raise ValueError('Unexpected village stage layout')
@@ -269,13 +332,15 @@ def verify(code):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, work pool {block*24} B, shared model heap {0x82000} B | graphics 2 x 168 KiB'
+    return f'{label} | town {village}, house {home}, block {block} B, work pool {block*24} B, shared model heap {0x82000} B | graphics 2 x 168 KiB'
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path)
+    parser.add_argument('--original', action='store_true', help='Check the original EUR 1.5 candidate map')
+    args = parser.parse_args()
     try:
-        print(verify(extract(parser.parse_args().file.read_bytes())))
+        print(verify(extract(args.file.read_bytes()), args.original))
     except (OSError, ValueError, struct.error) as error:
         parser.error(str(error))

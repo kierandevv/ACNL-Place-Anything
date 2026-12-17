@@ -25,6 +25,7 @@ void sample(u32 player) {
     const u32 count=used.load();
     const u64 now=svcGetSystemTick();
     if (!last || count!=window.active || now<=last || now-last>0xffffffffULL) {
+        window.slots=actorLimit;
         window.active=count;
         index=0;
     } else {
@@ -38,8 +39,8 @@ void sample(u32 player) {
     window.stage=largestBlock(arena.parent);
     window.models=largestBlock(arena.heap);
     for (unsigned area=0;area<2;++area) {
-        if (!graphicsSpace(area,window.largest[area]) || !matches(0x906028,0x74FAE8)) return;
-        window.free[area]=reinterpret_cast<u32(*)(u32)>(0x74FAE8)(graphics[area].heap);
+        if (!graphicsSpace(area,window.largest[area]) || !matches(0x906028,gameSite(0x74FAE8))) return;
+        window.free[area]=reinterpret_cast<u32(*)(u32)>(gameSite(0x74FAE8))(graphics[area].heap);
     }
     ready.store(true,std::memory_order_release);
 }

@@ -29,9 +29,9 @@ inline bool linkedTable(uint32_t ptr) {
     // unresolved stub, its addend and unaligned or non-CRO addresses.
     return ptr>=0xB00000 && ptr<0x10000000 && (ptr&0xFFF)==0xCD4;
 }
-inline bool linkedMethod(uint32_t ptr) {
-    return ptr>=0x100000 && ptr<0x10000000 && (ptr&~1u)!=unresolved &&
-           (ptr&~1u)!=unresolved+8;
+inline bool linkedMethod(uint32_t ptr,uint32_t stub=unresolved) {
+    return ptr>=0x100000 && ptr<0x10000000 && (ptr&~1u)!=stub &&
+           (ptr&~1u)!=stub+8;
 }
 // The bell and the paper tiger share a native trigger. Both return
 // to idle automatically. Never replay a trigger from a saved power bit.

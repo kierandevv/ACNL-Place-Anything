@@ -47,7 +47,7 @@ def validate_seats(items, indoor, seats):
 
 
 def hooks(source, verifier):
-    declarations = re.findall(r'(\w+)\.Initialize(?:ForMitm)?\((0x\w+),', source)
+    declarations = re.findall(r'(\w+)\.Initialize(?:ForMitm)?\((?:gameSite\()?(0x\w+)\)?,', source)
     names = {name for name, _ in declarations}
     sites = {int(address, 16) for _, address in declarations}
     if len(names) != 43 or len(sites) != len(declarations) or len(sites) != len(names):
@@ -57,7 +57,7 @@ def hooks(source, verifier):
     if set(enabled) != names or len(enabled) != len(names):
         raise ValueError('Installation and rollback list differs from declared hooks')
     profile = source.split('bool profile() {', 1)[1].split('}', 1)[0]
-    runtime = dict(re.findall(r'matches\((0x\w+),(0x\w+)\)', profile))
+    runtime = dict(re.findall(r'guard\((0x\w+),(0x\w+)\)', profile))
     offline = dict(re.findall(r'(0x\w+):\s*(0x\w+)', verifier))
     for address in sites:
         key = f'0x{address:X}'
@@ -74,14 +74,20 @@ def check_vapecord(repo, sites):
     table = (repo / 'include/core/infrastructure/Addresses.hpp').read_text(encoding='utf-8-sig')
     rows = [re.findall(r'0x[0-9a-fA-F]+', line.split('//')[0]) for line in table.splitlines()]
     eur = set()
+    original = set()
     for address in addresses:
         matches = [row for row in rows if len(row) == 8 and row[0] == address]
         if len(matches) != 1:
             raise ValueError(f'Unresolved VapeCord address row {address}')
         eur.add(int(matches[0][3], 16))
+        original.add(int(matches[0][2], 16))
     if len(eur) != 8 or len(addresses) != 8 or eur & sites:
         raise ValueError('Unexpected or conflicting VapeCord Move Furniture sites')
-    print('No direct address overlap with the eight EUR WA Move Furniture patches')
+    for audio, stats in ((0, 0), (0, 40), (40, 40)):
+        mapped = {verify.translate(k, 0, audio, stats)[0] for k in sites}
+        if len(original) != 8 or len(mapped) != len(sites) or original & mapped:
+            raise ValueError('Original EUR Move Furniture address collision')
+    print('No direct overlap with eight Move Furniture patches in either EUR map')
 
 
 def main():

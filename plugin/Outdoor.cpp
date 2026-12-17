@@ -5,6 +5,7 @@
 #include "layout.hpp"
 #include "pocket.hpp"
 #include "stage.hpp"
+#include "profile.hpp"
 #include "render.hpp"
 #include "module.hpp"
 #include "music.hpp"
@@ -28,7 +29,7 @@ u32 choiceOwner=0, selected=0;
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
                    NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull };
 const char* messages[] = {
-    "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
+    "", "Pocket Display enabled", "Unsupported game profile", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
     "Furniture pool unavailable", "Too many nearby pieces", "Selection changed",
     "Displayed. Y to pick up.", "Game declined actor",
@@ -50,6 +51,20 @@ std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
 bool matches(u32 address,u32 value) {
     u32 observed;
     return Process::Read32(address,observed) && observed==value;
+}
+outdoor::Edition edition;
+unsigned actorLimit=outdoor::previewSlots;
+u32 mismatchSite=0, expectedWord=0, observedWord=0;
+bool memoryReady=false;
+inline u32 gameSite(u32 address) { return edition.site(address); }
+bool guard(u32 address,u32 word) {
+    const auto site=gameSite(address), expected=edition.expected(address,word);
+    u32 seen=0;
+    if (Process::Read32(site,seen) && seen==expected) return true;
+    mismatchSite=site;
+    expectedWord=expected;
+    observedWord=seen;
+    return false;
 }
 using outdoor::StageInfo;
 using outdoor::Command;
@@ -357,8 +372,8 @@ u32 loadModule(u32 job,u32 path,u32 heap,u32 align) {
 }
 bool furnitureLinked() {
     u32 ptr=0,method=0;
-    bool valid=Process::Read32(outdoor::tvImport,ptr) && outdoor::linkedTable(ptr) &&
-        Process::Read32(ptr+8,method) && outdoor::linkedMethod(method);
+    bool valid=Process::Read32(gameSite(outdoor::tvImport),ptr) && outdoor::linkedTable(ptr) &&
+        Process::Read32(ptr+8,method) && outdoor::linkedMethod(method,gameSite(outdoor::unresolved));
     tvTable=ptr;
     tvMethod=method;
     return valid;
@@ -433,7 +448,7 @@ bool graphicsSpace(unsigned channel,u32& bytes) {
     if (g.bound!=previewSlots || !matches(g.heap,0x906014) ||
         !matches(g.heap+40,g.parent) || !matches(g.heap+44,outdoor::graphicsBytes[channel]))
         return false;
-    bytes=reinterpret_cast<u32(*)(u32,int)>(0x74FB2C)(g.heap,outdoor::graphicsAlignment);
+    bytes=reinterpret_cast<u32(*)(u32,int)>(gameSite(0x74FB2C))(g.heap,outdoor::graphicsAlignment);
     return true;
 }
 // Only the CPU work blocks can live in plugin memory. The model and
@@ -496,6 +511,11 @@ void report() {
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
         route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
+#ifdef OUTDOOR_HARDWARE
+    if (code==Stored || code==Sent || code==Restored || code==Removed || code==Full)
+        text+=Utils::Format("Last admission | model %u stage %u graphics %u/%u (zero if unsampled)\n",
+                            modelRoom.load(),stageRoom.load(),graphicsRoom[0].load(),graphicsRoom[1].load());
+#endif
     if (code==GraphicsFull)
         text+=Utils::Format("Aligned graphics bytes | A %u | B %u\n",
                             graphicsRoom[0].load(),graphicsRoom[1].load());
@@ -511,236 +531,251 @@ void report() {
 }
 
 bool profile() {
-    return System::IsCitra() && Process::GetTitleID()==0x0004000000198F00ULL &&
-        matches(0x53FC74,0xE2841D57) && matches(0x53FC94,0xE2811F75) &&
-        matches(0x53FCA4,0xE59F00BC) && matches(0x53FD68,0x15D0) &&
-        matches(0x53FCAC,0xEBF84AF2) && matches(0x611E84,0xEB034ACF) &&
-        matches(0x1908D8,0xEB0F65BD) &&
-        matches(0x6309D8,0xE3500024) && matches(0x6309E4,0xE3A0001F) &&
-        matches(0x630A00,0xEBFD06D2) && matches(0x630A2C,0x3F800000) &&
-        matches(0x18D000,0xEB0F9552) && matches(0x18D020,0x3F800000) &&
-        matches(0x4E4BC4,0xEB09B398) && matches(0x751A38,0x13500012) &&
-        matches(0x4E4C24,0xEBFFF321) &&
-        matches(0x535110,0xE92D4070) && matches(0x535118,0xEB01FA35) &&
-        matches(0x751AC0,0xE2855E61) && matches(0x751B08,0xE1D800BE) &&
-        matches(0x75123C,0xE92D4010) && matches(0x751260,0xEBFFDC4F) && matches(0x751264,0xE3500001) &&
-        matches(0x610F98,0xEBF39909) && matches(0x610FD4,0xE1962004) &&
-        matches(0x6113B4,0x8875C0) && matches(0x611000,0xEBFD651D) &&
-        matches(0x2FB340,0xE59F0004) && matches(0x2FB34C,0x95BF8C) &&
-        matches(0x765CE0,0x950154) && matches(0x31704C,0xE2801B3A) &&
-        matches(0x317054,0xE2811FD5) && matches(0x317058,0xE2800FD6) &&
-        matches(0x69512C,0xE5913014) && matches(0x695144,0xE591101C) &&
-        matches(0x6DA73C,0xEBF088CC) && matches(0x2FCA74,0xE92D4030) &&
-        matches(0x2FCAB8,0xEB0F22DE) && matches(0x2FCABC,0xE3500002) &&
-        matches(0x682D60,0xEBF97595) && matches(0x4E03BC,0xE92D4FFF) &&
-        matches(0x682E10,0xE5C508C8) && matches(0x768CE4,0xE92D4070) &&
-        matches(0x5731B8,0xEBFDE396) && matches(0x4EC038,0xE5841018) &&
-        matches(0x4EC420,0xE5841014) && matches(0x4EDD74,0xE5841014) &&
-        matches(0x18D108,0xEB171164) && matches(0x7516B4,0xEBEE9742) &&
-        matches(0x18D118,0xEB170F18) && matches(0x18D150,0xEB0F97CC) &&
-        matches(0x573088,0xE92D47F0) && matches(0x18D16C,0x3F800000) &&
-        matches(0x67C71C,0xEBF1EB28) && matches(0x67C6A8,0xEBF9AAD1) &&
-        matches(0x4E71F4,0xE5D01171) && matches(0x4E7238,0xEB0007AE) &&
-        matches(0x4E727C,0x009C7AD4) && matches(0x4E7260,0xEBF29798) &&
-        matches(0x4E7270,0xEA022F7D) && matches(0x750D88,0xE3500011) &&
-        matches(0x4E90F8,0xE92D4070) && matches(0x4E90FC,0xEB0970DF) &&
-        matches(0x4E4D60,0xEB0A0FFD) && matches(0x768D80,0xEBF730E2) &&
-        matches(0x768D84,0xE5D00004) && matches(0x4E4EB4,0xEBFFF27D) &&
-        matches(0x572550,0xE92D47F0) && matches(0x5725D4,0xEBFDF2A6) &&
-        matches(0x57014C,0xEB04E49B) && matches(0x6A93C0,0xE52D4004) &&
-        matches(0x2AE1E0,0xEB09CBC9) &&
-        matches(0x2AE0B8,0xEBFB8AB2) &&
-        matches(0x6E49C8,0xE92D41F0) &&
-        matches(0x6E5070,0xE92D47F0) &&
-        matches(0x6E517C,0xE5C01000) &&
-        matches(0x6E5188,0xEBFFFEEC) &&
-        matches(0x611E78,0xE59F0138) &&
-        matches(0x6823F8,0xEB002C8B) && matches(0x68D62C,0xE92D43F0) &&
-        matches(0x1AC034,0xE2800F6D) && matches(0x1AC044,0xEB0D02FD) &&
-        matches(0x1AC060,0xED800A03) && matches(0x1AC068,0xED800A0B) &&
-        matches(0x677D88,0xE92D47F0) &&
-        matches(0x677DC0,0xE1E090BE) &&
-        matches(0x677E04,0xE3A010C4) &&
-        matches(0x677E0C,0xEAFF536D) &&
-        matches(0x2AE1F8,0xE59F5200) &&
-        matches(0x2AE1F4,0xE5D40244) &&
-        matches(0x2AE0CC,0xEB08FE58) &&
-        matches(0x1908E8,0xE59F0148) &&
-        matches(0x1908FC,0xEB0E629C) &&
-        matches(0x190B88,0xE3A02000) &&
-        matches(0x569FD4,0xE92D4010) &&
-        matches(0x52110C,0xE1A00000) &&
-        matches(0x53589C,0xE92D4010) &&
-        matches(0x69392C,0xE2864B02) && matches(0x6939E4,0xE5D40060) &&
-        matches(0x6939F8,0xEBF2767C) &&
-        matches(0x693924,0xEBFFFDA1) &&
-        matches(0x69124C,0xEB000757) &&
-        matches(0x692FB0,0xE92D4010) &&
-        matches(0x5C43E0,0xE92D47F0) &&
-        matches(0x5C616C,0xE92D4070) &&
-        matches(0x71D6EC,0xE92D41F0) &&
-        matches(0x2C02C4,0xE92D47F0) &&
-        matches(0x2FD030,0xE92D4010) &&
-        matches(0x5C6F20,0xE59F0024) &&
-        matches(0x6B8478,0xE92D4070) &&
-        matches(0x20E9C8,0xE59F0018) &&
-        matches(0x20E9E0,0xE3A0102A) &&
-        matches(0x20E8DC,0xE92D41F0) &&
-        matches(0x20E8FC,0x1A000027) &&
-        matches(0x20E95C,0xEB02C58C) &&
-        matches(0x20E9B4,0x0094FD44) &&
-        matches(0x20E9B8,0x0094FD3B) &&
-        matches(0x5719D4,0xE2801C07) &&
-        matches(0x57201C,0xE2801C07) &&
-        matches(0x6D201C,0xE3A01000) &&
-        matches(0x6D2020,0xE3A0003D) &&
-        matches(0x6D18A0,0xE59F0024) &&
-        matches(0x58CD78,0xE59F0018) &&
-        matches(0x58CD50,0xE59F0018) &&
-        matches(0x58CDA0,0xE59F1008) &&
-        matches(0x331414,0xE2800008) &&
-        matches(0x3313A8,0xE2800008) &&
-        matches(0x32C00C,0xE2800008) &&
-        matches(0x32C014,0xE5901098) &&
-        matches(0x32C0A0,0xE2800008) &&
-        matches(0x32C0C4,0xEAFEF79A) &&
-        matches(0x6B1FFC,0xEBF114F0) &&
-        matches(0x6B202C,0x0094CD20) &&
-        matches(0x6B2048,0x06000006) &&
-        matches(0x2BCF14,0xE92D47F0) &&
-        matches(0x71CF7C,0xE3510006) &&
-        matches(0x71CF6C,0xE5900010) &&
-        matches(0x71CF78,0xEAE85E8D) &&
-        matches(0x2FF020,0xEBF8B6DC) &&
-        matches(0x12CB98,0xE92D43F8) &&
-        matches(0x12CBA8,0xE59D4020) &&
-        matches(0x11C7EC,0xE59F134C) &&
-        matches(0x11CD58,0xE59F1090) &&
-        matches(0x11CD68,0xEB000191) &&
-        matches(0x11CD90,0xEB000187) &&
-        matches(0x6D2DA0,0xE92D4037) &&
-        matches(0x6D2DB0,0xEBFFFB69) &&
-        matches(0x6D2DD4,0xE5C13019) &&
-        matches(0x6D2DE4,0x0094FD1C) &&
-        matches(0x611968,0xEBF39695) &&
-        matches(0x609088,0xE92D4010) && matches(0x60908C,0xEB084C3B) &&
-        matches(0x609090,0xE8BD8010) && matches(0x81C180,0xE280101C) &&
-        matches(0x570320,0xE92D41F0) && matches(0x570370,0xEB075682) &&
-        matches(0x4E7508,0xE92D40F0) && matches(0x4E7530,0xE59CC098) &&
-        matches(0x4E7574,0x0A00001B) &&
-        matches(0x4E7A14,0xE92D40F0) && matches(0x4E7A50,0x0A000029) &&
-        matches(0x10C4B4,0x4605B530) &&
-        matches(0x10C4EC,0x00140000) &&
-        matches(0x10C504,0x00952C44) &&
-        matches(0x343084,0xEBFF5174) &&
-        matches(0x3430BC,0xEBFF5166) &&
-        matches(0x31765C,0xE92D41F0) &&
-        matches(0x611854,0xE59F02E0) &&
-        matches(0x342EF8,0xEB09003B) &&
-        matches(0x1A010C,0xEB056E6D) &&
-        matches(0x1A0114,0xE2866EBD) &&
-        matches(0x1A01D4,0xEB033688) &&
-        matches(0x26DBFC,0xE92D4070) &&
-        matches(0x6CC8D0,0xE35400B4) &&
-        matches(0x691228,0xEBF96CDA) &&
-        matches(0x68CF20,0xE92D4FF0) &&
-        matches(0x68D474,0xE5C6191C) &&
-        matches(0x68D48C,0xE5C6891F) &&
-        matches(0x570420,0xE92D4070) &&
-        matches(0x57046C,0x15C545F8) &&
-        matches(0x83E61C,0x00571044) &&
-        matches(0x83E684,0x0056FD70) &&
-        matches(0x5710AC,0x00000608) &&
-        matches(0x56FF44,0xE1C522BE) &&
-        matches(0x6C82C8,0xEBFC1661) &&
-        matches(0x6C57C0,0xE92D4030) &&
-        matches(0x83E624,0x005715FC) &&
-        matches(0x83E68C,0x00570EF8) &&
-        matches(0x57251C,0xE58415FC) &&
-        matches(0x570FB4,0xE5882014) &&
-        matches(0x570FC4,0xE588101C) &&
-        matches(0x67BA58,0xEB00378B) &&
-        matches(0x5C4E40,0xE92D40F8) &&
-        matches(0x6E5218,0xEBF04869) && matches(0x6E5238,0x886B44) && matches(0x886B44,0x40800000) &&
-        matches(0x5C4EA0,0xEB02E6A8) &&
-        matches(0x67E998,0xE3A01079) &&
-        matches(0x768CE4,0xE92D4070) &&
-        matches(0x768D2C,0xD3A00010) &&
-        matches(0x66A720,0x94DF14) &&
-        matches(0x67BA50,0xE1A01007) &&
-        matches(0x68988C,0xE92D4FF0) &&
-        matches(0x4E7A74,0xE590C098) &&
-        matches(0x677D5C,0xEBFFA1FE) &&
-        matches(0x677D54,0xE58D4004) &&
-        matches(0x69160C,0xEBFA3964) &&
-        matches(0x51FBA4,0xE92D4010) &&
-        matches(0x51FBF0,0xE5C0100F) &&
-        matches(0x691280,0xEBFCC717) &&
-        matches(0x691294,0xE1D012BE) &&
-        matches(0x691298,0xE2802014) &&
-        matches(0x6920BC,0xEBF213BA) &&
-        matches(0x571D44,0xE2840B01) &&
-        matches(0x571D48,0xE2800F79) &&
-        matches(0x571C50,0xE2811FE5) &&
-        matches(0x571D50,0xEB047BE8) &&
-        matches(0x690D10,0xE2830E41) &&
-        matches(0x690D14,0xEA000A2C) &&
-        matches(0x69362C,0xE5C4002C) &&
-        matches(0x693658,0xED842A01) &&
-        matches(0x6936D8,0xEDC40A07) &&
-        matches(0x865570,0x14) &&
-        matches(0x85F168,0x41800000) &&
-        matches(0x577030,0xE2800F87) && matches(0x577040,0xE5807010) &&
-        matches(0x575A14,0xE596062C) && matches(0x575A64,0xE7951101) &&
-        matches(0x5704B4,0xEB078162) && matches(0x750A44,0xE92D4FF0) &&
-        matches(0x570578,0xEBFDF586) && matches(0x570574,0xE2840F6D) &&
-        matches(0x52D988,0xE92D4030) && matches(0x52D99C,0xEBFFFFCF) &&
-        matches(0x52D954,0xEB08BE06) && matches(0x573E7C,0xEB054742) &&
-        matches(0x6A4C84,0xEBFB1606) && matches(0x6A4C68,0xE5972004) &&
-        matches(0x56A2F8,0xE58420CC) && matches(0x7F1FC4,0xE59FC03C) &&
-        matches(0x956404,0x7F1FA0) && matches(0x5206A0,0xE12FFF33) &&
-        matches(0x6A4944,0xEBFC3FA9) && matches(0x6A4948,0xE5908010) &&
-        matches(0x690278,0xEB000E4B) &&
-        matches(0x693BAC,0xE92D4070) &&
-        matches(0x693C24,0xE281001F) &&
-        matches(0x693C30,0xE0010590) &&
-        matches(0x693C38,0x0A00000E) &&
-        matches(0x690FB8,0xE5941008) &&
-        matches(0x690FC0,0x0A000009) &&
-        matches(0x690FD4,0xE12FFF32) &&
-        matches(0x691038,0x0098AF24) &&
-        matches(0x69043C,0xEBFB5895) &&
-        matches(0x6905DC,0xEBFB582D) &&
-        matches(0x690444,0xE584000C) &&
-        matches(0x6905E0,0xE5840010) &&
-        matches(0x6905AC,0x5014) &&
-        matches(0x690A88,0x157C) &&
-        matches(0x566698,0xE92D41F0) &&
-        matches(0x120D80,0x906014) &&
-        matches(0x90602C,0x74FB2C) &&
-        matches(0x690F40,0xE594000C) &&
-        matches(0x690F48,0x0A000003) &&
-        matches(0x690F5C,0xE5940010) &&
-        matches(0x690F64,0x0A000003) &&
-        matches(0x690310,0xE2078001) &&
-        matches(0x6904D0,0xE1C12008) &&
-        matches(0x690324,0xEBF21CCC) && matches(0x690EA4,0xE92D47F0) &&
-        matches(0x690318,0xE2840004) && matches(0x6905EC,0xE2824014) &&
-        matches(0x690EF0,0xE5970018) && matches(0x690F30,0xE5940008) &&
-        matches(0x690F3C,0x1BF198E7) && matches(0x69030C,0xE59F1274) &&
-        matches(0x5B4778,0xEBFFFCA9) && matches(0x690268,0xEBFC98AE) &&
-        matches(0x68FA38,0xEB0057C1) && matches(0x95735C,outdoor::villageInfo) &&
-        matches(0x88B534,0x95B690) && matches(0x88B538,1) &&
-        matches(0x95B690,0x928590) && matches(0x928590,0x727446) &&
-        matches(0x88B524,0x90000) && matches(0x88B528,0xAC2AC0) &&
-        matches(0x19C07C,0xEB034A03) && matches(0x19C490,0xEB112001) &&
-        matches(0x19ADE0,0xE92D4070) && matches(0x19EE88,0xE350002A) &&
-        matches(0x19AE0C,0xEB1624A1) && matches(0x84A3DC,0x19CC34) &&
-        matches(0x8166C4,0xE92D47F0) && matches(0x19C09C,0xE3A02016) &&
-        matches(0x19C0C4,0xE3A02031) && matches(0x19C0AC,0xE3A0002A) &&
-        matches(factory,0xE92D40F8) && matches(0x690070,0xEBFBAD25) &&
-        matches(0x690078,manager-4) && matches(0x690564,pool) && matches(0x690588,0x17700) &&
-        matches(0x4E9720,table) && matches(0x88919C,38);
+    return (Process::GetTitleID()==outdoor::eurWelcome || Process::GetTitleID()==outdoor::eurOriginal) &&
+        guard(0x6B847C,0xE1A04000) &&
+        guard(0x6B8480,0xE1A06001) &&
+        guard(0x6B8484,0xEBF13693) &&
+        guard(0x6B2000,0xE3500000) &&
+        guard(0x6B2008,0x0A000005) &&
+        guard(0x6C82C0,0xE92D4010) &&
+        guard(0x724098,0xE92D4010) &&
+        guard(0x7240A0,0xEBEF5E88) &&
+        guard(0x7516A0,0xE92D4010) &&
+        guard(0x751A2C,0xE52DE004) &&
+        guard(0x768D5C,0xE92D4010) &&
+        guard(0x74FAE8,0xE92D4070) &&
+        guard(0x74FB2C,0xE92D4070) &&
+        guard(0x906028,0x74FAE8) &&
+        guard(0x7B1C78,0xE1A04000) &&
+        guard(0x53FC74,0xE2841D57) && guard(0x53FC94,0xE2811F75) &&
+        guard(0x53FCA4,0xE59F00BC) && guard(0x53FD68,0x15D0) &&
+        guard(0x53FCAC,0xEBF84AF2) && guard(0x611E84,0xEB034ACF) &&
+        guard(0x1908D8,0xEB0F65BD) &&
+        guard(0x6309D8,0xE3500024) && guard(0x6309E4,0xE3A0001F) &&
+        guard(0x630A00,0xEBFD06D2) && guard(0x630A2C,0x3F800000) &&
+        guard(0x18D000,0xEB0F9552) && guard(0x18D020,0x3F800000) &&
+        guard(0x4E4BC4,0xEB09B398) && guard(0x751A38,0x13500012) &&
+        guard(0x4E4C24,0xEBFFF321) &&
+        guard(0x535110,0xE92D4070) && guard(0x535118,0xEB01FA35) &&
+        guard(0x751AC0,0xE2855E61) && guard(0x751B08,0xE1D800BE) &&
+        guard(0x75123C,0xE92D4010) && guard(0x751260,0xEBFFDC4F) && guard(0x751264,0xE3500001) &&
+        guard(0x610F98,0xEBF39909) && guard(0x610FD4,0xE1962004) &&
+        guard(0x6113B4,0x8875C0) && guard(0x611000,0xEBFD651D) &&
+        guard(0x2FB340,0xE59F0004) && guard(0x2FB34C,0x95BF8C) &&
+        guard(0x765CE0,0x950154) && guard(0x31704C,0xE2801B3A) &&
+        guard(0x317054,0xE2811FD5) && guard(0x317058,0xE2800FD6) &&
+        guard(0x69512C,0xE5913014) && guard(0x695144,0xE591101C) &&
+        guard(0x6DA73C,0xEBF088CC) && guard(0x2FCA74,0xE92D4030) &&
+        guard(0x2FCAB8,0xEB0F22DE) && guard(0x2FCABC,0xE3500002) &&
+        guard(0x682D60,0xEBF97595) && guard(0x4E03BC,0xE92D4FFF) &&
+        guard(0x682E10,0xE5C508C8) && guard(0x768CE4,0xE92D4070) &&
+        guard(0x5731B8,0xEBFDE396) && guard(0x4EC038,0xE5841018) &&
+        guard(0x4EC420,0xE5841014) && guard(0x4EDD74,0xE5841014) &&
+        guard(0x18D108,0xEB171164) && guard(0x7516B4,0xEBEE9742) &&
+        guard(0x18D118,0xEB170F18) && guard(0x18D150,0xEB0F97CC) &&
+        guard(0x573088,0xE92D47F0) && guard(0x18D16C,0x3F800000) &&
+        guard(0x67C71C,0xEBF1EB28) && guard(0x67C6A8,0xEBF9AAD1) &&
+        guard(0x4E71F4,0xE5D01171) && guard(0x4E7238,0xEB0007AE) &&
+        guard(0x4E727C,0x009C7AD4) && guard(0x4E7260,0xEBF29798) &&
+        guard(0x4E7270,0xEA022F7D) && guard(0x750D88,0xE3500011) &&
+        guard(0x4E90F8,0xE92D4070) && guard(0x4E90FC,0xEB0970DF) &&
+        guard(0x4E4D60,0xEB0A0FFD) && guard(0x768D80,0xEBF730E2) &&
+        guard(0x768D84,0xE5D00004) && guard(0x4E4EB4,0xEBFFF27D) &&
+        guard(0x572550,0xE92D47F0) && guard(0x5725D4,0xEBFDF2A6) &&
+        guard(0x57014C,0xEB04E49B) && guard(0x6A93C0,0xE52D4004) &&
+        guard(0x2AE1E0,0xEB09CBC9) &&
+        guard(0x2AE0B8,0xEBFB8AB2) &&
+        guard(0x6E49C8,0xE92D41F0) &&
+        guard(0x6E5070,0xE92D47F0) &&
+        guard(0x6E517C,0xE5C01000) &&
+        guard(0x6E5188,0xEBFFFEEC) &&
+        guard(0x611E78,0xE59F0138) &&
+        guard(0x6823F8,0xEB002C8B) && guard(0x68D62C,0xE92D43F0) &&
+        guard(0x1AC034,0xE2800F6D) && guard(0x1AC044,0xEB0D02FD) &&
+        guard(0x1AC060,0xED800A03) && guard(0x1AC068,0xED800A0B) &&
+        guard(0x677D88,0xE92D47F0) &&
+        guard(0x677DC0,0xE1E090BE) &&
+        guard(0x677E04,0xE3A010C4) &&
+        guard(0x677E0C,0xEAFF536D) &&
+        guard(0x2AE1F8,0xE59F5200) &&
+        guard(0x2AE1F4,0xE5D40244) &&
+        guard(0x2AE0CC,0xEB08FE58) &&
+        guard(0x1908E8,0xE59F0148) &&
+        guard(0x1908FC,0xEB0E629C) &&
+        guard(0x190B88,0xE3A02000) &&
+        guard(0x569FD4,0xE92D4010) &&
+        guard(0x52110C,0xE1A00000) &&
+        guard(0x53589C,0xE92D4010) &&
+        guard(0x69392C,0xE2864B02) && guard(0x6939E4,0xE5D40060) &&
+        guard(0x6939F8,0xEBF2767C) &&
+        guard(0x693924,0xEBFFFDA1) &&
+        guard(0x69124C,0xEB000757) &&
+        guard(0x692FB0,0xE92D4010) &&
+        guard(0x5C43E0,0xE92D47F0) &&
+        guard(0x5C616C,0xE92D4070) &&
+        guard(0x71D6EC,0xE92D41F0) &&
+        guard(0x2C02C4,0xE92D47F0) &&
+        guard(0x2FD030,0xE92D4010) &&
+        guard(0x5C6F20,0xE59F0024) &&
+        guard(0x6B8478,0xE92D4070) &&
+        guard(0x20E9C8,0xE59F0018) &&
+        guard(0x20E9E0,0xE3A0102A) &&
+        guard(0x20E8DC,0xE92D41F0) &&
+        guard(0x20E8FC,0x1A000027) &&
+        guard(0x20E95C,0xEB02C58C) &&
+        guard(0x20E9B4,0x0094FD44) &&
+        guard(0x20E9B8,0x0094FD3B) &&
+        guard(0x5719D4,0xE2801C07) &&
+        guard(0x57201C,0xE2801C07) &&
+        guard(0x6D201C,0xE3A01000) &&
+        guard(0x6D2020,0xE3A0003D) &&
+        guard(0x6D18A0,0xE59F0024) &&
+        guard(0x58CD78,0xE59F0018) &&
+        guard(0x58CD50,0xE59F0018) &&
+        guard(0x58CDA0,0xE59F1008) &&
+        guard(0x331414,0xE2800008) &&
+        guard(0x3313A8,0xE2800008) &&
+        guard(0x32C00C,0xE2800008) &&
+        guard(0x32C014,0xE5901098) &&
+        guard(0x32C0A0,0xE2800008) &&
+        guard(0x32C0C4,0xEAFEF79A) &&
+        guard(0x6B1FFC,0xEBF114F0) &&
+        guard(0x6B202C,0x0094CD20) &&
+        guard(0x6B2048,0x06000006) &&
+        guard(0x2BCF14,0xE92D47F0) &&
+        guard(0x71CF7C,0xE3510006) &&
+        guard(0x71CF6C,0xE5900010) &&
+        guard(0x71CF78,0xEAE85E8D) &&
+        guard(0x2FF020,0xEBF8B6DC) &&
+        guard(0x12CB98,0xE92D43F8) &&
+        guard(0x12CBA8,0xE59D4020) &&
+        guard(0x11C7EC,0xE59F134C) &&
+        guard(0x11CD58,0xE59F1090) &&
+        guard(0x11CD68,0xEB000191) &&
+        guard(0x11CD90,0xEB000187) &&
+        guard(0x6D2DA0,0xE92D4037) &&
+        guard(0x6D2DB0,0xEBFFFB69) &&
+        guard(0x6D2DD4,0xE5C13019) &&
+        guard(0x6D2DE4,0x0094FD1C) &&
+        guard(0x611968,0xEBF39695) &&
+        guard(0x609088,0xE92D4010) && guard(0x60908C,0xEB084C3B) &&
+        guard(0x609090,0xE8BD8010) && guard(0x81C180,0xE280101C) &&
+        guard(0x570320,0xE92D41F0) && guard(0x570370,0xEB075682) &&
+        guard(0x4E7508,0xE92D40F0) && guard(0x4E7530,0xE59CC098) &&
+        guard(0x4E7574,0x0A00001B) &&
+        guard(0x4E7A14,0xE92D40F0) && guard(0x4E7A50,0x0A000029) &&
+        guard(0x10C4B4,0x4605B530) &&
+        guard(0x10C4EC,0x00140000) &&
+        guard(0x10C504,0x00952C44) &&
+        guard(0x343084,0xEBFF5174) &&
+        guard(0x3430BC,0xEBFF5166) &&
+        guard(0x31765C,0xE92D41F0) &&
+        guard(0x611854,0xE59F02E0) &&
+        guard(0x342EF8,0xEB09003B) &&
+        guard(0x1A010C,0xEB056E6D) &&
+        guard(0x1A0114,0xE2866EBD) &&
+        guard(0x1A01D4,0xEB033688) &&
+        guard(0x26DBFC,0xE92D4070) &&
+        guard(0x6CC8D0,0xE35400B4) &&
+        guard(0x691228,0xEBF96CDA) &&
+        guard(0x68CF20,0xE92D4FF0) &&
+        guard(0x68D474,0xE5C6191C) &&
+        guard(0x68D48C,0xE5C6891F) &&
+        guard(0x570420,0xE92D4070) &&
+        guard(0x57046C,0x15C545F8) &&
+        guard(0x83E61C,0x00571044) &&
+        guard(0x83E684,0x0056FD70) &&
+        guard(0x5710AC,0x00000608) &&
+        guard(0x56FF44,0xE1C522BE) &&
+        guard(0x6C82C8,0xEBFC1661) &&
+        guard(0x6C57C0,0xE92D4030) &&
+        guard(0x83E624,0x005715FC) &&
+        guard(0x83E68C,0x00570EF8) &&
+        guard(0x57251C,0xE58415FC) &&
+        guard(0x570FB4,0xE5882014) &&
+        guard(0x570FC4,0xE588101C) &&
+        guard(0x67BA58,0xEB00378B) &&
+        guard(0x5C4E40,0xE92D40F8) &&
+        guard(0x6E5218,0xEBF04869) && guard(0x6E5238,0x886B44) && guard(0x886B44,0x40800000) &&
+        guard(0x5C4EA0,0xEB02E6A8) &&
+        guard(0x67E998,0xE3A01079) &&
+        guard(0x768CE4,0xE92D4070) &&
+        guard(0x768D2C,0xD3A00010) &&
+        guard(0x66A720,0x94DF14) &&
+        guard(0x67BA50,0xE1A01007) &&
+        guard(0x68988C,0xE92D4FF0) &&
+        guard(0x4E7A74,0xE590C098) &&
+        guard(0x677D5C,0xEBFFA1FE) &&
+        guard(0x677D54,0xE58D4004) &&
+        guard(0x69160C,0xEBFA3964) &&
+        guard(0x51FBA4,0xE92D4010) &&
+        guard(0x51FBF0,0xE5C0100F) &&
+        guard(0x691280,0xEBFCC717) &&
+        guard(0x691294,0xE1D012BE) &&
+        guard(0x691298,0xE2802014) &&
+        guard(0x6920BC,0xEBF213BA) &&
+        guard(0x571D44,0xE2840B01) &&
+        guard(0x571D48,0xE2800F79) &&
+        guard(0x571C50,0xE2811FE5) &&
+        guard(0x571D50,0xEB047BE8) &&
+        guard(0x690D10,0xE2830E41) &&
+        guard(0x690D14,0xEA000A2C) &&
+        guard(0x69362C,0xE5C4002C) &&
+        guard(0x693658,0xED842A01) &&
+        guard(0x6936D8,0xEDC40A07) &&
+        guard(0x865570,0x14) &&
+        guard(0x85F168,0x41800000) &&
+        guard(0x577030,0xE2800F87) && guard(0x577040,0xE5807010) &&
+        guard(0x575A14,0xE596062C) && guard(0x575A64,0xE7951101) &&
+        guard(0x5704B4,0xEB078162) && guard(0x750A44,0xE92D4FF0) &&
+        guard(0x570578,0xEBFDF586) && guard(0x570574,0xE2840F6D) &&
+        guard(0x52D988,0xE92D4030) && guard(0x52D99C,0xEBFFFFCF) &&
+        guard(0x52D954,0xEB08BE06) && guard(0x573E7C,0xEB054742) &&
+        guard(0x6A4C84,0xEBFB1606) && guard(0x6A4C68,0xE5972004) &&
+        guard(0x56A2F8,0xE58420CC) && guard(0x7F1FC4,0xE59FC03C) &&
+        guard(0x956404,0x7F1FA0) && guard(0x5206A0,0xE12FFF33) &&
+        guard(0x6A4944,0xEBFC3FA9) && guard(0x6A4948,0xE5908010) &&
+        guard(0x690278,0xEB000E4B) &&
+        guard(0x693BAC,0xE92D4070) &&
+        guard(0x693C24,0xE281001F) &&
+        guard(0x693C30,0xE0010590) &&
+        guard(0x693C38,0x0A00000E) &&
+        guard(0x690FB8,0xE5941008) &&
+        guard(0x690FC0,0x0A000009) &&
+        guard(0x690FD4,0xE12FFF32) &&
+        guard(0x691038,0x0098AF24) &&
+        guard(0x69043C,0xEBFB5895) &&
+        guard(0x6905DC,0xEBFB582D) &&
+        guard(0x690444,0xE584000C) &&
+        guard(0x6905E0,0xE5840010) &&
+        guard(0x6905AC,0x5014) &&
+        guard(0x690A88,0x157C) &&
+        guard(0x566698,0xE92D41F0) &&
+        guard(0x120D80,0x906014) &&
+        guard(0x90602C,0x74FB2C) &&
+        guard(0x690F40,0xE594000C) &&
+        guard(0x690F48,0x0A000003) &&
+        guard(0x690F5C,0xE5940010) &&
+        guard(0x690F64,0x0A000003) &&
+        guard(0x690310,0xE2078001) &&
+        guard(0x6904D0,0xE1C12008) &&
+        guard(0x690324,0xEBF21CCC) && guard(0x690EA4,0xE92D47F0) &&
+        guard(0x690318,0xE2840004) && guard(0x6905EC,0xE2824014) &&
+        guard(0x690EF0,0xE5970018) && guard(0x690F30,0xE5940008) &&
+        guard(0x690F3C,0x1BF198E7) && guard(0x69030C,0xE59F1274) &&
+        guard(0x5B4778,0xEBFFFCA9) && guard(0x690268,0xEBFC98AE) &&
+        guard(0x68FA38,0xEB0057C1) && guard(0x95735C,outdoor::villageInfo) &&
+        guard(0x88B534,0x95B690) && guard(0x88B538,1) &&
+        guard(0x95B690,0x928590) && guard(0x928590,0x727446) &&
+        guard(0x88B524,0x90000) && guard(0x88B528,0xAC2AC0) &&
+        guard(0x19C07C,0xEB034A03) && guard(0x19C490,0xEB112001) &&
+        guard(0x19ADE0,0xE92D4070) && guard(0x19EE88,0xE350002A) &&
+        guard(0x19AE0C,0xEB1624A1) && guard(0x84A3DC,0x19CC34) &&
+        guard(0x8166C4,0xE92D47F0) && guard(0x19C09C,0xE3A02016) &&
+        guard(0x19C0C4,0xE3A02031) && guard(0x19C0AC,0xE3A0002A) &&
+        guard(factory,0xE92D40F8) && guard(0x690070,0xEBFBAD25) &&
+        guard(0x690078,manager-4) && guard(0x690564,pool) && guard(0x690588,0x17700) &&
+        guard(0x4E9720,table) && guard(0x88919C,38);
 }
 bool inTown() {
     return Game::GetRoom()==0 && !Game::IsRoomLoading() && !Game::IsGameSaving() &&
@@ -891,7 +926,7 @@ void committed(u32 step) {
     if (dirty) {
         event=writeLayout() ? Saved : SaveFailed;
     }
-    reinterpret_cast<void(*)(u32)>(0x81C180)(step);
+    reinterpret_cast<void(*)(u32)>(gameSite(0x81C180))(step);
 }
 
 // The dresser is the only owner across stage teardown. The layout contains
@@ -1042,7 +1077,7 @@ const u32* seatItem(int x,int z,u32 layer,u32 field,u32 flags) {
     const auto param=parameters(item);
     if (!param || !outdoor::frontChair(param[17],param[23]&15)) return native;
     sittingActor=traces[i].actor.load();
-    const int height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(item);
+    const int height=reinterpret_cast<int(*)(const u32*)>(gameSite(0x768CE4))(item);
     return height>0 && height<16 && outdoor::seatHeightAllowed(param[17],param[23]&15,height)
         ? item : native;
 }
@@ -1060,7 +1095,7 @@ bool seatOffset(u32 mask,u32 stage) {
 // town. Let its own class 17/18 check and model-bank setup run for
 // our actors. The initial throw can precede publication of the slot.
 bool chairAnimations(u32 actor) {
-    if (reinterpret_cast<bool(*)(u32)>(0x7516A0)(actor)) return true;
+    if (reinterpret_cast<bool(*)(u32)>(gameSite(0x7516A0))(actor)) return true;
     if (!actor || (progress.load()&15)!=15 || !inTown()) return false;
     return findPreview(actor) || (creating<previewSlots &&
         *reinterpret_cast<const u32*>(actor+0x5E4)==requests[creating].item);
@@ -1106,7 +1141,7 @@ u32 seatGrid(u32 grid,int x,int z,u32 layer) {
 // village stick handler cannot act on 3. Continue to the native clearance
 // check at 0x4E4C24 for this one outdoor item, including walking entry.
 bool chairSpecialExit(u32 actor) {
-    const bool special=reinterpret_cast<bool(*)(u32)>(0x751A2C)(actor);
+    const bool special=reinterpret_cast<bool(*)(u32)>(gameSite(0x751A2C))(actor);
     if (!special || !findPreview(actor) || !inTown()) return special;
     return outdoor::specialExit(special,true,*reinterpret_cast<const u16*>(actor+0x5E4));
 }
@@ -1117,7 +1152,7 @@ bool chairSpecialExit(u32 actor) {
 bool cornerExit(const u32* item) {
     if (item && findPreview(reinterpret_cast<u32>(item)-0x5E4) && inTown() &&
         !reinterpret_cast<u32(*)(const u32*)>(0x535110)(item)) return true;
-    return reinterpret_cast<bool(*)(const u32*)>(0x768D5C)(item);
+    return reinterpret_cast<bool(*)(const u32*)>(gameSite(0x768D5C))(item);
 }
 
 // Outdoor A branch. Use the actor's own state transition with the same
@@ -1223,7 +1258,7 @@ bool canSupport(unsigned i,const u32* item) {
     const auto param=parameters(item);
     if (!actor || !bounds || !param || (param[23]&15)>2 ||
         ((param[25]>>4)!=2 && (param[25]>>4)!=3) ||
-        !reinterpret_cast<bool(*)(u32)>(0x75123C)(actor)) return false;
+        !reinterpret_cast<bool(*)(u32)>(gameSite(0x75123C))(actor)) return false;
     const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&requests[i].item);
     return indoor && indoor[3];
 }
@@ -1294,7 +1329,7 @@ void updateTopMotion() {
 // before either model matrix is built. Input polling is one update early.
 void attachmentMatrix(u32 actor,Transform* matrix,u32 mode,u32 angle) {
     if (topMotion.actor==actor && topMotion.delta) updateTopMotion();
-    reinterpret_cast<void(*)(u32,Transform*,u32,u32)>(0x750A44)(actor,matrix,mode,angle);
+    reinterpret_cast<void(*)(u32,Transform*,u32,u32)>(gameSite(0x750A44))(actor,matrix,mode,angle);
 }
 
 Event slideTop(unsigned base,int dx,int dz,bool pull) {
@@ -1408,8 +1443,8 @@ bool levelTile(int x,int z,float height) {
     const int offsets[][2]={{0,0},{-14,-14},{-14,14},{14,-14},{14,14}};
     for (auto& offset:offsets) {
         const float point[]={float(32*x+16+offset[0]),height,float(32*z+16+offset[1])};
-        if (reinterpret_cast<RaisedOrWater>(0x6C82C0)(point,0) ||
-            reinterpret_cast<Height>(0x6C57C0)(point,0)!=height) return false;
+        if (reinterpret_cast<RaisedOrWater>(gameSite(0x6C82C0))(point,0) ||
+            reinterpret_cast<Height>(gameSite(0x6C57C0))(point,0)!=height) return false;
     }
     return true;
 }
@@ -1668,7 +1703,7 @@ void walkToSeat(u32 player) {
     outdoor::Target target{int(contact>>16),int(contact&65535),piece.rotation};
     const float x=target.x*32+16, z=target.z*32+16;
     if (!outdoor::seatContact(pos[0]-x,pos[2]-z,pos[3]-x,pos[5]-z,facing.load())) return;
-    const int height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
+    const int height=reinterpret_cast<int(*)(const u32*)>(gameSite(0x768CE4))(&piece.item);
     outdoor::SeatEntry entry;
     if (!outdoor::seatHeightAllowed(param[17],param[23]&15,height) ||
         !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535)) return;
@@ -1963,7 +1998,7 @@ Event poolStatus() {
         !Process::Read32(pool+4,count) || !Process::Read32(pool+8,buffer)) return Unreadable;
     managerPtr=mgr;
     poolPtr=buffer;
-    blocks=count;
+    blocks=count==previewSlots ? actorLimit : count;
     blockBytes=size;
     if (!furnitureLinked()) return NotLinked;
     if (!mgr) return NoManager;
@@ -1983,7 +2018,7 @@ Event poolStatus() {
         ++reserved;
         pending+=trace.matrices.load()==0;
     }
-    if (occupied>=count || reserved>=count) return Full;
+    if (occupied>=actorLimit || reserved>=actorLimit) return Full;
     if (occupied!=reserved) return Unready;
     if (!matches(0x952C48,arena.parent) || !matches(mgr+outdoor::firstAllocator+4,arena.heap))
         return Unready;
@@ -1995,6 +2030,10 @@ Event poolStatus() {
     if (!outdoor::roomOnStage(occupied,stage)) return LowMemory;
     u32 a,b;
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
+#ifdef OUTDOOR_HARDWARE
+    graphicsRoom[0]=a;
+    graphicsRoom[1]=b;
+#endif
     if (!outdoor::roomForGraphics(pending,a,b)) {
         graphicsRoom[0]=a;
         graphicsRoom[1]=b;
@@ -2169,7 +2208,7 @@ Event preview(u32 owner) {
     if (pickupCue.actor) return Busy;
     const u32 slot=*reinterpret_cast<u32*>(owner+0xCC);
     if (slot>=16) return Invalid;
-    auto item=reinterpret_cast<const u32*(*)(u32,u32)>(0x724098)(owner+0x1EC0,slot);
+    auto item=reinterpret_cast<const u32*(*)(u32,u32)>(gameSite(0x724098))(owner+0x1EC0,slot);
     u8 shape=0;
     if (!item || *item!=selected || eligible(item,&shape)!=Listed) return Invalid;
     const auto inventory=storage();
@@ -2243,16 +2282,38 @@ void putDown(u32 owner) {
     choiceOwner=0;
     event.store(preview(owner));
     // Return to State_Main using the native pointer-to-member pair.
-    reinterpret_cast<void(*)(u32,u32,u32)>(0x8166C4)(owner+0xA4,0x19CC34,0);
+    reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x8166C4))(owner+0xA4,0x19CC34,0);
 }
 }
 void PrepareOutdoorMemory() {
-    if (!profile()) return;
-    outdoor::reserveModules(matches,[](u32 site,u32 value) { Process::Patch(site,value); });
+#ifndef OUTDOOR_HARDWARE
+    if (!System::IsCitra() || Process::GetTitleID()!=outdoor::eurWelcome) return;
+#endif
+    if (!edition.select(Process::GetTitleID(),matches)) { mismatchSite=0x6B1FFC; return; }
+    if (!profile() || !guard(0x7F2008,0x7B1C68)) return;
+    memoryReady=outdoor::reserveModules(matches,[](u32 site,u32 value) { Process::Patch(site,value); });
 }
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
-    if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
+    const bool accepted=memoryReady && profile() && outdoor::budgetReady(matches);
+#ifdef OUTDOOR_HARDWARE
+    const bool newer=System::IsNew3DS();
+    actorLimit=newer ? 16 : 12;
+    File config;
+    char limit[4]={};
+    if (File::Open(config,"E:/Vapecord/OutdoorLimit.txt",File::READ)==File::SUCCESS) {
+        const auto n=config.GetSize();
+        if (n && n<=sizeof(limit) && config.Read(limit,n)==File::SUCCESS)
+            actorLimit=outdoor::testLimit(limit,n,actorLimit,previewSlots);
+    }
+    const auto line=Utils::Format("Outdoor HW1 | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
+        u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
+        newer ? "New" : "Old",actorLimit,edition.audio,edition.stats,edition.late,
+        unsigned(memoryReady),unsigned(accepted),mismatchSite,expectedWord,observedWord);
+    File log("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
+    log.Write(line.data(),line.size());
+#endif
+    if (!accepted) { event=Unsupported; return; }
     renderDiagnostics=File::Exists("E:/Vapecord/TraceFurniture.flag")==1;
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
     benchLoopHook.Initialize(0x630A00,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
@@ -2260,7 +2321,7 @@ void AddOutdoor(PluginMenu* menu) {
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
     indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
-    seatOffsetHook.Initialize(0x6E5218,reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
+    seatOffsetHook.Initialize(gameSite(0x6E5218),reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
     seatItemHook.Initialize(0x682D60,reinterpret_cast<u32>(&seatItem)).SetFlags(USE_LR_TO_RETURN);
     seatEffectHook.Initialize(0x67C71C,reinterpret_cast<u32>(&seatEffect)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
@@ -2272,7 +2333,7 @@ void AddOutdoor(PluginMenu* menu) {
     musicUpdateHook.Initialize(0x693924,reinterpret_cast<u32>(&musicUpdate)).SetFlags(USE_LR_TO_RETURN);
     musicExitHook.Initialize(0x69124C,reinterpret_cast<u32>(&musicExit)).SetFlags(USE_LR_TO_RETURN);
     effectHook.Initialize(0x2FF020,reinterpret_cast<u32>(&loadSequence)).SetFlags(USE_LR_TO_RETURN);
-    groupHook.Initialize(0x6B1FFC,reinterpret_cast<u32>(&stageAudioGroup)).SetFlags(USE_LR_TO_RETURN);
+    groupHook.Initialize(gameSite(0x6B1FFC),reinterpret_cast<u32>(&stageAudioGroup)).SetFlags(USE_LR_TO_RETURN);
     soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
     shortResetHook.InitializeForMitm(0x4E7508,reinterpret_cast<u32>(&shortResetAnimation));
     resetHook.InitializeForMitm(0x4E7A14,reinterpret_cast<u32>(&resetAnimation));

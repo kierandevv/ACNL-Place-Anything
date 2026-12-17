@@ -15,7 +15,7 @@ unsigned shuffleRecord=outdoor::layoutSlots;
 bool shuffling() { return shuffleResident && shuffleResident==layout.key; }
 
 bool menuIdle() {
-    return reinterpret_cast<bool(*)()>(0x6D18A0)();
+    return reinterpret_cast<bool(*)()>(gameSite(0x6D18A0))();
 }
 
 unsigned chestSlot=previewSlots;
@@ -47,7 +47,7 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
         return;
     }
     chestPlayer=player;
-    const bool opened=reinterpret_cast<bool(*)()>(0x6D201C)();
+    const bool opened=reinterpret_cast<bool(*)()>(gameSite(0x6D201C))();
     // A missing animation must never block access to the resident's items.
     if (opened && drawerPose(slot,actor,true)) {
         chestSlot=slot;
@@ -311,7 +311,7 @@ bool musicActive() {
 void loadEffects() {
     if (!soundQueue || !soundStage || !matches(0x952CA4,soundStage)) return;
     const u32 loader=*reinterpret_cast<const u32*>(0x94CD20);
-    if (!loader || reinterpret_cast<bool(*)(u32,u32)>(0x71CF7C)(loader,4)) return;
+    if (!loader || reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x71CF7C))(loader,4)) return;
     effectHeap=*reinterpret_cast<const u32*>(loader+0x24);
     if (soundQueue<=3) {
         reinterpret_cast<int(*)(u32,u32,u32)>(0x2BCF14)(loader,outdoor::effects[soundQueue-1],4);
@@ -474,7 +474,7 @@ void piggyBank(unsigned slot,u32 actor) {
     if (!matches(actor,vt) || !matches(vt+0x98,method) ||
         !matches(method,0xE92D4070) || !matches(method+0x10,0xE3540002) ||
         !matches(method+0x50,0x15C54834)) return;
-    auto count=reinterpret_cast<u32(*)(outdoor::Inventory*)>(0x71D6EC);
+    auto count=reinterpret_cast<u32(*)(outdoor::Inventory*)>(gameSite(0x71D6EC));
     const auto stats=reinterpret_cast<u32(*)()>(0x2FD030)();
     if (!stats || reinterpret_cast<u32(*)()>(0x5C6F20)()>=4) return;
     // The house counts pocket Bell bags as well as the wallet. Pass zero
@@ -483,7 +483,7 @@ void piggyBank(unsigned slot,u32 actor) {
     if (!reinterpret_cast<bool(*)(u32,u32,u32,u32)>(method)(actor,1,paid,0)) return;
     if (paid) {
         reinterpret_cast<void(*)(outdoor::Inventory*,u32)>(0x2C02C4)(inv.bag,1);
-        reinterpret_cast<void(*)(u32,u32)>(0x6B8478)(stats,1);
+        reinterpret_cast<void(*)(u32,u32)>(gameSite(0x6B8478))(stats,1);
     }
     event=Switched;
 }

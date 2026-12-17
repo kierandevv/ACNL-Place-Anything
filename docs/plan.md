@@ -5,7 +5,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 | Target | Azahar | Physical 3DS |
 |---|---|---|
 | EUR Welcome amiibo 1.5 | 17 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
-| EUR original 1.5 | Needs profile comparison | Second test target |
+| EUR original 1.5 | Provisional map, actual update needed | Awaiting first console log |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
 See the [optimisation plan and measurements](optimisation.md) for memory, frame time and active furniture limits.
@@ -27,6 +27,14 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Prioritise the player and camera, preload along movement, protect active interactions and keep tables together.
 - [x] Cache nearby candidates and audit remote dresser ownership in slices.
 - [x] Test cold starts, both save paths, repeated building visits, high record indices, pressure and walking in isolated Azahar copies. See [test results](streaming.md).
+
+## Phase 3 • hardware trials
+
+- [x] Build and package separate combined plugins for both European title folders, with an optional benchmark. Verify install and rollback in temporary SD folders.
+- [x] Test the provisional original-edition translation against synthetic fixtures, including ambiguous and mismatched addresses. Verify the pinned Welcome amiibo executable.
+- [x] Boot the console build in Old and New 3DS emulation. Exercise both initial limits and two overrides in isolated EUR Welcome amiibo profiles.
+- [ ] Verify the original European 1.5 executable against a real update or on-console preflight. Confirm the CRO import, room returns, interactions, save and cold reload on the original cartridge.
+- [ ] Measure actual Old and New 3DS frame delivery, memory, audio and sustained play to set device limits. Follow the [hardware tests](hardware.md).
 
 ## Required placement workflow
 

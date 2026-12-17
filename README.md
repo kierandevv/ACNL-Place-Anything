@@ -6,6 +6,10 @@
 
 The intended finished behavior is the same as indoors. Successful placement moves the selected piece out of pockets, retains its customization and supports interaction, movement, pickup and persistence. A failed placement must leave the item in pockets. Normal indoor and non-furniture actions must remain intact.
 
+## 3DS hardware trial
+
+[Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. The original 1.5 address map is provisional. Neither edition has passed a physical console test. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.
+
 ## Development status
 
 On EUR Welcome amiibo 1.5 in Azahar, each resident can now save **up to 180 outdoor pieces** and have **up to 24 active nearby**. Every piece, including each tabletop item, needs a regular dresser slot. If your dresser already holds 52 other items, that leaves space for 128 placements. Actual nearby capacity depends on the models and available memory. Test groups included 24 ordinary cushions, 17 mixed pieces and nine Alpine Dressers. Physical 3DS performance remains unverified.
@@ -52,7 +56,7 @@ Tap **A** on the conga to play individual notes.
 
 Benches and backless stools are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 
-**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,760 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks, 100 KiB of TV buffers and 304 KiB for the extra furniture slots. The indoor animation bank also uses about 264 KiB of spare photo heap while in town. Use a backed-up test town for save experiments.
+**Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,808 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks, 100 KiB of TV buffers and 352 KiB for additional furniture resources. The indoor animation bank also uses about 264 KiB of spare photo heap while in town. Use a backed-up test town for save experiments.
 
 The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
 
@@ -74,7 +78,7 @@ The [54-group animation review](docs/comparison.md#motion-and-sound-review) trac
 
 ## Run the checks
 
-With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the thirteen host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
+With Python 3 and g++ on PATH, run `python tools/check.py` from the project root. This builds the fourteen host suites in a temporary directory, runs the Python catalog, layout and recovery tests and compares the outdoor hooks with the runtime and offline instruction checks. It needs no game files. To include local game tables and the pinned VapeCord checkout, supply the optional paths below.
 
 ~~~powershell
 python tools/check.py --game local/eur.bin --catalog 'path/to/romfs/Item/Param/Item.bin' --indoor 'path/to/romfs/Item/Param/ItemIndoor.bin' --vapecord refs/Vapecord-ACNL-Plugin

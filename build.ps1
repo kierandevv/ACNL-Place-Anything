@@ -1,6 +1,6 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
 $driveName = "${Drive}:"
@@ -14,6 +14,7 @@ try {
     $overlay = "$PSScriptRoot/plugin"
     $artifact = 'PlaceAnything.3gx'
     if (($SeatTrace -and $Comparison) -or ($Benchmark -and ($SeatTrace -or $Comparison))) { throw 'Choose one diagnostic build' }
+    if ($Hardware -and ($Comparison -or $SeatTrace)) { throw "Hardware supports only the optional benchmark" }
     if ($Comparison) {
         $options = @($Comparison,'--start',$StartIndex)
         if ($Follow) { $options += '--follow' }
@@ -43,6 +44,11 @@ try {
         "#define OUTDOOR_BENCHMARK 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
         $artifact = 'Benchmark.3gx'
     }
+    if ($Hardware) {
+        $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
+        "#define OUTDOOR_HARDWARE 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = if ($Benchmark) { 'Hardware-Benchmark.3gx' } else { 'Hardware.3gx' }
+    }
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.
     (Get-Item "$repo/src/Outdoor.cpp").LastWriteTimeUtc = [DateTime]::UtcNow
@@ -50,6 +56,7 @@ try {
     Copy-Item "$PSScriptRoot/core/interaction.hpp" "$repo/include/interaction.hpp" -Force
     Copy-Item "$PSScriptRoot/core/placement.hpp" "$repo/include/placement.hpp" -Force
     Copy-Item "$PSScriptRoot/core/pocket.hpp" "$repo/include/pocket.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/profile.hpp" "$repo/include/profile.hpp" -Force
     Copy-Item "$PSScriptRoot/core/stage.hpp" "$repo/include/stage.hpp" -Force
     Copy-Item "$PSScriptRoot/core/module.hpp" "$repo/include/module.hpp" -Force
     Copy-Item "$PSScriptRoot/core/render.hpp" "$repo/include/render.hpp" -Force
@@ -82,6 +89,8 @@ try {
         & C:/devkitPro/msys2/usr/bin/bash.exe -lc "export PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:`$PATH; cd $path && make DEVMODE=0 -j8"
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
+        $elfText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path Vapecord_Public.elf)))
+        if ($elfText.Contains('Outdoor HW1 | title') -ne [bool]$Hardware) { throw 'Wrong hardware build' }
         $hasBench = [bool]($symbols -match 'benchmark::window')
         if ($hasBench -ne [bool]$Benchmark) { throw 'Wrong benchmark build' }
         $hasSeats = [bool]($symbols -match 'seat_trace::sample')

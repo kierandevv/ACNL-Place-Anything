@@ -4,7 +4,7 @@ Hook poseHook, lightHook, lightUpdateHook, lightDrawHook;
 using outdoor::Motion;
 constexpr u32 humanTable=0xA14B5C;
 bool loadPose(u32 tableAddr,u32 stageHeap) {
-    const bool regular=reinterpret_cast<bool(*)(u32,u32)>(0x6E49C8)(tableAddr,stageHeap);
+    const bool regular=reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x6E49C8))(tableAddr,stageHeap);
     if (tableAddr!=humanTable || reinterpret_cast<u32(*)()>(0x2F73AC)()!=0 ||
         Game::GetGameMode()!=Game::OFFLINE) return regular;
 
@@ -13,7 +13,7 @@ bool loadPose(u32 tableAddr,u32 stageHeap) {
     static bool pending=false;
     const auto heap=*reinterpret_cast<const u32*>(0x952C98);
     if (!heap || (!pending && largestBlock(heap)<0x80000)) return regular;
-    pending=!reinterpret_cast<bool(*)(u32,u32,u32)>(0x6E5070)(tableAddr,heap,1);
+    pending=!reinterpret_cast<bool(*)(u32,u32,u32)>(gameSite(0x6E5070))(tableAddr,heap,1);
     return regular && !pending;
 }
 
