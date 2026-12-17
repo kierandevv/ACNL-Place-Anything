@@ -568,6 +568,8 @@ bool profile() {
         matches(0x6936D8,0xEDC40A07) &&
         matches(0x865570,0x14) &&
         matches(0x85F168,0x41800000) &&
+        matches(0x577030,0xE2800F87) && matches(0x577040,0xE5807010) &&
+        matches(0x575A14,0xE596062C) && matches(0x575A64,0xE7951101) &&
         matches(0x5704B4,0xEB078162) && matches(0x750A44,0xE92D4FF0) &&
         matches(0x570578,0xEBFDF586) && matches(0x570574,0xE2840F6D) &&
         matches(0x52D988,0xE92D4030) && matches(0x52D99C,0xEBFFFFCF) &&
@@ -1362,8 +1364,7 @@ bool transferStereo(unsigned from) {
 void unlinkChild(u32 parent,unsigned child) {
     if (!parent || child>=38 || !findPreview(parent) || !registered(parent)) return;
     auto links=reinterpret_cast<u32*>(parent+0x61C);
-    for (unsigned k=0;k<4;++k)
-        if (links[k]==child) links[k]=~0u;
+    outdoor::removeChild(links,links[4],child);
 }
 
 void finishShrink() {
@@ -1431,8 +1432,10 @@ void checkAttachment(unsigned i) {
     const int base=liveSlot(support-1);
     if (base<0 || !canSupport(base,&requests[i].item)) return;
     const u32 parent=readyActor(base);
-    if (parent) outdoor::linkChild(reinterpret_cast<u32*>(parent+0x61C),
-        actorIndex(parent),actorIndex(actor),*reinterpret_cast<const u16*>(actor+0x60C));
+    if (!parent) return;
+    auto links=reinterpret_cast<u32*>(parent+0x61C);
+    outdoor::linkChild(links,links[4],actorIndex(parent),actorIndex(actor),
+        *reinterpret_cast<const u16*>(actor+0x60C));
 }
 
 void reconcile(u32 player) {

@@ -125,6 +125,8 @@ def main():
             subprocess.run([args.compiler, '-std=c++11', '-Wall', '-Wextra', '-Werror',
                             '-O2', source, '-o', exe], check=True)
             inputs = [path / 'eur.bin'] if args.game and source.stem == 'preview_test' else []
+            if args.catalog and source.stem == 'catalog_test':
+                inputs = [args.catalog]
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
 

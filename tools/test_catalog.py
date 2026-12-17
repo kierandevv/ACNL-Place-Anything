@@ -5,6 +5,17 @@ import catalog
 
 
 class CatalogTest(unittest.TestCase):
+    def test_probe(self):
+        table = bytearray(60)
+        table[17], table[23], table[25] = 35, 0x81, 3
+        table[47], table[53], table[55] = 1, 1, 0x40
+        rows = [('2000', 'large trial', ''), ('2001', 'wall', '')]
+        probe = bytes([4, 1, 35, 3, 13, 0, 1, 0x40])
+        catalog.check_probe(table, rows, probe)
+        for bad in (probe[:-1], probe + b'x', probe[4:] + probe[:4], probe[:-1] + b'!'):
+            with self.assertRaises(ValueError):
+                catalog.check_probe(table, rows, bad)
+
     def test_boundaries(self):
         for kind in (0, 0x56, 255):
             self.assertEqual(catalog.gate(kind, 0x40, 2), 'invalid')

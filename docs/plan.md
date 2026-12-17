@@ -84,7 +84,10 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Reject the common bed before spawning. Test front sitting, standing and pickup with green and ranch chairs.
 - [x] Match all 20 footprint layouts and centers to the EUR tables on the host. Test blocked second tiles, turns into the player and rejected moves without changing the old reservation.
 - [x] Enable the common bed as a two-cell trial. Verify the pivot, lie down, get up, pick up from either half and reject overlaps in both placement orders.
-- [ ] Test bed entry and exit in every orientation and near obstacles. Test six- and nine-cell pieces across repeated room transitions.
+- [x] Compare ranch bed entry and exit in four orientations, a blocked exit and both exotic bed rolls. See [R218–R223](engine.md#furniture-coverage-r218r223).
+- [x] Check giant teddy placement against a tree, a building and a cliff edge.
+- [x] Test all four exotic bed headings and blocked exits from each half. Roll back and leave through the clear side.
+- [ ] Test six- and nine-cell pieces across repeated room transitions and large furniture against indoor walls.
 - [x] Guard the chair idle animation channels. Repeat the lab chair placement that crashed and verify seating, standing and pickup on the lab and massage chairs.
 - [x] Test the massage recliner and both side approaches on a green chair. Verify rear rejection, stand and pickup. R49 temporarily denied A on the captain's seat.
 - [x] Reproduce the space captain's seat lockup and confirm the regular front exit returns control.
@@ -117,7 +120,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check both possible anchor positions for a two-cell piece in each direction on the host. Verify south-facing alternate placement, seating and Save and Continue with six active models in Azahar.
 - [ ] Stress audio and model reuse over long sessions. Measure peak memory on hardware, test occupied seats, NPC paths and terrain edits during streaming, and measure VRAM separately before any further increase.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
-- [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Resolve outdoor wall support and layered placements. Require per-item evidence before claiming full coverage.
+- [x] Compare the native eligibility result for all 1,773 IDs with the catalog. Test four orientations of all floor footprints and all 442 tabletop candidates on the host.
+- [ ] Resolve mounting height, orientation and support ownership before enabling the 119 wall items. The R223 shelf was invisible.
+- [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 
 - [x] Compare green lamp shade on and off, turn both ways, push and pull. Restore the off state on leaving the house and toggle on again.
@@ -197,7 +202,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Save four tabletop effects on one table alongside a faucet, verify all six records after cold boot and relight just the candle.
 - [x] Compare the campfire, fireplace and candle indoors. Keep the two fires on the shared class 2 switch.
 - [ ] Compare oil lamp brightness, spray position on moved pieces and audible effect timing indoors and outside.
-- [ ] Compare tabletop slide timing with a house and test the remaining 18 two-cell candidates and special interactions. Use the tabletop column of the catalog CSV to select cases.
+- [x] Test all 20 two-cell items and Ayers Rock on one table. Fix the stale count after pickup and verify five repeated placements beside a TV.
+- [ ] Compare tabletop slide timing with a house and test special interactions and reload on the additional items. Use the tabletop column of the catalog CSV to select cases.
 
 No release has been requested. Maintain the table as observations arrive.
 

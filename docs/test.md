@@ -56,9 +56,11 @@ The local sample contains 1,126 single-cell candidates, 40 two-cell bed candidat
 
 The shared class list lives in [families.def](../core/families.def). The catalog check rejects a missing or duplicate class. The representative report groups the 1,654 floor candidates by class, shape, interaction and surface role. It separates lamps from ordinary decorations and tabletop candidates from floor-only items. Each group lists an observed example when available, otherwise the first candidate. An observation may be a failure or a partial test. The counts do not measure parity.
 
-The catalog tracks 82 individual observations across 49 of 146 groups. Its 97 “new combination” entries now have a separate [automated comparison](comparison.md). Keeping the two types of evidence separate avoids marking automated probes as end-to-end item tests. The queue also includes 1,475 other individual checks and 119 deferred wall items.
+The catalog records 100 item observations across 53 of 146 floor groups. The current queue has 93 groups without individual observations, 1,461 further individual checks and 119 deferred wall items. The [automated comparison](comparison.md) keeps its original 97 representatives so that later observations do not change the baseline.
 
-Use the comparison report to prioritize manual checks of the 97 representatives. Repeat the recorded cases next, then check other items individually and leave wall placements deferred. Compare against an indoor reference and record the actual actions, visual result, sound, pickup and reload separately. Never mark sibling items tested based on the representative alone.
+Run `python tools/check.py --catalog 'path/to/romfs/Item/Param/Item.bin'` to exercise each floor footprint, blocked cell and tabletop layout. To compare an existing diagnostic capture, run `python tools/catalog.py 'path/to/romfs/Item/Param/Item.bin' --probe local/Audit219.bin`. The [capture format and results](engine.md#furniture-coverage-r218r223) describe what these checks establish. Normal builds do not record captures.
+
+For a tabletop regression, use a disposable town with a 2×2 table. Display a two-cell item, turn it independently, pick it up with Y and repeat at least five times without moving the table. Confirm the fifth item appears, turns and returns to pockets. Repeat with two small items, leaving one in place throughout. Compare actions, visuals, sound and reload separately for each item.
 
 ### Checks for lighting, clocks and sound
 

@@ -1106,3 +1106,31 @@ Repeat the R216 check using the seat’s forward direction for exit. Turn right 
 | South | 0.001940 | 0.000103 |
 
 All four pairs matched the animation phase and sound starts, including the overlapping ending. Both profiles returned to action 6 after each exit. Y removed the recliner after the fourth turn. The earlier failed southward exit while facing east came from the test controls. No runtime override was needed.
+
+## Furniture coverage R218–R223
+
+These EUR Welcome amiibo 1.5 tests used isolated, muted Azahar profiles. Temporary pocket fixtures were discarded without saving. The normal plugin contains neither test controls nor the wall experiment.
+
+### Beds and obstacles
+
+In the house and town the ranch bed (29EA) used entry clip 185 for 48 updates, rest 187 and exit 194 for 36 in all four orientations. The largest measured pose differences were 0.016 on entry and 0.130 on exit. Rest duration differed by up to two updates. With a desktop TV blocking the opposite side, the player tried to leave, played 188 for 16 updates and 192 for 35, then rested again in both scenes. The clear side allowed exit.
+
+The exotic bed (29DF) used 190 and 191 for the two rolls between halves in the house and town. In a separate outdoor test, pick up and redisplay the bed between approaches from south, east, north and west. All four entries reached rest and all four exits returned to idle action 6 with the same 48 and 36 update entry and exit lengths. With the bed facing west, a TV beside the eastern half blocked the east exit. Moving the TV to the western half blocked the west exit. In each case the player stayed on the bed, rolled back and left on the clear side.
+
+The 3×3 giant teddy (3039) stayed in its pocket with no new reservation in three outdoor trials. A tree at (80,52) or a building marker at (84,51) blocked a deeper cell behind an empty front tile. The cliff trial faced south from (80,71) towards (80,72).
+
+### Table reuse
+
+Before the fix the fifth placement on a table stalled with no model updates. Changing the order moved the failure from the white katana to other items. After four pickups all four child indices at actor offset `0x61C` were vacant but the live count at `0x62C` was four. EUR code at `0x577030` and `0x577040` initializes these fields together. The attachment path reads the count at `0x575A14`.
+
+Recount the four indices after unlinking or repairing a missing link. This handles an index already cleared by the game and keeps siblings intact. There is no extra actor allocation or layout format change. The host regression reuses one slot 32 times alongside three siblings.
+
+On one 2×2 table (29F0), all 20 two-cell candidates followed by Ayers Rock (2E71) reached ready state, turned independently and returned to pocket 12 with a zero count after each pickup. Five more paper tiger cycles beside a desktop TV alternated the count between two and one. The TV remained linked and could then be picked up. These checks cover attachment and pickup. They do not measure individual sound, power or reload behavior.
+
+### Catalog and wall placement
+
+The diagnostic recorded four bytes per ID from 29DF through 30CB in order, without a header. Start with a zeroed record. Store the result of `eligible` in byte 0 and its output shape in byte 1. Copy bytes 17 and 25 of the item parameter returned by EUR `0x53589C` to bytes 2 and 3. The 7,092-byte capture matched all 1,773 records, including 119 wall refusals (event 13, shape zero) and 1,654 floor candidates (event 4). This tests the filter without spawning each actor.
+
+The host suite exercised 6,616 floor orientations with a simulated wall beyond the front tile, rejected 10,296 individually blocked cells and checked table turns and layout round trips for 442 upper items. Host serialization does not exercise the in-game save path.
+
+The indoor wall check at `0x69278C` calls `0x5CDC1C`. Both outdoor scans returned zero across all 5,120 tiles per scan. In a disposable build, allowing the exotic wall shelf (29E9) beside an exhibit partition (2CD4) produced an actor with a model and no parent. The shelf was invisible even after moving the player aside. Y returned the shelf and then the partition separately. Keep wall placement disabled until a visible mount, clearance, movement, pickup and restoration can be verified.

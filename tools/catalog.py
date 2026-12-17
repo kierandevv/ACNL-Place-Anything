@@ -10,6 +10,24 @@ from pathlib import Path
 SHA256 = 'e34d702b279c57b0a36f66378ad506db939d4c93ff2186fbf52c7a76de3598c3'
 FIRST, LAST = 0x29DF, 0x30CB
 OBSERVED = {
+    0x2A95: 'egg stereo | two-cell tabletop, independent turn and pickup',
+    0x2A96: 'egg toy set | two-cell tabletop, independent turn and pickup',
+    0x2B0D: 'space shuttle | two-cell tabletop, independent turn and pickup',
+    0x2BA8: 'black katana | two-cell tabletop, independent turn and pickup',
+    0x2BA9: 'white katana | two-cell tabletop, independent turn and pickup',
+    0x2C4A: 'gold stereo | two-cell tabletop, independent turn and pickup',
+    0x2C4C: 'high end stereo | two-cell tabletop, independent turn and pickup',
+    0x2C4D: 'dice stereo | two-cell tabletop, independent turn and pickup',
+    0x2C8F: 'triple bananas | two-cell tabletop, independent turn and pickup',
+    0x2C92: 'Pikmin | two-cell tabletop, independent turn and pickup',
+    0x2DF7: 'Astro TV | two-cell tabletop, independent turn and pickup',
+    0x2E37: 'matryoshka | two-cell tabletop, independent turn and pickup',
+    0x2E63: 'snowman matryoshka | two-cell tabletop, independent turn and pickup',
+    0x2E73: "Gaudi's lizard | two-cell tabletop, independent turn and pickup",
+    0x2E96: 'sunflower stereo | two-cell tabletop, independent turn and pickup',
+    0x30A6: 'K.K. guitar case | two-cell tabletop, independent turn and pickup',
+    0x30BE: 'carpentry set | two-cell tabletop, independent turn and pickup',
+    0x30C6: 'guitar case | two-cell tabletop, independent turn and pickup',
     0x2C43: 'space heater | loop stopped and restarted, no point light',
     0x2C1E: 'kitchen sink | water loop cleared and restart requested, no point light',
     0x2C7C: 'candle | indoor flame and cues compared, tabletop cold boot off and relight',
@@ -56,14 +74,14 @@ OBSERVED = {
     0x2A6A: 'polka-dot stool | side approach after a turn, stand, pickup and save',
     0x2E43: 'zodiac rat | two activations, pickup, six-piece reload, tabletop trigger',
     0x2F48: 'sandbox | turn through house visit, push, pull, pickup and save',
-    0x3039: 'giant teddy bear | nine cells, turn, push, pull and pickup',
+    0x3039: 'giant teddy bear | nine cells, turn, push, pull, pickup, tree, building and cliff refusals',
     0x29E4: 'exotic table | two cells, rotation, house visit, push, pull, doorway refusal, two tabletop items',
     0x29E6: 'exotic lamp | tabletop shade on and off, pickup',
     0x2BED: 'ukulele | two tabletop note starts and pickup',
     0x2C46: 'phonograph | tabletop list, play, house return, touch change and pickup',
     0x29E3: 'exotic chair | accepted sit request, pickup after stick exit',
-    0x29DF: 'exotic bed | four turns, blocked push, Y pickup',
-    0x29EA: 'ranch bed | push, pull, turn, obstruction checks and pickup',
+    0x29DF: 'exotic bed | four turns, blocked push, both rolls, four entries and exits, both blocked sides, Y pickup',
+    0x29EA: 'ranch bed | all four entries and exits, blocked exit, push, pull, turn, obstruction checks and pickup',
     0x2A44: 'kiddie wardrobe | drag, swap, withdraw displayed wardrobe, save',
     0x2A5E: 'robo stereo | register, 91-song playlist, two-unit transfer during shuffle, stop, house return, pickup',
     0x2C4B: 'hi-fi stereo | two-cell tabletop, playback through independent turn and pickup',
@@ -82,10 +100,10 @@ OBSERVED = {
     0x2A24: 'green chair | front, both sides, rear refusal, stand and pickup',
     0x2A28: 'green lamp | shade, point light, house return, both turns, push and pull',
     0x2B42: 'lab chair | idle crash fixed, front sit, stand and pickup',
-    0x2C71: 'massage chair | front sit, stand and pickup, massage unverified',
+    0x2C71: 'massage chair | seated movement, effect start, stand and pickup',
     0x2DA0: 'box corner sofa | both open faces, both backrests, forward and sideways exits, blocked neighbor',
-    0x2E51: "space captain's seat | side entry and exit verified, including after rotation",
-    0x2F8D: 'massage recliner | front sit, stand and pickup, massage unverified',
+    0x2E51: "space captain's seat | side entry and exit, rotation, seated loop triggers",
+    0x2F8D: 'massage recliner | four headings, footrest, motion, sound starts and exits',
     0x2BA3: 'paper tiger | repeated animation, tabletop trigger and pickup',
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',
     0x2BC7: 'pine chair | front sit, stand, turns, push and pickup',
@@ -215,9 +233,23 @@ def test_order(rows):
     return first + observed + rest + deferred
 
 
+def check_probe(data, rows, probe):
+    """Compare live EUR WA eligible() results with the verified local table."""
+    if len(probe) != 4 * len(rows):
+        raise ValueError("Incomplete or extra native eligibility records")
+    for n, (item, gate_name, _) in enumerate(rows):
+        start = (int(item, 16) - 0x2000) * 30
+        wall = gate_name == "wall"
+        expected = bytes((13 if wall else 4, 0 if wall else data[start + 23] & 15,
+                          data[start + 17], data[start + 25]))
+        if probe[4*n:4*n+4] != expected:
+            raise ValueError(f"Native eligibility or metadata differs for {item}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('table', type=Path)
+    parser.add_argument('--probe', type=Path, help='Compare a native eligibility capture')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--groups', action='store_true',
                         help='One representative per class, footprint, behavior and surface role')
@@ -227,6 +259,9 @@ def main():
     try:
         data = args.table.read_bytes()
         rows = audit(data)
+        if args.probe:
+            check_probe(data, rows, args.probe.read_bytes())
+            print(f'{len(rows)} native eligibility records matched', file=sys.stderr)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if args.groups:

@@ -253,12 +253,20 @@ int main(int argc,char** argv) {
     assert(!farEnd(wide,2160,2192,211200,219200));
     {
         uint32_t links[]={1,~0u,3,~0u};
-        assert(!linkChild(links,0,2,1) && links[1]==~0u);
-        assert(!linkChild(links,0,38,0) && !linkChild(links,0,0,0));
-        assert(linkChild(links,0,3,0) && links[1]==~0u);
-        assert(linkChild(links,0,2,0) && links[1]==2);
-        assert(linkChild(links,0,4,0) && links[3]==4);
-        assert(!linkChild(links,0,5,0));
+        uint32_t count=2;
+        assert(!linkChild(links,count,0,2,1) && links[1]==~0u);
+        assert(!linkChild(links,count,0,38,0) && !linkChild(links,count,0,0,0));
+        assert(linkChild(links,count,0,3,0) && links[1]==~0u);
+        assert(linkChild(links,count,0,2,0) && links[1]==2);
+        assert(linkChild(links,count,0,4,0) && links[3]==4);
+        assert(!linkChild(links,count,0,5,0) && count==4);
+        for (unsigned i=0;i<32;++i) {
+            removeChild(links,count,2);
+            assert(count==3 && links[1]==~0u);
+            removeChild(links,count,2);
+            assert(count==3);
+            assert(linkChild(links,count,0,2,0) && count==4);
+        }
         assert(links[0]==1 && links[1]==2 && links[2]==3 && links[3]==4);
     }
     Previews state{};

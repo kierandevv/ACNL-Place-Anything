@@ -182,9 +182,25 @@ bool findAnchor(uint32_t item,uint8_t shape,int x,int z,uint8_t rotation,
     return false;
 }
 
+// The native table has four child indices followed by a live count.
+// Clearing just the index leaves the fifth placement without updates.
+inline unsigned childCount(const uint32_t* links) {
+    unsigned count=0;
+    for (unsigned k=0;k<4;++k) count+=links[k]!=~0u;
+    return count;
+}
+
+inline void removeChild(uint32_t* links,uint32_t& count,unsigned child) {
+    if (child>=38) return;
+    for (unsigned k=0;k<4;++k)
+        if (links[k]==child) links[k]=~0u;
+    // The native destructor can already have removed the index.
+    count=childCount(links);
+}
+
 // A late restore can leave a one-way attachment. Fill a vacant link
 // only if the child still points at this table. Never evict a sibling.
-inline bool linkChild(uint32_t* links,unsigned parent,unsigned child,unsigned reported) {
+inline bool linkChild(uint32_t* links,uint32_t& count,unsigned parent,unsigned child,unsigned reported) {
     if (parent>=38 || child>=38 || child==parent || parent!=reported) return false;
     unsigned empty=4;
     for (unsigned i=0;i<4;++i) {
@@ -193,6 +209,7 @@ inline bool linkChild(uint32_t* links,unsigned parent,unsigned child,unsigned re
     }
     if (empty==4) return false;
     links[empty]=child;
+    count=childCount(links);
     return true;
 }
 
