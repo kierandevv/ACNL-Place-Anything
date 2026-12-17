@@ -52,7 +52,7 @@ int main() {
     assert(drawerMotion(25).clip==183 && drawerMotion(25).frames==11);
     assert(drawerMotion(26).clip==159 && drawerMotion(26).frames==21);
     for (unsigned k=0;k<256;k++) {
-        assert(waitForDrawer(k)==(k==24 || k==26));
+        assert(bool(drawerMotion(k).frames)==bool(drawerMotion(k).clip));
         assert(bool(drawerMotion(k).clip)==(k>=23 && k<=26));
         assert(serviceCueDelay(k)==((k==75 || k==76) ? 2u : (k==49 || k==54 || k==79 || k==80) ? 1u : 0u));
         assert(consoleGame(k)==(k==79 || k==80));

@@ -41,7 +41,12 @@ bool drawerPose(unsigned slot,u32 actor,bool opening) {
     const auto state=*reinterpret_cast<const u8*>(actor+0x834);
     const int target=outdoor::drawerTarget(state,opening);
     if (target<0) return false;
-    return reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,target,-1,-1);
+    // The standing service runs after furniture updates. Supply the
+    // first native step once, on entry to opening or closing only.
+    // ModuleFtr uses channel mask 31 and -10 to retain the clip speed.
+    if (!reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,target,-1,-1)) return false;
+    reinterpret_cast<bool(*)(u32,u32,float)>(gameSite(0x570320))(actor,0x1F,-10.f);
+    return true;
 }
 
 void openStorage(u32 player,unsigned slot,u32 actor) {
@@ -53,7 +58,10 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
     chestPlayer=player;
     const auto param=parameters(&requests[slot].item);
     const unsigned kind=param ? param[17] : 0;
-    drawerPending=outdoor::waitForDrawer(kind);
+    // Requesting storage also starts the master fade. Let the opening
+    // cue run until the hand reaches its hold pose, even on short clips.
+    drawer=outdoor::drawerMotion(kind);
+    drawerPending=drawer.frames!=0;
     if (!drawerPending && !requestStorage()) {
         event=Declined;
         return;
@@ -64,7 +72,6 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
     if (kind==23 && *request==2) *request=0;
     chestSlot=slot;
     chestActor=actor;
-    drawer=outdoor::drawerMotion(kind);
     drawerAge=0;
     drawerClosing=false;
     event=StorageOpened;

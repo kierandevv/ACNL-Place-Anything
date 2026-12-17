@@ -233,7 +233,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify long grabs, both slides and turns, pickup and re-Display with 32 actors and optional Move Furniture toggles.
 - [x] Match the theremin state changes on two taps. Compare seven switch models using both live audio handles.
 - [x] Align menu onset for four drawer classes, restore launcher travel and compare furniture distance gain and stereo pan. See [R359–372](timing.md).
-- [ ] Check final drawer settling, full dialogue paths, physical audio output and untested individual variants. Check hardware separately.
+- [x] Match [drawer settling and cue gain](timing.md#matching-the-drawer-and-its-sound) on all seven dressers, including repeated opens. Track handle release separately.
+- [ ] Check full dialogue paths, physical audio output and untested individual variants. Check hardware separately.
 
 ## Automated comparisons
 
