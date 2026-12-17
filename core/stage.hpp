@@ -14,13 +14,31 @@ static_assert(sizeof(StageInfo)==20 && sizeof(Command)==8, "Stage ABI");
 constexpr uint32_t villageInfo=0x88A508, villageList=0xAC2888;
 constexpr uint32_t campManager=0xAC2AD0, campModules=0x88B534;
 // EUR WA emulator trial. Preserve a contiguous reserve for later services.
-constexpr unsigned previewSlots=12;
+constexpr unsigned previewSlots=24;
 constexpr unsigned baselineSlots=3;
 constexpr uint32_t workBytes=2944, modelBytes=96000;
 
+// EUR BsFtrMgr::WorkPool. The native initializer computes the stride
+// and resets the allocation bitmap when given zero blocks.
+struct WorkPool {
+    uint32_t stride,count,buffer;
+    uint8_t bits[7],padding;
+    bool bind(uint32_t address) {
+        if (!address || (address&31) || stride!=workBytes || buffer || count) return false;
+        for (auto byte:bits) if (byte) return false;
+        buffer=address;
+        count=previewSlots;
+        return true;
+    }
+    void detach(uint32_t address) {
+        if (address && buffer==address) *this=WorkPool{};
+    }
+};
+static_assert(sizeof(WorkPool)==20 && previewSlots<=38,"EUR work pool ABI");
+
 // The first model allocator owns a locked stage heap. Later banks borrow
 // it, retaining their own allocator object, graphics heaps and model data.
-constexpr uint32_t arenaBytes=0x70000;
+constexpr uint32_t arenaBytes=0x7C000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
 struct ModelArena {
     uint32_t owner=0, heap=0, parent=0;

@@ -104,46 +104,56 @@ int main() {
     stale.pieces[0].power=1;
     assert(!sameLayout(stale,extended));
     assert(loaded.pieces[23].shelf==23 && loaded.pieces[0].shelf==0);
-    assert(roomFor(loaded,layoutSlots,18,18));
-    assert(roomFor(loaded,0,18,18));
-    Layout dense{};
-    for (unsigned n=0;n<previewSlots;++n)
-        dense.pieces[n]={0x2A44,uint8_t(18+n),18,0,1,uint8_t(n),112,0,0,0};
-    assert(!roomFor(dense,layoutSlots,37,18));
-    assert(roomFor(dense,0,37,18));
     assert(distance(18,18,loaded.pieces[1])==25);
-    // Both groups are close to the target, but they cannot coexist.
-    for (unsigned i=0;i<previewSlots;++i)
-        dense.pieces[i]={0x2A44,uint8_t(i%2 ? 31 : 65),uint8_t(41+i),0,1,uint8_t(i),112,0,0,0};
-    assert(roomFor(dense,layoutSlots,48,47));
-    for (unsigned i=0;i<previewSlots;++i) dense.pieces[i].x=i%2 ? 37 : 59;
-    assert(!roomFor(dense,layoutSlots,48,47)); // exactly 22 tiles apart
-    // Independent brute-force oracle for the crowded path.
-    uint32_t seed=41;
-    auto random=[&]() { seed=seed*1664525u+1013904223u; return seed>>16; };
-    for (unsigned trial=0;trial<256;++trial) {
-        const unsigned spread=5+random()%20;
-        for (auto& p:dense.pieces) {
-            p.item=random()%5 ? 0x2A44 : 0;
-            p.x=uint8_t(48-spread+random()%(2*spread+1));
-            p.z=uint8_t(47-spread+random()%(2*spread+1));
-        }
-        unsigned skip=random()%layoutSlots;
-        bool full=false;
-        for (int x=37;x<=59 && !full;++x) for (int z=36;z<=58;++z) {
-            unsigned nearby=0;
-            for (unsigned j=0;j<layoutSlots;++j)
-                if (j!=skip && dense.pieces[j].item && distance(x,z,dense.pieces[j])<=keepRadius) ++nearby;
-            if (nearby>=previewSlots) { full=true; break; }
-        }
-        assert(overlapLimit(dense,skip,48,47)==full);
+    ActiveSet live{};
+    assert(live.slot(layoutSlots)==-1);
+    for (unsigned i=0;i<previewSlots;++i) live.add(i,layoutSlots-1-i,i%2);
+    assert(live.occupied==0xFFFFFF && live.records==0xFFFFFF && live.visual==0xAAAAAA);
+    unsigned count=0;
+    for (auto bits=live.occupied;bits;) {
+        unsigned i=ActiveSet::take(bits);
+        assert(i==count++ && live.slot(layoutSlots-1-i)==int(i));
+        live.remove(i,layoutSlots-1-i);
+        assert(live.slot(layoutSlots-1-i)==-1);
     }
+    assert(!live.occupied && !live.records && !live.visual);
+    live.add(23,12,false);
+    assert(live.slot(12)==23 && !live.visual);
     Inventory bag{};
     uint32_t shelves[180]={};
     Storage s{&bag,shelves};
     for (unsigned n=0;n<layoutSlots;++n) shelves[n]=extended.pieces[n].item;
     uint32_t dormant=0;
     bool changed=false;
+    {
+        // Stream a full cluster into reversed actor slots, then reuse
+        // two slots in the opposite order. No duplicate restore requests.
+        auto cluster=extended;
+        ActiveSet active{};
+        for (unsigned i=0;i<layoutSlots;++i) {
+            cluster.pieces[i].x=38+i%6;
+            cluster.pieces[i].z=25+2*(i/6);
+        }
+        file.encode(cluster);
+        Layout reload{};
+        assert(file.decode(key,reload) && sameLayout(cluster,reload));
+        auto next=[&] {
+            return nextRecord(reload,s,0,40,30,active.records,dormant,changed);
+        };
+        for (unsigned i=0;i<layoutSlots;++i) {
+            assert(next()==i && !changed);
+            active.add(23-i,i,i==1);
+        }
+        assert(next()==layoutSlots && active.visual==(1u<<22));
+        active.remove(22,1);
+        active.remove(0,23);
+        assert(next()==1 && !active.visual);
+        active.add(0,1,true);
+        assert(next()==23);
+        active.add(22,23,false);
+        assert(next()==layoutSlots && active.visual==1);
+        assert(active.slot(23)==22 && active.slot(1)==0);
+    }
     assert(nextRecord(extended,s,0,18,18,0,dormant,changed)==0 && !changed);
     assert(nextRecord(extended,s,1,18,18,0,dormant,changed)==3);
     assert(nextRecord(extended,s,0,18,18,9,dormant,changed)==6);
@@ -257,12 +267,6 @@ int main() {
             assert(slides.slideTarget(0,base,65,68,1,0,false,shape)==1);
             assert(slides.slideTarget(0,base,65,68,1,1,false,shape)==layoutSlots);
         }
-        // A top one cell outside the placement radius is still active
-        // with its table. Charge both to the same anchor.
-        for (unsigned n=2;n<previewSlots-1;++n)
-            stack.pieces[n]={0x2A44,uint8_t(66+n),68,0,1,uint8_t(10+n),112,0,0,0};
-        assert(!roomFor(stack,previewSlots-1,84,68));
-        assert(roomFor(stack,previewSlots-1,85,68));
         stack=loaded;
         stack.pieces[0].support=2;
         assert(!stack.valid());

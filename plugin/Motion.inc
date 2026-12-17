@@ -76,7 +76,8 @@ u32 lightUpdate(u32 light) {
     if ((progress.load()&15)==15 && inTown()) {
         const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
         const u32 tv=tvTable.load();
-        if (player && outdoor::linkedTable(tv)) for (unsigned n=0;n<previewSlots;++n) {
+        if (player && outdoor::linkedTable(tv)) for (auto bits=liveActors.visual;bits;) {
+            const unsigned n=outdoor::ActiveSet::take(bits);
             using outdoor::Visual;
             const auto mode=visuals[n];
             if (mode==Visual::None) continue;

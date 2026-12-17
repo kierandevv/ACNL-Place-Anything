@@ -41,13 +41,13 @@ The regular profile logged the error on an Alpine Dresser at three of six. Its l
 | R232 | Ten shared, original graphics | 198,052 | Eight Alpine Dressers, model guard refused a ninth |
 | R233 | Twelve shared, overrides | 103,732 | Extended route below |
 
-The final pressure sample leaves 5,428 bytes above the 98,304-byte stage safeguard. Different buildings, events, services or graphics packs can still trigger it. The sound extension's outer heap had only 16 bytes free. The inner sound buffer had about 23 KiB between cursors in the original sample. Leave both untouched. The two graphics parent heaps showed minimum sampled aligned blocks of 1,148,927 and 568,575 bytes on the extended route. These readings describe two emulated graphics heaps. Device-wide free VRAM remains unknown.
+The R233 pressure sample leaves 5,428 bytes above the 98,304-byte stage safeguard. Different buildings, events, services or graphics packs can still trigger it. The sound extension's outer heap had only 16 bytes free. The inner sound buffer had about 23 KiB between cursors in the original sample. Leave both untouched. The two graphics parent heaps showed minimum sampled aligned blocks of 1,148,927 and 568,575 bytes on the extended route. These readings describe two emulated graphics heaps. Device-wide free VRAM remains unknown.
 
 ### Why pooling works here
 
-With no actors, each original 96,000-byte native model heap reported 95,832 bytes free. Six loaded pieces consumed 176,088 bytes in those heaps together. Empty banks could not lend that unused space to their neighbours or to the stage. The new model pool is a single locked native expandable heap of 458,752 bytes. Compared with the six-slot build this saves 117,248 bytes of model reservation. Twelve work blocks take 35,328 bytes. The combined model and work reservation drops from 593,664 to 494,080 bytes, saving 99,584 bytes before graphics descriptors, alignment and allocator overhead.
+With no actors, each original 96,000-byte native model heap reported 95,832 bytes free. Six loaded pieces consumed 176,088 bytes in those heaps together. Empty banks could not lend that unused space to their neighbours or to the stage. The R231–R233 model pool is a single locked native expandable heap of 458,752 bytes. Compared with the six-slot build this saves 117,248 bytes of model reservation. Twelve work blocks take 35,328 bytes. The combined model and work reservation drops from 593,664 to 494,080 bytes, saving 99,584 bytes before graphics descriptors, alignment and allocator overhead.
 
-Evidence comes from the EUR instruction checks in [verify.py](../tools/verify.py), the local decompilation of `BsFtrMgr`, `BankTable` and `WorkPool`, and the paired Azahar captures. The local REA provider did not support the raw ARM image. The EUR call at `0x690324` creates a heap through the allocator at bank offset 4, with a 20-byte stride. Bind the first allocator to the shared heap and validate the parent, sequence and empty heap fields before lending the pointer. At `0x690EA4`, before the destruction loop at `0x690F30`, clear only echoes of the same pointer for that manager. The first allocator retains sole destruction responsibility. The original finalizer handles both graphics heaps per bank. The host suite checks ownership, mismatched pointers and manager reuse. All 40 hook sites have matching runtime and offline guards.
+Evidence comes from the EUR instruction checks in [verify.py](../tools/verify.py), the local decompilation of `BsFtrMgr`, `BankTable` and `WorkPool`, and the paired Azahar captures. The local REA provider did not support the raw ARM image. The EUR call at `0x690324` creates a heap through the allocator at bank offset 4, with a 20-byte stride. Bind the first allocator to the shared heap and validate the parent, sequence and empty heap fields before lending the pointer. At `0x690EA4`, before the destruction loop at `0x690F30`, clear only echoes of the same pointer for that manager. The first allocator retains sole destruction responsibility. The original finalizer handles both graphics heaps per bank. The host suite checks ownership, mismatched pointers and manager reuse. At this point all 40 hook sites had matching runtime and offline guards.
 
 Admission requires at least 96,000 contiguous aligned model bytes for the new request plus the same allowance for each actor without a first matrix. From the fourth active piece, require the stage reserve as well. Failed manual requests keep the pocket item. Restores keep their backing dresser records. Recheck after moving away or freeing space. A record that cannot currently load may remain invisible.
 
@@ -57,7 +57,7 @@ R232 measured 50,608 aligned bytes after eight dressers. Picking up the last one
 
 - Resolve a furniture pointer by its 2,944-byte pool block, then check the active trace, setup state and complete item word. A different allocation pattern falls back to scanning. The lookup resets on scene change and rebinds on reuse.
 - Skip the 44-byte identity hash on idle ownership comparisons. Verify identity before any resulting mutation. Drop stale light categories on removal and skip atomic event exchanges when the report queue is empty.
-- Keep the ordinary placement scan. When the 19-tile count would refuse a placement, intersect per-axis masks to see if a single position can keep the conflicting anchors together. This costs 184 bytes of temporary masks only on the crowded path. Table children follow their support. Compare against 256 brute-force layouts and the exact 22-tile span boundary on the host. The active slot limit still applies.
+- Through R233, keep the ordinary placement scan. When the 19-tile count would refuse a placement, intersect per-axis masks to see if a single position can keep the conflicting anchors together. This costs 184 bytes of temporary masks only on the crowded path. Table children follow their support. Compare against 256 brute-force layouts and the exact 22-tile span boundary on the host. The active slot limit still applies.
 
 ### Mixed group and extended route
 
@@ -73,9 +73,43 @@ A separate disposable profile started with seven older placements. The mixed gro
 
 The isolated driver supplied test items and simulated START through VapeCord's controller check. The regular plugin excludes these controls. The test saves and building models stay outside the repository. Use the normal speed limit while testing. A title-screen failure in one uncapped test occurred before the furniture manager became active.
 
+### R235–R239 • fitting more nearby models
+
+R239 is an offline EUR Welcome amiibo 1.5 emulator trial. The 24-record resident file and the eight-tile load and eleven-tile retention distances are unchanged. All 24 records can now be active. There is no fixed count per acre. Model and stage limits still apply.
+
+| Trial | Slots | Observed result |
+|---|---:|---|
+| R235 | 16 | With CPU work moved and a 464 KiB model heap, 14 mixed pieces fit. The next request found 93,344 aligned bytes. |
+| R236 | 16 | A 496 KiB heap fit 16 mixed pieces. All returned after leaving the area and two house visits. |
+| R237 | 20 | 12 polka-dot stools fit. The slot count alone cannot predict model costs. |
+| R238 | 24 | 24 cushions (2D42) with the town overrides returned after three house visits. Without overrides, 20 Zen cushions (3012) fit. These capacity probes started with empty in-memory layouts and skipped saves. |
+| R239 | 24 | With overrides, 16 mixed pieces fit and the next paper tiger stayed in pockets. Without overrides, nine Alpine Dressers fit. The tenth stayed in pockets. Both groups returned after distance unloading. |
+
+The R239 mixed case adds three paper tigers and a candle to the twelve above. With eight dressers, remove the second at (40,27) and replace it immediately. The largest aligned block remained 98,976 bytes after pickup, sufficient for the 96,000-byte check. The ninth left 49,824. Fragmentation can still prevent further placements. No live graphics resource is relocated.
+
+**Memory accounting.** R239 adds 48 KiB to the offline device transfer compared with R233. The original root sum is unchanged. R238 left 99,636 aligned stage bytes with the building overrides, only 1,332 above the guard. R239 measured 116,020 at the mixed group. This extra margin costs space in the offline network allocation. Keep network play disabled. The model heap uses 507,904 bytes. The plugin reserves 70,656 bytes for 24 CPU blocks, aligned to 32 bytes. Together they cost 578,560 bytes before other plugin data, graphics descriptors and heap overhead. That is 84,480 more than R233 and 15,104 less than six fixed banks. The sound budget, original model allowance, graphics paths and stage guard stay intact.
+
+**Ownership.** Guard the work initializer call at 0x690278, the stride and empty-pool path in 0x693BAC and the conditional release at 0x690FB8. Only the verified town build can bind the static buffer. Ask the native initializer for zero blocks to compute the stride and reset its bitmap. Require a clean pool and 2,944-byte stride. Check the exact buffer again before placement. Clear the plugin-owned reference before native teardown so the game skips freeing it. Other rooms use the original allocator. The executable verifier and runtime check 41 hooks.
+
+**Per-update work.** Publish and retire a record index with each actor. Iterate set bits in slot order for ownership checks, streaming and light updates. Reset the index on scene changes. The full native occupancy check still runs before admission. Since active slots equal resident records, the previous overlapping-area check could never reject an otherwise valid placement. A compile-time assertion requires review if the two limits diverge. A full resident layout now reports that reason first.
+
+### R239 • full layout and timing
+
+All ten house trips returned to six older pieces near home, including a tabletop item, then to the 16-piece mixed group. Stage space stayed at 116,020 aligned bytes at the group. The two sampled graphics parent heaps had 992,895 and 414,335 aligned bytes there, down from 1,148,927 and 567,423 at twelve in R231. Extra native graphics reservations still have a cost.
+
+The normal-speed disposable profile used a fresh layout with the building overrides. Place TV, green lamp, paper tiger and Alpine Dresser across row 25 at x = 38, 39, 40 and 43. The dresser occupies the adjacent tile at 44, so the cushion there stayed in pockets. Place 20 cushions on the remaining clear tiles across rows 25, 27, 29, 31 and 33. Three further attempts reported **Outdoor layout full** and retained the item. The 24 actors returned after a distance unload. Save and Continue wrote generation 1. An early sample caught only the first actor. All 24 eventually matched their previous IDs, positions, rotations and layers with state 2 and 30 model updates. Switch the lamp at (39,25) off and Save and Quit. Generation 2 recorded power 1. Both generations passed all 24 dresser checks and eight player checksums.
+
+[Interval samples](capacity.csv) include the ten complete stationary mixed-group windows during queued visits (zero-based windows 286 through 313 in steps of three in the cumulative lab file) and five stationary full-layout windows during a queued hold (5 through 9 in the fresh file). Both measured 33.426 ms median and p95 with no interval over 50 ms. The mixed run used accelerated emulation. Full-layout windows 2–4 covering transitions and driver activity also contained 78 intervals over 50 ms, four over 100 ms. After the mixed queue ended, file polling coincided with a 66.852 ms p95. Neither the steady samples nor those spikes establish console frame delivery.
+
+### R240 • faster streaming
+
+Keep the 12-update idle poll and the same memory checks. After a successful unload or restore, check the next piece three eligible input updates later. Delay again for 12 after a blocked or unsuccessful scan. Only one actor changes per scan. A clear 24-piece batch now spaces its first and last requests 69 eligible updates apart instead of 276. This excludes startup, interruptions and the native work after each request.
+
+Cold boot the R239 generation 2 save. All 24 actor signatures matched the pre-save group. Pressing A on the saved lamp produced the reverse switch transition (0 to 1). Five distance cycles showed zero actors at the distant checkpoint and all 24 in state 2 at 85 updates after returning. At that point 16–19 had completed 30 model updates. All 24 passed that stricter check at 145. Three house visits and another 20 distance cycles restored the same full set. The latter used a 122-update return checkpoint. Picking up the last cushion returned it to pockets. Display restored the 24th piece and the matching layout. The mixed test repeated three house visits and eight switches between the 16-piece group and the older six-piece group with its tabletop item. These tests used accelerated, muted Azahar copies with controlled position changes. R240 changed the polling schedule after the R239 saves. The interval measurements above belong to R239.
+
 ### Outstanding acceptance checks
 
-Repeat recordings without the automation driver. Check sustained movement, lighting and sound together, other towns, repeatedly customised models, occupied seats, simultaneous services and a full 24-record game save. Measure allocations during streaming and compare rendered frames on hardware. The emulator-only profile remains guarded. No physical capacity or universal frame rate is established.
+Repeat recordings without the automation driver. Check sustained movement, lighting and sound together, other towns, repeatedly customised models, occupied seats and simultaneous services. Measure allocations during streaming and compare rendered frames on hardware. The emulator-only profile remains guarded. No physical capacity or universal frame rate is established.
 
 ### Recording a performance run
 

@@ -9,7 +9,7 @@ Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader
 3. Choose **Pockets → desktop TV → Display**. Check the leaf arc, landing and growth. The selected pocket should become empty. **Put on Ground** remains the ordinary leaf drop.
 4. Close pockets. Wait for landing, face the TV from one tile away and press **A** twice with a pause. If the screen faces away, hold A and turn the TV twice, releasing between turns. During a scheduled program, check that the picture moves and the sound follows the switch. Repeat after entering and leaving the house. On the second run, leave the TV playing for pickup and listen for lingering sound. Press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile. Close pockets and face its front. Tap A and check for a brief grip. Walk into the front to sit and move forward to stand. Repeat once. Stand, turn toward the chair and press Y. Confirm the pine chair is back. Try Put on Ground and check for an ordinary leaf.
 5. On flat ground, hold A facing the chair and wait for the prompt. Tilt sideways. Release both controls, then repeat three times. Check that the seat faces you again and walk into it to sit. Test forward pushes with space beyond the chair. With A held, tilt straight away. Check that the item slides into the tile you just left and you still face it. Release A and steer sideways mid-slide. Check that walking only resumes after the final step. Verify Y from the new location. Check for collision left on previous tiles. A blocked push must leave the piece where it was.
-6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Use the [mixed group](optimisation.md) to place twelve nearby, then try a thirteenth. Expect **Too many nearby pieces** and an unchanged pocket. Pick up one and try the thirteenth again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
+6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Use the [mixed group](optimisation.md) and add pieces until the memory or layout limit appears. Verify the refused piece stays in pockets. Pick up a piece and try displaying it again. In a fresh layout, try 24 ordinary cushions and confirm **Outdoor layout full** on the 25th. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
 7. Enter a building with a piece still outside. Check the pocket stays empty and the ordinary indoor menu works. Return outdoors and wait for the piece to reappear. Check its orientation and collision. Use the save test below on a disposable town.
 8. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
@@ -112,8 +112,9 @@ Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an o
 | Pool read failed / Pool allocation failed | A game memory read failed or the pool buffer was null. |
 | Not enough stage memory | The largest aligned stage block was under 96 KiB or unavailable. A refused Display keeps the item. Check the log for available bytes and test with other town model overrides separately. |
 | Not enough model memory | Another full native allocation would not fit. If this follows a pickup, leave the area and return to free fragmented space. Check the aligned model bytes in the log. |
-| Too many nearby pieces | All active slots are taken or nearby reservations conflict. Tabletop pieces count individually. |
-| Town setup incomplete / Unexpected pool size | The full startup sequence or twelve-block layout was not observed. |
+| Outdoor layout full | This resident has 24 stored pieces, including distant and tabletop items. Pick one up to free a record. |
+| Too many nearby pieces | Native slots or pending requests have filled the pool. Tabletop pieces count individually. |
+| Town setup incomplete / Unexpected pool size | The full startup sequence or 24-block layout was not observed. |
 | Game declined actor | The factory returned zero. |
 | Displayed. Y to pick up. | The factory accepted the request and the item moved to the dresser. Verify appearance separately. |
 | Furniture still loading | Wait for the animation to finish, then try Y again. |
@@ -129,13 +130,13 @@ Cold boot from the game list. Do not reload an emulator state. First verify the 
 |---|---|
 | 01 | Requested Ftr from the stage module loader |
 | 02 | Submitted the expanded village process list |
-| 04 | Reached the twelve-slot allocation request |
+| 04 | Reached the 24-slot allocation request |
 | 08 | Reached the furniture manager field scan and skipped it |
 | 10 | Unexpected process or command layout |
 | 20 | Skipped non-offline stage |
 | 40 | Module request or linked TV reference missing during village build |
 
-The expected first placement attempt has setup 0F, twelve slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
+The expected first placement attempt has setup 0F, 24 slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
 
 ## Module link diagnostics
 

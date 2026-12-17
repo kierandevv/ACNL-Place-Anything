@@ -289,7 +289,7 @@ int main(int argc,char** argv) {
         size_t slot=previewSlots;
         assert(state.reserve(11,{n+1,uint16_t(20+n),20,1,1,0},map,slot) && slot==n);
     }
-    assert(!state.reserve(11,{7,36,20,1,1,0},map,c));
+    assert(!state.reserve(11,{7,57,20,1,1,0},map,c));
     assert(roomOnStage(2,0));
     assert(!roomOnStage(3,96*1024-1));
     assert(roomOnStage(previewSlots-1,96*1024));

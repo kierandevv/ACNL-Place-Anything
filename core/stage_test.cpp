@@ -2,6 +2,21 @@
 #include <cassert>
 using namespace outdoor;
 int main() {
+    WorkPool work{};
+    constexpr uint32_t address=0x070FB200;
+    assert(!work.bind(address));
+    work.stride=workBytes;
+    assert(!work.bind(0) && !work.bind(address+4));
+    work.bits[6]=1;
+    assert(!work.bind(address));
+    work.bits[6]=0;
+    assert(work.bind(address) && work.count==previewSlots && work.buffer==address);
+    assert(!work.bind(address));
+    work.bits[1]=255;
+    work.detach(address+32);
+    assert(work.bits[1]==255 && work.buffer==address);
+    work.detach(address);
+    assert(!work.count && !work.stride && !work.buffer && !work.bits[1]);
     ModelArena arena{};
     uint32_t heaps[previewSlots]={};
     const uint32_t manager=0x30000000, parent=0x32000000, heap=0x32010000;

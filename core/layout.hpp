@@ -178,50 +178,34 @@ inline unsigned distance(int x,int z,const Record& other) {
     const int dz=other.z>z ? other.z-z : z-other.z;
     return dx>dz ? dx : dz;
 }
-// A player cannot retain pieces from both ends of a span wider than
-// twice keepRadius. On a crowded placement only, check if any player
-// position could actually keep all the conflicting anchors together.
-inline bool overlapLimit(const Layout& layout,unsigned skip,int x,int z) {
-    static_assert(layoutSlots<=32,"One bit per record");
-    constexpr int side=keepRadius*2+1;
-    uint32_t horizontal[side]={},vertical[side]={};
-    for (unsigned j=0;j<layoutSlots;++j) {
-        const auto& p=layout.pieces[j];
-        if (j==skip || !p.item) continue;
-        const auto& anchor=p.support ? layout.pieces[p.support-1] : p;
-        const int dx=p.support==skip+1 ? 0 : anchor.x-x;
-        const int dz=p.support==skip+1 ? 0 : anchor.z-z;
-        if (dx<=-side || dx>=side || dz<=-side || dz>=side) continue;
-        for (int a=dx>0?dx:0;a<side && a<side+dx;++a) horizontal[a]|=1u<<j;
-        for (int a=dz>0?dz:0;a<side && a<side+dz;++a) vertical[a]|=1u<<j;
+// Every saved record can have a slot. A separate proximity veto is
+// redundant. Memory and occupied cells still gate the actual spawn.
+static_assert(layoutSlots==previewSlots && layoutSlots<=32,"Review density and masks");
+struct ActiveSet {
+    uint32_t occupied=0, records=0, visual=0;
+    uint8_t byRecord[layoutSlots]={};
+    void add(unsigned i,unsigned n,bool hasVisual) {
+        occupied|=1u<<i;
+        records|=1u<<n;
+        if (hasVisual) visual|=1u<<i;
+        byRecord[n]=uint8_t(i+1);
     }
-    for (int i=0;i<side;++i) {
-        if (!horizontal[i] || (i && horizontal[i]==horizontal[i-1])) continue;
-        for (int j=0;j<side;++j) {
-            if (j && vertical[j]==vertical[j-1]) continue;
-            auto common=horizontal[i]&vertical[j];
-            unsigned count=0;
-            while (common) {
-                if (++count>=previewSlots) return true;
-                common&=common-1;
-            }
-        }
+    void remove(unsigned i,unsigned n) {
+        occupied&=~(1u<<i);
+        visual&=~(1u<<i);
+        records&=~(1u<<n);
+        byRecord[n]=0;
     }
-    return false;
-}
-inline bool roomFor(const Layout& layout,unsigned skip,int x,int z) {
-    unsigned nearby=0;
-    for (unsigned j=0;j<layoutSlots;++j) {
-        const auto& record=layout.pieces[j];
-        if (j==skip || !record.item) continue;
-        // Upper actors stream at the table anchor. A moving table takes
-        // all its children with it, even at the load boundary.
-        const auto& anchor=record.support ? layout.pieces[record.support-1] : record;
-        if ((record.support==skip+1 || distance(x,z,anchor)<=loadRadius+keepRadius) &&
-            ++nearby>=previewSlots) return !overlapLimit(layout,skip,x,z);
+    int slot(unsigned n) const {
+        return n<layoutSlots ? int(byRecord[n])-1 : -1;
     }
-    return true;
-}
+    // Iterate a snapshot in ascending slot order. Call only on nonzero masks.
+    static unsigned take(uint32_t& mask) {
+        const unsigned i=__builtin_ctz(mask);
+        mask&=mask-1;
+        return i;
+    }
+};
 // Round robin prevents a record under the player from starving its neighbors.
 // Active loans are reconciled separately, once their actors are safe to retire.
 inline unsigned nextRecord(Layout& layout,Storage inventory,unsigned cursor,
