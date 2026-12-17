@@ -1,8 +1,8 @@
 # VapeCord compatibility
 
-**Tested configuration** — Azahar 2127.1, European Welcome amiibo 1.5, offline, with the menu from the pinned VapeCord checkout and optional cheats off. Inventory Display, interaction, pickup and house entry worked in the copied town. Physical hardware, the optional Move Furniture feature and third-party extensions remain unverified.
+**Tested configuration** — Azahar 2127.1, European Welcome amiibo 1.5, offline, with the pinned VapeCord checkout. [Move Furniture trials](#optional-move-furniture-on-azahar) cover both emulated console models. Physical hardware and other optional cheats remain unverified.
 
-The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 46 outdoor hooks against both editions of the Move Furniture address table.
+The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 49 outdoor hooks against both editions of the Move Furniture address table.
 
 ## Identify the executable first
 
@@ -40,15 +40,30 @@ For simultaneous use, keep stock VapeCord as the only plugin and use a separate 
 | Light switch function | 0x326B3C | 0x326B3C |
 | Move button | 0x325EEC | 0x325EEC |
 
-The source audit found no exact address shared by the 46 outdoor hooks and the eight EUR WA sites above. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to repeat it. It checks the hook list against both instruction profiles and reads the fourth column of the pinned address table. Two hooks at different sites can still affect the same action. Keep Move Furniture off during placement tests.
+The 49 outdoor hooks share no patch addresses with these eight sites. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to compare both EUR columns and check callback assignments, activation and rollback. Add `--game path/to/update.app` for an instruction check against the supported EUR WA update. The five placement and handling calls must share one destination because the pinned callback caches the first target.
 
-Avoid sharing these sites. Verify original instructions before installing each hook, and restore only instructions the mod still owns. Check for conflicts after startup too, since the user can toggle Move Furniture later. Include the light switch and move button patches in that audit. Never globally force the indoor flag.
+## Optional Move Furniture on Azahar
+
+The combined build runs the outdoor placement hooks automatically. Move Furniture is an optional VapeCord feature for indoor rooms. To use outdoor furniture, open pockets, choose a piece and select **Display**. Leave the optional setting off if you do not need its indoor behavior.
+
+These checks used muted, isolated Azahar 2127.1 copies of the EUR Welcome amiibo 1.5 town. The Hardware32 trial used the explicit 32 limit. A diagnostic driver selected the real menu entry by its persistent ID and called its enable and disable methods. The normal VapeCord callbacks installed and removed the hooks. The driver sampled all eight instruction words against their values before the first toggle. No extra hooks or menu automation ship in the normal build.
+
+| Test | Result |
+|---|---|
+| R334, six house visits per profile | Alternated on and off at each town entry. All eight sites changed while enabled, stayed changed in the house and returned to their original words after disabling. Both profiles completed three on/off cycles. |
+| R334, streaming and lamp | On each of the twelve rounds, all actors unloaded at the house and all 32 returned at the cluster. Each item matched its reservation. The lamp switched on or off on each visit. |
+| R336, handling | With the option on, pushed and pulled a cushion on New and a two-cell dresser on Old. Turned once with the option off and reversed with it on. Y returned the exact item to pocket index 12. |
+| R336, pockets | Opened pockets and selected Display for that same item. At update 138 the slot was empty, the dresser held the item and the count was back to 32. The actor reached ready state on update 185. Both stayed present through disabling at 451. |
+| R336, cushion | Walking into the displayed cushion reached seated action 124. Walking away ran 125 and 126 and returned to standing action 6. |
+| R337, on and off on each profile | At the 32-piece cap, Put on Ground removed 2E43 from pockets and left it at (41,30) without changing the outdoor count. In room 3, Display removed 2F28 from pockets and increased the native count from nine to ten with one matching actor. |
+
+R333 produced no walking samples and was excluded. R335 selected a different pocket item, so only R336 counts for the round trip. Test substitutions were in memory. After shutdown both copies matched the original pockets, dresser contents and both layout files. The building and player checksums passed. No change to the gameplay hooks was needed. These runs did not exercise every indoor building or another plugin writing over the same sites.
 
 ## Compatibility test sequence
 
 1. Back up the save. On Azahar, use an offline test town and record the emulator build, title ID, revision and active plugin. Cold boot between configurations.
 2. Establish baselines with the game alone, then VapeCord alone. Verify indoor chair use and ordinary outdoor item dropping.
 3. Test the mod alone, then together with VapeCord's menu available and optional cheats off. Place a chair, sit, stand, enter and exit a building, pick up the chair and check inventory counts. Repeat with a switchable lamp.
-4. Once hook ownership checks exist, toggle Move Furniture before and after placement. Verify both features still work or the conflicting action is explicitly disabled. Check indoor placement and normal controls again.
+4. Toggle Move Furniture before and after placement. Verify both features still work or the conflicting action is explicitly disabled. Check indoor placement and normal controls again.
 5. Repeat on supported hardware after Azahar passes. Record frame time and memory with and without VapeCord at the same furniture density. Keep unverified revisions marked unsupported.
 

@@ -74,7 +74,7 @@ Benches and backless stools are experimental. Physical 3DS support is pending. S
 
 **Stay offline for the entire session.** This experiment reassigns 64 KiB from the network heap to the module heap at startup. A further 1,808 KiB moves from the offline network budget to device memory for the stage, including 1,344 KiB of sound banks, 100 KiB of TV buffers and 352 KiB for additional furniture resources. The indoor animation bank also uses about 264 KiB of spare photo heap while in town. Use a backed-up test town for save experiments.
 
-The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Keep optional cheats off, including Move Furniture.
+The combined VapeCord plugin loads the hooks automatically and provides diagnostics. Move Furniture is optional. See the [on/off tests](docs/vapecord.md#optional-move-furniture-on-azahar) before combining features. Keep other cheats off for baseline tests.
 
 [Indoor behavior checklist](docs/parity.md) · [Progress and test matrix](docs/plan.md) · [Azahar test](docs/test.md) · [Engine findings](docs/engine.md) · [VapeCord compatibility](docs/vapecord.md) · [Placement tests](core/README.md)
 

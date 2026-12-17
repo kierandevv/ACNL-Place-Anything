@@ -66,20 +66,69 @@ def hooks(source, verifier):
     return sites
 
 
+# Names matter. Checking only address sets misses a swapped callback or
+# a hook left installed after the menu entry has been switched off.
+MOVE_SITES = {
+    'movingFurniture': 0x4E0768, 'pickingUpFurniture': 0x677AF8,
+    'placingFurniture1': 0x76A860, 'placingFurniture2': 0x26FED4,
+    'placingFurniture3': 0x4E68F0, 'lightswitchVisible': 0x326D20,
+    'lightswitchFunction': 0x326B3C, 'moveFurnButton': 0x325EEC,
+}
+
+
+def move_hooks(source):
+    body = re.split(r'\n\s*void \w+\(', source.partition('void roomSeeder(')[2], maxsplit=1)[0]
+    before, _, install = body.partition('if(entry->WasJustActivated()')
+    install, _, uninstall = install.partition('else if(!entry->IsActivated())')
+    addresses = re.findall(r'static Address (\w+)\((0x\w+)\)', before)
+    pairs = re.findall(r'(\w+)\.Initialize\((\w+)\.addr,\s*\(u32\)(\w+)\)', install)
+    hooks = sorted(h for h, _, _ in pairs)
+    if (len(addresses) != len(MOVE_SITES) or set(dict(addresses)) != set(MOVE_SITES)
+            or sorted(name for _, name, _ in pairs) != sorted(MOVE_SITES)
+            or len(set(hooks)) != len(hooks)
+            or sorted(re.findall(r'(\w+)\.Enable\(\)', install)) != hooks
+            or sorted(re.findall(r'(\w+)\.Disable\(\)', uninstall)) != hooks):
+        raise ValueError('Move Furniture installation and rollback differ')
+    for _, name, callback in pairs:
+        expected = ('LightSwitchPatch' if name.startswith('lightswitch') else
+                    'PATCH_MoveFurnButton' if name == 'moveFurnButton' else 'MoveFurniturePatch')
+        if callback != expected:
+            raise ValueError(f'Unexpected Move Furniture callback for {name}')
+    return addresses
+
+
+def check_move_code(code):
+    # MoveFurniturePatch caches the branch destination from its first
+    # invocation. Every call using that callback must target the same routine.
+    for name, address in MOVE_SITES.items():
+        offset = address - 0x100000
+        word = int.from_bytes(code[offset:offset+4], 'little')
+        if name == 'moveFurnButton':
+            expected = 0xE1A05FA0
+        else:
+            target = 0x5B6540 if name.startswith('lightswitch') else 0x5B4254
+            expected = 0xEB000000 | (((target - address - 8) // 4) & 0xFFFFFF)
+        if word != expected:
+            raise ValueError(f'Unexpected Move Furniture instruction at {name} ({address:#x})')
+
+
 def check_vapecord(repo, sites):
     # Move Furniture is called roomSeeder in the pinned upstream checkout.
     source = (repo / 'src/features/MiscCodes.cpp').read_text(encoding='utf-8-sig')
-    body = source.split('void roomSeeder(', 1)[1].split('if(entry->WasJustActivated()', 1)[0]
-    addresses = re.findall(r'static Address \w+\((0x\w+)\)', body)
+    addresses = move_hooks(source)
     table = (repo / 'include/core/infrastructure/Addresses.hpp').read_text(encoding='utf-8-sig')
     rows = [re.findall(r'0x[0-9a-fA-F]+', line.split('//')[0]) for line in table.splitlines()]
     eur = set()
     original = set()
-    for address in addresses:
+    for name, address in addresses:
         matches = [row for row in rows if len(row) == 8 and row[0] == address]
         if len(matches) != 1:
             raise ValueError(f'Unresolved VapeCord address row {address}')
-        eur.add(int(matches[0][3], 16))
+        site = MOVE_SITES[name]
+        if (int(matches[0][3], 16) != site or
+                int(matches[0][2], 16) != verify.translate(site, 0, 0, 0)[0]):
+            raise ValueError(f'Unexpected European address for {name}')
+        eur.add(site)
         original.add(int(matches[0][2], 16))
     if len(eur) != 8 or len(addresses) != 8 or eur & sites:
         raise ValueError('Unexpected or conflicting VapeCord Move Furniture sites')
@@ -125,6 +174,9 @@ def main():
         if args.game:
             code = verify.extract(args.game.read_bytes())
             print(verify.verify(code))
+            if args.vapecord:
+                check_move_code(code)
+                print('All eight Move Furniture instructions match EUR WA')
             (path / 'eur.bin').write_bytes(code)
         for source in sorted((ROOT / 'core').glob('*test.cpp')):
             exe = path / (source.stem + '.exe')

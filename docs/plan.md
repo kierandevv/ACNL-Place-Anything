@@ -167,7 +167,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [the captain’s seat panel](engine.md#captains-seat-panel) in both scenes. Track [overlapping sounds](engine.md#overlapping-seat-sounds) for the recliner ending and captain’s seat loop.
 - [ ] Verify the output mix and spatial audio with a separate recording. Repeat the 15 earlier house service traces. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
-- [x] Check the pinned VapeCord Move Furniture addresses against all 36 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
+- [x] Check [VapeCord Move Furniture](vapecord.md#optional-move-furniture-on-azahar) against 49 outdoor hooks. Test live toggles, loading, movement, pickup, Display, a cushion, a lamp, normal drops and indoor placement on Azahar.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, optional VapeCord conflicts and physical save recovery. Full pockets and interrupted writes passed on Azahar.
 - [x] Verify the green lamp and the two-tile exotic table. Test table rotation, push, pull, doorway refusal and return from the house.
