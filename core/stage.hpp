@@ -38,10 +38,13 @@ static_assert(sizeof(WorkPool)==20 && previewSlots<=38,"EUR work pool ABI");
 
 // The first model allocator owns a locked stage heap. Later banks borrow
 // it, retaining their own allocator object, graphics allocations and model data.
-constexpr uint32_t arenaBytes=0x82000;
+constexpr uint32_t arenaBytes=0x82000, extraModelBytes=0x8000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
 struct ModelArena {
     uint32_t owner=0, heap=0, parent=0;
+    // Selected once before the first bank. The native graphics heaps own
+    // their metadata children and destroy them with the scene.
+    uint32_t descriptorParent=0;
     unsigned bound=0;
     bool building=false;
 
@@ -82,7 +85,23 @@ constexpr uint32_t graphicsBytes[2]={168*1024,168*1024};
 // A 1,000-byte native descriptor heap budgets 15 blocks. Under arbitrary
 // pickup order, each live block can have a gap before it plus one tail.
 constexpr uint32_t graphicsBlocks=(1000-0x280)/24;
-constexpr uint32_t graphicsMetadata=0x280+24*(2*graphicsBlocks*previewSlots+1);
+// Budget an extra pair of slots for actors still retiring. Never exceed
+// the original 24-slot reservation, even at the largest override.
+constexpr unsigned descriptorSlots(unsigned cap) {
+    return cap<12 ? 14 : cap>=previewSlots-2 ? previewSlots : cap+2;
+}
+constexpr uint32_t descriptorBytes(unsigned cap) {
+    return 0x280+24*(2*graphicsBlocks*descriptorSlots(cap)+1);
+}
+constexpr uint32_t graphicsMetadata=descriptorBytes(previewSlots);
+constexpr uint32_t offlineReserve=60*1024;
+constexpr uint32_t metadataBudget=36*1024;
+static_assert(2*graphicsMetadata+2*128<=metadataBudget,"Allow native heap headers");
+static_assert(extraModelBytes<=2*graphicsMetadata,"Keep original stage envelope");
+inline bool canSplitDescriptors(uint32_t available,uint32_t stageAvailable,unsigned cap) {
+    return cap && cap<=previewSlots && available>=offlineReserve+metadataBudget &&
+           stageAvailable>=arenaBytes+extraModelBytes+4096;
+}
 constexpr uint32_t graphicsAlignment=128;
 constexpr uint32_t graphicsRequest=graphicsSlot[0]+graphicsBlocks*graphicsAlignment;
 static_assert(2*graphicsMetadata<previewSlots*2*1000,"Graphics descriptor budget");

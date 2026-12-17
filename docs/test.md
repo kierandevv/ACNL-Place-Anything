@@ -18,6 +18,13 @@ Use the same music and effects settings for both runs. Test on a plain indoor fl
 
 See [the sound trace](engine.md#furniture-handling-audio) for cue IDs and timing.
 
+## Memory pressure and replacement
+
+1. Use a disposable town, an empty pocket and a level site with space for two-tile furniture. Record the build, ceiling and other nearby actors. Keep other furniture outside the retention radius.
+2. Place nine Alpine Dressers if space permits. Pick up a middle one with Y and use Display to put it back. Check the other eight still work. Try the tenth and then one more. A rejected piece must remain in pockets.
+3. Leave the area, return and visit the house repeatedly. Count restored models and compare the largest free model block after each complete unload. If a placement is temporarily invisible, confirm its item is still reserved. Do not count reserved records as live models.
+4. Repeat with duplicate cushions and mixed furniture. Remove alternating pieces, replace them and check interaction, sound and graphics. Test a normal save and cold reload before increasing any ceiling. Compare the [reference run](graphics.md#memory-and-fragmentation-follow-up) using the same game update.
+
 ## Test the player workflow
 
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.

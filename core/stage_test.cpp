@@ -2,6 +2,20 @@
 #include <cassert>
 using namespace outdoor;
 int main() {
+    constexpr auto net=offlineReserve+metadataBudget;
+    constexpr auto stage=arenaBytes+extraModelBytes+4096;
+    assert(!canSplitDescriptors(net,stage,0));
+    assert(!canSplitDescriptors(net,stage,previewSlots+1));
+    for (unsigned n=1;n<=previewSlots;++n) {
+        assert(!canSplitDescriptors(net-1,stage,n));
+        assert(!canSplitDescriptors(net,stage-1,n));
+        assert(canSplitDescriptors(net,stage,n));
+        assert(descriptorSlots(n)>=n && descriptorSlots(n)<=previewSlots);
+        assert(descriptorBytes(n)>=0x280+24*(2*graphicsBlocks*n+1));
+        assert(descriptorBytes(n)<=graphicsMetadata);
+    }
+    assert(descriptorBytes(12)==10744 && descriptorBytes(16)==13624);
+    assert(descriptorBytes(24)==17944);
     WorkPool work{};
     constexpr uint32_t address=0x070FB200;
     assert(!work.bind(address));
@@ -29,6 +43,7 @@ int main() {
         arena.attach(alloc,heap);
         heaps[i]=heap;
     }
+    arena.descriptorParent=0x081CA0B8;
     auto at=[&](unsigned i)->uint32_t& { return heaps[i]; };
     assert(arena.ready(manager) && !arena.ready(manager+4));
     assert(!arena.start(parent) && !arena.expects(manager+firstAllocator,parent));
@@ -38,7 +53,7 @@ int main() {
     arena.detach(manager,at);
     for (unsigned i=0;i<previewSlots;++i)
         assert(heaps[i]==(i==0 ? heap : i==2 ? heap+4 : 0));
-    assert(!arena.ready(manager) && arena.start(parent));
+    assert(!arena.descriptorParent && !arena.ready(manager) && arena.start(parent));
     for (unsigned i=0;i<previewSlots;++i) {
         assert(!roomForModel(i,(i+1)*modelBytes-1));
         assert(roomForModel(i,(i+1)*modelBytes));

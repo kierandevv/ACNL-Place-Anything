@@ -271,6 +271,11 @@ def profile_words():
         0x6905E0: 0xE5840010,
         0x6905AC: 0x5014,
         0x690A88: 0x157C,
+        0x5666F8: 0xE1A02004,
+        0x566700: 0xEBF641B2,
+        0x56672C: 0xE3A01058,
+        0x566748: 0xE3A02004,
+        0x56674C: 0xE1A01006,
         0x566698: 0xE92D41F0,
         0x120D80: 0x906014,
         0x906028: 0x74FAE8, 0x90602C: 0x74FB2C,
@@ -362,7 +367,7 @@ def verify(code, original=False):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'{label} | town {village}, house {home}, block {block} B, work pool {block*24} B, shared model heap {0x82000} B | graphics 2 x 168 KiB'
+    return f'{label} | town {village}, house {home}, block {block} B, work pool {block*24} B, shared model heap {0x82000} or {0x8a000} B | graphics 2 x 168 KiB'
 
 
 if __name__ == '__main__':

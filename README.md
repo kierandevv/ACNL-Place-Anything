@@ -6,7 +6,7 @@
 
 The intended finished behavior is the same as indoors. Successful placement moves the selected piece out of pockets, retains its customization and supports interaction, movement, pickup and persistence. A failed placement must leave the item in pockets. Normal indoor and non-furniture actions must remain intact.
 
-[CPU and frame pacing results](docs/optimisation.md#route-results) cover a fixed Azahar route with 0, 8 and 24 nearby pieces. The active limits are unchanged.
+[CPU and frame pacing results](docs/optimisation.md#route-results) cover a fixed Azahar route with 0, 8 and 24 nearby pieces. The active limits are unchanged. [Memory tests](docs/graphics.md#memory-and-fragmentation-follow-up) fit ten Alpine Dressers in the same test area that previously fit nine. The game can still run out of contiguous memory before reaching the configured actor limit.
 
 ## 3DS hardware trial
 

@@ -151,6 +151,10 @@ To reproduce the route in a disposable copy, start stationary at (2096,2144) wit
 
 R265 repeated the byte comparison with player actions in a second diagnostic run. The final checkpoint recorded 41,316 hits with zero differences. Both lamp switch requests succeeded. A conversation interrupted the first movement sequence. Discard the affected inputs. After a house return, two cushion pickups, pocket Display of a ranch table and TV, an independent TV turn, push, denied push, pull and pickup succeeded. The tabletop shrink and pocket handles appeared at player frames 4 and 23. The table turned, pulled one tile and pushed back. All 127 remaining placements were backed at the last checkpoint. This run had diagnostic file traffic and does not contribute timing data.
 
+### R266 onward • model capacity and fragmentation
+
+[Graphics and model allocation results](graphics.md#memory-and-fragmentation-follow-up) cover the descriptor split, hardware ceilings and fallback. The admission checks still require 96,000 aligned model bytes per pending request and retain the stage and graphics margins. Keep individual resources separate. Do not compact live objects. When testing higher actor counts, recompute the descriptor upper bound and measure both the model and offline heap, including teardown.
+
 ### Outstanding acceptance checks
 
 Repeat recordings without the automation driver. Check sustained movement, lighting and sound together, other towns, repeatedly customised models, occupied seats and simultaneous services. Measure allocations during streaming and compare rendered frames on hardware. The emulator-only profile remains guarded. No physical capacity or universal frame rate is established.

@@ -26,7 +26,7 @@ Run Restore only when you are done testing. It restores the previous plugin or d
 
 ## Capacity and profiling
 
-Initial test ceilings are 12 active actors on Old 3DS and 16 on New 3DS. These settings are provisional. The plugin reserves the same fixed work, graphics and model pools on both. Reducing the limit reduces live update and draw work. It does not shrink the startup reservation. Each resident can save up to 180 records subject to free dresser slots. The model, stage and graphics checks can refuse placement below the selected ceiling.
+Initial test ceilings are 12 active actors on Old 3DS and 16 on New 3DS. These settings are provisional. The startup heap split, work pool and two graphics areas are unchanged. The [graphics bookkeeping](graphics.md#memory-and-fragmentation-follow-up) now scales with the cap. Old and New defaults reserve 21,488 and 27,248 bytes respectively, down from 35,888 bytes. The town model heap can grow from 520 to 552 KiB when the existing offline memory pool has enough space for bookkeeping. The fallback uses the previous model budget. These are per-scene choices and do not change saved items. Each resident can save up to 180 records subject to free dresser slots. The model, stage and graphics checks can refuse placement below the selected ceiling.
 
 To set a test ceiling, put a single decimal number from 1 to 24 in `Vapecord/OutdoorLimit.txt` on the card. Use plain ASCII with no BOM. Restart the game. Remove the file to restore the default. This setting applies to both European test titles. Only the hardware builds read it.
 

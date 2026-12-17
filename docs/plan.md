@@ -28,6 +28,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Reduce repeated region lookup, lighting and admission work. Compare streaming masks against a full scan. Confirm identical restoration milestones with 0, 8 and 24 actors.
 - [ ] Repeat on physical hardware at the current limits. Measure actual presentation and test extended dense routes before changing defaults.
 
+## Memory and fragmentation
+
+- [x] Check duplicate resource ownership. Preserve separate actor, graphics and audio lifetimes. Compare native first fit and smallest fit after mixed replacements.
+- [x] [Separate CPU bookkeeping from graphics storage](graphics.md#memory-and-fragmentation-follow-up). Scale the descriptor budget with the active ceiling and retain the original model admission and stage guards.
+- [x] Check the [fallback boundary and both hardware configurations in Azahar](graphics.md#azahar-verification). Verify room returns, pickup, replacement, backing reservations and complete unload.
+- [ ] Measure sustained physical 3DS headroom and additional customised items before raising any active ceiling.
+
 ## Phase 2 • streaming and storage
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.

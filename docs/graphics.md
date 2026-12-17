@@ -1,6 +1,6 @@
 # Furniture graphics memory
 
-EUR Welcome amiibo 1.5 on muted, offline Azahar with the Old 3DS setting. Only this profile is enabled. [Raw sample summary](graphics.csv) · [Optimisation plan](optimisation.md)
+EUR Welcome amiibo 1.5 on muted, offline Azahar with the Old 3DS setting. The original measurements used this profile. The hardware build also offers a provisional original European game profile. [Raw sample summary](graphics.csv) · [Optimisation plan](optimisation.md)
 
 ## Decision
 
@@ -26,6 +26,46 @@ R245 increased metadata to allow a hole before every live allocation and a final
 ## Duplicate resource investigation
 
 R245 sampled block addresses, sizes and 32-bit fingerprints in the two native used lists. The 20 ordinary cushions produced 20 matching 3,120-byte blocks and 20 matching 768-byte blocks at distinct addresses. Picking up one cushion removed just its two blocks. The remaining 54 fingerprints were unchanged and replacement restored the count to 56. Matching samples do not prove immutability or identify texture data. The loader modifies graphics-file state during setup, and ResourceSet cleanup runs per owner. The game also has its own common furniture resource loader. Assigning two actors the same raw pointers would let one owner's cleanup invalidate the other. A future content cache would need a verified immutable resource boundary, ownership through the last draw, and separate tests for customisation, power, animation and destruction order. This build deliberately shares only allocator capacity.
+
+## Memory and fragmentation follow-up
+
+The R266 baseline in the 128-record disposable town used the original 532,480-byte model heap. The fixture replaced the in-memory records and their dresser reservations with a controlled group. Nine identical Alpine Dressers left 75,008 bytes free. Removing the second record freed 50,800 more bytes, but only 72,864 bytes were contiguous at 4 KiB alignment. Recreating the ninth stalled at eight live actors. The missing piece stayed backed in storage.
+
+A separate comparison used first fit and smallest fit on the same native heap. Start with eight dressers, remove records 2 and 7, fill one opening with a cushion, replace the other dresser, then add a ninth piece. Both policies left 76,960 aligned model bytes. The production allocator keeps its original search order.
+
+R267 tried moving the two CPU descriptor heaps into spare space in the existing offline NetHeap. The [native graphics allocator](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/ssys/ma/dVramExpHeap.cpp) accepts separate parents for graphics and bookkeeping. Only the latter changes. A 32 KiB increase in the stage model heap fits inside the previous 35,888-byte metadata budget. The test restored the ninth dresser and admitted a tenth. Both graphics areas stayed at 168 KiB. No change to the startup heap split, audio allocations, model content, per-request allowance or saved layout.
+
+### Selection and lifetime
+
+Choose the descriptor parent before building the first game bank. Only the offline town can use the split. Require the expected startup allocation, a normal-memory address, the expected expandable heap type and size, a 96 KiB aligned opening in NetHeap and a contiguous stage block of at least 552 KiB plus 4 KiB. The 96 KiB threshold budgets 36 KiB for the two children including overhead and 60 KiB for headroom. This is an engineering margin, not a guarantee about future service allocations. If the checks fail, keep descriptors on the stage and the model heap at 520 KiB. Check that the selected parent is still installed before each graphics heap is created.
+
+Each native graphics heap owns and destroys its own descriptor heap. The GPU storage parent, alternating bank order and borrowed-pointer cleanup are unchanged. Never free NetHeap itself. Repeat selection on each return to town. The game retains its original private allocations indoors.
+
+| Active ceiling | Slots budgeted for metadata | Both descriptor heaps | Reduction from 35,888 B |
+|---|---:|---:|---:|
+| 12 | 14 | 21,488 B | 14,400 B |
+| 16 | 18 | 27,248 B | 8,640 B |
+| 24 | 24 | 35,888 B | 0 B |
+
+Reserve metadata for at least 14 slots, including two additional slots above the configured limit when possible, capped at 24. Keep the original 15 descriptors per slot, a possible gap before each live allocation and one tail. The extra model capacity consumes available memory inside the existing root allocation. It is not a reduction in total live memory.
+
+### Azahar verification
+
+[101 settled samples](memory.csv) from separate muted EUR Welcome amiibo 1.5 sessions. The driver seeded dresser-backed records in a disposable town and sampled native heaps. Cross-check each live count against actors in state 2 with at least 30 matrix updates. Exclude samples while the scene is loading. Aligned values are largest 4 KiB-aligned openings, in bytes. The initial network samples in R266 are blank because that probe only accepted device-memory addresses. These are emulator tests. No fixture or instrumentation ships with the regular plugin.
+
+| Run and checkpoints | Result |
+|---|---|
+| R266, 1–5 | Original heap. Nine dressers initially, eight after middle removal, still eight on replacement. All ten requested records remained backed. |
+| R266, 10–16 and 20–26 | First fit and smallest fit mixed replacement comparison. Both recovered 532,312 free model bytes after unload. |
+| R267, 1–5 and 10–16 | Split trial. Nine, eight, nine, then ten dressers. Two middle replacements restored all twelve pieces of the mixed group. |
+| R267, 20–27 | At 23 Zen cushions the aligned opening fell to 87,056. Removing two left the same opening, so replacement remained blocked. The ordinary cushion group returned to 24 after removing and replacing every other record. |
+| R268, 1–5 and 10–41 | Old 3DS emulation, cap 12. Ten dressers. Four house returns restored twelve mixed pieces each time. Twelve of 24 ordinary cushions active at the cap. |
+| R269, 1–12 | Forced the availability input to 98,303 bytes on the first town load. The 520 KiB fallback retained all ten reservations. A house return with the real reading selected the 552 KiB heap and all ten rendered. |
+| R269, 20–27 | At the 24-piece emulator ceiling, 24 ordinary cushions and 23 of 24 Zen cushions rendered in separate trials. One Zen cushion remained backed without an actor. |
+| R270, 1–28 | New 3DS emulation, cap 16. Ten dressers. Three house returns restored 16 of 24 ordinary cushions on each approach. |
+| R270, 50–57 | Cleared one test pocket, used Y on a middle dresser and selected Display to replace it. The pocket went from 7FFE to 2DE7 and back to 7FFE. Display on a tenth succeeded. The eleventh stayed in pockets with only 53,408 aligned model bytes available. |
+
+Each of the seven hardware-profile house returns started with 100,536 aligned bytes available in NetHeap before the new child allocations. After setup the Old profile retained 80,056 aligned bytes and the New profile retained 71,864. The full 24-slot allocation left 63,672. Unloading the groups recovered 565,080 free model bytes in the expanded configuration. Different heap addresses changed the aligned opening. Neither a fixed actor count nor total free bytes alone predicts success. Verify on physical systems before raising the defaults. [Manual checks](test.md#memory-pressure-and-replacement)
 
 ## Stress cases and limits
 

@@ -437,6 +437,18 @@ u32 buildStage(const StageInfo* info,u32 functions,u32 ran) {
     return run(&town,functions,ran);
 }
 
+// Only CPU descriptors can use this spare normal-memory pool. Recheck
+// its native type, startup split and actual capacity for every town.
+u32 descriptorParent(u32 stage) {
+    u32 net=0;
+    if (Game::GetGameMode()!=Game::OFFLINE || !matches(outdoor::netSite,outdoor::adjustedNet) ||
+        !Process::Read32(0x952CA8,net) || net<0x08000000 || net>=0x10000000 ||
+        (net&3) || !matches(net,0x905A88) || !matches(net+32,outdoor::adjustedNet) ||
+        !outdoor::canSplitDescriptors(largestBlock(net),largestBlock(stage),actorLimit))
+        return stage;
+    return net;
+}
+
 // Only the BsFtrMgr model creation loop calls this site. The ordinary
 // house path still creates one private heap per bank. In town, alias
 // only the allocator heap field, never a model, animation or VRAM slot.
@@ -447,7 +459,10 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
         direction!=1 || locked || !matches(alloc+4,0)) return false;
     auto& heap=*reinterpret_cast<u32*>(alloc+4);
     if (!arena.bound) {
-        if (!create(alloc,outdoor::arenaBytes,parent,name,direction,1) || !heap) return false;
+        arena.descriptorParent=descriptorParent(parent);
+        const u32 bytes=outdoor::arenaBytes+
+            (arena.descriptorParent!=parent ? outdoor::extraModelBytes : 0);
+        if (!create(alloc,bytes,parent,name,direction,1) || !heap) return false;
     } else heap=arena.heap;
     graphicsBank=arena.bound;
     arena.attach(alloc,heap);
@@ -465,8 +480,10 @@ u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
     auto& g=graphics[area];
     if (size!=outdoor::graphicsSlot[channel] || metadata!=1000 || stage!=arena.parent ||
         !g.expects(bank,parent)) return 0;
+    if (!bank && arena.descriptorParent!=stage && !matches(0x952CA8,arena.descriptorParent))
+        return 0;
     const u32 heap=bank ? g.heap : create(outdoor::graphicsBytes[area],name,parent,
-                                         outdoor::graphicsMetadata,stage);
+                                         outdoor::descriptorBytes(actorLimit),arena.descriptorParent);
     if (heap) g.attach(parent,heap);
     return heap;
 }
@@ -807,6 +824,11 @@ bool profile() {
         guard(0x6905E0,0xE5840010) &&
         guard(0x6905AC,0x5014) &&
         guard(0x690A88,0x157C) &&
+        guard(0x5666F8,0xE1A02004) &&
+        guard(0x566700,0xEBF641B2) &&
+        guard(0x56672C,0xE3A01058) &&
+        guard(0x566748,0xE3A02004) &&
+        guard(0x56674C,0xE1A01006) &&
         guard(0x566698,0xE92D41F0) &&
         guard(0x120D80,0x906014) &&
         guard(0x90602C,0x74FB2C) &&
