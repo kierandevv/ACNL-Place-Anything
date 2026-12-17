@@ -42,6 +42,12 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Compare [16, 20, 24 and 32 live actors](density.md). Check a middle withdrawal and replacement, an over-cap request and repeated streaming. Record update intervals and memory recovery.
 - [x] Repeat with mixed furniture, a high-slot replacement and a building transition. Keep physical 3DS verification separate.
 
+## Extended stability on Azahar
+
+- [x] Reproduce and address delayed restores on temporarily occupied tiles. Run the [door and distance checks](endurance.md) with an injected delay on alternating entries.
+- [x] Add a read-only trace audit covering missing samples, clock wrap, backing, movement, power and heap recovery.
+- [x] Complete 200 interaction rounds, 250 house returns, 250 distance returns and six save/reload cycles. [Measured results](endurance.csv) exclude the interrupted pilot and pre-fix runs.
+
 ## Physical 32-piece candidate
 
 - [x] Build [Hardware32](hardware32.md) separately with full descriptor capacity and intact stage, model and graphics checks. Test both sides of the split threshold.

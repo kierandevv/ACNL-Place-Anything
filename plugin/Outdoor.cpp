@@ -1891,7 +1891,8 @@ bool input(u32 player) {
         *reinterpret_cast<const u8*>(player+0x1A9)==72 && arena.ready(*reinterpret_cast<const u32*>(manager))) {
         // Each request still checks the live heaps and accounts for
         // every pending model. Never spin on a blocked or retiring actor.
-        for (unsigned n=0;n<4 && loading;++n) {
+        if (untilPoll>1) --untilPoll;
+        else for (unsigned n=0;n<4 && loading;++n) {
             const auto before=liveActors.occupied;
             restoreVillage(player,true);
             if (!(liveActors.occupied&~before)) break;
@@ -2390,13 +2391,20 @@ void restoreVillage(u32 player,bool entering) {
 #else
     constexpr bool group=false;
 #endif
+    // next clears deferrals at the end of a pass. A villager may move
+    // or a table may finish initializing before control returns.
+    const bool retryEntry=entering && stream.deferred.any();
     const unsigned candidate=stream.next(layout,liveActors,group);
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 
     // A settled view has no possible victim. Ownership checks above
     // still run, including the rotating audit of distant reservations.
-    if (!incoming && stream.allRetained(liveActors)) { loading=false; return; }
+    if (!incoming && stream.allRetained(liveActors)) {
+        loading=retryEntry;
+        if (retryEntry) untilPoll=streamPoll;
+        return;
+    }
 
     // Release children first. Keep the nearest group together when the
     // actor or memory budget fills, and avoid swapping equal-distance rows.

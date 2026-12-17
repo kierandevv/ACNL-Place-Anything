@@ -12,6 +12,8 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 [Door fade restoration](docs/streaming.md#furniture-during-the-door-fade) starts loading nearby furniture while the player steps outside.
 
+[32-piece endurance tests](docs/endurance.md) cover memory recovery, repeated house visits, simultaneous devices and cold saves.
+
 ## 3DS hardware trial
 
 [Developed town tests](docs/developed.md) cover custom buildings, a native actor blocking restoration and cold reloads at 32 pieces.

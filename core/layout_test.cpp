@@ -241,6 +241,12 @@ int main() {
         Stream next{};
         ActiveSet group{};
         next.refresh(loaded,65,68,65,68);
+        assert(!next.deferred.any());
+        next.deferred.set(179);
+        next.deferred.set(127);
+        assert(next.deferred.any());
+        assert(next.next(loaded,group)==layoutSlots);
+        assert(!next.deferred.any());
         assert(next.next(loaded,group)==179);
         group.add(23,179,false);
         assert(next.next(loaded,group)==127);

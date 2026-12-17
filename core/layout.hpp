@@ -187,6 +187,10 @@ inline unsigned distance(int x,int z,const Record& other) {
 static_assert(previewSlots<=32 && layoutSlots<=180,"Review actor and shelf indices");
 struct RecordSet {
     uint32_t words[(layoutSlots+31)/32]={};
+    bool any() const {
+        for (auto word:words) if (word) return true;
+        return false;
+    }
     bool has(unsigned n) const { return words[n/32]&(1u<<(n%32)); }
     void set(unsigned n) { words[n/32]|=1u<<(n%32); }
     void clear(unsigned n) { words[n/32]&=~(1u<<(n%32)); }
