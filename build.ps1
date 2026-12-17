@@ -1,6 +1,6 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
 $driveName = "${Drive}:"
@@ -13,6 +13,7 @@ if ($LASTEXITCODE) { throw 'Could not map build directory' }
 try {
     $overlay = "$PSScriptRoot/plugin"
     $artifact = 'PlaceAnything.3gx'
+    if ($SeatTrace -and $Comparison) { throw 'Choose one diagnostic build' }
     if ($Comparison) {
         $options = @($Comparison,'--start',$StartIndex)
         if ($Follow) { $options += '--follow' }
@@ -24,7 +25,18 @@ try {
         $overlay = "$PSScriptRoot/local/comparison"
         $artifact = "Comparison-$Comparison.3gx"
     } elseif ($Follow -or $Matched -or $Review -or $Motion -or $StartIndex) { throw 'Select a comparison scene first' }
-    Copy-Item "$overlay/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
+    if ($SeatTrace) {
+        $source = Get-Content "$overlay/Outdoor.cpp" -Raw
+        $probe = Get-Content "$PSScriptRoot/tools/comparison/seat_trace.inc" -Raw
+        $entry = 'void modelMatrix(u32 node,const Transform* source) {'
+        $site = '    auto tracked=findPreview(actor);'
+        if (!$source.Contains($entry) -or !$source.Contains($site)) { throw 'Unknown model callback' }
+        $source.Replace($entry, "$probe`n$entry").Replace($site, "    seat_trace::sample(actor,node);`n$site") |
+            Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = 'SeatTrace.3gx'
+    } else {
+        Copy-Item "$overlay/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
+    }
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.
     (Get-Item "$repo/src/Outdoor.cpp").LastWriteTimeUtc = [DateTime]::UtcNow
@@ -64,6 +76,8 @@ try {
         & C:/devkitPro/msys2/usr/bin/bash.exe -lc "export PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:`$PATH; cd $path && make DEVMODE=0 -j8"
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
+        $hasSeats = [bool]($symbols -match 'seat_trace::sample')
+        if ($hasSeats -ne [bool]$SeatTrace) { throw 'Wrong seat trace build' }
         $hasSampler = [bool]($symbols -match 'comparison::step\(')
         if ($hasSampler -ne [bool]$Comparison) { throw 'Wrong comparison build' }
         if ($LASTEXITCODE -or !($symbols -match 'CTRPluginFramework::AddOutdoor\(') -or

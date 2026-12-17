@@ -1035,3 +1035,27 @@ The lab chair 2B42 (R209 house) and massage chair 2C71 (R206 house) both matched
 | Captain, matched walk | 3823 / 3877 | 4183 / 4237 | 0.016 / 0.016 |
 
 Use 24 entry samples starting at frame 1, then 26 exit samples or 41 for the captain. House samples are R206 except for the lab chair. These are peak differences between pairwise bone distances in game units. They do not measure the chair mesh.
+
+### Buffered seat comparison
+
+R211 replaced per-model text writes with an in-memory trace and guest ticks. The apparent difference in recliner motor duration in R210 disappeared. At this sampling rate 0100099C stayed live for 55 samples (1.98 s) and 0100099D for 166 samples (5.90 s) in **both** scenes. The ending handle lasted 56 samples in the house and 57 in town.
+
+R212 and R213 suspended test input file polling and player log writes during action 124. The automation requested exit at seated frame 275 in both profiles. The [optional recorder](test.md#buffered-seat-comparison) buffers at most 400 records of 488 bytes and flushes after standing. The normal plugin excludes the recorder and test controls.
+
+| Trial | Peak player pose error | Peak joint translation component error | Peak joint rotation component error |
+| --- | ---: | ---: | ---: |
+| Massage recliner 2F8D | 0.001935 | 0 | 0.000103 |
+| Massage chair 2C71 | 0.001935 | 0.001396 | 0 |
+| Lab chair 2B42 | 0.001935 | 0 | 0.000184 |
+| Captain’s seat 2E51, contact start | 0.001753 | Material only | Material only |
+| Captain’s seat 2E51, matched walk | 0.001753 | Material only | Material only |
+
+The comparison covers 329 updates per front approach and 344 per side approach, including state changes at frame zero. The sampled furniture animation frame matched throughout. Each front seat had two skeletal joints. The massage chair's moving joint travelled 10.64 game units from its starting point and the recliner tilted about 45 degrees in both scenes. The captain’s seat uses material animation. Its surface appearance needs a separate comparison.
+
+The pose metric uses the largest absolute difference between matching distances among the player's base, hands and feet. Translation and pose use game units. Rotation uses dimensionless matrix entries. For each seated update subtract the entry matrix for that joint and project the change onto the initial root axes to remove the village curve. This measures motion, not absolute alignment. Samples use floating point rather than the earlier hundredth-unit coordinates. Matching the walk and seated duration removed the large residual blend differences. The test does not justify forcing the player into a fixed entry pose.
+
+R212 observed the recliner start and motor handles at frames 8 and 71 for 56 and 176 samples respectively, with guest lifetimes of 1,872 and 5,883 ms in both scenes. The motor handle remained live at frame 246. Neither trace showed a new ending handle then. The earlier slower runs did. The lab and massage chair effects started on frame 3 and remained live for about 9,317 ms. The captain's loop did not acquire a new handle on every cycle, even across two house runs. A handle is evidence of the sound engine state. Only one slot is sampled and an absent transition cannot establish silence. Avoid injecting a duplicate ending or forcing loop restarts. Actual audio output remains unverified.
+
+The normal build now skips the diagnostic heap walk and three synchronous Curve log writes per loaded actor unless `Vapecord/TraceFurniture.flag` exists at startup. It retains the first 30 matrix updates for readiness and updates XZ continuously for movement. This change does not alter the live actor limit, the sound bank budget or the save format.
+
+R214 repeated the five outdoor trials with Curve diagnostics disabled. The measured errors against R213 house matched the table above. The recliner motor lasted 5,882.96 ms in each scene. The event log recorded four seat placements, two independent turns of the restored tabletop TV and zero Curve samples. All eight player checksums and seven placement records passed in each isolated profile.

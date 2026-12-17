@@ -116,6 +116,8 @@ bool needIndoorParams(u32 kind,u32 stage) {
         reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(kind,stage);
 }
 using outdoor::Transform;
+// Set once before the game hooks are enabled.
+bool renderDiagnostics=false;
 struct PreviewTrace {
     std::atomic<u32> actor{0}, matrices{0}, flight{0}, intervalUs{0}, stageFree{0};
     u64 start=0;
@@ -192,7 +194,11 @@ void modelMatrix(u32 node,const Transform* source) {
     // even after the startup diagnostics have finished.
     trace.x.store(outdoor::fixed(pivot[0]),std::memory_order_relaxed);
     trace.z.store(outdoor::fixed(pivot[2]),std::memory_order_relaxed);
-    if (trace.matrices.load()<180) {
+    // Readiness only needs the first 30 updates. Keep timing probes and
+    // the heap walk out of the normal model callback.
+    if (!renderDiagnostics) {
+        if (trace.matrices.load(std::memory_order_relaxed)<30) ++trace.matrices;
+    } else if (trace.matrices.load()<180) {
         trace.y=outdoor::fixed(pivot[1]);
         trace.cx=outdoor::fixed(model.m[3]);
         trace.cy=outdoor::fixed(model.m[7]);
@@ -366,7 +372,8 @@ u32 fieldForFurniture() {
 }
 
 void report() {
-    for (unsigned i=0;i<previewSlots;++i) reportRender(traces[i],i);
+    if (renderDiagnostics)
+        for (unsigned i=0;i<previewSlots;++i) reportRender(traces[i],i);
     u32 code=event.exchange(None);
     if (!code) return;
     auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X net %X | TV %08X fn %08X | yaw %04X from %08X to %08X\n",
@@ -2000,6 +2007,7 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
+    renderDiagnostics=File::Exists("E:/Vapecord/TraceFurniture.flag")==1;
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
     benchLoopHook.Initialize(0x630A00,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairInitHook.Initialize(0x18D108,reinterpret_cast<u32>(&chairAnimations)).SetFlags(USE_LR_TO_RETURN);
