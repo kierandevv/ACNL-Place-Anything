@@ -1050,12 +1050,59 @@ R212 and R213 suspended test input file polling and player log writes during act
 | Captain’s seat 2E51, contact start | 0.001753 | Material only | Material only |
 | Captain’s seat 2E51, matched walk | 0.001753 | Material only | Material only |
 
-The comparison covers 329 updates per front approach and 344 per side approach, including state changes at frame zero. The sampled furniture animation frame matched throughout. Each front seat had two skeletal joints. The massage chair's moving joint travelled 10.64 game units from its starting point and the recliner tilted about 45 degrees in both scenes. The captain’s seat uses material animation. Its surface appearance needs a separate comparison.
+The comparison covers 329 updates per front approach and 344 per side approach, including state changes at frame zero. The sampled furniture animation frame matched throughout. Each front seat had two skeletal joints. The massage chair's moving joint travelled 10.64 game units from its starting point and the recliner’s footrest rotated about 45 degrees in both scenes. The captain’s seat uses material animation. See the [panel comparison](#captains-seat-panel) below.
 
 The pose metric uses the largest absolute difference between matching distances among the player's base, hands and feet. Translation and pose use game units. Rotation uses dimensionless matrix entries. For each seated update subtract the entry matrix for that joint and project the change onto the initial root axes to remove the village curve. This measures motion, not absolute alignment. Samples use floating point rather than the earlier hundredth-unit coordinates. Matching the walk and seated duration removed the large residual blend differences. The test does not justify forcing the player into a fixed entry pose.
 
-R212 observed the recliner start and motor handles at frames 8 and 71 for 56 and 176 samples respectively, with guest lifetimes of 1,872 and 5,883 ms in both scenes. The motor handle remained live at frame 246. Neither trace showed a new ending handle then. The earlier slower runs did. The lab and massage chair effects started on frame 3 and remained live for about 9,317 ms. The captain's loop did not acquire a new handle on every cycle, even across two house runs. A handle is evidence of the sound engine state. Only one slot is sampled and an absent transition cannot establish silence. Avoid injecting a duplicate ending or forcing loop restarts. Actual audio output remains unverified.
+R212 observed the recliner start and motor handles at frames 8 and 71 for 56 and 176 samples respectively, with guest lifetimes of 1,872 and 5,883 ms in both scenes. The motor handle remained live at frame 246. Neither trace showed a new ending handle then. The earlier slower runs did. The lab and massage chair effects started on frame 3 and remained live for about 9,317 ms. The captain's loop did not acquire a new handle on every cycle, even across two house runs. A handle is evidence of the sound engine state. R212 sampled one slot. [The second slot explains the missing starts](#overlapping-seat-sounds). Avoid injecting a duplicate ending or forcing loop restarts. Actual audio output remains unverified.
 
 The normal build now skips the diagnostic heap walk and three synchronous Curve log writes per loaded actor unless `Vapecord/TraceFurniture.flag` exists at startup. It retains the first 30 matrix updates for readiness and updates XZ continuously for movement. This change does not alter the live actor limit, the sound bank budget or the save format.
 
 R214 repeated the five outdoor trials with Curve diagnostics disabled. The measured errors against R213 house matched the table above. The recliner motor lasted 5,882.96 ms in each scene. The event log recorded four seat placements, two independent turns of the restored tabletop TV and zero Curve samples. All eight player checksums and seven placement records passed in each isolated profile.
+
+### Overlapping seat sounds
+
+R215, EUR Welcome amiibo 1.5, isolated Azahar profiles. The apparent gaps in R212 came from the recorder. The game's sound query at 0x2C5450 checks two handles at offsets 0x4C and 0x50. Each live handle identifies its sound at +0xB0. Reading the cached cue at +0x54 with the first handle alone hid simultaneous sounds.
+
+* Recliner 2F8D started 0100099C at seated frame 8 and 0100099D at 71. At frame 246 the first slot was still running the motor while the second started 0100099E in both rooms.
+* Captain’s seat 2E51 started 0100090E on frame 13 and every 24 frames through 253. All eleven starts appeared in each of two approaches per scene. The split between slots and the time each handle remained active varied. Both scenes also produced a trigger on exit action 126 frame zero in these trials.
+* For the massage and lab chairs, the seated references are 0100084C and 0100084B respectively at frame 3. The reader checks action 124 separately from the entry and exit sounds.
+
+Keep native sound scheduling. Adding a manual restart would risk double playback. The test records sound engine activity. It cannot measure the output mix, attenuation or speaker quality.
+
+R216 writes an eight-byte header (`SAT2`, then a little-endian frame count) before each batch of up to 400 samples of 496 bytes. The extra two words hold the second cue and handle. The reader follows each active combination across slots, including replacements between consecutive samples. This instrumentation is confined to the [diagnostic build](test.md#buffered-seat-comparison).
+
+### Captain’s seat panel
+
+The captain’s seat uses material animation, so matching the player’s joints cannot verify its panel. On the second east approach in R216, request top-screen captures every four seated updates from 48 through 72. Follow the square below the left edge of the console as the camera moves. The table gives RGB samples from that square, with frame labels referring to the capture request. The test did not measure display latency.
+
+| Requested update | House | Town | Appearance |
+| ---: | --- | --- | --- |
+| 48 | 255, 68, 24 | 255, 89, 41 | Red |
+| 52 | 255, 68, 24 | 255, 89, 41 | Red |
+| 56 | 255, 186, 255 | 255, 210, 255 | Pink |
+| 60 | 255, 194, 255 | 255, 214, 255 | Pink |
+| 64 | 255, 182, 255 | 255, 214, 255 | Pink |
+| 68 | 24, 28, 41 | 32, 32, 41 | Dark |
+| 72 | 255, 68, 24 | 255, 89, 41 | Red |
+
+The colour cycle matched at these points under different scene lighting. The first captain trial and first recliner trial ran without screenshots to isolate the sound measurements.
+
+### R216 verification
+
+All five paired trials passed `--check-cues` with the versioned recorder. The first recliner ending remained live for 2,130.26 ms in the house and 2,130.20 ms in town. The two captain approaches per scene included all eleven seated loop triggers each. The massage chair started its effect at frame 3. These were muted tests.
+
+Front views of the massage chair show the seated player moving with the effect in both scenes. A separate side view after turning the recliner east identifies the rotating joint as the **footrest**. It was down near update 5, extended near 78 and returning near 271 in both scenes. The backrest stayed upright. The automation still tried to leave south after rotation, which did not dismount in either scene. This last visual check ended seated and was excluded from the five complete comparisons. Retest a forward exit after rotation with orientation-aware controls.
+
+### R217 rotated recliner
+
+Repeat the R216 check using the seat’s forward direction for exit. Turn right from the southern tile before each trial, walk in from 31 units in front and request a forward exit on seated update 275. These are the peak differences across the four 329-sample comparisons.
+
+| Facing | Player pose | Footrest rotation component |
+| --- | ---: | ---: |
+| East | 0.001779 | 0.000075 |
+| North | 0.002162 | 0.000103 |
+| West | 0.001743 | 0.000075 |
+| South | 0.001940 | 0.000103 |
+
+All four pairs matched the animation phase and sound starts, including the overlapping ending. Both profiles returned to action 6 after each exit. Y removed the recliner after the fourth turn. The earlier failed southward exit while facing east came from the test controls. No runtime override was needed.

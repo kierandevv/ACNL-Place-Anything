@@ -5,14 +5,17 @@ struct Frame {
     u64 tick;
     u32 room, item, action, clip, frame, cue, handle, joints;
     float phase, matrices[8][12], pose[5][3];
+    u32 secondCue, secondHandle;
 };
-static_assert(sizeof(Frame)==488, "Unexpected seat trace layout");
+static_assert(sizeof(Frame)==496, "Unexpected seat trace layout");
 static Frame samples[400];
 static unsigned count;
 static u32 target;
 
 static bool supported() {
-    return matches(0x4ECB44,0xE92D4070) && matches(0x57022C,0xE59012D0) &&
+    return matches(0x2C5450,0xE280204C) && matches(0x2C5454,0xE590004C) &&
+           matches(0x2C545C,0x159030B0) && matches(0x2C5470,0xE5922004) &&
+           matches(0x2C5478,0x159220B0) && matches(0x4ECB44,0xE92D4070) && matches(0x57022C,0xE59012D0) &&
            matches(0x70A7B0,0xE3520000) && matches(0x745958,0xE5940220) &&
            matches(0x745960,0xE5911018) && matches(0x745968,0xE5900004);
 }
@@ -58,8 +61,10 @@ __attribute__((noinline)) void sample(u32 actor,u32 node) {
     if (actor!=target) return;
     if (action<123 || action>126) {
         if (count && samples[count-1].action==126) {
-            File out("E:/Vapecord/SeatTrace.bin",File::RWC|File::APPEND);
-            if (out.IsOpen()) out.Write(samples,count*sizeof(Frame));
+            File out("E:/Vapecord/SeatTrace2.bin",File::RWC|File::APPEND);
+            const u32 header[]={0x32544153,count}; // SAT2, then number of frames
+            if (out.IsOpen() && out.Write(header,sizeof(header))==0)
+                out.Write(samples,count*sizeof(Frame));
         }
         count=target=0;
         return;
@@ -78,8 +83,12 @@ __attribute__((noinline)) void sample(u32 actor,u32 node) {
     row.frame=frame;
     const auto sound=*reinterpret_cast<const u32*>(actor+0x300);
     if (sound) {
-        row.cue=*reinterpret_cast<const u32*>(sound+0x54);
+        // Match the game's two-slot query. The cached cue at +0x54
+        // can outlive playback and does not identify both voices.
         row.handle=*reinterpret_cast<const u32*>(sound+0x4C);
+        row.secondHandle=*reinterpret_cast<const u32*>(sound+0x50);
+        if (row.handle) row.cue=*reinterpret_cast<const u32*>(row.handle+0xB0);
+        if (row.secondHandle) row.secondCue=*reinterpret_cast<const u32*>(row.secondHandle+0xB0);
     }
     using Phase=float (__attribute__((pcs("aapcs-vfp"))) *)(u32);
     row.phase=reinterpret_cast<Phase>(0x57022C)(actor);
