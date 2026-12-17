@@ -854,3 +854,18 @@ Tapping a dresser indoors can produce more than a menu and a drawer animation. S
 The normal outdoor storage service keeps ownership of the player and inventory. EUR WA AcPlayer::PlayAnim at 0x68D62C is the target of the call at 0x6823F8. Both are checked before enabling the plugin. The presentation path must never invoke the indoor-only action handlers.
 
 All seven previously sampled dresser cases reached menu 3D and returned to idle. The first retest showed one idle sample on update 8 between the grip and the opening. Maintaining the grip pose through the standing action handoff removed it. The opening, waiting and closing clip transitions then matched the house. The class 26 control kept 159 until update 109. During a failed test a resident holding a shovel used action 75 instead. That run is excluded.
+
+## Player position after sliding (R191–R192)
+
+The earlier check of actor XZ and facing missed a second displacement in the rendered player. When the slide ended the plugin moved current and previous XZ by one tile, but the animation still contributed its own local translation. The resident could appear a tile ahead of the collision position and stay offset during idle.
+
+The EUR WA indoor end handlers at ModuleIndoor +0x518C8 and +0x51910 both write the destination and then call the import at +0x3B7C. This resolves to 0x1AC034, which clears the human model's local root translation. The outdoor path now does this once at the same handoff. The wind-up and travel use the facing of the selected tile. Independent tabletop movement holds the player in place and uses a stationary grip during travel. It does not apply the floor step.
+
+In an isolated Azahar town, log actor position (+0x14), previous position (+0x20), map position (+0x424) and model base (+0x460). Compare the final travel sample with the very next update, before any test repositioning. Values below are absolute Z changes in game units for a north-facing desktop TV. One tile is 32 units.
+
+| Input | Map before fix | Map after fix | Model base before fix | Model base after fix |
+|---|---:|---:|---:|---:|
+| Push | 31.8 | 0.0 | 32.4 | 1.3 |
+| Pull | 31.8 | 0.0 | 32.1 | 0.8 |
+
+R192 recorded 12 completed floor steps with both directions of travel on all four headings. At the handoff, actor XZ advanced 32 units and the map position stayed within 0.4 units of the new actor position. A TV on a ranch table slid away and back without changing player XZ. This is an emulator regression check for the recorded cases. Other footprints and physical hardware still need testing.

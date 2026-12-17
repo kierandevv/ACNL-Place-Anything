@@ -37,7 +37,10 @@ int main() {
     for (bool pull:{false,true}) {
         Drag d{1,pull,0,0};
         for (;d.tick<=6;++d.tick) assert(d.active() && !d.moving() && unsigned(d.clip())==(pull?160:162));
-        for (;d.tick<=31;++d.tick) assert(!d.finished() && unsigned(d.clip())==(pull?161:163));
+        for (;d.tick<=31;++d.tick) {
+            assert(!d.finished() && unsigned(d.clip())==(pull?161:163));
+            assert(d.clip(true)==Motion::hold);
+        }
         assert(d.finished());
     }
     assert(pickupStep(3,196,166,2,true)==Cue::wait);

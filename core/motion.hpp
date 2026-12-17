@@ -23,7 +23,8 @@ struct Drag {
     bool active() const { return tick!=0; }
     bool moving() const { return tick>windupFrames; }
     bool finished() const { return tick>windupFrames+slideFrames; }
-    Motion clip() const {
+    Motion clip(bool tabletop=false) const {
+        if (moving() && tabletop) return Motion::hold;
         if (moving()) return pull ? Motion::pull : Motion::push;
         return pull ? Motion::pullBegin : Motion::pushBegin;
     }

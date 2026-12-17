@@ -413,6 +413,8 @@ bool profile() {
         matches(0x6E5188,0xEBFFFEEC) &&
         matches(0x611E78,0xE59F0138) &&
         matches(0x6823F8,0xEB002C8B) && matches(0x68D62C,0xE92D43F0) &&
+        matches(0x1AC034,0xE2800F6D) && matches(0x1AC044,0xEB0D02FD) &&
+        matches(0x1AC060,0xED800A03) && matches(0x1AC068,0xED800A0B) &&
         matches(0x677D88,0xE92D47F0) &&
         matches(0x677DC0,0xE1E090BE) &&
         matches(0x677E04,0xE3A010C4) &&
@@ -1490,7 +1492,9 @@ bool input(u32 player) {
                 slide(i,gripActor,dx,dz,drag.pull);
             event=result;
             if (result!=Push && result!=Pull) { grip=Grip{}; return ok; }
-            playMotion(player,drag.clip(),outdoor::slideFrames);
+            // A tabletop slide has no player step to absorb a walking root.
+            const u16 yaw=outdoor::slideYaw(dx,dz,drag.pull);
+            playMotion(player,drag.clip(grip.upper),outdoor::slideFrames,&yaw);
         }
         if (drag.finished()) {
             // The player clip supplies root motion until the last frame.
@@ -1502,6 +1506,10 @@ bool input(u32 player) {
                 auto previous=reinterpret_cast<float*>(player+0x20);
                 previous[0]=pos[0]=drag.x+32*dx;
                 previous[2]=pos[2]=drag.z+32*dz;
+                // EndFtrPush and EndFtrPull clear the model's local root
+                // after moving the actor. Otherwise the next pose blends
+                // in another tile of translation on top of that move.
+                reinterpret_cast<void(*)(u32)>(0x1AC034)(player);
             }
             drag={};
             finishMove();
@@ -1588,7 +1596,8 @@ bool input(u32 player) {
             const bool pull=gesture==Gesture::pull;
             const auto pos=reinterpret_cast<const float*>(player+0x14);
             outdoor::Drag start{1,pull,pos[0],pos[2]};
-            if (playMotion(player,start.clip(),outdoor::windupFrames)) drag=start;
+            const u16 yaw=outdoor::slideYaw(-step.dx,-step.dz,false);
+            if (playMotion(player,start.clip(),outdoor::windupFrames,&yaw)) drag=start;
             else event=MoveBlocked;
         }
     }

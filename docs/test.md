@@ -221,6 +221,6 @@ Use a disposable town with two free actor slots, a ranch table, desktop TV, flat
 ## Animation regression checks
 
 1. Display a desktop TV on flat ground with three clear tiles in front. Tap A briefly. Check the short two-handed reach and the screen change. Hold A without moving the stick. The hands should stay on the piece without an idle gap or another switch.
-2. After the grab prompt, push and release A during the movement. Steer sideways briefly before the move finishes. Repeat for a pull. The player should remain facing the TV throughout and finish one tile forward or back. With space behind, the return trip should restore both starting tiles.
+2. After the grab prompt, push and release A during the movement. Steer sideways briefly before the move finishes. Repeat for a pull. The player should remain facing the TV throughout and finish one tile forward or back. With space behind, the return trip should restore both starting tiles. Watch the transition to idle for an extra step or a snap. Repeat facing all four directions and check that the resident stays in place during L + A tabletop slides.
 3. Try both sideways directions. Let go during a quarter turn. The hands should follow the turn through recovery. Try holding A and the stick for a second turn.
 4. With an empty pocket, press Y. Watch the piece shrink and verify one return. Display it again. Repeat with the TV on a ranch table. The tabletop reach should be higher, the table should remain, and the freed spot should accept another item. Check full pockets separately.

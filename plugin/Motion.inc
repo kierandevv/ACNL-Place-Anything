@@ -17,17 +17,17 @@ bool loadPose(u32 tableAddr,u32 stageHeap) {
     return regular && !pending;
 }
 
-bool playMotion(u32 player,Motion motion,s16 frames=0) {
+bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr) {
     if (!player || !inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) return false;
     const u16 id=static_cast<u16>(motion);
     const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
     const auto banks=*reinterpret_cast<const u16*>(humanTable+0x35E2);
     if (!outdoor::motionReady(motion,banks,clips[4*id],clips[4*12])) return false;
     // StartAnimation, pose REST. The clip length controls return to input.
-    typedef bool (__attribute__((pcs("aapcs-vfp"))) *Start)(u32,u16,u8,u32,float,u8,s16,int);
+    typedef bool (__attribute__((pcs("aapcs-vfp"))) *Start)(u32,u16,u8,const u16*,float,u8,s16,int);
     // State 6 plays the furniture's own pickup sound.
     const int effect=-1;
-    return reinterpret_cast<Start>(0x677D88)(player,id,4,0,6.f,0,frames,effect);
+    return reinterpret_cast<Start>(0x677D88)(player,id,4,yaw,6.f,0,frames,effect);
 }
 
 // AcPlayer::PlayAnim changes the rendered pose without replacing the
