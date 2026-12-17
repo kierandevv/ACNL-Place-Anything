@@ -32,6 +32,9 @@ int main() {
     assert(testLimit("17",2,12,24)==17);
     assert(testLimit("0",1,12,24)==12);
     assert(testLimit("25",2,16,24)==16);
+    assert(testLimit("32",2,16,24)==16);
+    assert(testLimit("32",2,16,32)==32);
+    assert(testLimit("33",2,16,32)==16);
     assert(testLimit("1z",2,16,24)==16);
     assert(testLimit("",0,16,24)==16);
 }

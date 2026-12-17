@@ -57,13 +57,13 @@ Muted Azahar, European Welcome amiibo 1.5, disposable town. The numbers are arch
 
 | Item and scene | Turn | Push | Pull | Shrink → pocket | First player handle frame |
 |---|---|---|---|---|---|
-| Fan 2BA3 inside | 2011 | 2265 | 2179 | 2324 → 2344 | 21 |
-| Fan 2BA3 outside | 6165 | 6249 | 6337 | 6400 → 6420 | 21 |
+| Paper tiger 2BA3 inside | 2011 | 2265 | 2179 | 2324 → 2344 | 21 |
+| Paper tiger 2BA3 outside | 6165 | 6249 | 6337 | 6400 → 6420 | 21 |
 | Cushion 2D42 outside | 3415 | 3499 | 3673 | 3796 → 3816 | 21 |
 | Desktop TV 2F28 on ranch table inside | — | — | — | 2869 → 2888 | 23 |
 | Desktop TV 2F28 on ranch table outside | 4809 | 4889 | 5051 | 5109 → 5128 | 23 |
 
-The first TV shrink handle appeared on frame 4 in both scenes. The blocked fan push indoors (2093), blocked cushion push outside (3585) and invalid tabletop push (4971) produced one system error each. No slide accompanied those errors. A refused pickup with full pockets produced neither successful pickup cue. Clearing a test pocket allowed the cushion pickup. The tests used a single Y press per attempt.
+The first TV shrink handle appeared on frame 4 in both scenes. The blocked paper tiger push indoors (2093), blocked cushion push outside (3585) and invalid tabletop push (4971) produced one system error each. No slide accompanied those errors. A refused pickup with full pockets produced neither successful pickup cue. Clearing a test pocket allowed the cushion pickup. The tests used a single Y press per attempt.
 
 These tests establish dispatch, cue identity and pickup timing for the sampled actions. Hardware audibility, final volume, stereo balance and other flooring materials require separate listening checks. [Repeat the tests](test.md#handling-sounds).
 

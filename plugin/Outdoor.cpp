@@ -460,8 +460,7 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
     auto& heap=*reinterpret_cast<u32*>(alloc+4);
     if (!arena.bound) {
         arena.descriptorParent=descriptorParent(parent);
-        const u32 bytes=outdoor::arenaBytes+
-            (arena.descriptorParent!=parent ? outdoor::extraModelBytes : 0);
+        const u32 bytes=outdoor::modelBudget(actorLimit,arena.descriptorParent!=parent);
         if (!create(alloc,bytes,parent,name,direction,1) || !heap) return false;
     } else heap=arena.heap;
     graphicsBank=arena.bound;
@@ -480,10 +479,11 @@ u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
     auto& g=graphics[area];
     if (size!=outdoor::graphicsSlot[channel] || metadata!=1000 || stage!=arena.parent ||
         !g.expects(bank,parent)) return 0;
-    if (!bank && arena.descriptorParent!=stage && !matches(0x952CA8,arena.descriptorParent))
+    const u32 meta=outdoor::useOffline(actorLimit,area) ? arena.descriptorParent : stage;
+    if (!bank && meta!=stage && !matches(0x952CA8,meta))
         return 0;
     const u32 heap=bank ? g.heap : create(outdoor::graphicsBytes[area],name,parent,
-                                         outdoor::descriptorBytes(actorLimit),arena.descriptorParent);
+                                         outdoor::descriptorBytes(actorLimit),meta);
     if (heap) g.attach(parent,heap);
     return heap;
 }
@@ -2457,9 +2457,13 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     const bool accepted=memoryReady && profile() && outdoor::budgetReady(matches);
-#ifdef OUTDOOR_HARDWARE
+#if defined(OUTDOOR_HARDWARE) || defined(OUTDOOR_CAPACITY_TRIAL)
+#ifdef OUTDOOR_CAPACITY_TRIAL
+    actorLimit=16;
+#else
     const bool newer=System::IsNew3DS();
     actorLimit=newer ? 16 : 12;
+#endif
     File config;
     char limit[4]={};
     if (File::Open(config,"E:/Vapecord/OutdoorLimit.txt",File::READ)==File::SUCCESS) {
@@ -2467,10 +2471,15 @@ void AddOutdoor(PluginMenu* menu) {
         if (n && n<=sizeof(limit) && config.Read(limit,n)==File::SUCCESS)
             actorLimit=outdoor::testLimit(limit,n,actorLimit,previewSlots);
     }
+#ifdef OUTDOOR_CAPACITY_TRIAL
+    const auto line=Utils::Format("Outdoor density trial | cap %u | profile %u\n",
+                                  actorLimit,unsigned(accepted));
+#else
     const auto line=Utils::Format("Outdoor HW1 | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
         u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
         newer ? "New" : "Old",actorLimit,edition.audio,edition.stats,edition.late,
         unsigned(memoryReady),unsigned(accepted),mismatchSite,expectedWord,observedWord);
+#endif
     File log("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     log.Write(line.data(),line.size());
 #endif

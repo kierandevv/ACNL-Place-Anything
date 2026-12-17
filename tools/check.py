@@ -128,13 +128,17 @@ def main():
             (path / 'eur.bin').write_bytes(code)
         for source in sorted((ROOT / 'core').glob('*test.cpp')):
             exe = path / (source.stem + '.exe')
-            subprocess.run([args.compiler, '-std=c++11', '-Wall', '-Wextra', '-Werror',
-                            '-O2', source, '-o', exe], check=True)
+            flags = [args.compiler, '-std=c++11', '-Wall', '-Wextra', '-Werror', '-O2']
+            subprocess.run([*flags, source, '-o', exe], check=True)
             inputs = [path / 'eur.bin'] if args.game and source.stem == 'preview_test' else []
             if args.catalog and source.stem == 'catalog_test':
                 inputs = [args.catalog]
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
+            if source.stem in ('layout_test', 'stage_test', 'preview_test', 'module_test'):
+                subprocess.run([*flags, '-DOUTDOOR_CAPACITY_TRIAL=1', source, '-o', exe], check=True)
+                subprocess.run([exe, *inputs], check=True)
+                print(f'{source.stem} passed at 32 slots')
 
 
 if __name__ == '__main__':

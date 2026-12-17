@@ -2,6 +2,8 @@
 
 Target the original 3DS first. Preserve the native models, textures, lighting, animation cadence, collision, audio, pocket workflow and saved items. The limit is the highest density that passes the same checks on the target device. A higher configured slot count alone does not qualify.
 
+See [active density measurements](density.md) for the 16, 20, 24 and 32 actor trials and the revised descriptor budget above 24.
+
 ## Baseline and constraints
 
 EUR Welcome amiibo 1.5, commit 0662c0c. Six active slots, 24 saved records per resident. Each slot reserves 96,000 bytes for a model and 2,944 for work at town creation, plus allocator overhead and graphics resources. Six cost 593,664 bytes before overhead. At eight the lower bound is 791,552, at twelve 1,187,328. The 38-entry town table limits indices. It does not tell us how much memory is available.

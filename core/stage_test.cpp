@@ -8,11 +8,17 @@ int main() {
     assert(!canSplitDescriptors(net,stage,previewSlots+1));
     for (unsigned n=1;n<=previewSlots;++n) {
         assert(!canSplitDescriptors(net-1,stage,n));
-        assert(!canSplitDescriptors(net,stage-1,n));
+        const auto minimum=modelBudget(n,true)+4096+(n>24 ? descriptorBytes(n) : 0);
+        assert(!canSplitDescriptors(net,minimum-1,n));
+        assert(canSplitDescriptors(net,minimum,n));
         assert(canSplitDescriptors(net,stage,n));
         assert(descriptorSlots(n)>=n && descriptorSlots(n)<=previewSlots);
         assert(descriptorBytes(n)>=0x280+24*(2*graphicsBlocks*n+1));
-        assert(descriptorBytes(n)<=graphicsMetadata);
+        const auto native=descriptorBytes(n);
+        const auto splitCount=unsigned(useOffline(n,0))+unsigned(useOffline(n,1));
+        assert(splitCount*native+256<=metadataBudget);
+        assert(modelBudget(n,true)+(2-splitCount)*native<=arenaBytes+2*graphicsMetadata);
+        assert(modelBudget(n,false)+2*native<=arenaBytes+2*graphicsMetadata);
     }
     assert(descriptorBytes(12)==10744 && descriptorBytes(16)==13624);
     assert(descriptorBytes(24)==17944);

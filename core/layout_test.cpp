@@ -108,7 +108,10 @@ int main() {
     ActiveSet live{};
     assert(live.slot(layoutSlots)==-1);
     for (unsigned i=0;i<previewSlots;++i) live.add(i,layoutSlots-1-i,i%2);
-    assert(live.occupied==0xFFFFFF && live.records.has(179) && live.records.has(156) && !live.records.has(155) && live.visual==0xAAAAAA);
+    constexpr auto mask=~0u>>(32-previewSlots);
+    assert(live.occupied==mask && live.records.has(179) &&
+           live.records.has(layoutSlots-previewSlots) && !live.records.has(layoutSlots-previewSlots-1) &&
+           live.visual==(mask&0xAAAAAAAAu));
     unsigned count=0;
     for (auto bits=live.occupied;bits;) {
         unsigned i=ActiveSet::take(bits);
@@ -146,19 +149,19 @@ int main() {
         for (unsigned i=0;i<previewSlots;++i) {
             unsigned n=stream.next(cluster,active);
             assert(n<layoutSlots && !active.records.has(n));
-            active.add(23-i,n,i==1);
+            active.add(previewSlots-1-i,n,i==1);
         }
-        assert(active.slot(179)==23 && active.visual==(1u<<22));
+        assert(active.slot(179)==int(previewSlots-1) && active.visual==(1u<<(previewSlots-2)));
         assert(stream.allRetained(active));
         stream.refresh(cluster,20,20,20,20);
         assert(!stream.allRetained(active));
         stream.refresh(cluster,79,22,79,22);
-        active.remove(23,179);
+        active.remove(previewSlots-1,179);
         assert(stream.next(cluster,active)==179);
-        active.add(23,179,false);
+        active.add(previewSlots-1,179,false);
         shelves[179]=emptyItem;
         assert(!stream.reconcile(cluster,s,active,layoutSlots));
-        active.remove(23,179);
+        active.remove(previewSlots-1,179);
         assert(stream.reconcile(cluster,s,active,layoutSlots));
         assert(!cluster.pieces[179].item);
         stream.refresh(cluster,20,20,20,20);

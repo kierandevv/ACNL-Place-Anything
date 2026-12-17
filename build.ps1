@@ -1,7 +1,11 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$CapacityTrial, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
+if ($CapacityTrial) {
+    if ($Hardware -or $Comparison -or $SeatTrace) { throw 'CapacityTrial is a separate Azahar benchmark' }
+    $Benchmark = $true
+}
 if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
 $driveName = "${Drive}:"
 $repo = Join-Path $PSScriptRoot 'refs/Vapecord-ACNL-Plugin'
@@ -43,6 +47,11 @@ try {
         $source = Get-Content "$overlay/Outdoor.cpp" -Raw
         "#define OUTDOOR_BENCHMARK 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
         $artifact = 'Benchmark.3gx'
+    }
+    if ($CapacityTrial) {
+        $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
+        "#define OUTDOOR_CAPACITY_TRIAL 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = 'CapacityTrial.3gx'
     }
     if ($Hardware) {
         $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
@@ -92,6 +101,7 @@ try {
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
         $elfText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path Vapecord_Public.elf)))
         if ($elfText.Contains('Outdoor HW1 | title') -ne [bool]$Hardware) { throw 'Wrong hardware build' }
+        if ($elfText.Contains('Outdoor density trial') -ne [bool]$CapacityTrial) { throw 'Wrong capacity build' }
         $hasBench = [bool]($symbols -match 'benchmark::window')
         if ($hasBench -ne [bool]$Benchmark) { throw 'Wrong benchmark build' }
         $hasSeats = [bool]($symbols -match 'seat_trace::sample')

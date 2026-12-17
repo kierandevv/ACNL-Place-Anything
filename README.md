@@ -8,6 +8,8 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 [CPU and frame pacing results](docs/optimisation.md#route-results) cover a fixed Azahar route with 0, 8 and 24 nearby pieces. The active limits are unchanged. [Memory tests](docs/graphics.md#memory-and-fragmentation-follow-up) fit ten Alpine Dressers in the same test area that previously fit nine. The game can still run out of contiguous memory before reaching the configured actor limit.
 
+[Azahar density tests](docs/density.md) reached 32 active cushions in a separate experimental build. The standard build still supports up to 24 active pieces. Heavier items can reach the memory limit earlier.
+
 ## 3DS hardware trial
 
 [Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. The original 1.5 address map is provisional. A player reported a successful initial 3DS trial. Formal hardware measurements are still pending. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.

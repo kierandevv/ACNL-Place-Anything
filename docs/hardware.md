@@ -2,6 +2,8 @@
 
 **Experimental and offline only. A player reported a positive first 3DS trial before the villager routing change. The console model, exact build and performance measurements remain unconfirmed.** The European original cartridge profile is provisional. This folder contains a local test, not a release.
 
+The [32-slot capacity trial](density.md) is for an isolated Azahar profile. Both hardware builds still accept at most 24 slots. Keep 12 on Old or 16 on New for the first physical run.
+
 ## First test on the European original
 
 1. Confirm the game is updated to 1.5. Back up the town, both matching `Vapecord/Outdoor-*.bin` files if present, and your existing plugin folder. Use a disposable town or a save you can restore. Do not override a version warning.

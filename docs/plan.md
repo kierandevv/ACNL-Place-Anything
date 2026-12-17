@@ -35,6 +35,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Check the [fallback boundary and both hardware configurations in Azahar](graphics.md#azahar-verification). Verify room returns, pickup, replacement, backing reservations and complete unload.
 - [ ] Measure sustained physical 3DS headroom and additional customised items before raising any active ceiling.
 
+## Active density trials
+
+- [x] Audit every mask through slot 31. Compile host tests for both work pool sizes and exercise the top bit, legacy layout reading and borrowed heap teardown.
+- [x] Keep the 32-slot benchmark separate from the normal build and hardware packages. Preserve the stage and offline parent budgets.
+- [x] Compare [16, 20, 24 and 32 live actors](density.md). Check a middle withdrawal and replacement, an over-cap request and repeated streaming. Record update intervals and memory recovery.
+- [x] Repeat with mixed furniture, a high-slot replacement and a building transition. Keep physical 3DS verification separate.
+
 ## Phase 2 • streaming and storage
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.

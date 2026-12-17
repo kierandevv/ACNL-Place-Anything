@@ -43,6 +43,16 @@ static void checkTable(const char* path) {
 
 int main(int argc,char** argv) {
     if (argc==2) checkTable(argv[1]);
+    {
+        Previews tops{};
+        size_t index=0;
+        for (unsigned i=0;i<previewSlots;++i)
+            assert(tops.reserveTop(index) && index==i);
+        assert(tops.upper==(UINT32_MAX>>(32-previewSlots)));
+        assert(!tops.reserveTop(index));
+        tops.release(previewSlots-1);
+        assert(tops.reserveTop(index) && index==previewSlots-1);
+    }
     Structure buildings[56]{};
     for (auto& b:buildings) b={0xFC,65,65};
     assert(!houseAccess(buildings,56,65,65));
