@@ -8,6 +8,30 @@ Up to **24 nearby actors** can be live. A heavy group can exhaust the model or g
 
 Use pockets → furniture → **Display** as before. No new menu, cheat setting or hotkey is required.
 
+## Furniture during the door fade
+
+Previously, restoration waited for normal player input and then polled every twelve updates. Blocked tiles could add a full poll interval each. On a cold start or a house exit the mod now starts during the opening circle. It waits for the village manager, local player, map, offline state and resident inventory. Only the restore path can run during the loading flag, while the door action (72) still owns input. Ordinary placement and interactions still require a fully loaded room.
+
+At most four requests run per door update. Each request rechecks the model and graphics space including outstanding actors. A blocked or retiring piece ends the batch. Subsequent updates can try other records. Repeated blocked-tile alerts are limited to one during this early pass. If the door window is unavailable the normal input path polls immediately on entry. Walking, actor caps, save files and model quality are unchanged.
+
+### Azahar measurements
+
+EUR Welcome amiibo 1.5, offline, 650% speed limit, [developed layouts](developed.md). Each row covers a cold entry and two real house returns per profile. A diagnostic driver shifted the furniture grid around the house in memory for A, leaving some tiles unavailable. For the full cluster it moved the player to the saved grid in B and C. The driver recorded local player updates, native state, first model matrix, room loading, input and game ticks. It did not save those test movements.
+
+| Run | Profile and test | First request | Last model drawing | First input |
+|---|---|---:|---:|---:|
+| R304 baseline | A, 17 models by update 210 | 77 | 178 | 66 |
+| R304 baseline | C, 32 models | 77 | 109 | 66 |
+| R305 after loading flag, one per update | C, 32 | 23 | 55 | 66 |
+| R306 after loading flag, up to four | B and C, 32 | 23 | 34 | 66 |
+| R308 during fade, standard build | A, 18 and C, 24 | 2 | 12–13 | 66 |
+| R309 during fade, Hardware32 | A, 18 | 2 | 18 | 66 |
+| R309 during fade, Hardware32 | B and C, 32 | 2 | 13 | 66 |
+
+Drawing means every counted actor reached native state 2 and had at least one model matrix. The existing longer interaction checks still apply. In C the last model went from 1.52–1.54 seconds after control to 1.77 seconds before control in game time. R307 screen captures showed incomplete scenery with the later start. R308 showed furniture through the opening circle at update 12 and the surrounding models by update 20. A lamp shade could still change as its state settled. No guarantee covers every visible frame, tabletop dependency or console.
+
+The longest measured R309 interval after input resumed was 46 ms through update 210. Transition work still took up to 192 ms in a single interval. This moves work earlier and does not eliminate loading time. Keep the conservative physical defaults until real hardware tests cover the fade and memory pressure.
+
 ## Upgrade, backup and recovery
 
 Back up the town and its two matching `sdmc/Vapecord/Outdoor-<resident>-<slot>.bin` files together before changing builds. The plugin accepts the 46-byte versions 1 and 2 and the 256-byte versions 3 and 4. It selects the newest valid generation with the correct resident, checksum and slot parity. Opening a town alone does not rewrite a layout.
@@ -25,7 +49,7 @@ Use `--player 2` for the second resident. Older builds cannot load version 5 and
 - The camera target can trail the player. Rank pieces by the smaller of their player and camera distances, using the larger horizontal axis difference in tiles. A camera target over four tiles from the player is treated as stale. Break ties toward movement and the camera. Predict one tile ahead only after a short move.
 - Consider pieces within ten tiles, with one extra tile ahead. Retain existing actors through thirteen tiles under normal conditions. A table and its children use the same ground anchor. Restore a support first and unload its children first.
 - Cache nearby and retained records in two six-word masks until a player or camera tile changes or the layout changes. Subtract active, dormant and deferred bits before scoring candidates. Scan set bits in ascending order to preserve tie breaks. Skip the eviction scan if no request is pending and all active anchors are retained. Refresh remote ownership in slices of twelve. Recheck a candidate before loading it. Inspect all reservations on initial indexing and before a manual placement. Active loans still receive live checks.
-- At rest the game polls every twelve eligible input updates. A tile crossing shortens the wait to at most three. A successful nearby restore can schedule the next request one update later. Peripheral restores wait three. A scan starts or retires at most one actor. Native animation, collision, sound and graphics updates for live actors keep their usual cadence.
+- At rest the game polls every twelve eligible input updates. A tile crossing shortens the wait to at most three. A successful nearby restore can schedule the next request one update later. Peripheral restores wait three. Outside the door fade, each scan starts or retires at most one actor. Native animation, collision, sound and graphics updates for live actors keep their usual cadence.
 - If space is tight, only retire a farther actor when the incoming anchor is at least two tiles closer. Keep the inner three tiles protected. Inside six tiles only an incoming piece within two tiles can displace another. Check terrain and occupancy first. Preserve seats in use, gripped items, children on tables and playing music within retention range. Temporarily obstructed actors yield to other requests.
 - The live actor mask remains 32 bits for 24 slots. Saved and deferred records use six 32-bit words each. The index and save scratch buffers have fixed sizes. File buffers live outside native callback stack frames. Version 5 stores a 12-byte header, 180 ten-byte entries and a four-byte fingerprint (1,816 bytes). A tabletop item retains the high X flag and a one-based support index including 180.
 

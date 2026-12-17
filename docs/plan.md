@@ -68,6 +68,7 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.
 - [x] Prioritise the player and camera, preload along movement, protect active interactions and keep tables together.
+- [x] [Restore during the door fade](streaming.md#furniture-during-the-door-fade) and compare cold entries and house exits on Azahar.
 - [x] Cache nearby candidates and audit remote dresser ownership in slices.
 - [x] Test cold starts, both save paths, repeated building visits, high record indices, pressure and walking in isolated Azahar copies. See [test results](streaming.md).
 

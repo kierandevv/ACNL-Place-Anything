@@ -10,6 +10,8 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 [Azahar density tests](docs/density.md) reached 32 active cushions in a separate experimental build. The standard build still supports up to 24 active pieces. Heavier items can reach the memory limit earlier.
 
+[Door fade restoration](docs/streaming.md#furniture-during-the-door-fade) starts loading nearby furniture while the player steps outside.
+
 ## 3DS hardware trial
 
 [Developed town tests](docs/developed.md) cover custom buildings, a native actor blocking restoration and cold reloads at 32 pieces.

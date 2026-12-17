@@ -112,7 +112,7 @@ struct TopMotion {
 void finishPickup();
 Hook inputHook, resetHook, shortResetHook, commitHook;
 outdoor::Layout layout{};
-bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false;
+bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false, storedAnnounced=false;
 // Keep the idle scan cheap. After a successful transition, spread the
 // rest of the cluster over separate updates without waiting a full poll.
 constexpr unsigned idlePoll=12, streamPoll=3;
@@ -325,9 +325,9 @@ const StageInfo* moduleInfo(u32 stage) {
     pocketSound={};
     pickupCue=PickupCue{};
     loading=stage==0;
-    restoreAnnounced=false;
+    restoreAnnounced=storedAnnounced=false;
     stream=outdoor::Stream{};
-    untilPoll=idlePoll;
+    untilPoll=1;
     for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
     used=0;
@@ -873,14 +873,17 @@ bool profile() {
         guard(0x690078,manager-4) && guard(0x690564,pool) && guard(0x690588,0x17700) &&
         guard(0x4E9720,table) && guard(0x88919C,38);
 }
-bool inTown() {
-    if (Game::GetRoom()!=0 || Game::IsRoomLoading() || Game::IsGameSaving() ||
+bool offlineTown() {
+    if (Game::GetRoom()!=0 || Game::IsGameSaving() ||
         Game::GetGameMode()!=Game::OFFLINE) return false;
     // Same checks as VapeCord Game::GetOnlinePlayerCount. Its helper
     // walks the regional address table for the global on every call.
     // Cache only the two addresses. Read the live game and count each time.
     static Address count(0x75EFF8),game(0x954648);
     return count.Call<u8>(*reinterpret_cast<const u32*>(game.addr))==0;
+}
+bool inTown() {
+    return !Game::IsRoomLoading() && offlineTown();
 }
 Event eligible(const u32* item,u8* shape=nullptr) {
     if (!item || (*item&0xffff)<0x29DF || (*item&0xffff)>0x30CB) return Invalid;
@@ -1874,7 +1877,7 @@ void walkToSeat(u32 player) {
     event=reinterpret_cast<Sit>(0x5C4E40)(pos,entry.angle,entry.side,0) ? Seat : SeatBusy;
 }
 
-void restoreVillage(u32 player);
+void restoreVillage(u32 player,bool entering=false);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
 #ifdef OUTDOOR_BENCHMARK
@@ -1882,6 +1885,18 @@ bool input(u32 player) {
 #endif
     if (topMotion.actor && !topMotion.delta && (progress.load()&15)==15 &&
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
+    // The village manager and map are available during the door fade,
+    // before the general room-loading flag clears. Only restore here.
+    if (!ok && player && loading && (progress.load()&15)==15 &&
+        *reinterpret_cast<const u8*>(player+0x1A9)==72 && arena.ready(*reinterpret_cast<const u32*>(manager))) {
+        // Each request still checks the live heaps and accounts for
+        // every pending model. Never spin on a blocked or retiring actor.
+        for (unsigned n=0;n<4 && loading;++n) {
+            const auto before=liveActors.occupied;
+            restoreVillage(player,true);
+            if (!(liveActors.occupied&~before)) break;
+        }
+    }
     if (ok && player && (progress.load()&15)==15) {
         if (!loading) reconcile(player);
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
@@ -2175,7 +2190,8 @@ void expandModelPool(u32 mgr) {
     const u32 old=arena.heap;
     const u32 expected=modelBudget(actorLimit,arena.descriptorParent!=arena.parent);
     u32 parent=0;
-    if (!inTown() || Game::GetGameMode()!=Game::OFFLINE ||
+    // poolStatus is reached only from guarded Display or restore.
+    if (!offlineTown() ||
         !matches(old,expHeapType) || !matches(old+32,expected) ||
         !matches(old+36,arena.parent) || !matches(old+usedCountOffset,0) ||
         !matches(expHeapType+0x10,0x55DE3C) ||
@@ -2338,11 +2354,12 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz,bool probe=
     ++used;
     return Restored;
 }
-// One transition per sample. A blocked spot stays stored until the next
+// One transition per call. A blocked spot stays stored until the next
 // approach. Standing over a spot only postpones that particular actor.
-void restoreVillage(u32 player) {
+void restoreVillage(u32 player,bool entering) {
     if (player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
-        !inTown() || Game::BaseInvPointer() || !Game::GetCurrentMap()) return;
+        (!entering && Game::IsRoomLoading()) || !offlineTown() ||
+        Game::BaseInvPointer() || !Game::GetCurrentMap()) return;
     const auto inventory=storage();
     const u32 key=resident(inventory);
     if (!key || !inventory.dresser) return;
@@ -2434,6 +2451,7 @@ void restoreVillage(u32 player) {
             }
             stream.deferred.set(candidate);
         }
+        if (entering && status==WaitForActor) { untilPoll=1; return; }
         if (loading && pressure) event=status;
         loading=false;
         return;
@@ -2441,12 +2459,16 @@ void restoreVillage(u32 player) {
     const Event result=restoreOne(candidate,inventory,px,pz);
     if (result==Waiting) {
         stream.deferred.set(candidate);
-        untilPoll=streamPoll;
-        loading=false;
+        untilPoll=entering ? 1 : streamPoll;
+        if (!entering) loading=false;
         return;
     }
     if (result!=Restored) stream.dormant.set(candidate);
-    else untilPoll=view.range(*incoming)<=6 ? 1 : streamPoll;
+    else untilPoll=entering || view.range(*incoming)<=6 ? 1 : streamPoll;
+    if (entering && result==Stored) {
+        if (storedAnnounced) return;
+        storedAnnounced=true;
+    }
     if ((loading && !restoreAnnounced) || result!=Restored) {
         if (result==Restored) restoreAnnounced=true;
         itemId=layout.pieces[candidate].item&65535;
