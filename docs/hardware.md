@@ -4,6 +4,8 @@
 
 The [32-slot capacity trial](density.md) is for an isolated Azahar profile. The separate [Hardware32 trial](#experimental-32-piece-hardware-test) supports an explicit 32-piece override. Keep 12 on Old or 16 on New for the first physical run.
 
+See [dense villager navigation](navigation.md) for the movement and pickup checks.
+
 ## First test on the European original
 
 1. Confirm the game is updated to 1.5. Back up the town, the matching `Vapecord/Outdoor-*.bin` and `Vapecord/Outdoor-*.pending` files if present (see [recovery](recovery.md)), and your existing plugin folder. Use a disposable town or a save you can restore. Do not override a version warning.

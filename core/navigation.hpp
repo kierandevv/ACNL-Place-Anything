@@ -19,6 +19,24 @@ inline Point center(int x,int z) { return {float(x*32+16),float(z*32+16)}; }
 // Segment vs footprint with clearance for a walking villager. An actor
 // already touching the margin may leave it through the nearest face.
 constexpr float margin=15.5f;
+// Keep the same walking clearance for a villager just outside a target
+// tile as for one approaching an already displayed piece.
+inline bool touches(Point a,const acnl_outdoor::Placement& p) {
+    return a.x>p.x*32-margin && a.x<p.endX()*32+margin &&
+           a.z>p.y*32-margin && a.z<p.endY()*32+margin;
+}
+
+// The placement registry commits the destination immediately. For the
+// duration of a native slide or turn, walkers also need the swept cells.
+inline acnl_outdoor::Placement sweep(const acnl_outdoor::Placement& from,
+                                     const acnl_outdoor::Placement& to) {
+    const auto x=from.x<to.x ? from.x : to.x;
+    const auto z=from.y<to.y ? from.y : to.y;
+    const auto right=from.endX()>to.endX() ? from.endX() : to.endX();
+    const auto bottom=from.endY()>to.endY() ? from.endY() : to.endY();
+    if (right-x>255 || bottom-z>255) return {};
+    return {from.item,x,z,uint8_t(right-x),uint8_t(bottom-z),0};
+}
 inline bool crosses(Point a,Point b,const acnl_outdoor::Placement& p) {
     const float l=p.x*32-margin,r=p.endX()*32+margin;
     const float t=p.y*32-margin,d=p.endY()*32+margin;
@@ -32,84 +50,130 @@ inline bool crosses(Point a,Point b,const acnl_outdoor::Placement& p) {
     return (x1<x2?x1:x2)<=(z1>z2?z1:z2) && (z1<z2?z1:z2)<=(x1>x2?x1:x2);
 }
 
-constexpr int width=15, count=width*width, origin=count/2;
+// Most walks fit the original 15 by 15 window. A 32-piece row may
+// need a detour 17 cells to either side. Share one workspace across NPCs.
+constexpr int nearRadius=7, radius=17, width=2*radius+1, count=width*width, origin=count/2;
 struct Search {
     enum Cell : uint8_t { unknown, rejected, vacant, walkable };
-    uint8_t parent[count],queue[count];
-    Cell cell[count];
+    enum Direction : uint8_t { unseen, leftward, rightward, upward, downward, visited };
+    struct Node {
+        Cell cell:2;
+        Direction parent:3;
+    } nodes[count];
+    uint16_t queue[count];
+    int previous(int i) const {
+        const int offset[]={0,-1,1,-width,width};
+        return i+offset[nodes[i].parent];
+    }
 };
 struct Route {
     uint32_t owner,revision;
     Point goal,last;
     int left,top;
-    uint8_t path[count],steps,idle;
-    bool stop;
+    static constexpr int capacity=22;
+    uint16_t path[capacity];
+    uint8_t steps,idle;
+    bool stop,extend,truncated;
     Point at(int i) const { return center(left+i%width,top+i/width); }
 
-    // Search only on an obstructed walk. Cache the reverse path, including
-    // the closest reachable stop if the destination itself is occupied.
     template<class Occupied>
-    int search(Search& s,Point dest,Occupied occupied) {
-        for (auto& p:s.parent) p=255;
-        s.parent[origin]=origin;
+    int search(Search& s,Point dest,int range,Occupied occupied,bool& clipped) {
+        const int low=radius-range,high=radius+range;
+        for (int z=low;z<=high;++z)
+            for (int x=low;x<=high;++x) s.nodes[z*width+x].parent=Search::unseen;
+        s.nodes[origin].parent=Search::visited;
         s.queue[0]=origin;
         int best=origin;
         float score=at(best).distance2(dest);
+        clipped=false;
         for (int head=0,tail=1;head<tail;++head) {
             const int i=s.queue[head],x=i%width,z=i/width;
             const Point p=at(i);
             const float cost=p.distance2(dest);
             if (cost<score) { score=cost; best=i; }
-            if (p.col()==dest.col() && p.row()==dest.row()) break;
-            const int adj[]={x?i-1:-1,x<width-1?i+1:-1,z?i-width:-1,z<width-1?i+width:-1};
-            for (int j:adj) {
-                if (j<0 || s.parent[j]!=255) continue;
-                s.parent[j]=254;
+            if (p.col()==dest.col() && p.row()==dest.row()) return i;
+            if (x==low || x==high || z==low || z==high) clipped=true;
+            auto visit=[&](int j,Search::Direction back) {
+                auto& node=s.nodes[j];
+                if (node.parent!=Search::unseen) return;
+                node.parent=Search::visited;
                 Point q=at(j);
-                if (s.cell[j]==Search::unknown)
-                    s.cell[j]=q.valid() && !occupied(q.col(),q.row()) ? Search::vacant : Search::rejected;
-                if (s.cell[j]==Search::rejected) continue;
-                s.parent[j]=uint8_t(i);
-                s.queue[tail++]=uint8_t(j);
-            }
+                if (node.cell==Search::unknown)
+                    node.cell=q.valid() && !occupied(q.col(),q.row()) ? Search::vacant : Search::rejected;
+                if (node.cell==Search::rejected) return;
+                node.parent=back;
+                s.queue[tail++]=uint16_t(j);
+            };
+            if (x>low) visit(i-1,Search::rightward);
+            if (x<high) visit(i+1,Search::leftward);
+            if (z>low) visit(i-width,Search::downward);
+            if (z<high) visit(i+width,Search::upward);
         }
         return best;
     }
 
-    // Check terrain only on the selected path. Keep rejected tiles closed
-    // for the next search and reuse positive probes across alternatives.
+    // Check terrain only on the selected path. Reuse both positive and
+    // negative probes across alternatives and the wider fallback search.
     template<class Occupied,class Open>
     void plan(Search& s,Point start,Point dest,Occupied occupied,Open open) {
-        left=start.col()-width/2;
-        top=start.row()-width/2;
-        for (auto& c:s.cell) c=Search::unknown;
+        left=start.col()-radius;
+        top=start.row()-radius;
+        for (auto& n:s.nodes) n={};
+        // A truncated route can lead away from the goal. Reverting to
+        // the small window there can send the walker back into the maze.
+        int range=truncated?radius:nearRadius,length=0;
+        truncated=false;
         for (;;) {
-            const int best=search(s,dest,occupied);
-            steps=0;
-            for (int i=best;i!=origin;i=s.parent[i]) path[steps++]=uint8_t(i);
+            bool clipped;
+            const int best=search(s,dest,range,occupied,clipped);
+            const int x=best%width,z=best/width;
+            const bool edge=x==radius-range || x==radius+range ||
+                            z==radius-range || z==radius+range;
+            const int dx=dest.col()-left,dz=dest.row()-top;
+            const bool reached=x==dx && z==dz;
+            const bool inside=dx>=radius-range && dx<=radius+range &&
+                              dz>=radius-range && dz<=radius+range;
+            if (range==nearRadius && clipped && !reached &&
+                (inside ? s.nodes[dz*width+dx].cell!=Search::rejected &&
+                          !occupied(dest.col(),dest.row()) : !edge)) {
+                range=radius;
+                continue;
+            }
+            extend=edge && !reached && clipped;
+            // BFS is finished. Its queue now holds the reverse path.
+            length=0;
+            for (int i=best;i!=origin;i=s.previous(i)) s.queue[length++]=uint16_t(i);
             bool clear=true;
-            for (int k=steps-1;k>=0;--k) {
-                const int i=path[k];
-                if (s.cell[i]==Search::walkable) continue;
-                Point q=at(i);
+            for (int k=length-1;k>=0;--k) {
+                auto& node=s.nodes[s.queue[k]];
+                if (node.cell==Search::walkable) continue;
+                Point q=at(s.queue[k]);
                 if (!open(q.col(),q.row())) {
-                    s.cell[i]=Search::rejected;
+                    node.cell=Search::rejected;
                     clear=false;
                     break;
                 }
-                s.cell[i]=Search::walkable;
+                node.cell=Search::walkable;
             }
             if (clear) break;
         }
-        // Collinear runs need only one target. Avoid slowing the walk at
-        // every tile boundary, but always steer through the corner centres.
-        int kept=0;
-        for (int i=0;i<steps;++i) {
-            int prev=i+1<steps?path[i+1]:origin;
-            if (!i || path[i-1]-path[i]!=path[i]-prev) path[kept++]=path[i];
+        // Store the first turns, leaving room for an off-centre start.
+        // A longer maze resumes planning at the last retained corner.
+        steps=0;
+        for (int i=length-1;i>=0;--i) {
+            int prev=i+1<length?s.queue[i+1]:origin;
+            if (i && s.queue[i-1]-s.queue[i]==s.queue[i]-prev) continue;
+            path[capacity-1-steps++]=s.queue[i];
+            if (steps==capacity-1 && i) { truncated=extend=true; break; }
         }
-        steps=uint8_t(kept);
-        if (start.distance2(at(origin))>4) path[steps++]=origin;
+        for (int i=0;i<steps;++i) path[i]=path[capacity-steps+i];
+        // A layout revision can interrupt a straight walk mid-tile.
+        // Skip the centre if the first leg already has full clearance.
+        const Point here=at(origin),first=steps?at(path[steps-1]):here;
+        const float tolerance=16-margin;
+        const bool aligned=(first.x!=here.x && start.z>=here.z-tolerance && start.z<=here.z+tolerance) ||
+                           (first.z!=here.z && start.x>=here.x-tolerance && start.x<=here.x+tolerance);
+        if (!aligned && start.distance2(here)>4) path[steps++]=origin;
         stop=!steps;
     }
 
@@ -120,13 +184,12 @@ struct Route {
         if (owner!=id || revision!=rev || goal.distance2(dest)>0.01f ||
             last.distance2(start)>64) {
             owner=id; revision=rev; goal=dest; last=start;
-            steps=idle=0; stop=false;
+            steps=idle=0; stop=truncated=false;
         }
-        // Restart from the edge for a long crossing. Only extend a path
-        // that reached the search boundary, never a sealed local dead end.
+        // Restart from the edge for a long crossing. Extend a partial
+        // path, but never a sealed local dead end.
         while (steps && start.distance2(at(path[steps-1]))<=4) {
-            const int i=path[--steps];
-            if (!steps) stop=i/width!=0 && i/width!=width-1 && i%width!=0 && i%width!=width-1;
+            if (!--steps) stop=!extend;
         }
         if (!steps && !stop) {
             if (!blocked(start,dest)) return false;

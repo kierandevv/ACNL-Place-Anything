@@ -97,6 +97,7 @@ The first player report on 3DS was positive overall. The exact build, hardware m
 ## Villager movement and furniture sounds
 
 - [x] [Route ordinary walks around furniture](engine.md#villager-navigation). Compare the same blocked path with steering disabled and enabled. Verify blocked destinations, clear lanes, large pieces and streaming on Azahar. Host tests cover footprint changes and rotation.
+- [x] [Dense navigation on Azahar](navigation.md). Test push, pull, both turns, pickup, walking through the reopened tile, nearby villagers and a long wall with 32 active actors. Cover a 32-cell wall and a winding route separately on the host.
 - [ ] Repeat [villager walks](test.md#villagers-and-furniture) during live pickup and movement on console. Check spontaneous schedules, special events and performance at the active limit.
 - [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
 - [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.

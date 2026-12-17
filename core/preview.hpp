@@ -1,6 +1,7 @@
 #pragma once
 #include "placement.hpp"
 #include "stage.hpp"
+#include "navigation.hpp"
 
 namespace outdoor {
 // EUR WA SvStrc entries in the town's building list. The low byte is the
@@ -18,11 +19,11 @@ inline bool houseAccess(const Structure* entries,unsigned count,int x,int z) {
     return false;
 }
 // Read only the active entries. Never cache a villager across updates.
-template<class ReadTile>
-bool clearOfVillagers(const acnl_outdoor::Placement& area,unsigned count,ReadTile tile) {
+template<class ReadPosition>
+bool clearOfVillagers(const acnl_outdoor::Placement& area,unsigned count,ReadPosition read) {
     for (unsigned i=0;i<count;++i) {
-        int x,z;
-        if (tile(i,x,z) && area.covers(x,z)) return false;
+        nav::Point position{};
+        if (read(i,position) && nav::touches(position,area)) return false;
     }
     return true;
 }
@@ -148,12 +149,9 @@ bool reserveTurn(acnl_outdoor::Registry<N>& grid,size_t index,
     const auto old=grid.get(index);
     if (!old || old->item!=target.item || old->width!=target.width || old->height!=target.height)
         return false;
-    const auto x=old->x<target.x ? old->x : target.x;
-    const auto z=old->y<target.y ? old->y : target.y;
-    const auto ex=old->endX()>target.endX() ? old->endX() : target.endX();
-    const auto ez=old->endY()>target.endY() ? old->endY() : target.endY();
-    if (ex>field.width || ez>field.height || ex-x>3 || ez-z>3) return false;
-    acnl_outdoor::Placement sweep{target.item,x,z,uint8_t(ex-x),uint8_t(ez-z),0};
+    const auto sweep=nav::sweep(*old,target);
+    if (!sweep.width || sweep.endX()>field.width || sweep.endY()>field.height ||
+        sweep.width>3 || sweep.height>3) return false;
     if (sweep.covers(px,pz) || !level(sweep)) return false;
     auto check=grid;
     check.remove(index);

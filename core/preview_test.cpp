@@ -75,10 +75,9 @@ int main(int argc,char** argv) {
     // Occupancy is evaluated again after a villager moves. A missing
     // actor between live entries must not hide the last actor.
     int npcX=65,npcZ=68;
-    auto villagers=[&](unsigned i,int& x,int& z) {
+    auto villagers=[&](unsigned i,nav::Point& point) {
         if (i==1) return false;
-        x=i==0 ? 90 : npcX;
-        z=i==0 ? 72 : npcZ;
+        point=i==0 ? nav::center(90,72) : nav::center(npcX,npcZ);
         return true;
     };
     const auto& displayed=*accessGrid.get(table);

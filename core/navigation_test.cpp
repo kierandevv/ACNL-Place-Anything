@@ -49,6 +49,11 @@ int main() {
     };
     assert(finish(west,east) && finish(east,west));
     ++rev;
+    assert(walk({west.x+10,west.z},east) && next.x>west.x);
+    ++rev;
+    assert(walk({west.x+10,west.z+5},east) && next.distance2(west)==0);
+    ++rev;
+    ++rev;
     assert(finish(center(26,33),east));
     wall=true;
     ++rev;
@@ -73,6 +78,50 @@ int main() {
     ++rev;
     assert(finish({1195,1079},east));
     assert(finish(center(36,31),center(40,35)));
+    // One tile of clearance still fits. Sub-tile approaches do not.
+    assert(!touches(center(37,33),p) && !touches(center(39,33),p));
+    assert(touches({1201,1072},p) && touches({1263,1072},p));
+    assert(touches({1232,1041},p) && touches({1232,1103},p));
+    auto slide=sweep(p,{1,39,33,1,1,0});
+    assert(slide.covers(38,33) && slide.covers(39,33) && !slide.covers(40,33));
+    auto turn=sweep({1,38,33,2,1,0},{1,38,32,2,1,1});
+    assert(turn.covers(39,32) && turn.covers(38,33) && !turn.covers(37,33));
+    p=turn;
+    ++rev;
+    assert(walk(center(39,31),center(39,34)));
+    p={1,38,32,2,1,1};
+    ++rev;
+    assert(!walk(center(39,31),center(39,34)));
+    // Detours around a full active row exceed the local window.
+    p={1,38,26,1,15,0};
+    ++rev;
+    assert(finish(west,east));
+    p={1,38,17,1,32,0};
+    ++rev;
+    assert(finish(east,west));
+    p={1,22,33,32,1,0};
+    ++rev;
+    assert(finish(center(38,34),center(38,32)));
+    // Force more corners than a single cached leg can hold. The
+    // staircase is the only exit to the return corridor below it.
+    auto maze=[](int x,int z) {
+        if (x<40 || x>54 || z<40 || z>55) return true;
+        return !(x==z || x==z+1 || z==55 || (x==40 && z>=44));
+    };
+    Route winding{};
+    Point cursor=center(40,40),exit=center(40,44);
+    auto obstructed=[](Point a,Point b){ return a.distance2(b)>4; };
+    auto flat=[](int,int){ return true; };
+    winding.plan(scratch,cursor,exit,maze,flat);
+    assert(winding.extend && winding.steps==Route::capacity-1);
+    for (int j=0;j<600 && cursor.distance2(exit)>4;++j) {
+        assert(winding.steer(scratch,2,1,cursor,exit,obstructed,maze,flat,next));
+        assert(!winding.stop && (cursor.x==next.x || cursor.z==next.z));
+        if (cursor.x!=next.x) cursor.x+=cursor.x<next.x?4:-4;
+        else cursor.z+=cursor.z<next.z?4:-4;
+        assert(!maze(cursor.col(),cursor.row()));
+    }
+    assert(cursor.distance2(exit)<=4);
     // No route through a sealed barrier. Do not loop or cross it.
     p={1,38,16,1,64,0};
     ++rev;

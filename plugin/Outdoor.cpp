@@ -19,6 +19,13 @@
 namespace CTRPluginFramework {
 namespace {
 u32 walkRevision=1;
+// A single local grip can move one floor piece. A pickup may outlive
+// its slot during the shrink, so retain its bounds separately.
+struct WalkMotion {
+    u32 actor;
+    unsigned index;
+    acnl_outdoor::Placement area;
+} walkMotion{};
 Hook npcWalkHook;
 Hook choiceHook, labelHook, actionHook;
 constexpr u32 factory=0x68FFC4, manager=0x94F320, pool=0x98AF24, table=0x9C7A14;
@@ -98,6 +105,7 @@ Hook pushSoundHook, pullSoundHook;
 struct Shrink {
     u32 actor=0,parent=0;
     unsigned slot=38,age=0;
+    acnl_outdoor::Placement area{};
 } shrinking;
 
 // Attached models use a local translation and yaw even while the actor
@@ -325,6 +333,7 @@ const StageInfo* moduleInfo(u32 stage) {
     sittingActor=0;
     topMotion={};
     shrinking={};
+    walkMotion={};
     pocketSound={};
     pickupCue=PickupCue{};
     entryFade=false;
@@ -949,10 +958,11 @@ bool npcFree(const acnl_outdoor::Placement& area) {
     if (first==last) return true;
     if (!first || (first&3) || (last&3) || last<first || (last-first)/4>vector[2]) return false;
     const auto actors=reinterpret_cast<const u32*>(first);
-    return outdoor::clearOfVillagers(area,(last-first)/4,[&](unsigned n,int& x,int& z) {
+    return outdoor::clearOfVillagers(area,(last-first)/4,[&](unsigned n,outdoor::nav::Point& point) {
         const u32 npc=actors[n];
         if (!npc) return false;
-        reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&x,&z,npc+0x14);
+        const auto pos=reinterpret_cast<const float*>(npc+0x14);
+        point={pos[0],pos[2]};
         return true;
     });
 }
@@ -1486,6 +1496,9 @@ void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) 
         requests[j].z=p.z;
         requests[j].rotation=p.rotation;
     }
+    const auto& from=*previews.cells.get(i);
+    const auto& to=*pending.get(i);
+    walkMotion={traces[i].actor.load(),i,outdoor::nav::sweep(from,to)};
     ++walkRevision;
     previews.cells=pending;
 }
@@ -1676,7 +1689,7 @@ bool levelTile(int x,int z,float height) {
 // every tick. Keep arrival tied to the real goal until a route ends.
 bool walkArrival(u32 action,u32 npc) {
     const bool arrived=reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x75D8C4))(action,npc);
-    if (arrived || !liveActors.occupied || action!=npc+0x78 || !inTown()) return arrived;
+    if (arrived || (!liveActors.occupied && !shrinking.area.width) || action!=npc+0x78 || !inTown()) return arrived;
     using namespace outdoor::nav;
     const auto pos=reinterpret_cast<const float*>(npc+0x14);
     auto target=reinterpret_cast<float*>(action+4);
@@ -1690,13 +1703,19 @@ bool walkArrival(u32 action,u32 npc) {
     }
     if (!route) route=&routes[(npc>>4)&15];
     auto blocked=[](Point from,Point to) {
+        if ((walkMotion.actor && crosses(from,to,walkMotion.area)) ||
+            (shrinking.area.width && crosses(from,to,shrinking.area))) return true;
         for (auto bits=liveActors.occupied;bits;) {
             const auto p=previews.cells.get(outdoor::ActiveSet::take(bits));
             if (p && crosses(from,to,*p)) return true;
         }
         return false;
     };
-    auto occupied=[](int x,int z) { return previews.cells.slotAt(x,z)>=0; };
+    auto occupied=[](int x,int z) {
+        return (walkMotion.actor && walkMotion.area.covers(x,z)) ||
+               (shrinking.area.width && shrinking.area.covers(x,z)) ||
+               previews.cells.slotAt(x,z)>=0;
+    };
     void* map=nullptr;
     auto open=[&](int x,int z) {
         if (!map) map=reinterpret_cast<void*>(Game::GetCurrentMap());
@@ -1805,6 +1824,17 @@ void unlinkChild(u32 parent,unsigned child) {
     outdoor::removeChild(links,links[4],child);
 }
 
+void finishWalkMotion() {
+    if (!walkMotion.actor) return;
+    const auto actor=walkMotion.actor;
+    if (traces[walkMotion.index].actor.load()==actor && registered(actor)) {
+        const auto state=*reinterpret_cast<const u8*>(actor+0x5F8);
+        if (state>=3 && state<=5) return;
+    }
+    walkMotion={};
+    ++walkRevision;
+}
+
 void finishShrink() {
     const u32 actor=shrinking.actor;
     if (!actor) return;
@@ -1815,11 +1845,13 @@ void finishShrink() {
             // A missing support can stop a child's native updates.
             reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
         } else if (current) {
+            if (shrinking.area.width) ++walkRevision;
             shrinking={};
             return;
         }
         unlinkChild(shrinking.parent,shrinking.slot);
     }
+    if (shrinking.area.width) ++walkRevision;
     shrinking={};
 }
 
@@ -1842,6 +1874,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         *reinterpret_cast<const u16*>(actor+0x60C)==actorIndex(parent);
     // State 6 owns the shrink, particle, cue and final destruction.
     if (pickup && reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,6)) {
+        if (const auto bounds=previews.cells.get(i)) shrinking.area=*bounds;
         shrinking.actor=actor;
         shrinking.slot=child;
         shrinking.parent=linked ? parent : 0;
@@ -1850,6 +1883,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     }
     traces[i].actor.store(0);
+    if (walkMotion.actor==actor) walkMotion={};
     ++walkRevision;
     liveActors.remove(i,recordIndex[i]);
     visuals[i]=outdoor::Visual::None;
@@ -2251,6 +2285,7 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
 // Delay ownership transfer until the pickup cue. No player or dresser
 // mutation on an interrupted animation, scene change or a changed slot.
 void finishPickup() {
+    finishWalkMotion();
     finishShrink();
     if (pocketSound.player) {
         const auto current=inTown()?reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0):0;
