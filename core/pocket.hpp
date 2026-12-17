@@ -25,6 +25,11 @@ constexpr unsigned tapLimit=8, grabFrames=18;
 struct Hold {
     unsigned ticks=0;
     bool done=false;
+    unsigned blocked=0;
+    void reject(unsigned direction) {
+        done=false;
+        blocked=direction;
+    }
     Gesture update(bool held,unsigned relative) {
         if (done) return Gesture::wait;
         if (!held) {
@@ -32,6 +37,10 @@ struct Hold {
             return ticks<tapLimit ? Gesture::tap : Gesture::cancel;
         }
         if (ticks<grabFrames) return ++ticks==grabFrames ? Gesture::grab : Gesture::wait;
+        // Keep the grip on a blocked move. Require a new stick input
+        // before asking the game for the same move again.
+        if (blocked && relative==blocked) return Gesture::wait;
+        blocked=0;
         if (!relative || relative>4) return Gesture::wait;
         done=true;
         // Positive yaw is counterclockwise in map space.
@@ -88,49 +97,48 @@ inline uint8_t seatFacing(unsigned kind,Target contact,int px,int pz) {
 }
 // Action 121 takes the approach angle and turns 180 degrees at the seat.
 inline uint16_t approach(uint8_t rotation) { return (rotation^2u)<<14; }
-// The game advances along that approach by reach minus seven units.
-inline bool seatAnchor(Target chair,int px,int pz,float reach,float* out) {
-    if (chair.rotation>3 || !(reach>=7 && reach<=32)) return false;
-    const int dx[]={0,1,0,-1}, dz[]={1,0,-1,0};
-    const int x=dx[chair.rotation],z=dz[chair.rotation];
-    if (px!=chair.x+x || pz!=chair.z+z) return false;
-    out[0]=chair.x*32+16+x*(reach-7);
-    out[2]=chair.z*32+16+z*(reach-7);
-    return true;
-}
+// Native walking contact gets ten updates before any fallback request.
+struct SeatContact {
+    float x=0,z=0;
+    uint16_t yaw=0;
+    unsigned ticks=0;
+    bool update(float px,float pz,uint16_t direction) {
+        if (px!=x || pz!=z || direction!=yaw) {
+            x=px;
+            z=pz;
+            yaw=direction;
+            ticks=0;
+        }
+        return ticks<11 && ++ticks==11;
+    }
+};
+inline bool sittingAction(unsigned action) { return action>=121 && action<=127; }
 // Only a straight approach stopped at the collision face can request
 // a seat. Give native walking contact the first opportunity to take over.
 inline bool seatContact(float x,float z,float previousX,float previousZ,uint16_t yaw) {
     if (x!=previousX || z!=previousZ) return false;
     switch (yaw) {
-    case 0: return z>=-32 && z<=-30 && x>=-6 && x<=6;
-    case 0x4000: return x>=-32 && x<=-30 && z>=-6 && z<=6;
-    case 0x8000: return z>=30 && z<=32 && x>=-6 && x<=6;
-    case 0xC000: return x>=30 && x<=32 && z>=-6 && z<=6;
+    case 0: return z>=-32 && z<=-30 && x>=-12 && x<=12;
+    case 0x4000: return x>=-32 && x<=-30 && z>=-12 && z<=12;
+    case 0x8000: return z>=30 && z<=32 && x>=-12 && x<=12;
+    case 0xC000: return x>=30 && x<=32 && z>=-12 && z<=12;
     default: return false;
     }
 }
-// Action 121 advances along the entry angle, then offsets seven units
-// along the final facing. The two axes differ for a side approach.
+// Use the actual contact position for action 121, including lateral offset.
 struct SeatEntry {
     uint16_t angle=0;
     uint8_t side=0;
-    bool resolve(unsigned kind,unsigned shape,Target chair,int px,int pz,float reach,float* out) {
+    bool resolve(unsigned kind,unsigned shape,Target chair,int px,int pz) {
         if (chair.rotation>3 || !frontChair(kind,shape)) return false;
-        chair.rotation=seatFacing(kind,chair,px,pz);
-        if (seatAnchor(chair,px,pz,reach,out)) {
-            angle=approach(chair.rotation);
-            side=0;
-            return true;
-        }
-        if (kind!=19 || shape!=0 || !(reach>=7 && reach<=32)) return false;
         const unsigned entry=seatFacing(20,chair,px,pz);
-        if (entry>3 || !((entry^chair.rotation)&1)) return false;
-        const int dx[]={0,1,0,-1}, dz[]={1,0,-1,0};
+        if (entry>3) return false;
+        const unsigned facing=seatFacing(kind,chair,px,pz);
         angle=approach(entry);
-        side=((entry+3)&3)==chair.rotation ? 1 : 2;
-        out[0]=chair.x*32+16+dx[entry]*reach-dx[chair.rotation]*7;
-        out[2]=chair.z*32+16+dz[entry]*reach-dz[chair.rotation]*7;
+        side=0;
+        if (entry==facing) return true;
+        if (kind!=19 || shape!=0 || !((entry^facing)&1)) return false;
+        side=((entry+3)&3)==facing ? 1 : 2;
         return true;
     }
 };

@@ -71,13 +71,14 @@ inline void localShift(int turn,int& x,int& z) {
     }
 }
 
-// A two-cell actor can report the far end after a turn. Accept it
-// only when the actual rendered center still matches the occupied cells.
+// Both rectangular footprints can rebase to the opposite pivot as
+// the player approaches. The render centre must still match the cells.
 inline bool farEnd(const acnl_outdoor::Placement& cells,float x,float z,int cx,int cz) {
-    if (cells.width!=2 || cells.height!=1 ||
+    if (!((cells.width==2 && cells.height==1) || (cells.width==3 && cells.height==2)) ||
         cx!=cells.centerX()*100 || cz!=cells.centerZ()*100) return false;
-    return (x==cells.x*32+16 && z==cells.y*32+16) ||
-           (x==cells.endX()*32-16 && z==cells.endY()*32-16);
+    const int dx=cells.quarterTurns&1 ? 0 : 16, dz=16-dx;
+    return (x==cells.centerX()+dx && z==cells.centerZ()+dz) ||
+           (x==cells.centerX()-dx && z==cells.centerZ()-dz);
 }
 
 inline bool slideOrigin(const acnl_outdoor::Placement& cells,int ax,int az,float x,float z) {
@@ -91,13 +92,31 @@ inline bool slideOrigin(const acnl_outdoor::Placement& cells,int ax,int az,float
            (x==ax*32+16 && z==az*32+16);
 }
 
-// Translate the saved anchor, not the actor. The pivot stays fixed during
-// the native animation while the six-cell model moves around it.
-inline void turnAnchor(const acnl_outdoor::Placement& p,unsigned next,int& x,int& z) {
-    if (p.width!=3 || p.height!=2) return;
+// The canonical pivot lies half a cell from the centre. For a mirrored
+// pivot, the canonical one travels a full cell around the live pivot.
+// Convert back to the factory anchor only after that translation.
+inline bool turnAnchor(const acnl_outdoor::Placement& p,unsigned next,
+                       float px,float pz,int& x,int& z) {
+    const bool pair=p.width==2 && p.height==1;
+    const bool large=p.width==3 && p.height==2;
+    if (!pair && !large) return true;
     const unsigned r=p.quarterTurns;
-    x+=int(r==1 || r==2)-int(next==1 || next==2);
-    z+=int(r<2)-int(next<2);
+    if (next>3 || r>3 || !p.covers(x,z)) return false;
+    const int dx[]={-1,0,1,0}, dz[]={0,1,0,-1};
+    const int cx=p.centerX(), cz=p.centerZ();
+    const int ax=cx+16*dx[r], az=cz+16*dz[r];
+    if (ax!=32*x+(pair ? 16 : 32*int(r==1 || r==2)) ||
+        az!=32*z+(pair ? 16 : 32*int(r<2))) return false;
+    if (px!=ax || pz!=az) {
+        if (px!=cx-16*dx[r] || pz!=cz-16*dz[r]) return false;
+        x+=dx[next]-dx[r];
+        z+=dz[next]-dz[r];
+    }
+    if (large) {
+        x+=int(r==1 || r==2)-int(next==1 || next==2);
+        z+=int(r<2)-int(next<2);
+    }
+    return true;
 }
 
 // Test the bounding rectangle swept by the old and new cells. Allow

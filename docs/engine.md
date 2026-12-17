@@ -897,3 +897,52 @@ R196 uses the EUR WA indoor blend durations. The four slide literals at ModuleIn
 | Right input | 4687 | 7152 | 2202 | 12.020 | 0.422 |
 
 Both steps changed player Z by 32 units. The model base changed by 0.8 units across each handoff. Floor TV pickup shrank on updates 1–7 and tabletop TV pickup on updates 4–10. R196 also confirmed grip followed by walking entry on an exotic bench at (2000,2192). These are measured differences on the EUR WA emulator. They do not establish identical motion for every item or approach.
+
+### Two-cell turns and off-centre movement (R197–198)
+
+On the exotic table (29E4), face north at the eastern end and turn left. The house requested clip 165 and actor yaw C000. Town requested the same clip but yaw 4000. The table swung through the player. The collision reservation used the original western anchor, so after streaming, the table reappeared one tile away on both axes.
+
+The actor can change pivot to the other end before a turn. Use the live actor position at +0x14, validate it against the current footprint and model centre, and calculate the next saved anchor relative to that pivot. For a far-end pivot subtract the new orientation's one-cell axis from the pivot cell. Reserve the new footprint and swept cells before starting the action. Left input subtracts a quarter turn. Right adds one. Tabletop turns share the corrected input direction. No save format change is required.
+
+| North-facing approach | House centre change X, Z | Town centre change X, Z | Final yaw |
+| --- | --- | --- | --- |
+| East end, left input | +16, −16 | +16, −16 | C000 |
+| Same end, right input after outdoor stream reload | −16, +16 | −16, +16 | 0000 |
+| West end, left input | Blocked | Blocked | 0000 |
+| West end, right input | −16, −16 | −16, −16 | 4000 |
+
+Across all three accepted turns, the relative model XZ sampled to tenths of a unit, actor yaw and state matched on all 24 updates starting with state 3. The first outdoor turn ended at (2768,1696). Moving away and returning restored that centre. This test covers streaming within a session. Cold save/reload of a far-end turn still needs testing.
+
+A separate northward push and pull started 10 units east of the western cell centre and 31 units south of it. Both scenes retained the lateral offset and returned the table and player to their starting positions. Across 25 travel samples the largest [pose distance differences](#player-pose-comparison-eur-wa-r194196) were 0.195 for push and 0.424 for pull, rounded up. Compare house R196 ticks 2459 and 2491 against town R198 ticks 3294 and 3354.
+
+### Walking contact and seated position (R199–200)
+
+The indoor exotic bench keeps the player's lateral position. Starting at (272,342) or (282,342) and walking north, the resident stopped at Z 335 and sat at Z 308, four units south of the bench centre. Earlier outdoor trials centred the first resident on the cell and put the second seven units forward.
+
+The decompilation's GetSitdownOffset and EUR WA 0x6E51EC select 7 outdoors and 4 indoors. At the stage-kind test at 0x6E5218, retain the existing indoor result only while the offline resident is using a tracked seat identified by SetChairDistAt. The original stage query still handles other scenes and untracked furniture. The hook has runtime and offline instruction checks, including the reference to the 4.0 constant. The native animation continues to calculate the seat height, interpolate motion and choose the exit.
+
+For walking entry, the game counts ten contact updates at 0x18CE60. Reading previous XZ alone let the fallback count part of the walk as contact. Keep the last input position and yaw and restart the count on movement, release or a change of direction. Check for a furniture actor once after a sustained stop. Use the resident's real contact position for fallback entry. This avoids a lookup every frame of normal walking.
+
+The [approach log](seat-approaches.csv) separates R199 (initial offset fix) from R200 (stationary timing). Direction is the direction of travel. A dash means there was no seated transition. Each attempt starts 38 units from the contact cell along the approach axis. The test holds the stick for 27 polls, releases and requests an exit. Side exits start with 176 or 177, then use 175. The timing column counts updates from the first logged stick input to the first entry clip.
+
+- Exotic bench 29E2 reached clip 171 after 16 updates in the house and in R200, followed by 174 after another 25 updates. Both bench cells worked outdoors. Offsetting X by ten preserved that difference on the seat. The peak pose difference during entry was below 0.016 units on both paired approaches. Exit peaks were 0.013 and 0.186 units over 26 samples. Compare house entry ticks 3656 / 3766 and exits 3693 / 3803 against town 1910 / 2020 and 1947 / 2055. The off-centre exit began after two fewer seated updates outdoors.
+- In R199 the green chair 2A24 accepted the front and both sides and rejected the back. The box corner sofa 2DA0 accepted two adjacent faces and rejected the other two. The cushion 2D42 accepted all four headings. R200 repeated both green chair sides, both open sofa faces and two cushion directions after changing the timing. The cushion used the native centred position.
+- The space captain’s seat 2E51 accepted both a centred and a ten-unit offset approach outdoors, with clip 171 after 17 updates. The house sample facing west produced a grip on A and did not sit after prolonged walking. Keep the outdoor fallback available. This special seat still needs a successful paired house reference.
+
+### Blocked moves with large furniture (R201)
+
+A blocked slide cleared the grab immediately after wind-up. With A still held, the same stick input could move the player or turn them away. In R199 the blocked pull on the giant teddy bear changed yaw from 8000 to C4C0. The next sideways gesture walked past the bear.
+
+On refusal, stop the drag and resume the grip while A is held. Ignore repeated requests in that direction until the player releases or changes the stick. A rejected turn follows the same retry rule. Releasing A cancels the grip. This uses one direction field and no additional hook.
+
+On the level patch facing north at X 2746, Z 1775, the nine-cell giant teddy bear 3039 refused the push and pull. The player kept yaw 8000 and the same XZ through both. Each attempt returned to clip 159. Left then right turned the bear without a step. The four-cell exotic bed 29DF moved north one tile, blocked the retreat and accepted both turns. At the successful push handoff the player's model base changed by 0.8 units and the map stayed within 0.2 units of the new player position. Both tests used a lateral offset of ten units from the approached tile.
+
+### Six-cell pivot selection
+
+With the sandbox 2F48 centred at (2736,1728), the live pivot changed from (2720,1728) at placement to (2752,1728) after approaching its other half. The old guard recognised just the first point and rejected all subsequent turns on that side. The two-cell and six-cell paths now share the same quarter-turn calculation. Accept a second pivot only if the last rendered centre agrees with the reserved footprint. Use the orientation to find the half-tile offset along the long axis. When the pivot is reversed, the original pivot rotates one whole tile around the new pivot. Convert the result back to the saved anchor and validate the swept cells as before.
+
+Host tests cover four successive turns in each direction starting from every six-cell orientation, with both pivot choices. They reject a stale rendered centre. No new allocation or save record is needed.
+
+In R202 the sandbox turned from yaw 0 to C000 and its centre moved to (2752,1712). Streaming it out and back restored the same centre. The first stick attempt on return walked east without starting a grip. The trace does not establish why it missed. On a repeat after waiting for the grip target, the reverse turn returned the centre to (2736,1728). Check input during streaming separately.
+
+A push at X 2746 moved player Z from 1775 to 1743. The pull from that position was refused and the player stayed put. A new run repeated the push and pulled from the adjacent cell at X 2768. The player stepped back to Z 1775. Model base changes across the handoffs were 0.8 and 1.1 units. The map stayed within 0.3 units of the new player position. These larger-piece trials were outdoors only.

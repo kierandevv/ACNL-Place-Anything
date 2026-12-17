@@ -44,36 +44,25 @@ int main() {
         assert(!step.start(40,40,41,41) && !step.start(40,40,40,40));
         assert(step.start(chair.x,chair.z,40,40));
         assert(step.x==40 && step.z==40 && chair.x+step.dx==40 && chair.z+step.dz==40);
-        float seat[]={0,112,0};
-        assert(!seatAnchor(chair,chair.x,chair.z,31,seat));
-        assert(!seatAnchor(chair,40,40,33,seat));
-        assert(seatAnchor(chair,40,40,31,seat));
         assert(approach(chair.rotation)==i<<14);
-        assert(seat[0]+(chair.x-40)*24==chair.x*32+16 && seat[1]==112);
-        assert(seat[2]+(chair.z-40)*24==chair.z*32+16);
         SeatEntry entry;
         for (unsigned r=0;r<4;++r) {
             chair.rotation=r;
-            const bool corner=entry.resolve(15,0,chair,40,40,31,seat);
+            const bool corner=entry.resolve(15,0,chair,40,40);
             assert(corner==(r==unsigned((i+2)&3) || r==unsigned((i+1)&3)));
             if (corner) {
                 assert(entry.angle==i<<14 && entry.side==0);
-                assert(seat[0]+(chair.x-40)*24==chair.x*32+16);
-                assert(seat[2]+(chair.z-40)*24==chair.z*32+16);
             }
-            assert(!entry.resolve(15,0,chair,chair.x+1,chair.z+1,31,seat));
-            assert(!entry.resolve(15,0,chair,chair.x,chair.z,31,seat));
-            assert(entry.resolve(19,0,chair,40,40,31,seat)==(r!=unsigned(i)));
+            assert(!entry.resolve(15,0,chair,chair.x+1,chair.z+1));
+            assert(!entry.resolve(15,0,chair,chair.x,chair.z));
+            assert(entry.resolve(19,0,chair,40,40)==(r!=unsigned(i)));
             if (r==unsigned(i)) continue;
             assert(entry.angle==i<<14);
             const unsigned turn=entry.side==0 ? 2 : entry.side==1 ? 1 : 3;
             assert(((i+turn)&3)==r);
-            const auto end=front(chair.x,chair.z,r<<14);
-            assert(seat[0]+(chair.x-40)*31+(end.x-chair.x)*7==chair.x*32+16);
-            assert(seat[2]+(chair.z-40)*31+(end.z-chair.z)*7==chair.z*32+16);
-            assert(entry.resolve(17,0,chair,40,40,31,seat)==(turn==2));
-            assert(entry.resolve(18,0,chair,40,40,31,seat)==(turn==2));
-            assert(entry.resolve(19,1,chair,40,40,31,seat)==(turn==2));
+            assert(entry.resolve(17,0,chair,40,40)==(turn==2));
+            assert(entry.resolve(18,0,chair,40,40)==(turn==2));
+            assert(entry.resolve(19,1,chair,40,40)==(turn==2));
         }
     }
     assert(seatContact(0,31,0,31,0x8000));
@@ -83,7 +72,26 @@ int main() {
     assert(!seatContact(0,31,0,32,0x8000));
     assert(!seatContact(0,38,0,38,0x8000));
     assert(!seatContact(0,31,0,31,0));
-    assert(!seatContact(9,31,9,31,0x8000));
+    assert(seatContact(10,31,10,31,0x8000));
+    assert(!seatContact(14,31,14,31,0x8000));
+    SeatContact contact;
+    for (int n=0;n<10;++n) assert(!contact.update(7,2,0));
+    assert(!contact.update(8,2,0) && !contact.update(8,3,0));
+    for (int n=0;n<20;++n) assert(!contact.update(7,2,(n&1)*0x4000));
+    for (int n=0;n<10;++n) assert(!contact.update(7,2,0));
+    assert(contact.update(7,2,0) && !contact.update(7,2,0));
+    assert(!sittingAction(120) && sittingAction(123) && sittingAction(126) && !sittingAction(128));
+    for (unsigned dir=1;dir<=4;++dir) {
+        Hold blocked{};
+        for (unsigned n=0;n<grabFrames;++n) blocked.update(true,dir);
+        const auto attempt=blocked.update(true,dir);
+        blocked.reject(dir);
+        for (unsigned n=0;n<50;++n) assert(blocked.update(true,dir)==Gesture::wait);
+        assert(blocked.update(true,0)==Gesture::wait);
+        assert(blocked.update(true,dir)==attempt);
+        blocked.reject(dir);
+        assert(blocked.update(false,dir)==Gesture::cancel);
+    }
     Hold tap{};
     assert(tap.update(true,2)==Gesture::wait && tap.update(false,0)==Gesture::tap);
     assert(tap.update(false,0)==Gesture::wait);

@@ -224,3 +224,17 @@ Use a disposable town with two free actor slots, a ranch table, desktop TV, flat
 2. After the grab prompt, push and release A during the movement. Steer sideways briefly before the move finishes. Repeat for a pull. The player should remain facing the TV throughout and finish one tile forward or back. With space behind, the return trip should restore both starting tiles. Watch the transition to idle for an extra step or a snap. Repeat facing all four directions and check that the resident stays in place during L + A tabletop slides.
 3. Try both sideways directions. Let go during a quarter turn. The hands should spread during the first half and come back together during the second half. Watch for arms frozen at full reach. Try holding A and the stick for a second turn.
 4. With an empty pocket, press Y. Watch the piece shrink and verify one return. Display it again. Repeat with the TV on a ranch table. The tabletop reach should be higher, the table should remain, and the freed spot should accept another item. Check full pockets separately.
+
+### Two-cell rotation regression
+
+Display the exotic table facing north with its second cell to the east. Walk to the eastern end. With the player facing north, hold A and tilt left. Expect the free end to swing north. Leave streaming range, come back and verify collision and appearance on the same two tiles. Turn right to return to the starting layout. From the western end, a left turn into the player should be blocked. Right should swing the free end north. Repeat with another item blocking the destination. Confirm Y works on both ends in separate runs. Save, close and reopen the game on a disposable profile before signing off persistence.
+
+### Walking and seat alignment
+
+Use an empty-handed resident on level ground. Face the seat, tap A and release. The resident should grip briefly. Walk directly into the open face, first centred and then ten units to one side. Compare the delay, lateral position and front offset. Release the stick and then move toward the exit. Check both bench cells. Try the green chair from the front, both sides and back. Give a side exit time to turn and step away. Test the corner sofa from all four sides. A cushion should accept each direction. Check a nearby ordinary public bench separately. After standing, press Y and confirm one item returns.
+
+### Blocked movement
+
+With the player facing a large item, block the destination and keep A and the stick held through wind-up. Expect a single refusal and a return to the grip, with no walking or yaw change. Keep A held, centre the stick and try another clear direction. Release A. Repeat with the retreat tile blocked and with a quarter turn that would cover the player. Check that Y picks up the item from its actual occupied cells.
+
+For a sandbox, check each half of the long edge. Approach from one end, turn in the direction that swings the furniture away from the player, and leave streaming range. Check the centre on return and then reverse the turn. Repeat while carrying tabletop items on a compatible two-cell table. Check that an obstacle in the swept rectangle still blocks rotation.

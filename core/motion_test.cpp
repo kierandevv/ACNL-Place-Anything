@@ -8,6 +8,7 @@ int main() {
     for (unsigned kind:{1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,23,25,35,36,38,39,40,41,42,43,44,45,46,47,48,49,51,54,55,56,57,58,59,60,61,62,63,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
     for (unsigned kind:{0,53}) assert(!gripOnPress(kind));
     for (unsigned kind:{2,3,4,5,6,7,8,9,10,41,42,51,61,63}) assert(gripFrames(kind)==6);
+    assert(turnDelta(true)==-1 && turnDelta(false)==1);
     assert(unsigned(turnClip(true))==165 && unsigned(turnClip(false))==164);
     for (unsigned n=0;n<=turnFrames;++n) {
         assert(returnReach(n,196,164)==(n==12));

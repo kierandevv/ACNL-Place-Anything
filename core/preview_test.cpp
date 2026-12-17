@@ -129,12 +129,24 @@ int main(int argc,char** argv) {
             const int wx=p.centerX()+sx[dir],wz=p.centerZ()+sz[dir];
             assert(slideOrigin(p,x,z,wx,wz));
             assert(!slideOrigin(p,x,z,p.centerX()-sx[dir],p.centerZ()-sz[dir]));
+            const int mx=p.centerX()-sx[dir], mz=p.centerZ()-sz[dir];
+            assert(farEnd(p,mx,mz,p.centerX()*100,p.centerZ()*100));
+            assert(!farEnd(p,mx,mz,p.centerX()*100+1,p.centerZ()*100));
             for (int delta:{1,3}) {
+                int rx=x,rz=z;
+                auto mirror=p;
+                for (unsigned step=1;step<=4;++step) {
+                    const unsigned next=(dir+step*delta)%4;
+                    assert(turnAnchor(mirror,next,mx,mz,rx,rz));
+                    assert(footprint(1,shape,rx,rz,next,-1,-1,mirror));
+                    assert(mirror.centerX()==mx+sx[next] && mirror.centerZ()==mz+sz[next]);
+                }
+                assert(rx==x && rz==z);
                 int tx=x,tz=z;
                 auto rotated=p;
                 for (unsigned step=1;step<=4;++step) {
                     const unsigned next=(dir+step*delta)%4;
-                    turnAnchor(rotated,next,tx,tz);
+                    assert(turnAnchor(rotated,next,wx,wz,tx,tz));
                     assert(footprint(1,shape,tx,tz,next,-1,-1,rotated));
                     assert(slideOrigin(rotated,tx,tz,wx,wz));
                 }
@@ -204,6 +216,24 @@ int main(int argc,char** argv) {
     localShift(1,xLocal,zLocal);
     assert(xLocal==0 && zLocal==16);
     const acnl_outdoor::Placement wide{1,65,68,2,1,0};
+    // Stand south of the eastern cell. A left turn must go north.
+    for (int delta:{-1,1}) {
+        int ax=65,az=68;
+        auto pair=wide;
+        for (int step=0;step<4;++step) {
+            unsigned next=(pair.quarterTurns+4+delta)%4;
+            assert(turnAnchor(pair,next,2128,2192,ax,az));
+            assert(footprint(1,1,ax,az,next,-1,-1,pair));
+            assert(pair.covers(66,68));
+            if (!step) {
+                assert(pair.covers(66,69)==(delta==1));
+                assert(pair.covers(66,67)==(delta==-1));
+            }
+        }
+        assert(ax==65 && az==68);
+        assert(!turnAnchor(wide,1,2112,2192,ax,az));
+        assert(turnAnchor(wide,1,2096,2192,ax,az) && ax==65 && az==68);
+    }
     assert(farEnd(wide,2128,2192,211200,219200));
     assert(!farEnd(wide,2128,2192,212800,219200));
     assert(!farEnd(wide,2160,2192,211200,219200));

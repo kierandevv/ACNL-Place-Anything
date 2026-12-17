@@ -13,7 +13,9 @@ inline uint16_t slideYaw(int dx,int dz,bool pull) {
     return uint16_t(pull ? yaw^0x8000 : yaw);
 }
 // Indoor action 104 selects by the side the player reaches across.
-// Clip names describe the turn, not the stick direction.
+// Left stick input plays 165 and subtracts a quarter turn from actor yaw.
+// Right stick input plays 164 and adds a quarter turn.
+inline int turnDelta(bool stickLeft) { return stickLeft ? -1 : 1; }
 inline Motion turnClip(bool stickLeft) { return stickLeft ? Motion::right : Motion::left; }
 constexpr unsigned turnFrames=24;
 // ModuleIndoor imports different morph durations for slides and turns.

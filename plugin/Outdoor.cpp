@@ -103,7 +103,9 @@ struct Grip {
     bool upper=false;
 } grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
-Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook;
+Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook;
+outdoor::SeatContact contactSeat;
+u32 sittingActor=0;
 Hook indoorParamsHook;
 // Only this stage resource test selects Item/Param/ItemIndoor.bin.
 // The game owns its asynchronous load and unload.
@@ -227,6 +229,8 @@ const StageInfo* moduleInfo(u32 stage) {
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
+    contactSeat={};
+    sittingActor=0;
     topMotion={};
     shrinking={};
     pickupCue=PickupCue{};
@@ -516,6 +520,7 @@ bool profile() {
         matches(0x570FC4,0xE588101C) &&
         matches(0x67BA58,0xEB00378B) &&
         matches(0x5C4E40,0xE92D40F8) &&
+        matches(0x6E5218,0xEBF04869) && matches(0x6E5238,0x886B44) && matches(0x886B44,0x40800000) &&
         matches(0x5C4EA0,0xEB02E6A8) &&
         matches(0x67E998,0xE3A01079) &&
         matches(0x768CE4,0xE92D4070) &&
@@ -864,9 +869,19 @@ const u32* seatItem(int x,int z,u32 layer,u32 field,u32 flags) {
     const auto item=&requests[i].item;
     const auto param=parameters(item);
     if (!param || !outdoor::frontChair(param[17],param[23]&15)) return native;
+    sittingActor=traces[i].actor.load();
     const int height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(item);
     return height>0 && height<16 && outdoor::seatHeightAllowed(param[17],param[23]&15,height)
         ? item : native;
+}
+
+// Only GetSitdownOffset's outdoor branch. Keep the ordinary stage result
+// for public works, indoor rooms, NPCs and untracked seats.
+bool seatOffset(u32 mask,u32 stage) {
+    const bool regular=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    if (!regular || !sittingActor || !inTown() || !findPreview(sittingActor)) return regular;
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    return !player || !outdoor::sittingAction(*reinterpret_cast<const u8*>(player+0x1A9));
 }
 
 // A vacant village tile can resolve to the actor in slot zero. Correct
@@ -1157,7 +1172,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     const int px=playerCell>>16,pz=playerCell&65535;
     acnl_outdoor::Placement rotated{};
     int x=piece.x,z=piece.z;
-    outdoor::turnAnchor(*bounds,next,x,z);
+    if (!outdoor::turnAnchor(*bounds,next,pos[0],pos[2],x,z)) return MoveBlocked;
     if (!param || !validPivot(i,*bounds,pos) ||
         !outdoor::footprint(piece.item,param[23],x,z,next,px,pz,rotated) ||
         !outdoor::roomFor(layout,recordIndex[i],x,z) ||
@@ -1417,9 +1432,12 @@ void reconcile(u32 player) {
 // ever requesting action 121. Reuse the native sit request on contact.
 void walkToSeat(u32 player) {
     const auto stamp=reinterpret_cast<const u8*>(player+0x90C);
-    if (!stamp[19] || stamp[16]!=1 || stamp[14] || stamp[15]) return;
     const auto pos=reinterpret_cast<const float*>(player+0x14);
-    if (pos[0]!=pos[3] || pos[2]!=pos[5]) return;
+    if (!stamp[19] || stamp[16]!=1 || stamp[14] || stamp[15] ||
+        pos[0]!=pos[3] || pos[2]!=pos[5]) { contactSeat={}; return; }
+    // The engine can refresh previous XZ before this hook. Count actual
+    // stationary input samples before doing a furniture lookup.
+    if (!contactSeat.update(pos[0],pos[2],*reinterpret_cast<const u16*>(player+0x2E))) return;
     const int i=facingPreview(player);
     if (i<0 || !readyActor(i)) return;
     const auto& piece=requests[i];
@@ -1430,14 +1448,12 @@ void walkToSeat(u32 player) {
     const float x=target.x*32+16, z=target.z*32+16;
     if (!outdoor::seatContact(pos[0]-x,pos[2]-z,pos[3]-x,pos[5]-z,facing.load())) return;
     const int height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
-    float seat[]={0,pos[1],0};
     outdoor::SeatEntry entry;
     if (!outdoor::seatHeightAllowed(param[17],param[23]&15,height) ||
-        !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535,
-                       *reinterpret_cast<const float*>(0x94DF14),seat)) return;
+        !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535)) return;
     using Sit=bool(*)(const float*,u32,u32,u32);
     itemId=piece.item&0xffff;
-    event=reinterpret_cast<Sit>(0x5C4E40)(seat,entry.angle,entry.side,0) ? Seat : SeatBusy;
+    event=reinterpret_cast<Sit>(0x5C4E40)(pos,entry.angle,entry.side,0) ? Seat : SeatBusy;
 }
 
 void restoreVillage(u32 player);
@@ -1447,8 +1463,10 @@ bool input(u32 player) {
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     if (ok && player && (progress.load()&15)==15) {
         if (!loading) reconcile(player);
-        if (!loading && !grip.actor && used.load() &&
-            *reinterpret_cast<const u8*>(player+0x1A9)==13) walkToSeat(player);
+        const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
+        if (!outdoor::sittingAction(action)) sittingActor=0;
+        if (!loading && !grip.actor && used.load() && action==13) walkToSeat(player);
+        else contactSeat={};
         if (!grip.actor && ++delay>=12) {
             delay=0;
             restoreVillage(player);
@@ -1498,7 +1516,13 @@ bool input(u32 player) {
             const auto result=grip.upper ? slideTop(i,dx,dz,drag.pull) :
                 slide(i,gripActor,dx,dz,drag.pull);
             event=result;
-            if (result!=Push && result!=Pull) { grip=Grip{}; return ok; }
+            if (result!=Push && result!=Pull) {
+                const unsigned direction=drag.pull ? 3 : 1;
+                drag={};
+                if (held && playMotion(player,Motion::hold,7)) grip.hold.reject(direction);
+                else grip=Grip{};
+                return ok;
+            }
             // A tabletop slide has no player step to absorb a walking root.
             const u16 yaw=outdoor::slideYaw(dx,dz,drag.pull);
             playMotion(player,drag.clip(grip.upper),outdoor::slideFrames,&yaw);
@@ -1582,12 +1606,13 @@ bool input(u32 player) {
     }
     if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
         const bool left=gesture==Gesture::turnLeft;
-        const auto result=(grip.upper || upperModifier) ? turnTop(i,left ? 1 : -1) :
-            turnPiece(i,gripActor,left ? 1 : -1);
+        const int delta=outdoor::turnDelta(left);
+        const auto result=(grip.upper || upperModifier) ? turnTop(i,delta) :
+            turnPiece(i,gripActor,delta);
         if (result==Turn) {
             playMotion(player,outdoor::turnClip(left),outdoor::turnFrames);
             grip.turnRemaining=outdoor::turnFrames;
-        }
+        } else grip.hold.reject(stamp[16]);
         event=result;
     }
     if (gesture==Gesture::push || gesture==Gesture::pull) {
@@ -1905,6 +1930,7 @@ void AddOutdoor(PluginMenu* menu) {
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
     indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
+    seatOffsetHook.Initialize(0x6E5218,reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
     seatItemHook.Initialize(0x682D60,reinterpret_cast<u32>(&seatItem)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
     cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
@@ -1934,7 +1960,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&indoorParamsHook,&seatItemHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;
