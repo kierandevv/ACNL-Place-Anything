@@ -60,6 +60,22 @@ def supports(data):
     return {entry[5]: entries[entry[6]-1][5] for entry in entries if entry[1] & 128}
 
 
+def pending_candidate(raw, key, stamp, dresser, current):
+    """Return a newer, save-matched pending layout without modifying either file."""
+    if len(raw) != 1828 or fingerprint(raw[:-4]) != int.from_bytes(raw[-4:], "little"):
+        raise ValueError("Pending layout damaged")
+    if not any(stamp) or struct.unpack_from("<II", raw, 1816) != stamp:
+        return None
+    data = raw[:1816]
+    generation, records = decode(data, key, data[8] & 1)
+    if generation <= current:
+        return None
+    for shelf, record in records.items():
+        if struct.unpack_from("<I", dresser, shelf*4)[0] != record[0]:
+            raise ValueError("Pending dresser reservation mismatch")
+    return generation, records, supports(data)
+
+
 def check_buildings(data):
     start, size = 0x4be80, 0x44b8
     if len(data) < start + 4 + size or struct.unpack_from("<I", data, start)[0] != crc32c(
@@ -82,8 +98,20 @@ def audit(garden, directory, player, expected=None, buildings=False):
             try:
                 raw = path.read_bytes()
                 candidates.append((*decode(raw, key, slot), supports(raw)))
-            except ValueError as error:
+            except (OSError, ValueError) as error:
                 print(f"Invalid slot {slot} — {error}")
+    pending = directory / f"Outdoor-{key:08X}.pending"
+    if pending.exists():
+        base = 0xa0 + (player-1)*0xa480
+        stamp = tuple(struct.unpack_from("<I", data, base+offset)[0] for offset in (0, 0x6b88))
+        newest = max((entry[0] for entry in candidates), default=0)
+        try:
+            staged = pending_candidate(pending.read_bytes(), key, stamp, dresser, newest)
+            if staged:
+                print("Recovery pending — showing the matching staged layout")
+                candidates.append(staged)
+        except (OSError, ValueError) as error:
+            print(f"Ignored pending copy — {error}")
     if not candidates:
         raise ValueError("No usable matching layout")
     generation, records, tables = max(candidates)

@@ -6,7 +6,7 @@ The [32-slot capacity trial](density.md) is for an isolated Azahar profile. The 
 
 ## First test on the European original
 
-1. Confirm the game is updated to 1.5. Back up the town, both matching `Vapecord/Outdoor-*.bin` files if present, and your existing plugin folder. Use a disposable town or a save you can restore. Do not override a version warning.
+1. Confirm the game is updated to 1.5. Back up the town, the matching `Vapecord/Outdoor-*.bin` and `Vapecord/Outdoor-*.pending` files if present (see [recovery](recovery.md)), and your existing plugin folder. Use a disposable town or a save you can restore. Do not override a version warning.
 2. Use the **Original** package for title `0004000000086400`. The separate Welcome amiibo edition uses **Welcome**, title `0004000000198F00`. The title ID stays the same when the original game is updated.
 3. With the console off, use the installer below or copy the contents of the matching package's `SD` folder to the card root. Keep just **one** .3gx in the selected title folder. This build already includes VapeCord. Preserve any existing plugin and language data first. The package does not include firmware or game data.
 4. Use a console already set up with a compatible [Luma3DS plugin loader](https://github.com/LumaTeam/Luma3DS/blob/master/sysmodules/rosalina/data/config_template.ini). Enable the plugin loader in Rosalina. Keep wireless play and optional cheats off throughout the test. Do not change CPU or clock settings during a comparison.

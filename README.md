@@ -30,7 +30,7 @@ On EUR Welcome amiibo 1.5 in Azahar, each resident can now save **up to 180 outd
 
 The loader prioritises nearby furniture around the player and camera and looks ahead while walking. It normally starts loading within ten tiles and unloads beyond thirteen. A crowded view can reach a limit sooner. To pick up a piece, face it and press **Y**. If memory is fragmented, leave the whole group by more than thirteen tiles, then return. A refused placement keeps the item in pockets.
 
-**Before upgrading**, back up the town and its matching `sdmc/Vapecord/Outdoor-*.bin` files together. Existing layouts load automatically. A normal save after changing the layout writes version 5. Older builds cannot read it. See [streaming and save compatibility](docs/streaming.md) and [memory measurements](docs/optimisation.md).
+**Before upgrading**, back up the town and all matching `sdmc/Vapecord/Outdoor-*.bin` and `Outdoor-*.pending` files together. See [save recovery](docs/recovery.md) for interrupted saves and uninstall steps. Existing layouts load automatically. A normal save after changing the layout writes version 5. Older builds cannot read it. See [streaming and save compatibility](docs/streaming.md) and [memory measurements](docs/optimisation.md).
 
 **Trash and dialogue in the EUR WA trial.** Face the furniture and tap **A**. A bin opens the usual pocket picker. Press **B** to cancel or confirm to discard the selected items. **Disposal really removes items.** Test with expendable items and a backup. The Lovely Phone and bamboo grass use the game's own dialogue. Advance the text normally and wait for the interaction to finish before picking up the furniture with **Y**.
 

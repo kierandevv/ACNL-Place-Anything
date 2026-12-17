@@ -34,9 +34,9 @@ The longest measured R309 interval after input resumed was 46 ms through update 
 
 ## Upgrade, backup and recovery
 
-Back up the town and its two matching `sdmc/Vapecord/Outdoor-<resident>-<slot>.bin` files together before changing builds. The plugin accepts the 46-byte versions 1 and 2 and the 256-byte versions 3 and 4. It selects the newest valid generation with the correct resident, checksum and slot parity. Opening a town alone does not rewrite a layout.
+Back up the town, both matching `sdmc/Vapecord/Outdoor-<resident>-<slot>.bin` files and any `Outdoor-<resident>.pending` file together before changing builds. The plugin accepts the 46-byte versions 1 and 2 and the 256-byte versions 3 and 4. It selects the newest valid generation with the correct resident, checksum and slot parity. A normal load leaves both slots unchanged. A verified newer pending copy can repair its slot on load.
 
-After a normal game save with changed furniture, the plugin writes version 5 into the alternate slot, closes it, reads it back and compares every field. It keeps the previous generation. A write failure leaves the layout dirty for a retry. The native save and companion file are separate writes. If the game stops between them, keep both files and inspect the dresser before any more changes. Use the read-only audit on a closed copy.
+When the layout changes, the mod stages a copy before the game commits and verifies the alternate slot afterward. The previous generation stays available. The native save and companion files remain separate writes. See [recovery steps and failure tests](recovery.md) before making further changes. Run the read-only audit on a closed copy.
 
 ```powershell
 python tools/check_layout.py 'path/to/garden_plus.dat' 'path/to/sdmc/Vapecord'

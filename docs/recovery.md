@@ -1,0 +1,51 @@
+# Save integrity and recovery
+
+## Before updating or uninstalling
+
+Close the game and back up the entire town save and the matching files in `sdmc/Vapecord` as a set. Each resident can have two `Outdoor-<resident>-<slot>.bin` layouts and one `Outdoor-<resident>.pending` recovery copy. A missing file can be normal before the first few saves. Keep the original filenames. Restore files from the same backup date together. An old game save paired with newer valid layout files can still select unintended positions.
+
+To remove the mod, pick up the furniture you want in your pockets, save and quit, then disable the plugin. A displayed item already occupies a regular dresser slot. Without the mod, outdoor models disappear and the items stay in the dresser. Keep the companion files if you plan to reinstall. Moving or replacing a reserved dresser item can detach that display.
+
+## If saving was interrupted
+
+1. If the game is still running and says **Layout save failed**, keep the current session open if possible. Check the storage destination and free space. Never remove an active SD card. Save again when the destination is writable. **Layout backup unavailable** means the extra recovery step failed. The plugin will still attempt the ordinary layout write.
+2. If the game stopped, copy the complete save and companion files before opening it again. Check a closed copy with the read-only tool below. It checks the player sections and selected layout, including reserved items. The optional building check verifies the building section checksum. Use the actual resident number.
+3. On a normal restart **Recovered outdoor layout** indicates a verified pending copy repaired the missing or damaged layout. Check furniture positions, switch states, dresser and pockets. Save and restart to confirm.
+4. If you see **Check outdoor files and dresser**, avoid further changes until you inspect the files and inventory. An older valid slot can restore older positions or settings. If both slots are invalid and there is no usable pending copy, the mod blocks placement. Keep the files and restore a matching backup. Do not create duplicate items to replace missing displays.
+
+```powershell
+python tools/check_layout.py path/to/garden_plus.dat path/to/Vapecord --player 1 --buildings
+```
+
+For a known layout add `--expect-count 32` to require that many saved records. This count includes blocked and distant furniture. The tool never writes a repair. It reports the staged generation when a newer valid pending file matches the save. A garden backup made after a failed restart can already have different player checksums.
+
+## Write and load order
+
+- After the game serializes the player and before its commit request starts, a dirty outdoor layout is encoded at the next generation. The plugin writes and verifies a 1,828-byte pending file. Its first 1,816 bytes are the ordinary version 5 format. The trailer holds both stored player CRC32Cs and a 32-bit FNV-1a checksum of all preceding bytes. No fields are added to the native save. The existing I/O buffer is reused.
+- The two guarded EUR commit calls at `0x608660` and `0x609C64` always forward the original request and result. Failure to stage cannot cancel the game save. The existing post-commit call at `0x60908C` writes and verifies the alternate normal slot. Successful publication clears the dirty flag. The previous generation stays intact. A same-generation pending copy is inert.
+- The game can change player flags and rewrite the native save before the first outdoor frame. The call at `0x5CCE70` during SvApplyGameStart captures up to four resident keys and pairs of stored checksums before that change. No game pointers are retained. At first outdoor load compare the selected resident against the original values. Keep the newest valid regular slot unless a strictly newer pending layout passes the checksum, resident, layout and full dresser checks.
+- Repair writes the recovered generation to its parity slot and verifies it without advancing it. Normal loads do not rewrite layouts. The mod never fills an empty dresser slot from a layout. A blocked tile stays reserved until the obstruction clears. A changed dresser slot invalidates the display instead of moving or copying the item.
+
+The native save and SD files are still separate writes. This protects the tested interruption window. It cannot restore destroyed native data, guarantee recovery from media failure, or identify every unrelated rollback. A resident match alone is insufficient to trust a pending layout. A checksum is an integrity check, not proof of authenticity.
+
+## Azahar results
+
+R316–R319 used muted, disposable EUR Welcome amiibo 1.5 profiles derived from the [developed-town test](developed.md). Each cluster began with 32 backed pieces. Controller automation used the native save menus. Fault injection was confined to diagnostic copies. No release includes the driver.
+
+| Scenario | Observed result |
+|---|---|
+| R316, Save and Continue followed by Save and Quit | Both stored player checksums matched before commit, after commit and on disk. |
+| R317, skip publication after Save and Quit or write only 113 bytes | Both first attempts fell back to generation 14. Startup changed player byte 0x57AA from E4 to E6 and changed the first checksum. Matching only at first outdoor input missed the pending file. |
+| R318, same interrupted and torn fixtures with the early checksum capture | Both repaired generation 15 and loaded all 32 actors with the lamp on. One profile advanced from January 16 to 17 using an isolated one-day clock offset. Both saved generation 16 afterward. |
+| R317/R318, pick up lamp with Y and skip publication after Save and Continue | Recovered generation 23 with 31 backed displays. The lamp moved to a pocket, decreasing the dresser lamp count by one. A clean save retained the pickup. |
+| New staged copy paired with the previous native save | Ignored generation 11. Loaded generation 10 with the lamp off. This simulates an uncommitted native save. |
+| Both normal slots damaged, matching pending file intact | Recovered 32 actors at generation 16. |
+| Newest slot and pending copy damaged | Warned and used the previous generation with 32 backed actors. |
+| All three copies damaged | Warned and showed zero actors. A game save left the damaged files byte-identical for diagnosis. |
+| Full pockets | Y reported full pockets. Save and Quit and restart kept 32 backed pieces and zero empty pocket slots. |
+| Unwritable destination | A directory occupied the destination filename. Save and Continue reported failure and kept the dirty state. Restoring the file and saving again published generation 21. Cold reload retained the new lamp power. |
+| Changed dresser ownership | Swapping two different reserved items detached only their displays. After save and reload, 29 of 31 remained. Neither item was generated or deleted by recovery. |
+| Public works project or dropped item over the lamp | Moved an existing building record onto the anchor in one closed copy. Placed a ground item there in another. Both loaded 31 actors and kept 32 reservations. Saving left the layouts unchanged. Removing the obstruction and restarting restored all 32. This checks completed map changes, not the construction ceremony. |
+| R319, furniture disabled | With all outdoor hooks and memory changes disabled, a controller-only test plugin reached town. The live 80 pocket bytes and 720 dresser bytes matched the backup exactly. This tests ownership after disabling the mod, not an SD uninstall on console. |
+
+The skipped-write driver allowed native saves to finish and omitted only the final layout publication. These are controlled filesystem states, not power cuts on a real console. Host tests also flip each of the 1,828 pending bytes in turn, reject wrong save stamps, keys and reservations, and exercise incomplete slot files.

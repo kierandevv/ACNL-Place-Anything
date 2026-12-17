@@ -406,4 +406,33 @@ inline bool considerLayout(Layout& current,unsigned slot,const Layout& candidate
     return true;
 }
 static_assert(sizeof(LayoutFile)==1816,"Check file size and slot masks");
+
+// The game has already serialized the two player sections when it asks
+// for a native commit. Bind the pending layout to their stored CRC32Cs.
+// Never compute a CRC over live player state, which changes during loading.
+struct SaveStamp {
+    uint32_t first, second;
+    bool usable() const { return first || second; }
+    bool operator==(SaveStamp other) const {
+        return first==other.first && second==other.second;
+    }
+};
+struct PendingLayout {
+    LayoutFile data;
+    SaveStamp stamp;
+    uint32_t checksum;
+    uint32_t digest() const {
+        return fingerprint(reinterpret_cast<const uint8_t*>(this),sizeof(*this)-4);
+    }
+    void encode(const Layout& layout,SaveStamp target) {
+        data.encode(layout,layout.generation+1);
+        stamp=target;
+        checksum=digest();
+    }
+    bool decode(uint32_t key,SaveStamp expected,Layout& scratch) const {
+        return expected.usable() && stamp==expected && checksum==digest() &&
+               data.decodeInto(key,scratch,sizeof(data)) && scratch.generation;
+    }
+};
+static_assert(sizeof(PendingLayout)==1828,"Pending layout wire format");
 }

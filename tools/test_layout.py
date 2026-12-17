@@ -3,7 +3,7 @@ import struct
 import unittest
 
 from check_recovery import crc32c
-from check_layout import check_buildings, decode, fingerprint, supports
+from check_layout import check_buildings, decode, pending_candidate, fingerprint, supports
 
 
 def make(version=3, index=23, flags=2, pocket=14):
@@ -27,6 +27,18 @@ class LayoutTests(unittest.TestCase):
             check_buildings(garden)
         with self.assertRaises(ValueError):
             check_buildings(garden[:end-1])
+
+    def test_pending(self):
+        payload = make(5, 179) + struct.pack("<II", 21, 42)
+        raw = payload + struct.pack("<I", fingerprint(payload))
+        dresser = bytes(179*4) + struct.pack("<I", 0x12342f28)
+        self.assertEqual(pending_candidate(raw, 7, (21, 42), dresser, 1)[0], 2)
+        for stamp, current in [((21, 42), 2), ((21, 42), 3), ((0, 42), 1), ((21, 43), 1)]:
+            self.assertIsNone(pending_candidate(raw, 7, stamp, dresser, current))
+        for bad, key, shelf in [(raw[:-1], 7, dresser), (raw, 8, dresser),
+                                (raw, 7, bytes(720)), (raw + b'x', 7, dresser)]:
+            with self.assertRaises(ValueError):
+                pending_candidate(bad, key, (21, 42), shelf, 1)
 
     def test_sizes_and_state(self):
         for version in (1, 2, 3):

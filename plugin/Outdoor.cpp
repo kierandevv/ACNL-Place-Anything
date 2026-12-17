@@ -31,7 +31,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull, Recovered, StageFailed };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game profile", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -47,7 +47,8 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory", "Not enough graphics memory"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory", "Not enough graphics memory",
+    "Recovered outdoor layout", "Layout backup unavailable"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -110,7 +111,7 @@ struct TopMotion {
     unsigned frames;
 } topMotion{};
 void finishPickup();
-Hook inputHook, resetHook, shortResetHook, commitHook;
+Hook inputHook, resetHook, shortResetHook, commitHook, prepareHook, prepareNetHook, startSaveHook;
 outdoor::Layout layout{};
 bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false, storedAnnounced=false;
 // Keep the idle scan cheap. After a successful transition, spread the
@@ -121,7 +122,8 @@ outdoor::Stream stream{};
 // Save and restore run serially on the game thread. Keep large I/O
 // temporaries out of native callbacks' limited stack space.
 outdoor::Layout scratchLayout{};
-outdoor::LayoutFile layoutData{};
+outdoor::PendingLayout journal{};
+outdoor::SaveStamp loadedStamp{};
 unsigned recordIndex[previewSlots]{};
 // Counts ready samples, not loading frames. Zero means nothing pending.
 constexpr u8 powerBudget=120;
@@ -738,6 +740,9 @@ bool profile() {
         guard(0x6D2DD4,0xE5C13019) &&
         guard(0x6D2DE4,0x0094FD1C) &&
         guard(0x611968,0xEBF39695) &&
+        guard(0x5CCE70,0xEBF4B800) && guard(0x2FAE8C,0xE2800080) &&
+        guard(0x60865C,0xE2840028) && guard(0x608660,0xEBF3F082) &&
+        guard(0x609C60,0xE8830006) && guard(0x609C64,0xEBF3EB01) &&
         guard(0x609088,0xE92D4010) && guard(0x60908C,0xEB084C3B) &&
         guard(0x609090,0xE8BD8010) && guard(0x81C180,0xE280101C) &&
         guard(0x570320,0xE92D41F0) && guard(0x570370,0xEB075682) &&
@@ -986,16 +991,67 @@ std::string layoutPath(u32 key,unsigned slot) {
 }
 bool readLayout(const std::string& path,u32 key,outdoor::Layout& dest) {
     File f;
-    auto& data=layoutData;
+    auto& data=journal.data;
     if (File::Open(f,path,File::READ)!=File::SUCCESS) return false;
     const auto length=f.GetSize();
     if (length!=outdoor::priorSize && length!=outdoor::oldSize && length!=sizeof(data)) return false;
     return f.Read(&data,length)==File::SUCCESS && data.decodeInto(key,dest,length);
 }
+std::string pendingPath(u32 key) {
+    return Utils::Format("E:/Vapecord/Outdoor-%08X.pending",key);
+}
+outdoor::SaveStamp playerStamp(outdoor::Storage s) {
+    if (!s.bag) return {};
+    const auto base=reinterpret_cast<u32>(s.bag)-0x6BD0;
+    return {*reinterpret_cast<const u32*>(base),*reinterpret_cast<const u32*>(base+0x6B88)};
+}
+// SvApplyGameStart changes player flags and can resave the town before
+// the first outdoor input. Capture only the original keys and checksums.
+struct StartStamp {
+    u32 key;
+    outdoor::SaveStamp stamp;
+} startStamps[4]{};
+u32 startGarden() {
+    const auto garden=reinterpret_cast<u32(*)()>(0x2FAE78)();
+    for (unsigned i=0;i<4;++i) {
+        const auto base=garden+0x20+i*0xA480;
+        startStamps[i]={outdoor::residentKey(reinterpret_cast<const u8*>(base+0x55A6)),
+                       {*reinterpret_cast<const u32*>(base),*reinterpret_cast<const u32*>(base+0x6B88)}};
+    }
+    return garden;
+}
+bool putFile(const std::string& path,const void* data,u32 size) {
+    File f;
+    return File::Open(f,path,File::RWC|File::TRUNCATE|File::SYNC)==File::SUCCESS &&
+           f.Write(data,size)==File::SUCCESS && f.Close()==File::SUCCESS;
+}
+bool readPending(const std::string& path,u32 key,outdoor::SaveStamp target) {
+    File f;
+    return File::Open(f,path,File::READ)==File::SUCCESS && f.GetSize()==sizeof(journal) &&
+           f.Read(&journal,sizeof(journal))==File::SUCCESS && journal.decode(key,target,scratchLayout);
+}
+bool samePayload(unsigned generation) {
+    if (scratchLayout.generation!=generation) return false;
+    scratchLayout.generation=layout.generation;
+    return outdoor::sameLayout(layout,scratchLayout);
+}
+bool publishLayout(unsigned generation) {
+    const auto path=layoutPath(layout.key,generation&1);
+    journal.data.encode(layout,generation);
+    return putFile(path,&journal.data,sizeof(journal.data)) &&
+           readLayout(path,layout.key,scratchLayout) && samePayload(generation);
+}
 void openLayout(u32 key) {
     if (layout.key==key) return;
     layout={key,0,{}};
     dirty=layoutError=false;
+    const auto inventory=storage();
+    loadedStamp=playerStamp(inventory);
+    auto original=loadedStamp;
+    for (auto& entry:startStamps) {
+        if (entry.key==key) original=entry.stamp;
+        entry={};
+    }
     for (unsigned slot=0;slot<2;++slot) {
         const auto path=layoutPath(key,slot);
         if (File::Exists(path)==0) continue;
@@ -1003,32 +1059,65 @@ void openLayout(u32 key) {
         if (!readLayout(path,key,candidate) || !outdoor::considerLayout(layout,slot,candidate))
             layoutError=true;
     }
+    // Never roll back a valid newer generation or reconstruct an item.
+    if (layout.generation!=0xFFFFFFFF && readPending(pendingPath(key),key,original) &&
+        scratchLayout.generation>layout.generation) {
+        for (const auto& p:scratchLayout.pieces) {
+            if (p.item && !outdoor::backed(p,inventory)) {
+                event=LayoutBad;
+                layoutError=!layout.generation;
+                return;
+            }
+        }
+        layout=scratchLayout;
+        layoutError=false;
+        // Repair the missing slot without advancing or touching the other
+        // generation. Keep the pending copy if the medium is still failing.
+        if (!publishLayout(layout.generation)) {
+            dirty=true;
+            event=SaveFailed;
+        } else event=Recovered;
+        return;
+    }
     if (layoutError) {
         event=LayoutBad;
         layoutError=!layout.generation;
     }
 }
+bool canWrite() {
+    return !layoutError && layout.generation!=0xFFFFFFFF && layout.valid();
+}
+bool stageLayout(outdoor::SaveStamp target) {
+    if (!canWrite() || !target.usable() || target==loadedStamp) return false;
+    const auto path=pendingPath(layout.key);
+    journal.encode(layout,target);
+    return putFile(path,&journal,sizeof(journal)) && readPending(path,layout.key,target) &&
+           samePayload(layout.generation+1);
+}
+// Direct Start calls inside the two native commit steps. Failure to stage
+// must never veto the game's own save or change the result of Start.
+bool prepareCommit(u32 request) {
+    if (dirty && layout.key && Game::GetGameMode()==Game::OFFLINE) {
+        const auto inventory=storage();
+        if (resident(inventory)==layout.key && !stageLayout(playerStamp(inventory)))
+            event=StageFailed;
+    }
+    return reinterpret_cast<bool(*)(u32)>(0x304870)(request);
+}
 bool writeLayout() {
-    if (!layout.valid() || layout.generation==0xFFFFFFFF || layoutError) return false;
-    const unsigned generation=layout.generation+1;
-    const auto path=layoutPath(layout.key,generation&1);
-    auto& data=layoutData;
-    data.encode(layout,generation);
-    File file;
-    if (File::Open(file,path,File::RWC|File::TRUNCATE|File::SYNC)!=File::SUCCESS ||
-        file.Write(&data,sizeof(data))!=File::SUCCESS || file.Close()!=File::SUCCESS) return false;
-    if (!readLayout(path,layout.key,scratchLayout) || scratchLayout.generation!=generation) return false;
-    scratchLayout.generation=layout.generation;
-    if (!outdoor::sameLayout(layout,scratchLayout)) return false;
-    layout.generation=generation;
+    if (!canWrite() || !publishLayout(layout.generation+1)) return false;
+    ++layout.generation;
     dirty=false;
     return true;
 }
 // MinimumWait follows successful commit in both offline save sequences.
-// Intercept its direct call to Next, leaving the virtual save dispatch alone.
 void committed(u32 step) {
-    if (dirty) {
-        event=writeLayout() ? Saved : SaveFailed;
+    if (layout.key) {
+        const auto inventory=storage();
+        if (resident(inventory)==layout.key) {
+            loadedStamp=playerStamp(inventory);
+            if (dirty) event=writeLayout() ? Saved : SaveFailed;
+        } else if (dirty) event=SaveFailed;
     }
     reinterpret_cast<void(*)(u32)>(gameSite(0x81C180))(step);
 }
@@ -2632,6 +2721,9 @@ void AddOutdoor(PluginMenu* menu) {
     soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
     shortResetHook.InitializeForMitm(0x4E7508,reinterpret_cast<u32>(&shortResetAnimation));
     resetHook.InitializeForMitm(0x4E7A14,reinterpret_cast<u32>(&resetAnimation));
+    startSaveHook.Initialize(0x5CCE70,reinterpret_cast<u32>(&startGarden)).SetFlags(USE_LR_TO_RETURN);
+    prepareHook.Initialize(0x608660,reinterpret_cast<u32>(&prepareCommit)).SetFlags(USE_LR_TO_RETURN);
+    prepareNetHook.Initialize(0x609C64,reinterpret_cast<u32>(&prepareCommit)).SetFlags(USE_LR_TO_RETURN);
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
@@ -2658,7 +2750,7 @@ void AddOutdoor(PluginMenu* menu) {
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
-                   &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
+                   &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {
         if (hook->Enable()!=HookResult::Success) {

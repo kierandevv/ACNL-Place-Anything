@@ -13,6 +13,24 @@ int main() {
     town.pieces[1]={0x12342F28,65,68,2,14,179,112,0,0,0};
     LayoutFile file{};
     {
+        PendingLayout pending{};
+        const SaveStamp target{11,22};
+        pending.encode(town,target);
+        assert(!pending.decode(key,{},loaded));
+        assert(!pending.decode(key,{11,23},loaded));
+        assert(!pending.decode(key+1,target,loaded));
+        for (unsigned i=0;i<sizeof(pending);++i) {
+            auto& byte=reinterpret_cast<uint8_t*>(&pending)[i];
+            byte^=1;
+            assert(!pending.decode(key,target,loaded));
+            byte^=1;
+        }
+        assert(pending.decode(key,target,loaded) && loaded.generation==town.generation+1);
+        loaded.generation=town.generation;
+        assert(sameLayout(loaded,town));
+        loaded={};
+    }
+    {
         Layout pair{key,1,{}};
         pair.pieces[0]={0x2A5E,65,68,2,14,179,112,0,91,0};
         pair.pieces[2]={0x2A5E,64,68,2,15,178,112,0,0,0};

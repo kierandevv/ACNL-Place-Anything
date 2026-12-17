@@ -162,7 +162,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check the pinned VapeCord Move Furniture addresses against all 36 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
-- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
+- [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, optional VapeCord conflicts and physical save recovery. Full pockets and interrupted writes passed on Azahar.
 - [x] Verify the green lamp and the two-tile exotic table. Test table rotation, push, pull, doorway refusal and return from the house.
 - [ ] Measure model banks, heap, and frame time in a fixed camera path with no furniture, one object, mixed objects and repeated unloads.
 - [x] Verify full pockets and fallback pickup with an occupied original slot in Azahar. Check three-piece room exit across all 65,536 pocket occupancy patterns on the host.
@@ -200,7 +200,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
 - [x] Test two robo stereos, a full English playlist, empty last-page rows, source changes, pickup during shuffle, a natural track change after pickup and the last stereo leaving the scene.
 - [ ] Check audible output and compare spatial behavior with two indoor players. Exercise different stereo models, blocked restores and removal through a dresser.
-- [ ] Test interruptions between the game save and layout write, day changes, building construction, uninstall and conflicting map edits.
+- [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.
+- [ ] Verify physical SD removal and reinstall with the console powered off, and follow a complete public works construction sequence. Keep native backups for console trials.
 - [x] Store up to 24 placements in the new file format. Exercise four actual placements across two locations with a three-actor cap.
 - [x] Verify three distance round trips, four saved pieces, a six-cell turn through a house visit and a second save after two pickups.
 - [x] Raise the emulator trial to six active actors (historical R33). Check the 96,000-byte model bank per actor, back up the town separately and verify six distinct dresser reservations after a cold boot and house visit.
