@@ -986,3 +986,52 @@ R203 house and R205 town, offline EUR WA 1.5 on Azahar. The columns below report
 | Lab chair 2B42 | 4900 / 4937 | 3596 / 3633 | 0.015 | 0.013 |
 
 All three class 17 models used 171, 174 and 175 from the front in both scenes. The tested approach from the east did not seat the resident on those models. This comparison does not measure massage effects, sound, or haptic feedback. The captain’s seat entry still has the largest measured difference.
+
+### Powered tabletop cold reload (R206)
+
+On an isolated EUR Welcome amiibo 1.5 Azahar profile, face north from (2096, 2287). Turn the flat-screen TV (2D31) left with L + A on the western half of the ranch table (29F0). Use Save and quit, wait for confirmation, close the emulator and start a new process.
+
+Generation 16 retained seven placements and passed all eight player checksums. The TV in dresser slot 176 changed from (65, 70), turn 0 to (65, 69), turn 3. Its power stayed at 2 and its support still referred to slot 179. The table retained (65, 69), turn 2. After boot the TV centre was (2096, 136, 2240) at yaw C000. L + A right returned it to (2112, 136, 2256) at yaw 0000 with a live picture. The table stayed at (2112, 112, 2240), yaw 8000. Both turns passed through (2100.6, 2251.3) in XZ at turn frame 9. R210 repeated the independent left turn after streaming back from the seating tests on a second profile. It reached the same sideways endpoint and left the table fixed. This covers a fully restored pair. Test input during restoration separately.
+
+### Captain’s seat approach controls (R206–208)
+
+A player entering 2E51 from the east reaches clip 173 at the same XZ offset in both scenes. The preceding walk changes the blend. From 31 units away, the 25-update peak bone-distance difference was 0.016 (R206 house 3667, town 3971). From 38 it was 0.878 (3823 and 4132). The magic lamp at X +64 in the house pushed the resident to +33 on the first walk update. The town resident reached +37.2. Clip 13 ran for 11 and 12 updates respectively.
+
+A desktop TV at +64 in town pushed the player to +33 **before** walking. The resulting 10-update walk increased the peak difference to 1.670 (R207 tick 4120). With clear space and a 35-unit town approach the walk took 11 updates and the peak fell to 0.016 (R208 tick 3273 versus R206 house tick 3823). Preserve native collision. Forcing an earlier transition on every outdoor approach would perturb the matched cases. These comparisons isolate entry pose, not the exit or the seat's own effects.
+
+### Occupied chair updates
+
+R206 captured the sit cue in both scenes. Only the house continued with motor and captain’s seat cues. EUR WA 1.5 skips two independent operations in the village.
+
+* During controlled seated action 124, the house calls 0x4E71F4 at 0x67C6A8. R207 also calls it at the village check 0x67C71C when the local player's tile contains the same ready seat. Keep the original village result for the stick and credits logic. The native routine handles classes 17 and 18. This recovered the continuous motor on 2C71.
+* R208 showed the occupied flag at actor +0x308 on 2F8D but no skeletal or material controller. R209 enables the native chair setup at 0x18D108 only for tracked or currently spawning offline actors. The game checks the class at 0x18D118 and binds the model at 0x18D150. The recliner now has both controllers. The material constructor at 0x4EC038 stores its model at +0x18 and clears +0x14. The other two constructors use +0x14. R210 checks each corresponding field before allowing the idle reset.
+
+No new model slots or sound banks are reserved. The native controllers use the existing model bank. Verify memory headroom with six animated actors on hardware.
+
+### Seat sound timing
+
+In the same muted Azahar profile, compare the house (R206) with the town (R210) using [the cue reader](../tools/seat_cues.py). On the massage recliner, pressing A while seated did not restart the effect. Standing early skipped the ending in both scenes. The second trial stayed seated through the ending. Both trials matched all observed cue starts by action, clip and frame.
+
+| Recliner cue | Clip | First live frame in both | First inactive frame indoors | First inactive frame outdoors |
+| --- | ---: | ---: | ---: | ---: |
+| Sit 01000845 | 171 | 16 | 19 | 20 |
+| Start 0100099C | 174 | 8 | 18 | 25 |
+| Motor 0100099D | 174 | 71 | 99 | 122 |
+| End 0100099E | 174 | 246 | 257 | 265 |
+| Stand 01000846 | 175 | 1 | 5 | 7 |
+
+R209 showed the same recliner release frames in a second town profile. A handle is sampled once per model update. These counts cannot establish actual duration in seconds. The diagnostic writer logs multiple models indoors and usually one at the outdoor test site. Confirm with an audio capture and a low-overhead timer before changing sound duration.
+
+The lab chair 2B42 (R209 house) and massage chair 2C71 (R206 house) both matched R210 town. Sit cue 01000957 began at clip 171 frame 16. The separate effects 0100084B and 0100084C started at clip 174 frame 3 and the handles cleared at clip 175 frame 2. Both seats returned to pockets. In the two shorter captain’s seat trials the house and town both triggered 0100090C at 173/16, 0100090E at 174/13 and 177/2, then 0100090D at 177/16. R209 had missed the second 0100090E in the first trial. A longer sit (R209 house and R210 town, fourth captain trial) triggered 0100090E at seated frames 13, 37, 61, 85, 109 and 133 in both scenes.
+
+| R210 town pose check | House entry / exit | Town entry / exit | Peak entry / exit difference |
+| --- | --- | --- | --- |
+| Recliner, early exit | 2624 / 2803 | 1906 / 2085 | 0.015 / 0.013 |
+| Recliner, full cycle | 3002 / 3317 | 2160 / 2475 | 0.015 / 0.013 |
+| Lab chair | 5470 / 5649 | 2824 / 3005 | 0.015 / 0.160 |
+| Massage chair | 2100 / 2281 | 3346 / 3527 | 0.015 / 0.013 |
+| Captain, 31 units | 3667 / 3723 | 3871 / 3929 | 0.016 / 0.215 |
+| Captain, 38 units | 3823 / 3877 | 4030 / 4083 | 0.878 / 0.085 |
+| Captain, matched walk | 3823 / 3877 | 4183 / 4237 | 0.016 / 0.016 |
+
+Use 24 entry samples starting at frame 1, then 26 exit samples or 41 for the captain. House samples are R206 except for the lab chair. These are peak differences between pairwise bone distances in game units. They do not measure the chair mesh.

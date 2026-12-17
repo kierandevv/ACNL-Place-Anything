@@ -58,14 +58,17 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test blocked moves on a giant teddy bear and exotic bed. Retain the grip on refusal and check the held-direction retry rule.
 - [x] Verify the second sandbox pivot, reverse turn after streaming and a pull from an adjacent cell.
 - [x] Reproduce early walking on a restored table and verify five held grabs at different restore timings.
+- [x] Save and quit after turning a powered two-cell TV independently, cold boot and reverse the turn. See [R206](engine.md#powered-tabletop-cold-reload-r206).
 - [x] Align independent tabletop rotation with the actor yaw and compare the TV centre at mid-turn.
-- [ ] Compare exact hand and foot contact across the remaining approaches and large footprints. Check additional tabletop footprints and cold reload after a far-end turn. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
+- [ ] Compare exact hand and foot contact across the remaining approaches and large footprints. Check additional tabletop footprints and input during cold restoration. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
 - [x] Record outdoor tap clips for [all 97 groups](animation-audit.csv), using new house measurements for 82 and earlier service references for 15. Check seven dresser cycles with empty hands.
 - [x] Match the five seat A taps, verify walking entry on the space captain’s seat and match the desktop TV floor shrink on updates 1–7.
 - [x] [Measure walk-up controls](seat-approaches.csv) on the exotic bench, captain’s seat, green chair, box corner sofa and cushion. Match bench offset and entry timing to the house.
 - [x] Compare the captain’s seat with a successful indoor side entry and exit. Repeat outdoors after a quarter turn.
 - [x] Compare the lab chair and both massage seats against the indoor entry and exit clips. See the [measurements](engine.md#special-seating-comparison).
-- [ ] Check massage effects and residual captain’s seat entry differences. Repeat the 15 earlier house service traces. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
+- [x] Isolate the captain’s seat entry difference with matched approach timing. Compare massage recliner sound starts during early exit and a full cycle. See [seat sound timing](engine.md#seat-sound-timing).
+- [x] Compare lab and massage chair cue timing, early and full recliner cycles and six successive captain’s seat loop triggers.
+- [ ] Verify seat motion visually, compare handle lifetimes against elapsed time and check speaker output. Repeat the 15 earlier house service traces. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check the pinned VapeCord Move Furniture addresses against all 36 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
@@ -85,7 +88,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Reproduce the space captain's seat lockup and confirm the regular front exit returns control.
 - [x] Test both open faces and both backrests on the box corner sofa. Verify centering and the forward exit.
 - [x] Compare the seat lookup against registered outdoor footprints. Verify a clear sideways exit, a blocked direction beside the zodiac rat and forward escape. Retest the captain’s seat while another piece occupies the first slot.
-- [ ] Compare powered massage effects, occupied seats and blocked exits against the house.
+- [ ] Compare visible massage motion, occupied seats and blocked exits against the house.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [ ] Validate public buildings, villager doors and new construction on other town layouts. Check moving NPCs during the throw and slide animations.

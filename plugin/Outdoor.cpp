@@ -105,7 +105,7 @@ struct Grip {
     bool upper=false;
 } grip;
 Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
-Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook;
+Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
 Hook indoorParamsHook;
@@ -163,7 +163,8 @@ void furnitureLoop(u32 actor) {
     unsigned mask=31;
     if (findPreview(actor)) {
         if (!*reinterpret_cast<const u32*>(actor+0x2C8+0x14)) mask&=~1u;
-        if (!*reinterpret_cast<const u32*>(actor+0x57C+0x14)) mask&=~14u;
+        // The material controller stores its model at +0x18 and clears +0x14.
+        if (!*reinterpret_cast<const u32*>(actor+0x57C+0x18)) mask&=~14u;
         if (!*reinterpret_cast<const u32*>(actor+0x59C+0x14)) mask&=~16u;
     }
     using Loop=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u32,unsigned,float);
@@ -404,6 +405,15 @@ bool profile() {
         matches(0x2FCAB8,0xEB0F22DE) && matches(0x2FCABC,0xE3500002) &&
         matches(0x682D60,0xEBF97595) && matches(0x4E03BC,0xE92D4FFF) &&
         matches(0x682E10,0xE5C508C8) && matches(0x768CE4,0xE92D4070) &&
+        matches(0x5731B8,0xEBFDE396) && matches(0x4EC038,0xE5841018) &&
+        matches(0x4EC420,0xE5841014) && matches(0x4EDD74,0xE5841014) &&
+        matches(0x18D108,0xEB171164) && matches(0x7516B4,0xEBEE9742) &&
+        matches(0x18D118,0xEB170F18) && matches(0x18D150,0xEB0F97CC) &&
+        matches(0x573088,0xE92D47F0) && matches(0x18D16C,0x3F800000) &&
+        matches(0x67C71C,0xEBF1EB28) && matches(0x67C6A8,0xEBF9AAD1) &&
+        matches(0x4E71F4,0xE5D01171) && matches(0x4E7238,0xEB0007AE) &&
+        matches(0x4E727C,0x009C7AD4) && matches(0x4E7260,0xEBF29798) &&
+        matches(0x4E7270,0xEA022F7D) && matches(0x750D88,0xE3500011) &&
         matches(0x4E90F8,0xE92D4070) && matches(0x4E90FC,0xEB0970DF) &&
         matches(0x4E4D60,0xEB0A0FFD) && matches(0x768D80,0xEBF730E2) &&
         matches(0x768D84,0xE5D00004) && matches(0x4E4EB4,0xEBFFF27D) &&
@@ -885,6 +895,33 @@ bool seatOffset(u32 mask,u32 stage) {
     if (!regular || !sittingActor || !inTown() || !findPreview(sittingActor)) return regular;
     const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     return !player || !outdoor::sittingAction(*reinterpret_cast<const u8*>(player+0x1A9));
+}
+
+// The native chair constructor skips its animation controllers in
+// town. Let its own class 17/18 check and model-bank setup run for
+// our actors. The initial throw can precede publication of the slot.
+bool chairAnimations(u32 actor) {
+    if (reinterpret_cast<bool(*)(u32)>(0x7516A0)(actor)) return true;
+    if (!actor || (progress.load()&15)!=15 || !inTown()) return false;
+    return findPreview(actor) || (creating<previewSlots &&
+        *reinterpret_cast<const u32*>(actor+0x5E4)==requests[creating].item);
+}
+
+// UpdateFtrChairSitting skips the chair controller in the village. At
+// its local-player stage check, run the same occupied-seat update as
+// indoors. Leave the village exit and credits logic intact.
+bool seatEffect(u32 mask,u32 stage) {
+    const bool village=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    if (!village || !sittingActor || loading || (progress.load()&15)!=15 ||
+        !inTown() || !findPreview(sittingActor)) return village;
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    if (!player || *reinterpret_cast<const u8*>(player+0x1A9)!=124) return village;
+    int x,z;
+    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&x,&z,player+0x14);
+    const int i=previews.cells.slotAt(x,z);
+    if (i>=0 && readyActor(i)==sittingActor)
+        reinterpret_cast<void(*)(u32)>(0x4E71F4)(player);
+    return village;
 }
 
 // A vacant village tile can resolve to the actor in slot zero. Correct
@@ -1965,11 +2002,13 @@ void AddOutdoor(PluginMenu* menu) {
     if (!profile() || !outdoor::budgetReady(matches)) { event=Unsupported; return; }
     recordHook.Initialize(0x53FCAC,reinterpret_cast<u32>(&recordInput)).SetFlags(USE_LR_TO_RETURN);
     benchLoopHook.Initialize(0x630A00,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
+    chairInitHook.Initialize(0x18D108,reinterpret_cast<u32>(&chairAnimations)).SetFlags(USE_LR_TO_RETURN);
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
     indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
     seatOffsetHook.Initialize(0x6E5218,reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
     seatItemHook.Initialize(0x682D60,reinterpret_cast<u32>(&seatItem)).SetFlags(USE_LR_TO_RETURN);
+    seatEffectHook.Initialize(0x67C71C,reinterpret_cast<u32>(&seatEffect)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
     cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
@@ -1999,7 +2038,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;
