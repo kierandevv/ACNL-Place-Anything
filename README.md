@@ -12,6 +12,8 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## 3DS hardware trial
 
+[Developed town tests](docs/developed.md) cover custom buildings, a native actor blocking restoration and cold reloads at 32 pieces.
+
 [Heavy furniture capacity](docs/heavy.md) describes the optional Hardware32 model pool, how it fits in town memory and when the original allocation stays active.
 
 The optional [Hardware32 test](docs/hardware.md#experimental-32-piece-hardware-test) accepts a 32-piece override. [Stress measurements](docs/hardware32.md) cover the emulator. The regular packages keep their existing limits. [Fragmentation tests](docs/hardware32.md#fragmentation-follow-up) cover heavy-item swaps and recovery in place.

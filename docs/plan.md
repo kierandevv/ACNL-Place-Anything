@@ -61,7 +61,8 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Measure the loaded furniture sound extension and town heaps. Retain the sound allocation and both TV banks.
 - [x] Trial a larger model pool only when the first request finds a completely empty pool and sufficient spare town structure memory.
 - [x] Verify heap ownership, fallback, [heavy clusters](heavy.md), room transitions and repeated unloads on Azahar. Record actual limits and package the hardware test.
-- [ ] Check physical console timing, additional towns, custom building sets and later building changes before changing standard limits.
+- [x] Test [three developed layouts](developed.md) with custom building models, both save options and cold reloads. Reserve space for the observed native town actor.
+- [ ] Check physical timing, unrelated towns, other model sets and live building changes before changing standard limits.
 
 ## Phase 2 • streaming and storage
 

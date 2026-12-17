@@ -66,7 +66,7 @@ int main() {
     work.bits[6]=1;
     assert(!work.bind(address));
     work.bits[6]=0;
-    assert(work.bind(address) && work.count==previewSlots && work.buffer==address);
+    assert(work.bind(address) && work.count==nativeSlots && work.buffer==address);
     assert(!work.bind(address));
     work.bits[1]=255;
     work.detach(address+32);
@@ -74,11 +74,11 @@ int main() {
     work.detach(address);
     assert(!work.count && !work.stride && !work.buffer && !work.bits[1]);
     ModelArena arena{};
-    uint32_t heaps[previewSlots]={};
+    uint32_t heaps[nativeSlots]={};
     const uint32_t manager=0x30000000, parent=0x32000000, heap=0x32010000;
     assert(!arena.start(0) && arena.start(parent) && !arena.start(parent));
     assert(!arena.expects(manager+firstAllocator,0));
-    for (unsigned i=0;i<previewSlots;++i) {
+    for (unsigned i=0;i<nativeSlots;++i) {
         const auto alloc=manager+firstAllocator+bankStride*i;
         assert(!arena.ready(manager) && arena.expects(alloc,parent));
         if (i) assert(!arena.expects(alloc+4,parent));
@@ -94,11 +94,11 @@ int main() {
     assert(!arena.replaceEmpty(manager,0,at));
     assert(!arena.replaceEmpty(manager,heap,at));
     // A mismatched last bank must leave the earlier banks untouched.
-    heaps[previewSlots-1]=heap+4;
+    heaps[nativeSlots-1]=heap+4;
     assert(!arena.replaceEmpty(manager,larger,at));
-    for (unsigned i=0;i+1<previewSlots;++i) assert(heaps[i]==heap);
-    assert(arena.heap==heap && heaps[previewSlots-1]==heap+4);
-    heaps[previewSlots-1]=heap;
+    for (unsigned i=0;i+1<nativeSlots;++i) assert(heaps[i]==heap);
+    assert(arena.heap==heap && heaps[nativeSlots-1]==heap+4);
+    heaps[nativeSlots-1]=heap;
     {
         auto changed=arena;
         assert(changed.replaceEmpty(manager,larger,at));
@@ -110,7 +110,7 @@ int main() {
 #endif
         changed.detach(manager,at);
         assert(heaps[0]==larger);
-        for (unsigned i=1;i<previewSlots;++i) assert(!heaps[i]);
+        for (unsigned i=1;i<nativeSlots;++i) assert(!heaps[i]);
 #ifdef OUTDOOR_HARDWARE32
         assert(!changed.structureParent && !changed.checkedCapacity);
 #endif
@@ -120,7 +120,7 @@ int main() {
     assert(arena.ready(manager) && heaps[1]==heap);
     heaps[2]=heap+4;
     arena.detach(manager,at);
-    for (unsigned i=0;i<previewSlots;++i)
+    for (unsigned i=0;i<nativeSlots;++i)
         assert(heaps[i]==(i==0 ? heap : i==2 ? heap+4 : 0));
     assert(!arena.descriptorParent && !arena.ready(manager) && arena.start(parent));
     for (unsigned i=0;i<previewSlots;++i) {
@@ -137,9 +137,9 @@ int main() {
     assert(!roomForGraphics(previewSlots,~0u,~0u));
     // Native banks alternate their parents. Each heap may only be
     // destroyed by the first bank, including after incomplete setup.
-    for (unsigned size=1;size<=previewSlots;++size) {
+    for (unsigned size=1;size<=nativeSlots;++size) {
         GraphicsArena gfx[2]{};
-        uint32_t banks[previewSlots][2]{};
+        uint32_t banks[nativeSlots][2]{};
         for (unsigned i=0;i<size;++i) for (unsigned c=0;c<2;++c) {
             const auto area=graphicsArea(i,c);
             auto& g=gfx[area];
@@ -175,6 +175,14 @@ int main() {
     }
     assert(index.lookup(base-1)==previewSlots);
     assert(index.lookup(base+previewSlots*workBytes)==previewSlots);
+    const auto last=base+(nativeSlots-1)*workBytes;
+    index.bind(last,previewSlots-1);
+    assert(index.lookup(last)==previewSlots-1);
+    assert(index.block(last+workBytes)==nativeSlots);
+    assert(townWorker(0x8F8120,0x206B,2));
+    assert(!townWorker(0x8F8120,0x206B,6));
+    assert(!townWorker(0x8F8120,0x1206B,2));
+    assert(!townWorker(0,0x206B,2));
     index.bind(base,1);
     assert(index.lookup(base)==1);
     index=ActorLookup{};

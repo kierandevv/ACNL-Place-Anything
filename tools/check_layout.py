@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import struct
 
-from check_recovery import inventories
+from check_recovery import crc32c, inventories
 
 
 def fingerprint(data):
@@ -60,9 +60,19 @@ def supports(data):
     return {entry[5]: entries[entry[6]-1][5] for entry in entries if entry[1] & 128}
 
 
-def audit(garden, directory, player):
+def check_buildings(data):
+    start, size = 0x4be80, 0x44b8
+    if len(data) < start + 4 + size or struct.unpack_from("<I", data, start)[0] != crc32c(
+            data[start+4:start+4+size]):
+        raise ValueError("Building checksum failed")
+
+
+def audit(garden, directory, player, expected=None, buildings=False):
     data = garden.read_bytes()
     dresser = inventories(data)[f"Player {player} dresser"]
+    if buildings:
+        check_buildings(data)
+        print("Building checksum valid")
     start = 0x5646 + (player - 1) * 0xa480
     key = fingerprint(data[start:start + 44])
     candidates = []
@@ -78,6 +88,8 @@ def audit(garden, directory, player):
         raise ValueError("No usable matching layout")
     generation, records, tables = max(candidates)
     print(f"Generation {generation}, {len(records)} placements, eight player checksums valid")
+    if expected is not None and len(records) != expected:
+        raise ValueError(f"Expected {expected} placements, found {len(records)}")
     missing = 0
     for shelf, (item, x, z, turn, power, song) in records.items():
         intact = struct.unpack_from("<I", dresser, 4*shelf)[0] == item
@@ -94,8 +106,10 @@ if __name__ == "__main__":
     parser.add_argument("garden", type=Path)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--player", type=int, choices=range(1, 5), default=1)
+    parser.add_argument("--expect-count", type=int, help="Require this many saved placements")
+    parser.add_argument("--buildings", action="store_true", help="Verify the building section CRC32C")
     args = parser.parse_args()
     try:
-        audit(args.garden, args.directory, args.player)
+        audit(args.garden, args.directory, args.player, args.expect_count, args.buildings)
     except (OSError, ValueError) as error:
         parser.error(str(error))

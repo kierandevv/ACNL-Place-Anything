@@ -73,13 +73,14 @@ bool guard(u32 address,u32 word) {
 using outdoor::StageInfo;
 using outdoor::Command;
 using outdoor::previewSlots;
+using outdoor::nativeSlots;
 using outdoor::layoutSlots;
 Hook loadHook, moduleHook, buildHook, capacityHook, fieldHook;
 Hook bankHook, finalizerHook, workHook, graphicsAHook, graphicsBHook;
 outdoor::ModelArena arena;
 outdoor::GraphicsArena graphics[2];
 std::atomic<u32> graphicsRoom[2]{};
-unsigned graphicsBank=previewSlots;
+unsigned graphicsBank=nativeSlots;
 std::atomic<u32> stageRoom{0},modelRoom{0};
 std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
 std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
@@ -168,7 +169,7 @@ bool linearLookup=false;
 void publishActor(unsigned i,u32 actor) {
     const auto buffer=poolPtr.load();
     if (!actorLookup.base) actorLookup.base=buffer;
-    if (actorLookup.base!=buffer || actorLookup.block(actor)==previewSlots) linearLookup=true;
+    if (actorLookup.base!=buffer || actorLookup.block(actor)==nativeSlots) linearLookup=true;
     else actorLookup.bind(actor,i);
     ++walkRevision;
     liveActors.add(i,recordIndex[i],visuals[i]!=outdoor::Visual::None);
@@ -484,9 +485,9 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
 template<unsigned channel>
 u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
     const auto create=reinterpret_cast<u32(*)(u32,u32,u32,u32,u32)>(0x566698);
-    if (graphicsBank==previewSlots) return create(size,name,parent,metadata,stage);
+    if (graphicsBank==nativeSlots) return create(size,name,parent,metadata,stage);
     const unsigned bank=graphicsBank;
-    if (channel==1) graphicsBank=previewSlots;
+    if (channel==1) graphicsBank=nativeSlots;
     const unsigned area=outdoor::graphicsArea(bank,channel);
     auto& g=graphics[area];
     if (size!=outdoor::graphicsSlot[channel] || metadata!=1000 || stage!=arena.parent ||
@@ -501,7 +502,7 @@ u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
 }
 bool graphicsSpace(unsigned channel,u32& bytes) {
     const auto& g=graphics[channel];
-    if (g.bound!=previewSlots || !matches(g.heap,0x906014) ||
+    if (g.bound!=nativeSlots || !matches(g.heap,0x906014) ||
         !matches(g.heap+40,g.parent) || !matches(g.heap+44,outdoor::graphicsBytes[channel]))
         return false;
     bytes=reinterpret_cast<u32(*)(u32,int)>(gameSite(0x74FB2C))(g.heap,outdoor::graphicsAlignment);
@@ -509,10 +510,10 @@ bool graphicsSpace(unsigned channel,u32& bytes) {
 }
 // Only the CPU work blocks can live in plugin memory. The model and
 // graphics allocators still need game-owned memory.
-alignas(32) u8 workBuffer[outdoor::workBytes*previewSlots];
+alignas(32) u8 workBuffer[outdoor::workBytes*nativeSlots];
 bool initWork(u32 p,unsigned count) {
     const auto original=reinterpret_cast<bool(*)(u32,unsigned)>(0x693BAC);
-    if (p!=pool || !arena.building || count!=previewSlots) return original(p,count);
+    if (p!=pool || !arena.building || count!=nativeSlots) return original(p,count);
     auto& work=*reinterpret_cast<outdoor::WorkPool*>(p);
     if (work.count || work.buffer || !original(p,0)) return false;
     return work.bind(reinterpret_cast<u32>(workBuffer));
@@ -522,7 +523,7 @@ bool finishBanks(u32 mgr) {
     if (mgr && (arena.owner==mgr || (arena.building && !arena.owner)))
         reinterpret_cast<outdoor::WorkPool*>(pool)->detach(reinterpret_cast<u32>(workBuffer));
     if (mgr && arena.owner==mgr) {
-        graphicsBank=previewSlots;
+        graphicsBank=nativeSlots;
         for (unsigned c=0;c<2;++c)
             graphics[c].detach([mgr,c](unsigned n)->u32& {
                 return *reinterpret_cast<u32*>(mgr+0x2C+4*outdoor::graphicsArea(n,c)+n*outdoor::bankStride);
@@ -538,7 +539,7 @@ u32 capacity(u32 stage) {
     if (stage==0 && (progress.load()&ManagerRequested)) {
         if (!arena.start(*reinterpret_cast<const u32*>(0x952C48))) return 0;
         progress.fetch_or(Sized);
-        return previewSlots;
+        return nativeSlots;
     }
     return reinterpret_cast<u32(*)(u32)>(0x5B6528)(stage);
 }
@@ -2217,19 +2218,35 @@ Event poolStatus() {
         !Process::Read32(pool+4,count) || !Process::Read32(pool+8,buffer)) return Unreadable;
     managerPtr=mgr;
     poolPtr=buffer;
-    blocks=count==previewSlots ? actorLimit : count;
+    blocks=count==nativeSlots ? actorLimit : count;
     blockBytes=size;
     if (!furnitureLinked()) return NotLinked;
     if (!mgr) return NoManager;
     if (!arena.ready(mgr)) return Unready;
     if ((progress.load()&15)!=15) return Unready;
     if (!buffer) return NoBuffer;
-    if (buffer!=reinterpret_cast<u32>(workBuffer) || count!=previewSlots || size!=outdoor::workBytes) return WrongSize;
+    if (buffer!=reinterpret_cast<u32>(workBuffer) || count!=nativeSlots || size!=outdoor::workBytes) return WrongSize;
     u32 occupied=0;
     // The guarded game table is the same one used by registered().
     // A single local pass avoids 38 process-memory checks per spawn.
     const auto entries=reinterpret_cast<const u32*>(table);
-    for (u32 i=0;i<38;++i) occupied+=entries[i]!=0;
+    bool worker=false;
+    for (u32 i=0;i<38;++i) {
+        const auto actor=entries[i];
+        if (!actor) continue;
+        // A developed town can already own one block before our first
+        // restore. Only exempt the observed, settled, untracked actor.
+        const auto offset=actor-buffer;
+        if (!worker && offset<sizeof(workBuffer) && offset%size==0 &&
+            outdoor::townWorker(*reinterpret_cast<const u32*>(actor),
+                                *reinterpret_cast<const u32*>(actor+0x5E4),
+                                *reinterpret_cast<const u8*>(actor+0x5F8)) &&
+            !findPreview(actor)) {
+            worker=true;
+            continue;
+        }
+        ++occupied;
+    }
     used=occupied;
     unsigned reserved=0,pending=0;
     for (const auto& trace:traces) if (trace.actor.load()) {

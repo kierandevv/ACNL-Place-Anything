@@ -2,7 +2,8 @@
 import struct
 import unittest
 
-from check_layout import decode, fingerprint, supports
+from check_recovery import crc32c
+from check_layout import check_buildings, decode, fingerprint, supports
 
 
 def make(version=3, index=23, flags=2, pocket=14):
@@ -14,6 +15,19 @@ def make(version=3, index=23, flags=2, pocket=14):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_building_crc(self):
+        garden = bytearray(0x89b00)
+        start = 0x4be80
+        end = start + 4 + 0x44b8
+        struct.pack_into("<I", garden, start, crc32c(garden[start+4:end]))
+        garden[end] = 1
+        check_buildings(garden)
+        garden[end-1] = 1
+        with self.assertRaises(ValueError):
+            check_buildings(garden)
+        with self.assertRaises(ValueError):
+            check_buildings(garden[:end-1])
+
     def test_sizes_and_state(self):
         for version in (1, 2, 3):
             data = make(version, 2)

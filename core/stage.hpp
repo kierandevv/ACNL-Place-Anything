@@ -19,6 +19,9 @@ constexpr unsigned previewSlots=32;
 #else
 constexpr unsigned previewSlots=24;
 #endif
+// One native town actor can use a work block without a layout record.
+// Trace masks remain limited to previewSlots.
+constexpr unsigned nativeSlots=previewSlots+1;
 constexpr unsigned baselineSlots=3;
 constexpr uint32_t workBytes=2944, modelBytes=96000;
 
@@ -31,14 +34,14 @@ struct WorkPool {
         if (!address || (address&31) || stride!=workBytes || buffer || count) return false;
         for (auto byte:bits) if (byte) return false;
         buffer=address;
-        count=previewSlots;
+        count=nativeSlots;
         return true;
     }
     void detach(uint32_t address) {
         if (address && buffer==address) *this=WorkPool{};
     }
 };
-static_assert(sizeof(WorkPool)==20 && previewSlots<=38,"EUR work pool ABI");
+static_assert(sizeof(WorkPool)==20 && nativeSlots<=38,"EUR work pool ABI");
 
 constexpr uint32_t structureSite=0x952C68, structureBytes=0x500000;
 // Budget only a verified opening. Leave 384 KiB for later structure
@@ -79,10 +82,10 @@ struct ModelArena {
     }
     void attach(uint32_t alloc,uint32_t ptr) {
         if (!bound) { owner=alloc-firstAllocator; heap=ptr; }
-        if (++bound==previewSlots) building=false;
+        if (++bound==nativeSlots) building=false;
     }
     bool ready(uint32_t manager) const {
-        return !building && heap && owner==manager && bound==previewSlots;
+        return !building && heap && owner==manager && bound==nativeSlots;
     }
     // Check every alias before changing any. The caller must verify
     // both native heaps and that the old pool has no live allocations.
@@ -182,7 +185,7 @@ struct GraphicsArena {
     uint32_t heap=0,parent=0;
     unsigned bound=0;
     bool expects(unsigned bank,uint32_t source) const {
-        return source && bank==bound && bank<previewSlots &&
+        return source && bank==bound && bank<nativeSlots &&
                (!bound || (source==parent && heap));
     }
     void attach(uint32_t source,uint32_t ptr) {
@@ -210,24 +213,28 @@ inline bool roomForModel(unsigned pending,uint32_t largest) {
     return pending<previewSlots && largest>=(pending+1)*modelBytes;
 }
 
+inline bool townWorker(uint32_t vtable,uint32_t item,uint8_t state) {
+    return vtable==0x8F8120 && item==0x206B && state==2;
+}
+
 // BsFtrMgr::WorkPool hands out fixed blocks. The trace index can differ
 // from the block index after a pickup or a room transition.
 struct ActorLookup {
     uint32_t base=0;
-    uint8_t slots[previewSlots]={}; // 1-based, zero means unmapped
+    uint8_t slots[nativeSlots]={}; // 1-based, zero means unmapped
     unsigned block(uint32_t actor) const {
         const uint32_t offset=actor-base;
-        if (!base || actor<base || offset>=previewSlots*workBytes ||
-            offset%workBytes) return previewSlots;
+        if (!base || actor<base || offset>=nativeSlots*workBytes ||
+            offset%workBytes) return nativeSlots;
         return offset/workBytes;
     }
     void bind(uint32_t actor,unsigned slot) {
         const auto n=block(actor);
-        if (n<previewSlots && slot<previewSlots) slots[n]=uint8_t(slot+1);
+        if (n<nativeSlots && slot<previewSlots) slots[n]=uint8_t(slot+1);
     }
     unsigned lookup(uint32_t actor) const {
         const auto n=block(actor);
-        return n<previewSlots && slots[n] ? slots[n]-1 : previewSlots;
+        return n<nativeSlots && slots[n] ? slots[n]-1 : previewSlots;
     }
 };
 inline bool roomOnStage(unsigned occupied,uint32_t largest) {
