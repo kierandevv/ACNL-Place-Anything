@@ -8,8 +8,9 @@ from struct import Struct
 import sys
 
 WINDOW = Struct('<188I')
+GRAPHICS_WINDOW = Struct('<192I')
 FIELDS = ('active', 'slots', 'stage_bytes', 'model_bytes', 'median_ms', 'p95_ms',
-          'p99_ms', 'over_50ms', 'over_100ms')
+          'p99_ms', 'over_50ms', 'over_100ms', 'a_free', 'b_free', 'a_aligned', 'b_aligned')
 
 
 def intervals(ticks, clock):
@@ -23,14 +24,25 @@ def intervals(ticks, clock):
 
 
 def windows(data):
-    if not data or len(data) % WINDOW.size:
-        raise ValueError('Missing or incomplete benchmark window')
-    for row in WINDOW.iter_unpack(data):
-        magic, size, active, slots, stage, models, clock, reserved = row[:8]
-        if (magic != 0x31425041 or size != 180 or not 0 <= active <= slots <= 38
+    if not data:
+        raise ValueError('Missing benchmark window')
+    offset = 0
+    while offset < len(data):
+        version = data[offset:offset+4]
+        layout = {b'APB1': WINDOW, b'APB2': GRAPHICS_WINDOW}.get(version)
+        if not layout or len(data) - offset < layout.size:
+            raise ValueError('Invalid or incomplete benchmark window')
+        row = layout.unpack_from(data, offset)
+        offset += layout.size
+        _, size, active, slots, stage, models, clock, reserved = row[:8]
+        if (size != 180 or not 0 <= active <= slots <= 38
                 or not slots or reserved or clock != 268123480):
             raise ValueError('Unexpected benchmark header')
-        yield (active, slots, stage, models, *intervals(row[8:], clock))
+        graphics = row[8:-180]
+        if graphics and (graphics[2] > graphics[0] or graphics[3] > graphics[1]):
+            raise ValueError('Aligned block exceeds free graphics space')
+        yield (active, slots, stage, models, *intervals(row[-180:], clock),
+               *(graphics or (None,) * 4))
 
 
 if __name__ == '__main__':

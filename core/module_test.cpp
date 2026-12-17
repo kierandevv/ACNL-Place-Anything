@@ -5,7 +5,7 @@
 using namespace outdoor;
 int main() {
     constexpr unsigned base=0xC73000,tv=base+0x2ACD4;
-    static_assert(arenaBytes+previewSlots*2*1000<=baselineSlots*(modelBytes+workBytes)+deviceTransfer-0x16C000,"Actor reserve too small");
+    static_assert(arenaBytes+2*graphicsMetadata<=baselineSlots*(modelBytes+workBytes)+deviceTransfer-0x16C000,"Actor reserve too small");
     // Campfire and fireplace use the generic two-state switch indoors.
     assert(family(2)==Family::Switch && !momentary(2));
     assert(powerStates(tv,base+0x2B764,base+0x1E434)==2);

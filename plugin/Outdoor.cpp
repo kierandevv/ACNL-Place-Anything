@@ -26,7 +26,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -42,7 +42,7 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory", "Not enough graphics memory"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -56,8 +56,11 @@ using outdoor::Command;
 using outdoor::previewSlots;
 using outdoor::layoutSlots;
 Hook loadHook, moduleHook, buildHook, capacityHook, fieldHook;
-Hook bankHook, finalizerHook, workHook;
+Hook bankHook, finalizerHook, workHook, graphicsAHook, graphicsBHook;
 outdoor::ModelArena arena;
+outdoor::GraphicsArena graphics[2];
+std::atomic<u32> graphicsRoom[2]{};
+unsigned graphicsBank=previewSlots;
 std::atomic<u32> stageRoom{0},modelRoom{0};
 std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
 std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
@@ -400,7 +403,33 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
     if (!arena.bound) {
         if (!create(alloc,outdoor::arenaBytes,parent,name,direction,1) || !heap) return false;
     } else heap=arena.heap;
+    graphicsBank=arena.bound;
     arena.attach(alloc,heap);
+    return true;
+}
+// These two calls immediately follow makeBank in the same native loop.
+// The last model attach ends arena.building before either graphics call.
+template<unsigned channel>
+u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
+    const auto create=reinterpret_cast<u32(*)(u32,u32,u32,u32,u32)>(0x566698);
+    if (graphicsBank==previewSlots) return create(size,name,parent,metadata,stage);
+    const unsigned bank=graphicsBank;
+    if (channel==1) graphicsBank=previewSlots;
+    const unsigned area=outdoor::graphicsArea(bank,channel);
+    auto& g=graphics[area];
+    if (size!=outdoor::graphicsSlot[channel] || metadata!=1000 || stage!=arena.parent ||
+        !g.expects(bank,parent)) return 0;
+    const u32 heap=bank ? g.heap : create(outdoor::graphicsBytes[area],name,parent,
+                                         outdoor::graphicsMetadata,stage);
+    if (heap) g.attach(parent,heap);
+    return heap;
+}
+bool graphicsSpace(unsigned channel,u32& bytes) {
+    const auto& g=graphics[channel];
+    if (g.bound!=previewSlots || !matches(g.heap,0x906014) ||
+        !matches(g.heap+40,g.parent) || !matches(g.heap+44,outdoor::graphicsBytes[channel]))
+        return false;
+    bytes=reinterpret_cast<u32(*)(u32,int)>(0x74FB2C)(g.heap,outdoor::graphicsAlignment);
     return true;
 }
 // Only the CPU work blocks can live in plugin memory. The model and
@@ -417,6 +446,13 @@ bool finishBanks(u32 mgr) {
     // The native finalizer skips the stage free when the buffer is null.
     if (mgr && (arena.owner==mgr || (arena.building && !arena.owner)))
         reinterpret_cast<outdoor::WorkPool*>(pool)->detach(reinterpret_cast<u32>(workBuffer));
+    if (mgr && arena.owner==mgr) {
+        graphicsBank=previewSlots;
+        for (unsigned c=0;c<2;++c)
+            graphics[c].detach([mgr,c](unsigned n)->u32& {
+                return *reinterpret_cast<u32*>(mgr+0x2C+4*outdoor::graphicsArea(n,c)+n*outdoor::bankStride);
+            });
+    }
     arena.detach(mgr,[mgr](unsigned n)->u32& {
         return *reinterpret_cast<u32*>(mgr+outdoor::firstAllocator+4+n*outdoor::bankStride);
     });
@@ -456,6 +492,9 @@ void report() {
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
         route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
+    if (code==GraphicsFull)
+        text+=Utils::Format("Aligned graphics bytes | A %u | B %u\n",
+                            graphicsRoom[0].load(),graphicsRoom[1].load());
     if (code==LowMemory || code==ModelFull)
         text+=Utils::Format("Aligned free bytes | models %u | stage %u (0 if not sampled)\n",
                             modelRoom.load(),stageRoom.load());
@@ -666,6 +705,21 @@ bool profile() {
         matches(0x690FC0,0x0A000009) &&
         matches(0x690FD4,0xE12FFF32) &&
         matches(0x691038,0x0098AF24) &&
+        matches(0x69043C,0xEBFB5895) &&
+        matches(0x6905DC,0xEBFB582D) &&
+        matches(0x690444,0xE584000C) &&
+        matches(0x6905E0,0xE5840010) &&
+        matches(0x6905AC,0x5014) &&
+        matches(0x690A88,0x157C) &&
+        matches(0x566698,0xE92D41F0) &&
+        matches(0x120D80,0x906014) &&
+        matches(0x90602C,0x74FB2C) &&
+        matches(0x690F40,0xE594000C) &&
+        matches(0x690F48,0x0A000003) &&
+        matches(0x690F5C,0xE5940010) &&
+        matches(0x690F64,0x0A000003) &&
+        matches(0x690310,0xE2078001) &&
+        matches(0x6904D0,0xE1C12008) &&
         matches(0x690324,0xEBF21CCC) && matches(0x690EA4,0xE92D47F0) &&
         matches(0x690318,0xE2840004) && matches(0x6905EC,0xE2824014) &&
         matches(0x690EF0,0xE5970018) && matches(0x690F30,0xE5940008) &&
@@ -1928,6 +1982,13 @@ Event poolStatus() {
     stageRoom=stage;
     if (!outdoor::roomForModel(pending,models)) return pending ? WaitForActor : ModelFull;
     if (!outdoor::roomOnStage(occupied,stage)) return LowMemory;
+    u32 a,b;
+    if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
+    if (!outdoor::roomForGraphics(pending,a,b)) {
+        graphicsRoom[0]=a;
+        graphicsRoom[1]=b;
+        return pending ? WaitForActor : GraphicsFull;
+    }
     return None;
 }
 u32 spawn(size_t index,Arg request) {
@@ -2012,7 +2073,7 @@ void restoreVillage(u32 player) {
     const Event status=poolStatus();
     if (status!=None) {
         if (status==WaitForActor) { loading=false; return; }
-        if (loading && (status==LowMemory || status==ModelFull)) event=status;
+        if (loading && (status==LowMemory || status==ModelFull || status==GraphicsFull)) event=status;
         loading=false;
         return;
     }
@@ -2150,6 +2211,8 @@ void AddOutdoor(PluginMenu* menu) {
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
     buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
+    graphicsAHook.Initialize(0x69043C,reinterpret_cast<u32>(&makeGraphics<0>)).SetFlags(USE_LR_TO_RETURN);
+    graphicsBHook.Initialize(0x6905DC,reinterpret_cast<u32>(&makeGraphics<1>)).SetFlags(USE_LR_TO_RETURN);
     workHook.Initialize(0x690278,reinterpret_cast<u32>(&initWork)).SetFlags(USE_LR_TO_RETURN);
     bankHook.Initialize(0x690324,reinterpret_cast<u32>(&makeBank)).SetFlags(USE_LR_TO_RETURN);
     finalizerHook.InitializeForMitm(0x690EA4,reinterpret_cast<u32>(&finishBanks));
@@ -2158,7 +2221,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;

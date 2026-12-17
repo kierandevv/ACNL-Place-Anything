@@ -227,6 +227,21 @@ def verify(code):
         0x690FC0: 0x0A000009,
         0x690FD4: 0xE12FFF32,
         0x691038: 0x0098AF24,
+        0x69043C: 0xEBFB5895,
+        0x6905DC: 0xEBFB582D,
+        0x690444: 0xE584000C,
+        0x6905E0: 0xE5840010,
+        0x6905AC: 0x5014,
+        0x690A88: 0x157C,
+        0x566698: 0xE92D41F0,
+        0x120D80: 0x906014,
+        0x906028: 0x74FAE8, 0x90602C: 0x74FB2C,
+        0x690F40: 0xE594000C,
+        0x690F48: 0x0A000003,
+        0x690F5C: 0xE5940010,
+        0x690F64: 0x0A000003,
+        0x690310: 0xE2078001,
+        0x6904D0: 0xE1C12008,
         0x690324: 0xEBF21CCC, 0x690EA4: 0xE92D47F0,
         0x690318: 0xE2840004, 0x6905EC: 0xE2824014,
         0x690EF0: 0xE5970018, 0x690F30: 0xE5940008,
@@ -254,7 +269,7 @@ def verify(code):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, work pool {block*24} B, shared model heap {0x7C000} B'
+    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, work pool {block*24} B, shared model heap {0x82000} B | graphics 2 x 168 KiB'
 
 
 if __name__ == '__main__':

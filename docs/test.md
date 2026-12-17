@@ -111,6 +111,7 @@ Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an o
 | Furniture pool unavailable | The manager pointer was null. Check the setup mask below. |
 | Pool read failed / Pool allocation failed | A game memory read failed or the pool buffer was null. |
 | Not enough stage memory | The largest aligned stage block was under 96 KiB or unavailable. A refused Display keeps the item. Check the log for available bytes and test with other town model overrides separately. |
+| Not enough graphics memory | At least one graphics heap lacks a contiguous block for another full request. The item stays in pockets. Check both aligned byte counts in the log. Leave the entire group and return before retrying. |
 | Not enough model memory | Another full native allocation would not fit. If this follows a pickup, leave the area and return to free fragmented space. Check the aligned model bytes in the log. |
 | Outdoor layout full | This resident has 24 stored pieces, including distant and tabletop items. Pick one up to free a record. |
 | Too many nearby pieces | Native slots or pending requests have filled the pool. Tabletop pieces count individually. |

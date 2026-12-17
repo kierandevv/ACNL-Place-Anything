@@ -44,6 +44,41 @@ int main() {
         assert(roomForModel(i,(i+1)*modelBytes));
     }
     assert(!roomForModel(previewSlots,~0u));
+    for (unsigned n=0;n<previewSlots;++n) {
+        const unsigned required=(n+1)*graphicsRequest;
+        assert(roomForGraphics(n,required,required));
+        assert(!roomForGraphics(n,required-1,required));
+        assert(!roomForGraphics(n,required,required-1));
+    }
+    assert(!roomForGraphics(previewSlots,~0u,~0u));
+    // Native banks alternate their parents. Each heap may only be
+    // destroyed by the first bank, including after incomplete setup.
+    for (unsigned size=1;size<=previewSlots;++size) {
+        GraphicsArena gfx[2]{};
+        uint32_t banks[previewSlots][2]{};
+        for (unsigned i=0;i<size;++i) for (unsigned c=0;c<2;++c) {
+            const auto area=graphicsArea(i,c);
+            auto& g=gfx[area];
+            assert(area==(i%2 ? 1-c : c));
+            assert(!g.expects(i,0) && !g.expects(i+1,parent+area));
+            if (i) assert(!g.expects(i,parent+1-area));
+            assert(g.expects(i,parent+area));
+            g.attach(parent+area,heap+area);
+            banks[i][c]=g.heap;
+        }
+        if (size>1) banks[1][0]=heap+2;
+        for (unsigned c=0;c<2;++c) {
+            gfx[c].detach([&](unsigned n)->uint32_t& {
+                return banks[n][graphicsArea(n,c)];
+            });
+            assert(!gfx[c].bound && !gfx[c].heap && !gfx[c].parent);
+            assert(banks[0][c]==heap+c);
+        }
+        for (unsigned i=1;i<size;++i) {
+            assert(banks[i][0]==(i==1 ? heap+2 : 0));
+            assert(!banks[i][1]);
+        }
+    }
     ActorLookup index{};
     constexpr uint32_t base=0x30C362A0;
     assert(index.lookup(base)==previewSlots);

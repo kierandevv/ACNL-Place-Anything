@@ -37,8 +37,8 @@ struct WorkPool {
 static_assert(sizeof(WorkPool)==20 && previewSlots<=38,"EUR work pool ABI");
 
 // The first model allocator owns a locked stage heap. Later banks borrow
-// it, retaining their own allocator object, graphics heaps and model data.
-constexpr uint32_t arenaBytes=0x7C000;
+// it, retaining their own allocator object, graphics allocations and model data.
+constexpr uint32_t arenaBytes=0x82000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
 struct ModelArena {
     uint32_t owner=0, heap=0, parent=0;
@@ -74,6 +74,49 @@ struct ModelArena {
         *this=ModelArena{};
     }
 };
+// Each graphics channel uses a separate native VramExpHeap. All banks
+// retain independent allocations. Reserve the original descriptor quota
+// plus space for holes and the free tail, even at maximum occupancy.
+constexpr uint32_t graphicsSlot[2]={20500,5500};
+constexpr uint32_t graphicsBytes[2]={168*1024,168*1024};
+// A 1,000-byte native descriptor heap budgets 15 blocks. Under arbitrary
+// pickup order, each live block can have a gap before it plus one tail.
+constexpr uint32_t graphicsBlocks=(1000-0x280)/24;
+constexpr uint32_t graphicsMetadata=0x280+24*(2*graphicsBlocks*previewSlots+1);
+constexpr uint32_t graphicsAlignment=128;
+constexpr uint32_t graphicsRequest=graphicsSlot[0]+graphicsBlocks*graphicsAlignment;
+static_assert(2*graphicsMetadata<previewSlots*2*1000,"Graphics descriptor budget");
+// Odd banks reverse the two parents. Keep both native memory areas in
+// their original roles. Either may receive the larger request next.
+constexpr unsigned graphicsArea(unsigned bank,unsigned channel) {
+    return (bank&1)^channel;
+}
+struct GraphicsArena {
+    uint32_t heap=0,parent=0;
+    unsigned bound=0;
+    bool expects(unsigned bank,uint32_t source) const {
+        return source && bank==bound && bank<previewSlots &&
+               (!bound || (source==parent && heap));
+    }
+    void attach(uint32_t source,uint32_t ptr) {
+        parent=source;
+        heap=ptr;
+        ++bound;
+    }
+    template<class HeapAt>
+    void detach(HeapAt heapAt) {
+        for (unsigned i=1;i<bound;++i) {
+            auto& ptr=heapAt(i);
+            if (ptr==heap) ptr=0;
+        }
+        *this=GraphicsArena{};
+    }
+};
+inline bool roomForGraphics(unsigned pending,uint32_t a,uint32_t b) {
+    return pending<previewSlots && a>=(pending+1)*graphicsRequest &&
+           b>=(pending+1)*graphicsRequest;
+}
+
 // Before asking the game for another model, allow the full original
 // allocation for both the new actor and any not yet drawing.
 inline bool roomForModel(unsigned pending,uint32_t largest) {

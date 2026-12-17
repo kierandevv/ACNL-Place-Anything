@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | 16 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
+| EUR Welcome amiibo 1.5 | 17 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -18,6 +18,7 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Save and continue, switch a lamp, save and quit and cold boot with 19 records. Verify twelve nearby actors and all dresser reservations.
 - [x] Move CPU work blocks out of the stage allocation, index active records and test 16, 20 and 24 slots. Recheck middle dresser replacement, refusal and distance restoration.
 - [x] Save 24 nearby pieces, change lamp power, save again and verify all records on a cold start. Shorten the wait between successful streaming operations and retest both clusters.
+- [x] Profile duplicate buffers, reduce unused graphics reservations, test fragmentation, pressure and recovery, and probe 32 slots in isolation. [Graphics results](graphics.md) include the decision to keep mutable resources separate.
 - [ ] Verify physical frame delivery, GPU memory, audio output and longer sessions on a verified hardware profile. Confirm visual and saved outcomes for additional custom models and overlapping services.
 
 ## Required placement workflow
