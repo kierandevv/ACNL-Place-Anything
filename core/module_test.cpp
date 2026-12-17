@@ -6,6 +6,15 @@ using namespace outdoor;
 int main() {
     constexpr unsigned base=0xC73000,tv=base+0x2ACD4;
     static_assert(arenaBytes+2*graphicsMetadata<=baselineSlots*(modelBytes+workBytes)+deviceTransfer-0x16C000,"Actor reserve too small");
+    // Both descriptor placements must fit after the startup transfer.
+    for (unsigned cap=1;cap<=previewSlots;++cap) {
+        const auto bytes=descriptorBytes(cap);
+        const unsigned count=unsigned(useOffline(cap,0))+unsigned(useOffline(cap,1));
+        assert(count*bytes+256<=36*1024+descriptorTransfer);
+        const auto total=arenaBytes+2*graphicsMetadata-descriptorTransfer;
+        assert(modelBudget(cap,true)+(2-count)*bytes<=total);
+        assert(modelBudget(cap,false)+2*bytes<=total);
+    }
     // Campfire and fireplace use the generic two-state switch indoors.
     assert(family(2)==Family::Switch && !momentary(2));
     assert(powerStates(tv,base+0x2B764,base+0x1E434)==2);

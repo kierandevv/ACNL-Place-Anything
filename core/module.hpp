@@ -7,8 +7,15 @@ namespace outdoor {
 // allocation includes both TV buffers, alignment, the house bank and
 // the shared model arena, graphics descriptors and reserve. The CPU
 // work buffer lives in the plugin and does not use this allocation.
-constexpr uint32_t soundBytes=0x150000, deviceTransfer=0x1C4000;
-static_assert(soundBytes+2*0xC800+0x3000+0x58000==deviceTransfer,"Stage budget mismatch");
+// The hardware density build returns one ARM immediate unit to the
+// normal-memory parent so both descriptor heaps fit outside the stage.
+#ifdef OUTDOOR_HARDWARE32
+constexpr uint32_t descriptorTransfer=0x4000;
+#else
+constexpr uint32_t descriptorTransfer=0;
+#endif
+constexpr uint32_t soundBytes=0x150000, deviceTransfer=0x1C4000-descriptorTransfer;
+static_assert(soundBytes+2*0xC800+0x3000+0x58000==deviceTransfer+descriptorTransfer,"Stage budget mismatch");
 inline bool villageSound(uint32_t mask,uint32_t stage,bool offline,uint32_t available) {
     return offline && stage==0 && mask==0x200016 && available>=deviceTransfer;
 }

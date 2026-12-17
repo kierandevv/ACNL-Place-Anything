@@ -22,7 +22,10 @@ void sample(u32 player) {
         reset();
         return;
     }
-    const u32 count=used.load();
+    // The game can retain retiring table entries after a dresser batch
+    // change. Exclude those intervals from steady actor counts.
+    const u32 count=__builtin_popcount(liveActors.occupied);
+    if (count!=used.load()) { reset(); return; }
     const u64 now=svcGetSystemTick();
     if (!last || count!=window.active || now<=last || now-last>0xffffffffULL) {
         window.slots=actorLimit;

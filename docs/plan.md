@@ -42,6 +42,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Compare [16, 20, 24 and 32 live actors](density.md). Check a middle withdrawal and replacement, an over-cap request and repeated streaming. Record update intervals and memory recovery.
 - [x] Repeat with mixed furniture, a high-slot replacement and a building transition. Keep physical 3DS verification separate.
 
+## Physical 32-piece candidate
+
+- [x] Build [Hardware32](hardware32.md) separately with full descriptor capacity and intact stage, model and graphics checks. Test both sides of the split threshold.
+- [x] Repeat the full cluster, last-slot replacement, lamp switches and building returns across ten cycles.
+- [x] Exercise heavier actors, capacity refusal and subsequent restoration. Verify both package variants.
+- [ ] Measure physical Old and New 3DS responsiveness and audio, both save paths and longer sessions before promoting the limits.
+
 ## Phase 2 • streaming and storage
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.

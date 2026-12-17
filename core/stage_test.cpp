@@ -4,11 +4,16 @@ using namespace outdoor;
 int main() {
     constexpr auto net=offlineReserve+metadataBudget;
     constexpr auto stage=arenaBytes+extraModelBytes+4096;
+#ifdef OUTDOOR_HARDWARE32
+    static_assert(previewSlots==32 && net==108*1024,"Hardware reserve");
+    assert(modelBudget(32,true)==548864 && modelBudget(32,false)==503808);
+    assert(useOffline(32,0) && useOffline(32,1));
+#endif
     assert(!canSplitDescriptors(net,stage,0));
     assert(!canSplitDescriptors(net,stage,previewSlots+1));
     for (unsigned n=1;n<=previewSlots;++n) {
         assert(!canSplitDescriptors(net-1,stage,n));
-        const auto minimum=modelBudget(n,true)+4096+(n>24 ? descriptorBytes(n) : 0);
+        const auto minimum=modelBudget(n,true)+4096+(useOffline(n,1) ? 0 : descriptorBytes(n));
         assert(!canSplitDescriptors(net,minimum-1,n));
         assert(canSplitDescriptors(net,minimum,n));
         assert(canSplitDescriptors(net,stage,n));

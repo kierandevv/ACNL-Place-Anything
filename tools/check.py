@@ -136,9 +136,10 @@ def main():
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
             if source.stem in ('layout_test', 'stage_test', 'preview_test', 'module_test'):
-                subprocess.run([*flags, '-DOUTDOOR_CAPACITY_TRIAL=1', source, '-o', exe], check=True)
-                subprocess.run([exe, *inputs], check=True)
-                print(f'{source.stem} passed at 32 slots')
+                for profile in ('OUTDOOR_CAPACITY_TRIAL', 'OUTDOOR_HARDWARE32'):
+                    subprocess.run([*flags, f'-D{profile}=1', source, '-o', exe], check=True)
+                    subprocess.run([exe, *inputs], check=True)
+                    print(f'{source.stem} passed with {profile}')
 
 
 if __name__ == '__main__':

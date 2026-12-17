@@ -13,8 +13,8 @@ struct Command {
 static_assert(sizeof(StageInfo)==20 && sizeof(Command)==8, "Stage ABI");
 constexpr uint32_t villageInfo=0x88A508, villageList=0xAC2888;
 constexpr uint32_t campManager=0xAC2AD0, campModules=0x88B534;
-// EUR WA emulator trial. Preserve a contiguous reserve for later services.
-#ifdef OUTDOOR_CAPACITY_TRIAL
+// Only explicit density builds widen the work pool.
+#if defined(OUTDOOR_CAPACITY_TRIAL) || defined(OUTDOOR_HARDWARE32)
 constexpr unsigned previewSlots=32;
 #else
 constexpr unsigned previewSlots=24;
@@ -99,6 +99,17 @@ constexpr uint32_t descriptorBytes(unsigned cap) {
 }
 constexpr uint32_t graphicsMetadata=descriptorBytes(24);
 // Keep the original combined stage ceiling even without a spare parent.
+#ifdef OUTDOOR_HARDWARE32
+constexpr bool useOffline(unsigned,unsigned) { return true; }
+constexpr uint32_t modelBudget(unsigned cap,bool split) {
+    return split ? 536*1024 : cap>24 ? 492*1024 : 504*1024;
+}
+constexpr uint32_t metadataBudget=48*1024;
+static_assert(2*descriptorBytes(32)+256<=metadataBudget,"Both physical areas");
+static_assert(modelBudget(32,true)+16384<=arenaBytes+2*graphicsMetadata &&
+              modelBudget(32,false)+2*descriptorBytes(32)+16384<=arenaBytes+2*graphicsMetadata,
+              "Hardware stage budget");
+#else
 // Above 24, only one of the two descriptor heaps fits the offline budget.
 constexpr bool useOffline(unsigned cap,unsigned area) {
     return cap<=24 || area==0;
@@ -107,7 +118,6 @@ constexpr uint32_t modelBudget(unsigned cap,bool split) {
     return cap<=24 ? arenaBytes+(split ? extraModelBytes : 0) :
            split ? arenaBytes+8192 : arenaBytes-12288;
 }
-constexpr uint32_t offlineReserve=60*1024;
 constexpr uint32_t metadataBudget=36*1024;
 static_assert(2*graphicsMetadata+2*128<=metadataBudget,"Allow native heap headers");
 static_assert(extraModelBytes<=2*graphicsMetadata,"Keep original stage envelope");
@@ -115,8 +125,10 @@ static_assert(descriptorBytes(32)+128<=metadataBudget,"Trial descriptor budget")
 static_assert(modelBudget(32,true)+descriptorBytes(32)<=arenaBytes+2*graphicsMetadata &&
               modelBudget(32,false)+2*descriptorBytes(32)<=arenaBytes+2*graphicsMetadata,
               "Trial stage budget");
+#endif
+constexpr uint32_t offlineReserve=60*1024;
 inline bool canSplitDescriptors(uint32_t available,uint32_t stageAvailable,unsigned cap) {
-    // At 32 slots the stage also supplies the second descriptor heap.
+    // Count the second descriptor heap when it remains on the stage.
     const auto stageBytes=modelBudget(cap,true)+(useOffline(cap,1) ? 0 : descriptorBytes(cap));
     return cap && cap<=previewSlots && available>=offlineReserve+metadataBudget &&
            stageAvailable>=stageBytes+4096;

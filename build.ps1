@@ -1,7 +1,8 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$CapacityTrial, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
+if ($Hardware32) { $Hardware = $true }
 if ($CapacityTrial) {
     if ($Hardware -or $Comparison -or $SeatTrace) { throw 'CapacityTrial is a separate Azahar benchmark' }
     $Benchmark = $true
@@ -55,8 +56,10 @@ try {
     }
     if ($Hardware) {
         $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
+        if ($Hardware32) { $source = "#define OUTDOOR_HARDWARE32 1`n$source" }
         "#define OUTDOOR_HARDWARE 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
-        $artifact = if ($Benchmark) { 'Hardware-Benchmark.3gx' } else { 'Hardware.3gx' }
+        $variant = if ($Hardware32) { 'Hardware32' } else { 'Hardware' }
+        $artifact = if ($Benchmark) { "$variant-Benchmark.3gx" } else { "$variant.3gx" }
     }
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.
@@ -100,7 +103,8 @@ try {
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
         $elfText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path Vapecord_Public.elf)))
-        if ($elfText.Contains('Outdoor HW1 | title') -ne [bool]$Hardware) { throw 'Wrong hardware build' }
+        if ($elfText.Contains('Outdoor HW32') -ne [bool]$Hardware32) { throw 'Wrong hardware density build' }
+        if ($elfText.Contains('Outdoor HW1') -ne ($Hardware -and !$Hardware32)) { throw 'Wrong hardware build' }
         if ($elfText.Contains('Outdoor density trial') -ne [bool]$CapacityTrial) { throw 'Wrong capacity build' }
         $hasBench = [bool]($symbols -match 'benchmark::window')
         if ($hasBench -ne [bool]$Benchmark) { throw 'Wrong benchmark build' }

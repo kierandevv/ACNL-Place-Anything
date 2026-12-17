@@ -2475,8 +2475,13 @@ void AddOutdoor(PluginMenu* menu) {
     const auto line=Utils::Format("Outdoor density trial | cap %u | profile %u\n",
                                   actorLimit,unsigned(accepted));
 #else
-    const auto line=Utils::Format("Outdoor HW1 | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
-        u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
+#ifdef OUTDOOR_HARDWARE32
+    constexpr auto prefix="Outdoor HW32";
+#else
+    constexpr auto prefix="Outdoor HW1";
+#endif
+    const auto line=Utils::Format("%s | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
+        prefix,u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
         newer ? "New" : "Old",actorLimit,edition.audio,edition.stats,edition.late,
         unsigned(memoryReady),unsigned(accepted),mismatchSite,expectedWord,observedWord);
 #endif

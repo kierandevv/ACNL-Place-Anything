@@ -2,7 +2,7 @@
 
 **Experimental and offline only. A player reported a positive first 3DS trial before the villager routing change. The console model, exact build and performance measurements remain unconfirmed.** The European original cartridge profile is provisional. This folder contains a local test, not a release.
 
-The [32-slot capacity trial](density.md) is for an isolated Azahar profile. Both hardware builds still accept at most 24 slots. Keep 12 on Old or 16 on New for the first physical run.
+The [32-slot capacity trial](density.md) is for an isolated Azahar profile. The separate [Hardware32 trial](#experimental-32-piece-hardware-test) supports an explicit 32-piece override. Keep 12 on Old or 16 on New for the first physical run.
 
 ## First test on the European original
 
@@ -10,7 +10,7 @@ The [32-slot capacity trial](density.md) is for an isolated Azahar profile. Both
 2. Use the **Original** package for title `0004000000086400`. The separate Welcome amiibo edition uses **Welcome**, title `0004000000198F00`. The title ID stays the same when the original game is updated.
 3. With the console off, use the installer below or copy the contents of the matching package's `SD` folder to the card root. Keep just **one** .3gx in the selected title folder. This build already includes VapeCord. Preserve any existing plugin and language data first. The package does not include firmware or game data.
 4. Use a console already set up with a compatible [Luma3DS plugin loader](https://github.com/LumaTeam/Luma3DS/blob/master/sysmodules/rosalina/data/config_template.ini). Enable the plugin loader in Rosalina. Keep wireless play and optional cheats off throughout the test. Do not change CPU or clock settings during a comparison.
-5. On startup expect **Pocket Display enabled**. If it reports a profile failure, stop the test without saving. Copy `Vapecord/PlaceAnything.log` from the card for review. The HW1 line identifies the low title ID, detected hardware, active limit, address shifts, early memory result and profile result. A mismatch includes the first failing address. If no HW1 line appears, also note the exact title ID, version and whether the VapeCord menu opened.
+5. On startup expect **Pocket Display enabled**. If it reports a profile failure, stop the test without saving. Copy `Vapecord/PlaceAnything.log` from the card for review. The HW1 or HW32 line identifies the low title ID, detected hardware, active limit, address shifts, early memory result and profile result. A mismatch includes the first failing address. If no hardware line appears, also note the exact title ID, version and whether the VapeCord menu opened.
 6. First test one chair on clear ground via pockets → **Display**. Confirm the animation, pocket removal, collision, sitting, standing and Y pickup. Place a lamp and a TV, toggle both, enter a building, then return. Confirm ordinary indoor furniture still works. Stop before saving on any unexpected behaviour.
 7. On the backed-up test town, use Save and Continue, then Save and Quit and a cold restart. Recheck placement, rotation, sound, power, Y pickup and the dresser. Keep save files and both companion files together. A game save and companion file write are separate operations.
 
@@ -26,11 +26,28 @@ Run from the project root in PowerShell 7. Substitute the actual card root for `
 
 Run Restore only when you are done testing. It restores the previous plugin or disables the new file if none existed. It keeps shared assets and companion files. If you copied manually, use your own backup. Collect furniture with Y and save before removing the mod or restore the matching pretest backup.
 
-## Capacity and profiling
+## Experimental 32-piece hardware test
+
+Use **Hardware32** only on a backed-up offline town. The [stress test](hardware32.md) covers EUR Welcome amiibo on Azahar. Physical performance and the original European executable remain unverified. The standard Hardware package retains its previous memory layout and maximum of 24. Do not combine plugins.
+
+For the European original cartridge, copy the contents of `local/Hardware32-Original/SD` to the card root or use the commands below. Substitute `Welcome` for the separate European Welcome amiibo edition. To capture timing windows, add `-Benchmark` to both installer commands and use the matching benchmark package.
+
+```powershell
+./hardware.ps1 Install -Hardware32 -Edition Original -SD 'X:\'
+./hardware.ps1 Check -Hardware32 -Edition Original -SD 'X:\'
+```
+
+1. Boot at the default cap first. In `Vapecord/PlaceAnything.log` check the newest **Outdoor HW32** line for the correct title, Old or New, memory 1 and profile 1. Stop without saving on any mismatch.
+2. With the game closed, set `Vapecord/OutdoorLimit.txt` to a single decimal number in plain ASCII. Try 24, then 28, then **32**, restarting after each edit and confirming the cap in the log. The package includes a ready-made 32 setting beside the SD folder. Copy it into the card's `Vapecord` directory when ready. Both editions share this file. Installation leaves any existing limit file in place.
+3. Use pockets → **Display**. Try ordinary cushions first, then swap three for a desktop TV, fan and green lamp. Walk across the cluster, toggle the lamp, move a chair and pick it up, then return through a door. Check for missing actors, audio breakup and uneven motion. An expensive mix can hit a memory warning below 32. Check the refused piece stays in pockets.
+4. Collect `PlaceAnything.log` and, for the benchmark, `FurnitureBench.bin` after each run. Note the console model, cap, item mix and any stutter. Test saving only on a disposable town after normal movement and transitions pass.
+5. Restore the prior limit file or remove the new one to return to 12 or 16. To revert the memory change, reinstall the standard package or use the Restore command above. Reverting just the text file keeps the experimental memory layout.
+
+## Standard capacity and profiling
 
 Initial test ceilings are 12 active actors on Old 3DS and 16 on New 3DS. These settings are provisional. The startup heap split, work pool and two graphics areas are unchanged. The [graphics bookkeeping](graphics.md#memory-and-fragmentation-follow-up) now scales with the cap. Old and New defaults reserve 21,488 and 27,248 bytes respectively, down from 35,888 bytes. The town model heap can grow from 520 to 552 KiB when the existing offline memory pool has enough space for bookkeeping. The fallback uses the previous model budget. These are per-scene choices and do not change saved items. Each resident can save up to 180 records subject to free dresser slots. The model, stage and graphics checks can refuse placement below the selected ceiling.
 
-To set a test ceiling, put a single decimal number from 1 to 24 in `Vapecord/OutdoorLimit.txt` on the card. Use plain ASCII with no BOM. Restart the game. Remove the file to restore the default. This setting applies to both European test titles. Only the hardware builds read it.
+To set a test ceiling, put a single decimal number from 1 to 24 in `Vapecord/OutdoorLimit.txt` on the card. Use plain ASCII with no BOM. Restart the game. Remove the file to restore the default. This setting applies to both European test titles. The standalone Azahar density trial also reads it.
 
 Use the separate **Hardware-Benchmark** package or add `-Benchmark` to Install and Check. Keep each run's `Vapecord/FurnitureBench.bin` separate. Copy the previous file off the card before starting a different configuration. The recorder writes a 768-byte window per 180 eligible game-thread intervals. It reports input cadence, largest stage and model blocks, and total and aligned graphics space. File writes and the recorder can affect timing. Compare with a normal build and inspect the screen and audio directly.
 
@@ -41,6 +58,8 @@ python tools/benchmark.py 'X:\Vapecord\FurnitureBench.bin'
 Start with empty, one, three, six and eight pieces. Include duplicates, large furniture, a table and children, a lamp, a TV and a stereo. Hold each group steady for at least a minute. Walk through the group, turn, push, pick up a middle piece, replace it and visit a house ten times. Increase to 12, 16, 20 and 24 only while the previous step stays stable. Check repeated saves and a longer walk. Stop on crashes, missing models, audio dropouts, repeated stutter or lost items. Report the console model, edition, limit, sequence of items, first failing action and log files. Safe hardware limits require measurements on each device class.
 
 ## Build and validation
+
+For the experimental candidate run `./build.ps1 -Hardware32` followed by `./hardware.ps1 Package -Edition Original -Hardware32`. Substitute Welcome for the other title. Add `-Benchmark` to both commands for the recorder.
 
 ```powershell
 ./build.ps1 -Hardware

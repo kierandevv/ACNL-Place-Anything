@@ -2,11 +2,13 @@ param(
     [ValidateSet('Package','Install','Check','Restore')][string]$Action='Package',
     [ValidateSet('Original','Welcome')][string]$Edition='Original',
     [string]$SD,
+    [switch]$Hardware32,
     [switch]$Benchmark
 )
 $ErrorActionPreference='Stop'
 $id=if ($Edition -eq 'Original') {'0004000000086400'} else {'0004000000198F00'}
-$variant=if ($Benchmark) {'Hardware-Benchmark'} else {'Hardware'}
+$variant=if ($Hardware32) {'Hardware32'} else {'Hardware'}
+if ($Benchmark) { $variant+='-Benchmark' }
 $artifact=Join-Path $PSScriptRoot "local/$variant.3gx"
 $package=Join-Path $PSScriptRoot "local/$variant-$Edition/SD"
 $repo=Join-Path $PSScriptRoot 'refs/Vapecord-ACNL-Plugin'
@@ -28,6 +30,11 @@ if ($Action -eq 'Package') {
     Copy-OutdoorVerified $artifact "$dest/Vapecord_Public.3gx"
     Copy-OutdoorVerified "$repo/LICENSE.md" "$package/../VapeCord-LICENSE.md"
     Copy-OutdoorVerified "$PSScriptRoot/docs/hardware.md" "$package/../README.md"
+    if ($Hardware32) {
+        Copy-OutdoorVerified "$PSScriptRoot/docs/hardware32.md" "$package/../hardware32.md"
+        Copy-OutdoorVerified "$PSScriptRoot/docs/hardware32.csv" "$package/../hardware32.csv"
+        Set-Content -LiteralPath "$package/../OutdoorLimit.txt" -Value '32' -NoNewline -Encoding ascii
+    }
     Write-Output "$package ($id, $(Get-OutdoorDigest $artifact))"
     return
 }
