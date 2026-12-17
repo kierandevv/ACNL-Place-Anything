@@ -2,6 +2,49 @@
 #include <cassert>
 using namespace outdoor;
 int main() {
+    ModelArena arena{};
+    uint32_t heaps[previewSlots]={};
+    const uint32_t manager=0x30000000, parent=0x32000000, heap=0x32010000;
+    assert(!arena.start(0) && arena.start(parent) && !arena.start(parent));
+    assert(!arena.expects(manager+firstAllocator,0));
+    for (unsigned i=0;i<previewSlots;++i) {
+        const auto alloc=manager+firstAllocator+bankStride*i;
+        assert(!arena.ready(manager) && arena.expects(alloc,parent));
+        if (i) assert(!arena.expects(alloc+4,parent));
+        arena.attach(alloc,heap);
+        heaps[i]=heap;
+    }
+    auto at=[&](unsigned i)->uint32_t& { return heaps[i]; };
+    assert(arena.ready(manager) && !arena.ready(manager+4));
+    assert(!arena.start(parent) && !arena.expects(manager+firstAllocator,parent));
+    arena.detach(manager+4,at);
+    assert(arena.ready(manager) && heaps[1]==heap);
+    heaps[2]=heap+4;
+    arena.detach(manager,at);
+    for (unsigned i=0;i<previewSlots;++i)
+        assert(heaps[i]==(i==0 ? heap : i==2 ? heap+4 : 0));
+    assert(!arena.ready(manager) && arena.start(parent));
+    for (unsigned i=0;i<previewSlots;++i) {
+        assert(!roomForModel(i,(i+1)*modelBytes-1));
+        assert(roomForModel(i,(i+1)*modelBytes));
+    }
+    assert(!roomForModel(previewSlots,~0u));
+    ActorLookup index{};
+    constexpr uint32_t base=0x30C362A0;
+    assert(index.lookup(base)==previewSlots);
+    index.base=base;
+    for (unsigned i=0;i<previewSlots;++i) {
+        auto actor=base+workBytes*i;
+        index.bind(actor,previewSlots-1-i);
+        assert(index.lookup(actor)==previewSlots-1-i);
+        assert(index.lookup(actor+4)==previewSlots);
+    }
+    assert(index.lookup(base-1)==previewSlots);
+    assert(index.lookup(base+previewSlots*workBytes)==previewSlots);
+    index.bind(base,1);
+    assert(index.lookup(base)==1);
+    index=ActorLookup{};
+    assert(index.lookup(base)==previewSlots);
     StageInfo info{2,0x88B3F0,0,0x88B400,0};
     Command src[]={{2,1,0x95A8F4},{0,15,villageList}}, out[4]{};
     assert(extend(info,src,out));

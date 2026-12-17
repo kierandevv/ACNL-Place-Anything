@@ -4,9 +4,19 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | Six nearby pieces restored together, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
+| EUR Welcome amiibo 1.5 | Twelve mixed pieces restored together, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
 | EUR original 1.5 | Needs profile comparison | Second test target |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
+
+See the [optimisation plan and measurements](optimisation.md) for memory, frame time and active furniture limits.
+
+## Capacity and performance
+
+- [x] Reproduce the Alpine Dresser warning with the town graphics overrides. Compare the stage, model and audio budgets with the same profile.
+- [x] Share unused model space, retain separate graphics allocations and check ownership at teardown. Check lookup after slot reuse and crowded placement across separated groups.
+- [x] Test 7, 8, 10 and 12 slots in isolation. Compare mixed and heavy furniture, pressure refusals, streaming and repeated room transitions. See the [measurement log](optimisation.md).
+- [x] Save and continue, switch a lamp, save and quit and cold boot with 19 records. Verify twelve nearby actors and all dresser reservations.
+- [ ] Verify physical frame delivery, GPU memory, audio output and longer sessions on a verified hardware profile. Confirm visual and saved outcomes for additional custom models and overlapping services.
 
 ## Required placement workflow
 
@@ -115,7 +125,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Test interruptions between the game save and layout write, day changes, building construction, uninstall and conflicting map edits.
 - [x] Store up to 24 placements in the new file format. Exercise four actual placements across two locations with a three-actor cap.
 - [x] Verify three distance round trips, four saved pieces, a six-cell turn through a house visit and a second save after two pickups.
-- [x] Raise the emulator trial to six active actors. Check the 96,000-byte model bank per actor, back up the town separately and verify six distinct dresser reservations after a cold boot and house visit.
+- [x] Raise the emulator trial to six active actors (historical R33). Check the 96,000-byte model bank per actor, back up the town separately and verify six distinct dresser reservations after a cold boot and house visit.
 - [x] Simulate every short write to a layout slot. Verify the other generation survives, including when the slots are read in reverse order.
 - [x] Check both possible anchor positions for a two-cell piece in each direction on the host. Verify south-facing alternate placement, seating and Save and Continue with six active models in Azahar.
 - [ ] Stress audio and model reuse over long sessions. Measure peak memory on hardware, test occupied seats, NPC paths and terrain edits during streaming, and measure VRAM separately before any further increase.

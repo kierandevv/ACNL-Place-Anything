@@ -26,7 +26,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game or emulator", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -42,7 +42,7 @@ const char* messages[] = {
     "Outdoor layout saved", "Layout save failed. Check dresser",
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
-    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first"
+    "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory"
 };
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
@@ -56,6 +56,9 @@ using outdoor::Command;
 using outdoor::previewSlots;
 using outdoor::layoutSlots;
 Hook loadHook, moduleHook, buildHook, capacityHook, fieldHook;
+Hook bankHook, finalizerHook;
+outdoor::ModelArena arena;
+std::atomic<u32> stageRoom{0},modelRoom{0};
 std::atomic<u32> progress{0}, managerPtr{0}, poolPtr{0};
 std::atomic<u32> tvTable{0}, tvMethod{0}, netSpace{0}, dllSpace{0}, route{0};
 enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
@@ -126,8 +129,27 @@ struct PreviewTrace {
 // The factory may start the throw before returning its actor pointer.
 unsigned creating=previewSlots;
 
+// Game-thread index only. The atomics below remain authoritative when
+// a slot is retired or reused. Keep a fallback for unexpected allocators.
+outdoor::ActorLookup actorLookup{};
+bool linearLookup=false;
+void publishActor(unsigned i,u32 actor) {
+    const auto buffer=poolPtr.load();
+    if (!actorLookup.base) actorLookup.base=buffer;
+    if (actorLookup.base!=buffer || actorLookup.block(actor)==previewSlots) linearLookup=true;
+    else actorLookup.bind(actor,i);
+    traces[i].actor.store(actor);
+}
 PreviewTrace* findPreview(u32 actor) {
-    if (!actor || (progress.load()&15)!=15) return nullptr;
+    if (!actor) return nullptr;
+    if (!linearLookup) {
+        const unsigned i=actorLookup.lookup(actor);
+        if (i>=previewSlots || traces[i].actor.load()!=actor ||
+            (progress.load()&15)!=15 || *reinterpret_cast<const u32*>(actor+0x5E4)!=requests[i].item)
+            return nullptr;
+        return &traces[i];
+    }
+    if ((progress.load()&15)!=15) return nullptr;
     for (unsigned i=0;i<previewSlots;++i)
         if (actor==traces[i].actor.load() &&
             *reinterpret_cast<const u32*>(actor+0x5E4)==requests[i].item) return &traces[i];
@@ -237,6 +259,9 @@ const StageInfo* moduleInfo(u32 stage) {
     auto info=reinterpret_cast<const StageInfo*(*)(u32)>(0x5B47F0)(stage);
     static StageInfo village;
     for (auto& trace:traces) trace.actor.store(0);
+    for (auto& visual:visuals) visual=outdoor::Visual::None;
+    actorLookup=outdoor::ActorLookup{};
+    linearLookup=false;
     previews=outdoor::Previews{};
     contactSeat={};
     sittingActor=0;
@@ -356,8 +381,31 @@ u32 buildStage(const StageInfo* info,u32 functions,u32 ran) {
     return run(&town,functions,ran);
 }
 
+// Only the BsFtrMgr model creation loop calls this site. The ordinary
+// house path still creates one private heap per bank. In town, alias
+// only the allocator heap field, never a model, animation or VRAM slot.
+bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
+    auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
+    if (!arena.building) return create(alloc,size,parent,name,direction,locked);
+    if (size!=outdoor::modelBytes || !arena.expects(alloc,parent) ||
+        direction!=1 || locked || !matches(alloc+4,0)) return false;
+    auto& heap=*reinterpret_cast<u32*>(alloc+4);
+    if (!arena.bound) {
+        if (!create(alloc,outdoor::arenaBytes,parent,name,direction,1) || !heap) return false;
+    } else heap=arena.heap;
+    arena.attach(alloc,heap);
+    return true;
+}
+bool finishBanks(u32 mgr) {
+    arena.detach(mgr,[mgr](unsigned n)->u32& {
+        return *reinterpret_cast<u32*>(mgr+outdoor::firstAllocator+4+n*outdoor::bankStride);
+    });
+    return HookContext::GetCurrent().OriginalFunction<bool,u32>(mgr);
+}
+
 u32 capacity(u32 stage) {
     if (stage==0 && (progress.load()&ManagerRequested)) {
+        if (!arena.start(*reinterpret_cast<const u32*>(0x952C48))) return 0;
         progress.fetch_or(Sized);
         return previewSlots;
     }
@@ -371,15 +419,26 @@ u32 fieldForFurniture() {
     return reinterpret_cast<u32(*)()>(0x6A5944)();
 }
 
+#ifdef OUTDOOR_BENCHMARK
+bool inTown();
+#include "benchmark.inc"
+#endif
 void report() {
+#ifdef OUTDOOR_BENCHMARK
+    benchmark::flush();
+#endif
     if (renderDiagnostics)
         for (unsigned i=0;i<previewSlots;++i) reportRender(traces[i],i);
+    if (!event.load(std::memory_order_relaxed)) return;
     u32 code=event.exchange(None);
     if (!code) return;
     auto text=Utils::Format("%s | item %04X | slots %u/%u | block %u | setup %02X | manager %08X | buffer %08X | route %u | DLL %X net %X | TV %08X fn %08X | yaw %04X from %08X to %08X\n",
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
         route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
+    if (code==LowMemory || code==ModelFull)
+        text+=Utils::Format("Aligned free bytes | models %u | stage %u (0 if not sampled)\n",
+                            modelRoom.load(),stageRoom.load());
     if (code==Switched || code==NoSwitch || code==Declined)
         text+=Utils::Format("Switch table %08X method %08X state %04X\n",
                             actionTable.load(),actionMethod.load(),actionState.load());
@@ -578,6 +637,10 @@ bool profile() {
         matches(0x56A2F8,0xE58420CC) && matches(0x7F1FC4,0xE59FC03C) &&
         matches(0x956404,0x7F1FA0) && matches(0x5206A0,0xE12FFF33) &&
         matches(0x6A4944,0xEBFC3FA9) && matches(0x6A4948,0xE5908010) &&
+        matches(0x690324,0xEBF21CCC) && matches(0x690EA4,0xE92D47F0) &&
+        matches(0x690318,0xE2840004) && matches(0x6905EC,0xE2824014) &&
+        matches(0x690EF0,0xE5970018) && matches(0x690F30,0xE5940008) &&
+        matches(0x690F3C,0x1BF198E7) && matches(0x69030C,0xE59F1274) &&
         matches(0x5B4778,0xEBFFFCA9) && matches(0x690268,0xEBFC98AE) &&
         matches(0x68FA38,0xEB0057C1) && matches(0x95735C,outdoor::villageInfo) &&
         matches(0x88B534,0x95B690) && matches(0x88B538,1) &&
@@ -1412,6 +1475,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     }
     traces[i].actor.store(0);
+    visuals[i]=outdoor::Visual::None;
     pendingPower[i]=0;
     previews.release(i);
     loans[i]={};
@@ -1442,13 +1506,22 @@ void reconcile(u32 player) {
     if (!used.load() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         !inTown() || Game::BaseInvPointer()) return;
     const auto inventory=storage();
-    if (!inventory.dresser || !layout.key || resident(inventory)!=layout.key) return;
+    if (!inventory.dresser || !layout.key) return;
+    // Most updates only compare owned dresser slots. Recompute the 44-byte
+    // resident key before the first action that can change state this tick.
+    bool verified=false;
     for (unsigned i=0;i<previewSlots;++i) {
         auto& loan=loans[i];
         if (!loan.owner || loan.owner!=inventory.bag) continue;
         const bool intact=loan.intact(inventory);
-        if (intact && requests[i].layer && !requests[i].type && traces[i].matrices.load()<30)
-            checkAttachment(i);
+        const bool attach=intact && requests[i].layer && !requests[i].type &&
+                          traces[i].matrices.load(std::memory_order_relaxed)<30;
+        if (intact && !attach && !pendingPower[i]) continue;
+        if (!verified) {
+            if (resident(inventory)!=layout.key) return;
+            verified=true;
+        }
+        if (attach) checkAttachment(i);
         if (intact && !pendingPower[i]) continue;
         const u32 actor=readyActor(i);
         if (!actor) continue;
@@ -1525,6 +1598,9 @@ void walkToSeat(u32 player) {
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
+#ifdef OUTDOOR_BENCHMARK
+    benchmark::sample(player);
+#endif
     if (topMotion.actor && !topMotion.delta && (progress.load()&15)==15 &&
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     if (ok && player && (progress.load()&15)==15) {
@@ -1801,9 +1877,10 @@ Event poolStatus() {
     blockBytes=size;
     if (!furnitureLinked()) return NotLinked;
     if (!mgr) return NoManager;
+    if (!arena.ready(mgr)) return Unready;
     if ((progress.load()&15)!=15) return Unready;
     if (!buffer) return NoBuffer;
-    if (count!=previewSlots || size!=2944) return WrongSize;
+    if (count!=previewSlots || size!=outdoor::workBytes) return WrongSize;
     u32 occupied=0;
     for (u32 i=0;i<38;++i) {
         u32 entry;
@@ -1811,15 +1888,21 @@ Event poolStatus() {
         occupied+=entry!=0;
     }
     used=occupied;
-    unsigned reserved=0;
-    for (const auto& trace:traces) reserved+=trace.actor.load()!=0;
+    unsigned reserved=0,pending=0;
+    for (const auto& trace:traces) if (trace.actor.load()) {
+        ++reserved;
+        pending+=trace.matrices.load()==0;
+    }
     if (occupied>=count || reserved>=count) return Full;
     if (occupied!=reserved) return Unready;
-    if (occupied>=outdoor::baselineSlots) {
-        u32 heap=0;
-        if (!Process::Read32(0x952C48,heap) ||
-            !outdoor::roomOnStage(occupied,largestBlock(heap))) return LowMemory;
-    }
+    if (!matches(0x952C48,arena.parent) || !matches(mgr+outdoor::firstAllocator+4,arena.heap))
+        return Unready;
+    const auto models=largestBlock(arena.heap);
+    const auto stage=occupied>=outdoor::baselineSlots ? largestBlock(arena.parent) : 0;
+    modelRoom=models;
+    stageRoom=stage;
+    if (!outdoor::roomForModel(pending,models)) return pending ? WaitForActor : ModelFull;
+    if (!outdoor::roomOnStage(occupied,stage)) return LowMemory;
     return None;
 }
 u32 spawn(size_t index,Arg request) {
@@ -1866,7 +1949,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
     loan.item=p.item;
     recordIndex[index]=n;
     pendingPower[index]=(p.power || p.song) ? powerBudget : 0;
-    traces[index].actor.store(actor);
+    publishActor(index,actor);
     ++used;
     return Restored;
 }
@@ -1902,7 +1985,8 @@ void restoreVillage(u32 player) {
     if (candidate==layoutSlots) { loading=false; return; }
     const Event status=poolStatus();
     if (status!=None) {
-        if (loading && status==LowMemory) event=LowMemory;
+        if (status==WaitForActor) { loading=false; return; }
+        if (loading && (status==LowMemory || status==ModelFull)) event=status;
         loading=false;
         return;
     }
@@ -1987,7 +2071,7 @@ Event preview(u32 owner) {
     pendingPower[index]=(param && outdoor::poseStates(param[17])) ? powerBudget : 0;
     layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};
     dirty=true;
-    traces[index].actor.store(actor);
+    publishActor(index,actor);
     ++used;
     reinterpret_cast<void(*)(u32,u32)>(0x26DBFC)(owner+0x1EC0,slot);
     return Sent;
@@ -2044,12 +2128,14 @@ void AddOutdoor(PluginMenu* menu) {
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
     buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
+    bankHook.Initialize(0x690324,reinterpret_cast<u32>(&makeBank)).SetFlags(USE_LR_TO_RETURN);
+    finalizerHook.InitializeForMitm(0x690EA4,reinterpret_cast<u32>(&finishBanks));
     capacityHook.Initialize(0x690268,reinterpret_cast<u32>(&capacity)).SetFlags(USE_LR_TO_RETURN);
     fieldHook.Initialize(0x68FA38,reinterpret_cast<u32>(&fieldForFurniture)).SetFlags(USE_LR_TO_RETURN);
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;

@@ -8,7 +8,9 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 ## Development status
 
-On EUR Welcome amiibo 1.5 in Azahar, the layout holds up to **24 pieces per resident**, with **up to six active at once**. Leave at least 20 tiles between full groups. Extra models beyond the first three require a memory check. The game loads nearby furniture within eight tiles and unloads it beyond eleven. The limit applies to anchor coordinates along either map axis. The 24-record format has host coverage. Six nearby pieces survived a cold boot and a house visit in the test town. Face a placed piece and press **Y** to pick it up. After pickup you can reuse the tile and the actor slot.
+On EUR Welcome amiibo 1.5 in Azahar, the layout holds **24 pieces per resident** and can load **up to 12 nearby pieces**. Twelve nearby pieces survived both save options and a cold restart in a disposable 19-piece town. Each tabletop item uses its own slot. Model size matters. Twelve mixed items fit in one test, while a group of Alpine Dressers reached the memory safeguard after eight. See the [optimisation plan and results](docs/optimisation.md). Physical 3DS performance is unverified.
+
+The game loads within eight tiles and unloads beyond eleven, measured along the larger map axis from each anchor. Leave 20 tiles between full groups. Face a placed piece and press **Y** to pick it up. If model memory is low after a pickup, walk more than eleven tiles from every piece in that group and return. This can clear gaps in memory. If it still fails, try a smaller group. A refused placement keeps the pocket item.
 
 **Trash and dialogue in the EUR WA trial.** Face the furniture and tap **A**. A bin opens the usual pocket picker. Press **B** to cancel or confirm to discard the selected items. **Disposal really removes items.** Test with expendable items and a backup. The Lovely Phone and bamboo grass use the game's own dialogue. Advance the text normally and wait for the interaction to finish before picking up the furniture with **Y**.
 

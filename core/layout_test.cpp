@@ -106,9 +106,38 @@ int main() {
     assert(loaded.pieces[23].shelf==23 && loaded.pieces[0].shelf==0);
     assert(roomFor(loaded,layoutSlots,18,18));
     assert(roomFor(loaded,0,18,18));
-    assert(!roomFor(loaded,layoutSlots,37,18));
-    assert(roomFor(loaded,0,37,18));
+    Layout dense{};
+    for (unsigned n=0;n<previewSlots;++n)
+        dense.pieces[n]={0x2A44,uint8_t(18+n),18,0,1,uint8_t(n),112,0,0,0};
+    assert(!roomFor(dense,layoutSlots,37,18));
+    assert(roomFor(dense,0,37,18));
     assert(distance(18,18,loaded.pieces[1])==25);
+    // Both groups are close to the target, but they cannot coexist.
+    for (unsigned i=0;i<previewSlots;++i)
+        dense.pieces[i]={0x2A44,uint8_t(i%2 ? 31 : 65),uint8_t(41+i),0,1,uint8_t(i),112,0,0,0};
+    assert(roomFor(dense,layoutSlots,48,47));
+    for (unsigned i=0;i<previewSlots;++i) dense.pieces[i].x=i%2 ? 37 : 59;
+    assert(!roomFor(dense,layoutSlots,48,47)); // exactly 22 tiles apart
+    // Independent brute-force oracle for the crowded path.
+    uint32_t seed=41;
+    auto random=[&]() { seed=seed*1664525u+1013904223u; return seed>>16; };
+    for (unsigned trial=0;trial<256;++trial) {
+        const unsigned spread=5+random()%20;
+        for (auto& p:dense.pieces) {
+            p.item=random()%5 ? 0x2A44 : 0;
+            p.x=uint8_t(48-spread+random()%(2*spread+1));
+            p.z=uint8_t(47-spread+random()%(2*spread+1));
+        }
+        unsigned skip=random()%layoutSlots;
+        bool full=false;
+        for (int x=37;x<=59 && !full;++x) for (int z=36;z<=58;++z) {
+            unsigned nearby=0;
+            for (unsigned j=0;j<layoutSlots;++j)
+                if (j!=skip && dense.pieces[j].item && distance(x,z,dense.pieces[j])<=keepRadius) ++nearby;
+            if (nearby>=previewSlots) { full=true; break; }
+        }
+        assert(overlapLimit(dense,skip,48,47)==full);
+    }
     Inventory bag{};
     uint32_t shelves[180]={};
     Storage s{&bag,shelves};
@@ -230,10 +259,10 @@ int main() {
         }
         // A top one cell outside the placement radius is still active
         // with its table. Charge both to the same anchor.
-        for (unsigned n=2;n<5;++n)
+        for (unsigned n=2;n<previewSlots-1;++n)
             stack.pieces[n]={0x2A44,uint8_t(66+n),68,0,1,uint8_t(10+n),112,0,0,0};
-        assert(!roomFor(stack,5,84,68));
-        assert(roomFor(stack,5,85,68));
+        assert(!roomFor(stack,previewSlots-1,84,68));
+        assert(roomFor(stack,previewSlots-1,85,68));
         stack=loaded;
         stack.pieces[0].support=2;
         assert(!stack.valid());

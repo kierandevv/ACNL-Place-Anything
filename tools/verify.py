@@ -218,6 +218,10 @@ def verify(code):
         0x7F1FC4: 0xE59FC03C, 0x956404: 0x7F1FA0, 0x5206A0: 0xE12FFF33,
         0x7F2008: 0x7B1C68, 0x7B1C78: 0xE1A04000,
         0x6A4944: 0xEBFC3FA9, 0x6A4948: 0xE5908010, 0x5B4778: 0xEBFFFCA9,
+        0x690324: 0xEBF21CCC, 0x690EA4: 0xE92D47F0,
+        0x690318: 0xE2840004, 0x6905EC: 0xE2824014,
+        0x690EF0: 0xE5970018, 0x690F30: 0xE5940008,
+        0x690F3C: 0x1BF198E7, 0x69030C: 0xE59F1274,
         0x690268: 0xEBFC98AE, 0x68FA38: 0xEB0057C1, 0x95735C: 0x88A508,
         0x88B534: 0x95B690, 0x88B538: 1, 0x95B690: 0x928590, 0x928590: 0x727446,
         0x88B524: 0x90000, 0x88B528: 0xAC2AC0, 0x690588: 96000,
@@ -241,7 +245,7 @@ def verify(code):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, work pool {block*6} B, model banks {96000*6} B'
+    return f'EUR WA 1.5 | town {village}, house {home}, block {block} B, work pool {block*12} B, shared model heap {0x70000} B'
 
 
 if __name__ == '__main__':

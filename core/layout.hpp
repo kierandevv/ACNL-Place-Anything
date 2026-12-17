@@ -178,6 +178,37 @@ inline unsigned distance(int x,int z,const Record& other) {
     const int dz=other.z>z ? other.z-z : z-other.z;
     return dx>dz ? dx : dz;
 }
+// A player cannot retain pieces from both ends of a span wider than
+// twice keepRadius. On a crowded placement only, check if any player
+// position could actually keep all the conflicting anchors together.
+inline bool overlapLimit(const Layout& layout,unsigned skip,int x,int z) {
+    static_assert(layoutSlots<=32,"One bit per record");
+    constexpr int side=keepRadius*2+1;
+    uint32_t horizontal[side]={},vertical[side]={};
+    for (unsigned j=0;j<layoutSlots;++j) {
+        const auto& p=layout.pieces[j];
+        if (j==skip || !p.item) continue;
+        const auto& anchor=p.support ? layout.pieces[p.support-1] : p;
+        const int dx=p.support==skip+1 ? 0 : anchor.x-x;
+        const int dz=p.support==skip+1 ? 0 : anchor.z-z;
+        if (dx<=-side || dx>=side || dz<=-side || dz>=side) continue;
+        for (int a=dx>0?dx:0;a<side && a<side+dx;++a) horizontal[a]|=1u<<j;
+        for (int a=dz>0?dz:0;a<side && a<side+dz;++a) vertical[a]|=1u<<j;
+    }
+    for (int i=0;i<side;++i) {
+        if (!horizontal[i] || (i && horizontal[i]==horizontal[i-1])) continue;
+        for (int j=0;j<side;++j) {
+            if (j && vertical[j]==vertical[j-1]) continue;
+            auto common=horizontal[i]&vertical[j];
+            unsigned count=0;
+            while (common) {
+                if (++count>=previewSlots) return true;
+                common&=common-1;
+            }
+        }
+    }
+    return false;
+}
 inline bool roomFor(const Layout& layout,unsigned skip,int x,int z) {
     unsigned nearby=0;
     for (unsigned j=0;j<layoutSlots;++j) {
@@ -187,7 +218,7 @@ inline bool roomFor(const Layout& layout,unsigned skip,int x,int z) {
         // all its children with it, even at the load boundary.
         const auto& anchor=record.support ? layout.pieces[record.support-1] : record;
         if ((record.support==skip+1 || distance(x,z,anchor)<=loadRadius+keepRadius) &&
-            ++nearby>=previewSlots) return false;
+            ++nearby>=previewSlots) return !overlapLimit(layout,skip,x,z);
     }
     return true;
 }

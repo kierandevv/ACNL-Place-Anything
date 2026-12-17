@@ -1,6 +1,6 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Drive -notmatch '^[A-Za-z]$') { throw 'Expected a single drive letter' }
 $driveName = "${Drive}:"
@@ -13,7 +13,7 @@ if ($LASTEXITCODE) { throw 'Could not map build directory' }
 try {
     $overlay = "$PSScriptRoot/plugin"
     $artifact = 'PlaceAnything.3gx'
-    if ($SeatTrace -and $Comparison) { throw 'Choose one diagnostic build' }
+    if (($SeatTrace -and $Comparison) -or ($Benchmark -and ($SeatTrace -or $Comparison))) { throw 'Choose one diagnostic build' }
     if ($Comparison) {
         $options = @($Comparison,'--start',$StartIndex)
         if ($Follow) { $options += '--follow' }
@@ -36,6 +36,12 @@ try {
         $artifact = 'SeatTrace.3gx'
     } else {
         Copy-Item "$overlay/Outdoor.cpp" "$repo/src/Outdoor.cpp" -Force
+    }
+    if ($Benchmark) {
+        Copy-Item "$PSScriptRoot/tools/comparison/benchmark.inc" "$repo/include/benchmark.inc" -Force
+        $source = Get-Content "$overlay/Outdoor.cpp" -Raw
+        "#define OUTDOOR_BENCHMARK 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = 'Benchmark.3gx'
     }
     # Copy-Item preserves timestamps. A newer object from a different
     # overlay must never survive a switch back to the normal source.
@@ -76,6 +82,8 @@ try {
         & C:/devkitPro/msys2/usr/bin/bash.exe -lc "export PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitARM/bin:`$PATH; cd $path && make DEVMODE=0 -j8"
         if ($LASTEXITCODE -or !(Test-Path Vapecord_Public.elf)) { throw 'Compilation failed' }
         $symbols = & C:/devkitPro/devkitARM/bin/arm-none-eabi-nm.exe -C Vapecord_Public.elf
+        $hasBench = [bool]($symbols -match 'benchmark::window')
+        if ($hasBench -ne [bool]$Benchmark) { throw 'Wrong benchmark build' }
         $hasSeats = [bool]($symbols -match 'seat_trace::sample')
         if ($hasSeats -ne [bool]$SeatTrace) { throw 'Wrong seat trace build' }
         $hasSampler = [bool]($symbols -match 'comparison::step\(')

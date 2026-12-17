@@ -5,11 +5,11 @@
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.
 
 1. Look for **Pocket Display enabled**. The plugin starts automatically. You should never need to open the VapeCord menu to place anything.
-2. Start with an unwrapped desktop TV and pine chair, a fan, a green lamp, three more test pieces, at least six empty dresser slots and clear level ground. Avoid buildings, water, trees and villagers. The checks cover bounds, occupancy, locks, preview overlap, surface category and five height samples. The mod also checks structure markers, player-house approaches and current NPC tiles. Leave room for moving villagers and for doors on other buildings.
+2. Start with an unwrapped desktop TV and pine chair, a fan, a green lamp, nine more test pieces, at least thirteen empty dresser slots and clear level ground. Avoid buildings, water, trees and villagers. The checks cover bounds, occupancy, locks, preview overlap, surface category and five height samples. The mod also checks structure markers, player-house approaches and current NPC tiles. Leave room for moving villagers and for doors on other buildings.
 3. Choose **Pockets → desktop TV → Display**. Check the leaf arc, landing and growth. The selected pocket should become empty. **Put on Ground** remains the ordinary leaf drop.
 4. Close pockets. Wait for landing, face the TV from one tile away and press **A** twice with a pause. If the screen faces away, hold A and turn the TV twice, releasing between turns. During a scheduled program, check that the picture moves and the sound follows the switch. Repeat after entering and leaving the house. On the second run, leave the TV playing for pickup and listen for lingering sound. Press **Y**. Check that the TV, shadow and obstruction disappear. Confirm exactly one TV is back in pockets. Place the chair on that same tile. Close pockets and face its front. Tap A and check for a brief grip. Walk into the front to sit and move forward to stand. Repeat once. Stand, turn toward the chair and press Y. Confirm the pine chair is back. Try Put on Ground and check for an ordinary leaf.
 5. On flat ground, hold A facing the chair and wait for the prompt. Tilt sideways. Release both controls, then repeat three times. Check that the seat faces you again and walk into it to sit. Test forward pushes with space beyond the chair. With A held, tilt straight away. Check that the item slides into the tile you just left and you still face it. Release A and steer sideways mid-slide. Check that walking only resumes after the final step. Verify Y from the new location. Check for collision left on previous tiles. A blocked push must leave the piece where it was.
-6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Place up to six pieces nearby, then try a seventh. Expect **Too many nearby pieces** and an unchanged pocket. Pick up one and try the seventh again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
+6. Try another item on the occupied tile. It must stay in pockets. Move to a different clear tile, place a second piece and check both stay visible. Use the [mixed group](optimisation.md) to place twelve nearby, then try a thirteenth. Expect **Too many nearby pieces** and an unchanged pocket. Pick up one and try the thirteenth again. Test A on the fan, wait for it to stop, then press A to restart. Compare the lamp shade and nearby ground before and after A.
 7. Enter a building with a piece still outside. Check the pocket stays empty and the ordinary indoor menu works. Return outdoors and wait for the piece to reappear. Check its orientation and collision. Use the save test below on a disposable town.
 8. Report the menu photo, outcome and the last lines of the log at **%APPDATA%/Azahar/sdmc/Vapecord/PlaceAnything.log**. For crashes record the last action and exception PC and LR. Omit personal paths and save data.
 
@@ -110,8 +110,10 @@ Stop on any mismatch. For the first install run **./azahar.ps1 Enable**. If an o
 | Clear the tile ahead | Check the adjacent cell, locks and map bounds. |
 | Furniture pool unavailable | The manager pointer was null. Check the setup mask below. |
 | Pool read failed / Pool allocation failed | A game memory read failed or the pool buffer was null. |
-| Not enough stage memory | The largest aligned stage block was under 96 KiB or unavailable. A refused Display keeps the item. Pick up another piece first. |
-| Town setup incomplete / Unexpected pool size | The full startup sequence or six-block layout was not observed. |
+| Not enough stage memory | The largest aligned stage block was under 96 KiB or unavailable. A refused Display keeps the item. Check the log for available bytes and test with other town model overrides separately. |
+| Not enough model memory | Another full native allocation would not fit. If this follows a pickup, leave the area and return to free fragmented space. Check the aligned model bytes in the log. |
+| Too many nearby pieces | All active slots are taken or nearby reservations conflict. Tabletop pieces count individually. |
+| Town setup incomplete / Unexpected pool size | The full startup sequence or twelve-block layout was not observed. |
 | Game declined actor | The factory returned zero. |
 | Displayed. Y to pick up. | The factory accepted the request and the item moved to the dresser. Verify appearance separately. |
 | Furniture still loading | Wait for the animation to finish, then try Y again. |
@@ -127,13 +129,13 @@ Cold boot from the game list. Do not reload an emulator state. First verify the 
 |---|---|
 | 01 | Requested Ftr from the stage module loader |
 | 02 | Submitted the expanded village process list |
-| 04 | Reached the six-slot allocation request |
+| 04 | Reached the twelve-slot allocation request |
 | 08 | Reached the furniture manager field scan and skipped it |
 | 10 | Unexpected process or command layout |
 | 20 | Skipped non-offline stage |
 | 40 | Module request or linked TV reference missing during village build |
 
-The expected first placement attempt has setup 0F, six slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
+The expected first placement attempt has setup 0F, twelve slots, a 2944-byte block and nonzero manager and buffer addresses. Read the action result line. Display available alone does not sample the pool. An actor request still requires visual confirmation.
 
 ## Module link diagnostics
 
@@ -147,7 +149,7 @@ On a fresh boot, face clear level ground and use **Pockets → desktop TV → Di
 
 For a rendering diagnosis, create an empty `Vapecord/TraceFurniture.flag` on the emulated SD card before starting the game. Remove it and restart after testing. Leave it absent for sound comparisons. The regular event log remains enabled either way. With the flag, the plugin writes Curve samples for each tracked actor at 15, 60 and 150 menu callbacks. Divide map and scene coordinates by 100. The map pivot should remain stationary. Scene Y and Z can differ substantially from the map and change with the camera. A rising matrix count confirms updates, not visible pixels. Capture the upper screen and the last three Curve lines if the model vanishes. Older Render lines describe R5 only.
 
-Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. Successful Display lines should show 1/6 through 6/6 when placing six pieces in succession. A seventh in the same area should be refused.
+Flight 0 means the tracked throw has not been observed, 1 means the call ran without a confirmed height correction, and 2 means the launch height and velocity were adjusted. Check the later samples too. These numbers cannot prove that the effect was visible. Successful Display lines should show 1/12 through 12/12 for the mixed group. A thirteenth in the same area should be refused.
 
 ### Facing regression
 
