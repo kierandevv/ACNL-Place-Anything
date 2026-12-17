@@ -71,6 +71,26 @@ inline void localShift(int turn,int& x,int& z) {
     }
 }
 
+// Rotate a child centre along the quarter circle between two valid
+// tabletop positions. The game advances yaw in twelve steps of 0x555.
+// Interpolate the sine samples for smaller increments and pin the ends.
+inline float quarterSin(unsigned arc) {
+    constexpr float samples[]={0.f,.13052619f,.25881905f,.38268343f,.5f,.60876143f,
+        .70710678f,.79335334f,.86602540f,.92387953f,.96592583f,.99144486f,1.f};
+    if (arc>=0x4000) return 1.f;
+    const unsigned index=(arc*12)>>14;
+    const float fraction=((arc*12)&0x3fff)/16384.f;
+    return samples[index]+fraction*(samples[index+1]-samples[index]);
+}
+inline void topTurnOffset(int dx,int dz,int delta,unsigned arc,float& x,float& z) {
+    if (!dx && !dz) return;
+    const float sine=quarterSin(arc), cosine=quarterSin(0x4000-arc);
+    const float along=(1.f+sine-cosine)*.5f;
+    const float across=(sine+cosine-1.f)*.5f*delta;
+    x+=along*dx-across*dz;
+    z+=along*dz+across*dx;
+}
+
 // Both rectangular footprints can rebase to the opposite pivot as
 // the player approaches. The render centre must still match the cells.
 inline bool farEnd(const acnl_outdoor::Placement& cells,float x,float z,int cx,int cz) {

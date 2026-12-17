@@ -61,7 +61,7 @@ int main() {
             const unsigned turn=entry.side==0 ? 2 : entry.side==1 ? 1 : 3;
             assert(((i+turn)&3)==r);
             assert(entry.resolve(17,0,chair,40,40)==(turn==2));
-            assert(entry.resolve(18,0,chair,40,40)==(turn==2));
+            assert(!entry.resolve(18,0,chair,40,40));
             assert(entry.resolve(19,1,chair,40,40)==(turn==2));
         }
     }
@@ -92,6 +92,13 @@ int main() {
         blocked.reject(dir);
         assert(blocked.update(false,dir)==Gesture::cancel);
     }
+    GripWait startup{};
+    assert(startup.poll(true,false)==GripGate::wait);
+    assert(startup.poll(true,true)==GripGate::ready);
+    assert(startup.poll(false,true)==GripGate::cancel);
+    startup={};
+    for (int n=0;n<90;++n) assert(startup.poll(true,false)==GripGate::wait);
+    assert(startup.poll(true,false)==GripGate::cancel);
     Hold tap{};
     assert(tap.update(true,2)==Gesture::wait && tap.update(false,0)==Gesture::tap);
     assert(tap.update(false,0)==Gesture::wait);

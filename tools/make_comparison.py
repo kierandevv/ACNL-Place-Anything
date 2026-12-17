@@ -51,8 +51,8 @@ def generate(scene, follow=False, start=0, matched=False, review=False, motion=F
     src = inject(src, site, overlay + "\n" + site)
     site = "    if (loading) openLayout(key);"
     src = inject(src, site, site + "\n    if (loading) comparison::prepare();")
-    site = "    if (topMotion.actor && (progress.load()&15)==15 &&"
-    src = inject(src, site, "    comparison::step(player);\n" + site)
+    site = "    const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);"
+    src = inject(src, site, site + "\n    comparison::step(player);")
     panel = (ROOT / "plugin/Playlist.inc").read_text()
     site = "    upperModifier=(pad->held&512)!=0;"
     panel = inject(panel, site, "    comparison::pad(*pad);\n" + site)

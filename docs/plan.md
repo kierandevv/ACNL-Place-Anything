@@ -57,13 +57,17 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the exotic table at both pivots, including a blocked turn, an off-centre push and pull, and streaming after a far-end turn.
 - [x] Test blocked moves on a giant teddy bear and exotic bed. Retain the grip on refusal and check the held-direction retry rule.
 - [x] Verify the second sandbox pivot, reverse turn after streaming and a pull from an adjacent cell.
-- [ ] Investigate a missed grip immediately after streaming. Compare exact hand and foot contact across the remaining approaches and large footprints. Check tabletop direction after the floor turn correction and cold reload after a far-end turn. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
+- [x] Reproduce early walking on a restored table and verify five held grabs at different restore timings.
+- [x] Align independent tabletop rotation with the actor yaw and compare the TV centre at mid-turn.
+- [ ] Compare exact hand and foot contact across the remaining approaches and large footprints. Check additional tabletop footprints and cold reload after a far-end turn. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
 - [x] Record outdoor tap clips for [all 97 groups](animation-audit.csv), using new house measurements for 82 and earlier service references for 15. Check seven dresser cycles with empty hands.
 - [x] Match the five seat A taps, verify walking entry on the space captain’s seat and match the desktop TV floor shrink on updates 1–7.
 - [x] [Measure walk-up controls](seat-approaches.csv) on the exotic bench, captain’s seat, green chair, box corner sofa and cushion. Match bench offset and entry timing to the house.
-- [ ] Repeat the 15 earlier house service traces. Check the captain’s seat against a successful indoor entry, repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
+- [x] Compare the captain’s seat with a successful indoor side entry and exit. Repeat outdoors after a quarter turn.
+- [x] Compare the lab chair and both massage seats against the indoor entry and exit clips. See the [measurements](engine.md#special-seating-comparison).
+- [ ] Check massage effects and residual captain’s seat entry differences. Repeat the 15 earlier house service traces. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
-- [x] Check the pinned VapeCord Move Furniture addresses against all 35 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
+- [x] Check the pinned VapeCord Move Furniture addresses against all 36 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
 - [ ] **Current gate** — [Test on Azahar](test.md). Check indoor animation timing and compare power effects outdoors. Test side entry, repeated room changes, full pockets on save, interrupted writes and optional VapeCord conflicts.
 - [x] Verify the green lamp and the two-tile exotic table. Test table rotation, push, pull, doorway refusal and return from the house.

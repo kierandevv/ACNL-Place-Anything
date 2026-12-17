@@ -35,7 +35,7 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.interaction(17, 0), 'front seat')
         self.assertEqual(catalog.interaction(15, 0), 'corner seat')
         self.assertEqual(catalog.interaction(15, 1), 'check actor')
-        self.assertEqual(catalog.interaction(18, 0), 'front seat')
+        self.assertEqual(catalog.interaction(18, 0), 'side-entry seat')
         self.assertEqual(catalog.interaction(19, 0), 'front and side seat')
         self.assertEqual(catalog.interaction(19, 1), 'front seat')
         self.assertEqual(catalog.interaction(61, 0, 0x26), 'effect with point light')

@@ -172,7 +172,7 @@ Use a disposable town. Start with two nearby robo stereos, a few empty pockets a
 
 ## Chair approaches
 
-Use a level area with the four adjacent cells empty. Test the lab chair, massage chair, and massage recliner from the front. For the space captain's seat, tap A at the front to check the grip, then walk into the seat and release the controls. Push the stick toward the open tile in front of the seat. Verify the stand-up animation completes, walk away and return to collect it with Y. Check the player's final location against the seat center, the stand-up path, collision after standing and the return to pockets. Check sounds and powered effects separately from sitting.
+Use a level area with the four adjacent cells empty. Test the lab chair, massage chair, and massage recliner from the front. For the space captain's seat, tap A at the front to check the grip. Confirm walking into the instrument panel does not seat the resident. With the chair facing south, start east of the seat, walk west into it and release the stick. Push east to stand. Turn the chair left once and repeat from the south, walking north. Verify the stand-up animation completes, walk away and return to collect it with Y. Check the player's final location against the seat center, the stand-up path, collision after standing and the return to pockets. Check sounds and powered effects separately from sitting.
 
 For a green chair, test from the front and both sides. Keep the player on the same tile and rotate the chair between attempts to compare left, back and right. Entry from behind should be rejected. Check that the player ends facing forward relative to the chair. Try the same setup against the arm of a sofa. For a stool, check that the approach still determines the final facing. Test occupied seats and obstructed exits on a separate copy.
 
@@ -238,3 +238,10 @@ Use an empty-handed resident on level ground. Face the seat, tap A and release. 
 With the player facing a large item, block the destination and keep A and the stick held through wind-up. Expect a single refusal and a return to the grip, with no walking or yaw change. Keep A held, centre the stick and try another clear direction. Release A. Repeat with the retreat tile blocked and with a quarter turn that would cover the player. Check that Y picks up the item from its actual occupied cells.
 
 For a sandbox, check each half of the long edge. Approach from one end, turn in the direction that swings the furniture away from the player, and leave streaming range. Check the centre on return and then reverse the turn. Repeat while carrying tabletop items on a compatible two-cell table. Check that an obstacle in the swept rectangle still blocks rotation.
+
+
+### Restored grabs and TV rotation
+
+1. Place a flat-screen TV along the near edge of a ranch table. Face north from the western half. Hold L + A and turn left. Check that only the TV rotates, that it stays attached and that the picture and chassis finish together. Turn it back and repeat using A alone to rotate both pieces.
+2. Go beyond the streaming radius, return and press L + A just as the table reappears. Keep holding until the grip is ready. No walking, switch or turn should occur before input is ready. Turn and repeat from the other end. Try releasing during loading and check that no delayed motion starts.
+3. Repeat after entering a building and after a cold boot. Confirm that normal walking still works on empty ground and Y still targets the TV ahead of the table.

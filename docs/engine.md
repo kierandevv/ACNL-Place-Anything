@@ -927,7 +927,7 @@ The [approach log](seat-approaches.csv) separates R199 (initial offset fix) from
 
 - Exotic bench 29E2 reached clip 171 after 16 updates in the house and in R200, followed by 174 after another 25 updates. Both bench cells worked outdoors. Offsetting X by ten preserved that difference on the seat. The peak pose difference during entry was below 0.016 units on both paired approaches. Exit peaks were 0.013 and 0.186 units over 26 samples. Compare house entry ticks 3656 / 3766 and exits 3693 / 3803 against town 1910 / 2020 and 1947 / 2055. The off-centre exit began after two fewer seated updates outdoors.
 - In R199 the green chair 2A24 accepted the front and both sides and rejected the back. The box corner sofa 2DA0 accepted two adjacent faces and rejected the other two. The cushion 2D42 accepted all four headings. R200 repeated both green chair sides, both open sofa faces and two cushion directions after changing the timing. The cushion used the native centred position.
-- The space captain’s seat 2E51 accepted both a centred and a ten-unit offset approach outdoors, with clip 171 after 17 updates. The house sample facing west produced a grip on A and did not sit after prolonged walking. Keep the outdoor fallback available. This special seat still needs a successful paired house reference.
+- The space captain’s seat 2E51 accepted both a centred and a ten-unit offset approach outdoors, with clip 171 after 17 updates. The house sample facing west produced a grip on A and did not sit after prolonged walking. The side-entry reference in R203–205 below supersedes this early front-only test.
 
 ### Blocked moves with large furniture (R201)
 
@@ -946,3 +946,43 @@ Host tests cover four successive turns in each direction starting from every six
 In R202 the sandbox turned from yaw 0 to C000 and its centre moved to (2752,1712). Streaming it out and back restored the same centre. The first stick attempt on return walked east without starting a grip. The trace does not establish why it missed. On a repeat after waiting for the grip target, the reverse turn returned the centre to (2736,1728). Check input during streaming separately.
 
 A push at X 2746 moved player Z from 1775 to 1743. The pull from that position was refused and the player stayed put. A new run repeated the push and pulled from the adjacent cell at X 2768. The player stepped back to Z 1775. Model base changes across the handoffs were 0.8 and 1.1 units. The map stayed within 0.3 units of the new player position. These larger-piece trials were outdoors only.
+
+### Grabbing during a restore (R203–204)
+
+The game could show the ranch table while the grab hook still returned control to normal walking. In the copied EUR WA town, leave the loaded area, return to (2096,2287) facing north and hold L + A with a turn input. The actor was registered but had received only 20 or 22 model updates in two missed attempts. The previous guard required 30. The tabletop TV also needs its own attachment and startup time. A fresh pocket throw still requires the full initialisation window.
+
+A restored, registered floor actor in state 2 can start a reach after its first matrix. Movement and interaction still require full readiness. During the reach, keep the streaming service running so the child can attach. Cancel on release during the wait, loss of the target, replacement of the player action or timeout. No direction is replayed from an earlier input. The wait counts at most 90 updates and needs no new model or heap allocation.
+
+Five repeated returns with the same table recorded 18, 34, 41, 51 and 71 floor matrices at the press. A sustained L + A turn stayed at (2096,2287) and used hold 159 and turn 165 on every pass. These are single-session streaming trials. They do not prove readiness before any model appears or on every cold boot.
+
+### Independent tabletop rotation (R204)
+
+The flat-screen TV 2D31 moved diagonally across the tabletop in a straight line, one update behind the actor yaw. At the halfway yaw the model centre should follow a quarter circle of radius 16. The attachment now synchronises just before model construction at EUR WA 0x5704B4. The relative yaw and local translation advance together. The twelve-step quarter turn uses a small table of sine samples with linear interpolation. A single-cell piece only needs the yaw change. Slide timing stays on the input update.
+
+With the TV on the ranch table, L + A and left moved yaw from 0 to C000 and centre XZ from (2112,2256) to (2096,2240). At yaw E002 the recorded centre was (2100.6,2251.3), compared with (2105.3,2249.3) before the change. The table remained at (2112,2240), yaw 8000. The first visible displacement now coincides with the first yaw step. These measurements describe the outdoor independent-turn control.
+
+
+R203 house input L + A turned the entire ranch table with the TV attached. Outdoors L + A intentionally selects the TV alone. Compare the TV centre relative to its starting point from the first state-3 update of the rotating actor (table indoors, TV outdoors). The [24 recorded XZ samples](tabletop-turn.csv) matched to tenths of a unit throughout the left turn. This checks the TV path. It does not make the two controls equivalent. A alone remains the outdoor control for turning the loaded table.
+
+R204 also repeated the sandbox repro. Releasing after five polls at 12 model updates cancelled without moving. Pressing at 24 updates and holding through readiness completed the reverse turn. Rejections into an occupied tile still retained the grip.
+
+### Space captain’s seat (R203–205)
+
+A front approach hit the control panel indoors. With the seat facing south, walking west from its east side triggered clip 173, followed by 174. Exiting to the east used 177 then 175. The previous outdoor fallback forced a front sit after a sustained stop. Class 18 now relies on native side entry. The existing outdoor escape check remains in place to avoid trapping a seated player.
+
+R205 confirmed the front refusal and the complete side sequence. After a left turn to C000 the open approach moved to the south. Walking north triggered the same entry, and moving south stood the player up. Y returned the rotated seat. R199 and R200 front-entry rows are historical observations and no longer describe the controls.
+
+The final R205 build also repeated the TV test with the restored table. A turned the loaded table left and back. L + A then turned the TV alone left and back. Both left turns matched the 24 house XZ samples in the [tabletop trace](tabletop-turn.csv). The independent control leaves the table fixed by design.
+
+### Special seating comparison
+
+R203 house and R205 town, offline EUR WA 1.5 on Azahar. The columns below report the peak difference in pairwise bone distances in game units, rounded to three decimals. Use the indicated ticks in the [pose comparison](#player-pose-comparison-eur-wa-r194196) for 25 entry samples and 26 exit samples (41 for the captain’s seat). Idle duration varies with the time of the exit input.
+
+| Seat | House entry / exit | Town entry / exit | Entry peak | Exit peak |
+| --- | --- | --- | ---: | ---: |
+| Captain’s seat 2E51 | 2837 / 2875 | 1974 / 2013 | 0.878 | 0.079 |
+| Massage chair 2C71 | 3698 / 3735 | 2634 / 2671 | 0.015 | 0.013 |
+| Massage recliner 2F8D | 4300 / 4337 | 3118 / 3153 | 0.015 | 0.185 |
+| Lab chair 2B42 | 4900 / 4937 | 3596 / 3633 | 0.015 | 0.013 |
+
+All three class 17 models used 171, 174 and 175 from the front in both scenes. The tested approach from the east did not seat the resident on those models. This comparison does not measure massage effects, sound, or haptic feedback. The captain’s seat entry still has the largest measured difference.

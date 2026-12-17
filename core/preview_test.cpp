@@ -212,6 +212,20 @@ int main(int argc,char** argv) {
         localShift((4-q)%4,x,z);
         assert(x==16 && z==-16);
     }
+    for (int delta:{-1,1}) {
+        for (unsigned a=0;a<=0x4000;a+=128) {
+            float x=16,z=0;
+            topTurnOffset(-16,-16*delta,delta,a,x,z);
+            assert(std::abs(std::sqrt(x*x+z*z)-16)<.04f);
+            if (a==0) assert(x==16 && z==0);
+            if (a==0x4000) assert(x==0 && z==-16*delta);
+            float rx=0,rz=-16*delta;
+            topTurnOffset(16,16*delta,-delta,0x4000-a,rx,rz);
+            assert(std::abs(x-rx)<.001f && std::abs(z-rz)<.001f);
+            topTurnOffset(0,0,delta,a,x,z);
+            assert(std::abs(x-rx)<.001f && std::abs(z-rz)<.001f);
+        }
+    }
     int xLocal=16,zLocal=0;
     localShift(1,xLocal,zLocal);
     assert(xLocal==0 && zLocal==16);

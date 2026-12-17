@@ -100,9 +100,11 @@ struct Grip {
     outdoor::Hold hold{};
     outdoor::Retreat retreat{};
     outdoor::Drag drag{};
+    outdoor::GripWait startup{};
+    bool waiting=false;
     bool upper=false;
 } grip;
-Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
+Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
@@ -549,6 +551,7 @@ bool profile() {
         matches(0x6936D8,0xEDC40A07) &&
         matches(0x865570,0x14) &&
         matches(0x85F168,0x41800000) &&
+        matches(0x5704B4,0xEB078162) && matches(0x750A44,0xE92D4FF0) &&
         matches(0x570578,0xEBFDF586) && matches(0x570574,0xE2840F6D) &&
         matches(0x52D988,0xE92D4030) && matches(0x52D99C,0xEBFFFFCF) &&
         matches(0x52D954,0xEB08BE06) && matches(0x573E7C,0xEB054742) &&
@@ -738,11 +741,11 @@ int facingPreview(u32 player) {
     return previews.cells.slotAt(target.x,target.z);
 }
 
-u32 readyActor(unsigned i) {
+u32 readyActor(unsigned i,bool reachOnly=false) {
     auto& trace=traces[i];
     const u32 actor=trace.actor.load();
     if (!actor || !registered(actor) || findPreview(actor)!=&trace ||
-        trace.matrices.load()<30 || *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
+        trace.matrices.load()<(reachOnly && !requests[i].type ? 1u : 30u) || *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
         *reinterpret_cast<const u8*>(actor+0xF) ||
         *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return 0;
     return actor;
@@ -958,7 +961,7 @@ int surfaceTarget(unsigned floor);
 
 bool press(u32 player,u32 checkOnly) {
     const int i=facingPreview(player);
-    const u32 actor=i<0 ? 0 : readyActor(i);
+    const u32 actor=i<0 ? 0 : readyActor(i,true);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
     if (topMotion.actor || pickupCue.actor) return true;
@@ -968,8 +971,16 @@ bool press(u32 player,u32 checkOnly) {
         grip.index=i;
         grip.hold=outdoor::Hold{};
         const int target=surfaceTarget(i);
-        const auto hit=target<0 ? 0 : target==i ? actor : readyActor(target);
-        const auto param=hit ? parameters(&requests[target].item) : nullptr;
+        const auto hit=target<0 ? 0 : readyActor(target);
+        // Never dispatch an interaction against a partial restore. The child
+        // may still need its parent to reach 30 matrices before it can spawn.
+        if (!hit) {
+            grip.waiting=true;
+            grip.upper=upperModifier;
+            if (!playMotion(player,Motion::hold,7)) grip=Grip{};
+            return true;
+        }
+        const auto param=parameters(&requests[target].item);
         if (param && outdoor::gripOnPress(param[17])) {
             // Instruments start with the reach. Other switches wait for release
             // so a drag cannot also toggle the furniture.
@@ -1082,11 +1093,19 @@ void updateTopMotion() {
     const bool done=*reinterpret_cast<const u8*>(actor+0x5F8)==2;
     const unsigned arc=done ? 0x4000 : u16((int(yaw)-t.yaw)*t.delta);
     if (arc>0x4000) return;
-    const float fraction=arc/16384.f;
+    float x=t.x,z=t.z;
+    outdoor::topTurnOffset(t.dx,t.dz,t.delta,arc,x,z);
     *reinterpret_cast<u16*>(actor+0x60E)=u16(t.relative+int(arc)*t.delta);
-    *reinterpret_cast<float*>(actor+0x610)=t.x+t.dx*fraction;
-    *reinterpret_cast<float*>(actor+0x618)=t.z+t.dz*fraction;
+    *reinterpret_cast<float*>(actor+0x610)=x;
+    *reinterpret_cast<float*>(actor+0x618)=z;
     if (done) t={};
+}
+
+// Synchronize the relative transform after the actor advances yaw and
+// before either model matrix is built. Input polling is one update early.
+void attachmentMatrix(u32 actor,Transform* matrix,u32 mode,u32 angle) {
+    if (topMotion.actor==actor && topMotion.delta) updateTopMotion();
+    reinterpret_cast<void(*)(u32,Transform*,u32,u32)>(0x750A44)(actor,matrix,mode,angle);
 }
 
 Event slideTop(unsigned base,int dx,int dz,bool pull) {
@@ -1459,7 +1478,7 @@ void walkToSeat(u32 player) {
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
-    if (topMotion.actor && (progress.load()&15)==15 &&
+    if (topMotion.actor && !topMotion.delta && (progress.load()&15)==15 &&
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     if (ok && player && (progress.load()&15)==15) {
         if (!loading) reconcile(player);
@@ -1467,7 +1486,7 @@ bool input(u32 player) {
         if (!outdoor::sittingAction(action)) sittingActor=0;
         if (!loading && !grip.actor && used.load() && action==13) walkToSeat(player);
         else contactSeat={};
-        if (!grip.actor && ++delay>=12) {
+        if ((!grip.actor || grip.waiting) && ++delay>=12) {
             delay=0;
             restoreVillage(player);
         }
@@ -1566,6 +1585,25 @@ bool input(u32 player) {
         }
         return ok;
     }
+    if (grip.waiting) {
+        if (facingPreview(player)!=int(i) || readyActor(i,true)!=gripActor ||
+            *reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+            *reinterpret_cast<const u16*>(player+0x8CA)!=u16(Motion::hold)) {
+            grip=Grip{};
+            return ok;
+        }
+        const int target=surfaceTarget(i);
+        const auto gate=grip.startup.poll(held,readyActor(i) && target>=0 && readyActor(target));
+        if (gate==outdoor::GripGate::cancel) { grip=Grip{}; return ok; }
+        if (gate==outdoor::GripGate::wait) {
+            auto remaining=reinterpret_cast<u16*>(player+0x5C0);
+            if (*remaining<2) *remaining=2;
+            if (grip.hold.ticks<outdoor::grabFrames-1) ++grip.hold.ticks;
+            consume();
+            return ok;
+        }
+        grip.waiting=false;
+    }
     if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
         grip=Grip{};
         return ok;
@@ -1599,7 +1637,7 @@ bool input(u32 player) {
         *reinterpret_cast<const u8*>(player+0x1A9)==6)
         playMotion(player,Motion::hold,7);
     if (gesture==Gesture::grab) {
-        grip.upper=upperModifier;
+        grip.upper=grip.upper || upperModifier;
         event=Grab;
         if (*reinterpret_cast<const u8*>(player+0x1A9)!=196)
             playMotion(player,Motion::hold,7);
@@ -1951,6 +1989,7 @@ void AddOutdoor(PluginMenu* menu) {
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
     pickupHook.Initialize(0x677D5C,reinterpret_cast<u32>(&pickup)).SetFlags(USE_LR_TO_RETURN);
     throwHook.Initialize(0x571D50,reinterpret_cast<u32>(&throwItem)).SetFlags(USE_LR_TO_RETURN);
+    attachmentHook.Initialize(0x5704B4,reinterpret_cast<u32>(&attachmentMatrix)).SetFlags(USE_LR_TO_RETURN);
     matrixHook.Initialize(0x570578,reinterpret_cast<u32>(&modelMatrix)).SetFlags(USE_LR_TO_RETURN);
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
@@ -1961,7 +2000,7 @@ void AddOutdoor(PluginMenu* menu) {
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&cornerExitHook,&chairExitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
-                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {

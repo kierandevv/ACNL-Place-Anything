@@ -84,7 +84,7 @@ OBSERVED = {
     0x2B42: 'lab chair | idle crash fixed, front sit, stand and pickup',
     0x2C71: 'massage chair | front sit, stand and pickup, massage unverified',
     0x2DA0: 'box corner sofa | both open faces, both backrests, forward and sideways exits, blocked neighbor',
-    0x2E51: "space captain's seat | front seat and native stand-up verified",
+    0x2E51: "space captain's seat | side entry and exit verified, including after rotation",
     0x2F8D: 'massage recliner | front sit, stand and pickup, massage unverified',
     0x2BA3: 'paper tiger | repeated animation, tabletop trigger and pickup',
     0x2BE3: 'conga drum | two successful sound starts, then Y pickup',

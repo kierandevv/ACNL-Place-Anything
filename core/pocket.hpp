@@ -22,6 +22,16 @@ enum class Gesture { wait, tap, grab, cancel, turnLeft, turnRight, push, pull };
 // The indoor MOVE_FTR reach runs for 18 updates before HOLD_WAIT.
 // Keep a shorter tap cutoff so releasing a partial drag cannot toggle a TV.
 constexpr unsigned tapLimit=8, grabFrames=18;
+// A restored actor can be visible before it can safely be moved.
+// Count the reach while waiting, but never queue a direction or a tap.
+enum class GripGate { wait, ready, cancel };
+struct GripWait {
+    unsigned age=0;
+    GripGate poll(bool held,bool ready) {
+        if (!held || ++age>90) return GripGate::cancel;
+        return ready ? GripGate::ready : GripGate::wait;
+    }
+};
 struct Hold {
     unsigned ticks=0;
     bool done=false;
@@ -130,7 +140,9 @@ struct SeatEntry {
     uint16_t angle=0;
     uint8_t side=0;
     bool resolve(unsigned kind,unsigned shape,Target chair,int px,int pz) {
-        if (chair.rotation>3 || !frontChair(kind,shape)) return false;
+        // Class 18 has a console across the front. Its open side uses
+        // the native side-entry path, never a forced front sit.
+        if (kind==18 || chair.rotation>3 || !frontChair(kind,shape)) return false;
         const unsigned entry=seatFacing(20,chair,px,pz);
         if (entry>3) return false;
         const unsigned facing=seatFacing(kind,chair,px,pz);

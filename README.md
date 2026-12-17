@@ -39,12 +39,12 @@ Tap **A** on the conga to play individual notes.
 **Seating.** Keep walking into an open side briefly to sit. Tapping **A** gives a short grip. Release the Circle Pad once seated, then push it toward a clear exit to stand. Face the seat again and press **Y** to pick it up.
 
 - **Cushions and floor seats** — The [seven low seats](docs/seats.csv) now use their individual sitting heights. Approach the floor seat from the front.
-- **Space captain’s seat** — Enter and leave from the front.
+- **Space captain’s seat** — Walk into the open side and leave the same way. When the chair faces the camera, approach from screen right and walk left. The instrument panel blocks front entry.
 - **Box corner sofa** — Either open face works. The two backrests block entry.
 - **Green chair** — Enter from the front or either side.
 - **Pine chair, ranch chair, lab chair, massage chair and massage recliner** — Front seating worked in Azahar. Walking into the pine chair also worked. Massage effects remain unverified.
 
-**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, hold A and tilt the Circle Pad away from the piece. The player stays facing it and steps back one tile. Once the slide starts, releasing A or steering sideways will not interrupt it. Release the stick after one step to stop moving. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. On a two-tile piece, the end you grab determines the pivot. If a move is blocked, release the stick before retrying. Floor and tabletop pickup use different reaches. [Animation test results and remaining differences](docs/comparison.md#player-animation-audit) include the seat controls and pickup timing.
+**Hold A** facing a landed piece until the prompt appears. If a piece has just reappeared, keep holding while the model loads. Releasing during this wait cancels the grab. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, hold A and tilt the Circle Pad away from the piece. The player stays facing it and steps back one tile. Once the slide starts, releasing A or steering sideways will not interrupt it. Release the stick after one step to stop moving. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. On a two-tile piece, the end you grab determines the pivot. If a move is blocked, release the stick before retrying. Floor and tabletop pickup use different reaches. [Animation test results and remaining differences](docs/comparison.md#player-animation-audit) include the seat controls and pickup timing.
 
 Benches and backless stools are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 
