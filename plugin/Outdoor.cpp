@@ -19,6 +19,8 @@
 namespace CTRPluginFramework {
 namespace {
 u32 walkRevision=1;
+u32 switchActor=0;
+unsigned switchSlot=0;
 // A single local grip can move one floor piece. A pickup may outlive
 // its slot during the shrink, so retain its bounds separately.
 struct WalkMotion {
@@ -333,6 +335,7 @@ const StageInfo* moduleInfo(u32 stage) {
     sittingActor=0;
     topMotion={};
     shrinking={};
+    switchActor=0;
     walkMotion={};
     pocketSound={};
     pickupCue=PickupCue{};
@@ -1382,7 +1385,8 @@ void interact(u32 player,unsigned i,u32 actor) {
     }
     if (group==Family::Bed) { event=Bed; return; }
     if (group==Family::Dresser) {
-        openStorage(player,i,actor);
+        if (outdoor::drawerApproach(piece.rotation,*reinterpret_cast<const u16*>(player+0x2E)))
+            openStorage(player,i,actor);
         return;
     }
     if (group==Family::Stereo) {
@@ -1393,7 +1397,23 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (group==Family::Instrument) return;
     // Contact owns entry, including approach direction, height and exit.
     if (group==Family::Seat) return;
-    switchPiece(i,actor);
+    // Launchers have their own completion guard in shortResetAnimation.
+    // Their normal input tick matches the room's one-shot timing.
+    if (param[17]==51) {
+        switchPiece(i,actor);
+        return;
+    }
+    // Dispatch after the native actor update, as in the house. Starting
+    // in the input hook advances the animation and loop cutoff one tick.
+    switchSlot=i;
+    switchActor=actor;
+}
+
+void finishSwitch() {
+    const auto actor=switchActor;
+    switchActor=0;
+    if (inTown() && readyActor(switchSlot)==actor)
+        switchPiece(switchSlot,actor);
 }
 
 int surfaceTarget(unsigned floor);
@@ -1884,6 +1904,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     }
     traces[i].actor.store(0);
     if (walkMotion.actor==actor) walkMotion={};
+    if (switchActor==actor) switchActor=0;
     ++walkRevision;
     liveActors.remove(i,recordIndex[i]);
     visuals[i]=outdoor::Visual::None;
@@ -2193,8 +2214,24 @@ bool input(u32 player) {
         if (actor) {
             itemId=requests[target].item&0xffff;
             const auto param=parameters(&requests[target].item);
+            // A side or rear tap ends with the ordinary short reach.
+            // Queuing storage here would extend that clip for the drawer.
+            if (param && outdoor::chest(param[17]) &&
+                !outdoor::drawerApproach(requests[target].rotation,
+                                         *reinterpret_cast<const u16*>(player+0x2E))) {
+                grip=Grip{};
+                return ok;
+            }
             if (param && outdoor::menuGrip(param[17]) &&
                 *reinterpret_cast<const u8*>(player+0x1A9)==196) {
+                // A sustained grip keeps two frames in reserve. On release
+                // let the native player update finish the final frame before
+                // dialogue. Drawers continue the reach into their own clip.
+                if (!outdoor::chest(param[17]) &&
+                    *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+                    auto remaining=reinterpret_cast<u16*>(player+0x5C0);
+                    if (*remaining==1) *remaining=0;
+                }
                 grip.pendingMenu=actor;
                 return ok;
             }

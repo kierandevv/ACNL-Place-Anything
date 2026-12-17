@@ -165,7 +165,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare lab and massage chair cue timing, early and full recliner cycles and six successive captain’s seat loop triggers.
 - [x] Compare seated motion, controller phase and handle lifetimes on the emulated clock across five matched approaches. See [buffered seat results](engine.md#buffered-seat-comparison).
 - [x] Compare [the captain’s seat panel](engine.md#captains-seat-panel) in both scenes. Track [overlapping sounds](engine.md#overlapping-seat-sounds) for the recliner ending and captain’s seat loop.
-- [ ] Verify the output mix and spatial audio with a separate recording. Repeat the 15 earlier house service traces. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
+- [ ] Verify the output mix and spatial audio with a separate recording. Repeat blocked exits and test the remaining models with the new timing. Compare particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check [VapeCord Move Furniture](vapecord.md#optional-move-furniture-on-azahar) against 49 outdoor hooks. Test live toggles, loading, movement, pickup, Display, a cushion, a lamp, normal drops and indoor placement on Azahar.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.
@@ -226,6 +226,14 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
 - [ ] Check playlist text in other languages, multiple groups beyond range and scene changes during fades.
 
+## Priority 5 • Furniture interactions and animation parity
+
+- [x] Collect [fresh Display comparisons](display.md) for all 97 groups, including the 15 earlier house service references. Compare actions, player clips, sampled cue changes and menu IDs separately.
+- [x] Fix rear and side storage access, release timing and actor cue timing. Retest seven dressers from four sides and repeat large-model approaches away from the door.
+- [x] Verify long grabs, both slides and turns, pickup and re-Display with 32 actors and optional Move Furniture toggles.
+- [x] Match the theremin state changes on two taps. Compare seven switch models using both live audio handles.
+- [ ] Compare rendered menu transitions, launcher collisions, final drawer settling, full dialogue paths, independent audio output and untested individual variants. Check hardware separately.
+
 ## Automated comparisons
 
 - [x] Freeze the 97 unobserved combinations and collect paired, single-item Azahar samples, including the follow-up inputs for the 38 initial idle checks. See the [comparison report](comparison.md).
@@ -233,12 +241,12 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Retest the six flagged dressers through Display from the front. All six opened storage, closed and returned to pockets in both scenes. See [storage results](comparison.md#storage-through-display).
 - [x] Align the 16 differing initial states and compare both switch directions. [All 32 pairs](retest.csv) matched the measured fields.
 - [x] Request native drawer motion when storage opens and closes. Verify cue IDs, menu identity and return to closed for all six plus 29E1.
-- [ ] Compare dresser player actions 149/150 with the standing outdoor action, test side and rear access through Display, and check the audible mix.
+- [x] Compare dresser player actions 149/150 with the standing outdoor action and test side and rear access through Display. See [drawer timings](display.md).
 - [x] Record the player clip, cue IDs and instrument onset for the [remaining 54 groups](review.csv). In the five-poll tap trial 46 groups matched the sampled grip and return to idle. Two contact effects had no grip in either scene.
 - [x] Retest instrument timing, the urinal flush and the piggy bank with the native counters on disposable profiles.
 - [x] Fix low seat height resolution. Verify [seven low seats and four controls](seats.csv) against the room parameters and outdoor actor trials. Check the cushion through Display in the house and town.
 - [x] Complete Display, sit, stand and pickup for all eleven seat samples.
-- [ ] Repeat the dresser control with a fresh indoor placement.
+- [x] Repeat the dresser control with a fresh indoor placement.
 - [x] Confirm cancellation on all eight trash containers in the EUR WA lab. Discard one item with the trash can and two with the trash bin. Check cancellation after confirmation.
 - [x] Check two Lovely Phone calls, bamboo grass and the instruction manual outdoors. Confirm dialogue closes and furniture can be picked up.
 - [ ] Check the remaining trash models with confirmed disposal, including special lid effects. Test restricted items, full pockets, different residents and persistence across a save.

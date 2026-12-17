@@ -1,0 +1,119 @@
+item,approach,house clips,town clips,house menus,town menus,house cue changes,town cue changes,house pickup,town pickup
+29E0,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+29E0,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E0,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E0,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E1,front,12@1 159@3 183@10 184@21 183@91 12@101,12@1 159@3 183@10 184@21 183@91 12@101,3D@21,3D@21,100084F@10 1000850@90,100084F@10 1000850@90,returned,returned
+29E1,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E1,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E1,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E5,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29E7,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29EB,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+29EB,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29EB,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29EB,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29F2,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29F6,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+29F6,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29F6,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+29F6,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2A07,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2A0F,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2A38,front,12@1 159@3 179@10 180@20 179@91 12@100,12@1 159@3 179@10 180@20 179@91 12@100,3D@19,3D@21,100084D@10 100084E@90,100084D@10 100084E@90,returned,returned
+2A38,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2A38,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2A38,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2A4B,front,12@1 159@3 12@8,12@1 159@3 12@8,62@10,,,,not sampled,not sampled
+2A5F,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100095E@7,100095E@7,returned,returned
+2A6C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100095E@7,100095E@7,returned,returned
+2A96,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100082D@7,100082D@7,returned,returned
+2AB7,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2ACD,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2ADB,front,12@1 159@3 12@8,12@1 159@3 12@8,62@10,,,,not sampled,not sampled
+2AF8,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2AF9,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100087B@7,100087B@7,returned,returned
+2B03,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B08,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B09,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B0A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000896@7,1000896@7,returned,returned
+2B0D,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B1D,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000897@7,1000897@7,returned,returned
+2B26,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100081D@7,100081D@7,returned,returned
+2B32,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B39,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000806@7,1000806@7,returned,returned
+2B3E,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,100095F@7,returned,returned
+2B41,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B46,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000831@7,1000831@7,returned,returned
+2B4D,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B64,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B6C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2B9A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2BA9,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100080A@7,100080A@7,returned,returned
+2BAA,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000839@7,1000839@7,returned,returned
+2BB7,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100093E@7,100093E@7,returned,returned
+2BEE,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2BF5,front,12@1 159@3 12@8,12@1 159@3 12@8,2A@10,2A@20,1000463@9,1000463@9,not sampled,not sampled
+2BF8,front,12@1 159@3 12@8,12@1 159@3 12@8,2A@10,2A@20,1000463@9,1000463@9,not sampled,not sampled
+2C03,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100080D@7,100080D@7,returned,returned
+2C0A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C20,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,1000822@7,returned,returned
+2C3C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000875@7,1000875@7,returned,returned
+2C3E,front,12@1 159@3 181@10 182@26 181@91 12@106,12@1 159@3 181@10 182@26 181@91 12@106,3D@25,3D@21,1000859@10 100085A@90,1000859@10 100085A@90,returned,returned
+2C3E,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C3E,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C3E,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C3F,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000829@8,1000829@8,returned,returned
+2C49,front,12@1 159@3 12@8,12@1 159@3 12@8,62@10,,,,not sampled,not sampled
+2C4F,front,12@1 159@3 12@8,12@1 159@3 12@8,62@10,,,,not sampled,not sampled
+2C54,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C5B,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C5C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C67,front,12@1,12@1,,,,,returned,returned
+2C68,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10008A9@7,10008A9@7,returned,returned
+2C6E,front,12@1 159@3 12@111,12@1 159@3 12@111,3D@30,3D@21,100085B@10 100085C@90,100085B@10 100085C@90,returned,returned
+2C6E,left,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C6E,rear,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C6E,right,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2C8D,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10007F9@7,10007F9@7,returned,returned
+2C91,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10007FD@7,10007FD@7,returned,returned
+2C93,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10007FF@7,10007FF@7,returned,returned
+2CA1,front,12@1 159@3 12@8,12@1 159@3 12@8,,,10008A0@8 10008A2@24,10008A0@8 10008A2@24,not sampled,not sampled
+2CA3,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10008A3@7,10008A3@7,returned,returned
+2CA4,front,12@1 159@3 12@8,12@1 159@3 12@8,,,1000960@8,1000960@8,not sampled,not sampled
+2CA8,front,12@1 159@3 12@8,12@1 159@3 12@8,,,1000948@9,1000948@9,not sampled,not sampled
+2CF2,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2D0E,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,10008DC@7,returned,returned
+2D42,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2D44,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2D4C,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2D61,front,12@1 159@3 12@8,12@1 159@3 12@8,62@10,,,,not sampled,not sampled
+2D88,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2E58,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,1000900@7,returned,returned
+2E5E,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000874@7,1000874@7,returned,returned
+2EA0,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000947@7,1000947@7,returned,returned
+2ED4,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2EFD,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2F2A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2F53,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2F92,front,12@1 159@3 12@8,12@1 159@3 12@8,,,1000996@9,1000996@9,not sampled,not sampled
+2FA2,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009B5@7,10009B5@7,returned,returned
+2FD8,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+2FDA,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000117@7,1000117@7,returned,returned
+3015,front,12@1 159@3 12@8,12@1 159@3 12@8,,,100098C@9,100098C@9,not sampled,not sampled
+301D,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009C0@7,10009C0@7,returned,returned
+3025,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009A0@7,10009A0@7,returned,returned
+302E,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009D5@7,10009D5@7,returned,returned
+3030,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+3038,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009DB@7,10009DB@7,returned,returned
+303A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009DD@7,10009DD@7,returned,returned
+3041,front,12@1 159@3 12@9,12@1 159@3 12@9,,,10009DC@7,10009DC@7,returned,returned
+3042,front,12@1 159@3 12@9,12@1 159@3 12@9,,,,,returned,returned
+304A,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100012A@7,100012A@7,returned,returned
+3084,front,12@1 159@3 12@8,12@1 159@3 12@8,,,,,not sampled,not sampled
+3085,front,12@1,12@1,,,,,returned,returned
+309B,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000A16@7,1000A16@7,returned,returned
+30A0,front,12@1 159@3 12@8,12@1 159@3 12@8,62@10,,,,not sampled,not sampled
+30A6,front,12@1 159@3 12@9,12@1 159@3 12@9,,,1000A0B@7,1000A0B@7,returned,returned
+30B5,front,12@1 159@3 12@9,12@1 159@3 12@9,,,100095E@7,100095E@7,returned,returned
+30CB,front,12@1 159@3 12@8,12@1 159@3 12@8,,,,,not sampled,not sampled

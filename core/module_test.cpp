@@ -48,6 +48,10 @@ int main() {
     assert(poseOffset(tv,base+0x2B210,base+0x1DB54,9)==0x834);
     assert(!poseOffset(tv,base+0x2B210,base+0x1DB54,8));
     assert(!poseOffset(tv,base+0x2B210,base+0x1E0AC,9));
+    assert(powerStates(tv,base+0x27620,base+0x9B94)==2);
+    assert(!powerStates(tv,base+0x27620,base+0x9B98));
+    assert(!powerStates(tv,base+0x27624,base+0x9B94));
+    assert(!powerStates(tv,base+0x27620,base+0x9B94,true));
     assert(powerStates(tv,base+0x268D0,base+0x6198)==2);
     assert(!powerStates(tv,base+0x268D0,base+0x619C));
     for (unsigned kind=57; kind<=60; ++kind) {

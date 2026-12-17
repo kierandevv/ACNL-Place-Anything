@@ -1,5 +1,9 @@
 # Pocket placement test on Azahar
 
+## Interactions through Display
+
+Follow the [paired Display protocol](display.md#repeat-the-audit). Check the short reach on a rear tap separately from a long grab. Compare the same pocket item, starting state, approach, tap duration and angle. Record menu and sound timing separately from the player animation.
+
 ## Villagers and furniture
 
 1. On level ground, choose a spot where a villager walks between two landmarks. Leave a clear lane on either side of a single cushion. Check the villager can pass in either direction without walking in place or crossing the piece. Try a diagonal approach and a two-tile dresser.

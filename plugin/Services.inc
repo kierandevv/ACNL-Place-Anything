@@ -49,7 +49,7 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
     chestPlayer=player;
     const bool opened=reinterpret_cast<bool(*)()>(gameSite(0x6D201C))();
     // A missing animation must never block access to the resident's items.
-    if (opened && drawerPose(slot,actor,true)) {
+    if (opened) {
         chestSlot=slot;
         chestActor=actor;
         const auto param=parameters(&requests[slot].item);
@@ -75,6 +75,17 @@ struct SpecialService {
     u32 actor=0;
     unsigned slot=0,kind=0;
     outdoor::Disposal selection{};
+    unsigned startDelay=0;
+
+    void beginEffect() const {
+        if (outdoor::disposal(kind)) {
+            phase(1);
+            reinterpret_cast<void(*)(u32)>(0x5719D4)(actor);
+        } else {
+            signal(4);
+            if (outdoor::fortune(kind)) phase(1);
+        }
+    }
 
     bool valid() const {
         if (!actor || slot>=previewSlots || readyActor(slot)!=actor || !furnitureLinked()) return false;
@@ -181,26 +192,31 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
             event=Declined;
             return;
         }
-        special.phase(1);
-        reinterpret_cast<void(*)(u32)>(0x5719D4)(actor);
-    } else {
-        if (outdoor::consoleGame(kind)) {
-            auto& script=*reinterpret_cast<u32*>(actor+0x12C);
-            special.original=script;
-            const auto source=reinterpret_cast<const u32*>(script-8);
-            for (unsigned i=0;i<16;++i) special.dialogue[i]=source[i];
-            special.dialogue[5]=reinterpret_cast<u32>(&consoleQuery);
-            script=special.interface();
-        }
-        special.signal(4);
-        if (outdoor::fortune(kind)) special.phase(1);
+    } else if (outdoor::consoleGame(kind)) {
+        auto& script=*reinterpret_cast<u32*>(actor+0x12C);
+        special.original=script;
+        const auto source=reinterpret_cast<const u32*>(script-8);
+        for (unsigned i=0;i<16;++i) special.dialogue[i]=source[i];
+        special.dialogue[5]=reinterpret_cast<u32>(&consoleQuery);
+        script=special.interface();
     }
+    // The room starts these actor cues one tick after the reach ends.
+    // Keep menu ownership and the disposal snapshot on the original tick.
+    special.startDelay=outdoor::serviceCueDelay(kind);
+    if (!special.startDelay) special.beginEffect();
 }
 
 // Return true once the service can hand the pose back to the game.
 bool finishSpecial() {
     if (!inTown() || chestPlayer!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         *reinterpret_cast<const u8*>(chestPlayer+0x1A9)!=15) return true;
+    if (special.startDelay) {
+        if (!--special.startDelay) {
+            if (!special.valid()) return true;
+            special.beginEffect();
+        }
+        return false;
+    }
     if (!outdoor::disposal(special.kind)) {
         if (special.slot>=previewSlots || traces[special.slot].actor.load()!=special.actor ||
             !registered(special.actor)) return true;
@@ -268,6 +284,12 @@ void finishServiceMenu() {
         // player action handlers live in an unloaded module in town.
         if (!menuIdle()) {
             if (!drawerAge) drawerClip(chestPlayer,drawer.clip,false,false);
+            // The player pose is visible on the next update. Start the
+            // drawer and its cue there as well, as in the house.
+            if (drawerAge==1 && !drawerPose(chestSlot,chestActor,true)) {
+                chestActor=0;
+                return;
+            }
             if (drawer.clip!=159 && drawerAge==drawer.frames) drawerClip(chestPlayer,drawer.clip+1,true,false);
             if (drawerAge<=drawer.frames) ++drawerAge;
             return;
@@ -321,7 +343,9 @@ void loadEffects() {
 void updateRecords();
 void resetRecords();
 void trackFinished(u32 mgr,const uint32_t* library);
+void finishSwitch();
 bool musicUpdate() {
+    if (switchActor) finishSwitch();
     if (soundQueue) loadEffects();
     finishPickup();
     finishServiceMenu();

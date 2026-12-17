@@ -75,6 +75,12 @@ inline bool gripOnPress(unsigned kind) {
 inline bool disposal(unsigned kind) { return kind==75 || kind==76; }
 inline bool fortune(unsigned kind) { return kind==49 || kind==54; }
 inline bool consoleGame(unsigned kind) { return kind==79 || kind==80; }
+// Disposal plays its lid cue immediately. Console and bamboo scripts
+// start their own sound on the following actor update.
+inline unsigned serviceCueDelay(unsigned kind) {
+    if (disposal(kind)) return 2;
+    return consoleGame(kind) || fortune(kind) ? 1 : 0;
+}
 // New Nintendo 3DS opens over two script phases. Wii U uses a single phase.
 inline bool consolePhase(unsigned kind,unsigned script,unsigned next) {
     if (kind==79) return (script==3 && next==0) || (script==4 && next==2);
@@ -86,9 +92,11 @@ inline bool menuGrip(unsigned kind) {
            family(kind)==Family::Dresser || family(kind)==Family::Stereo;
 }
 inline int gripFrames(unsigned kind) {
-    // Five-poll taps return to idle on update 8. The handheld uses
-    // a longer first phase before starting its launch dialogue.
-    return kind==79 ? 7 : 6;
+    // Dialogue and playlist entry finish the reach one update before
+    // a plain tap. Drawers sustain the hand pose during the transition.
+    if (menuGrip(kind) && family(kind)!=Family::Dresser)
+        return 5;
+    return 6;
 }
 struct DrawerMotion {
     uint16_t clip;

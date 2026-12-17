@@ -40,6 +40,8 @@ int main() {
     assert(seatFacing(16,stool,41,40)==2);
     for (int i=0;i<4;++i) {
         auto chair=front(40,40,i<<14);
+        for (unsigned r=0;r<4;++r)
+            assert(drawerApproach(r,i<<14)==(r==chair.rotation));
         Retreat step{};
         assert(!step.start(40,40,41,41) && !step.start(40,40,40,40));
         assert(step.start(chair.x,chair.z,40,40));

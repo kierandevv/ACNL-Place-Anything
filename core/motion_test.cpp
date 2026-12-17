@@ -38,27 +38,28 @@ int main() {
         assert(moveBlend(clip)==3);
     assert(moveBlend(Motion::left)==8 && moveBlend(Motion::right)==8);
     assert(!moveBlend(Motion::pickup) && !moveBlend(Motion::pickupTop) && !moveBlend(Motion::hold));
-    assert(gripFrames(80)==6 && menuGrip(80));
-    assert(gripFrames(79)==7 && menuGrip(79));
+    assert(gripFrames(80)==5 && menuGrip(80));
+    assert(gripFrames(79)==5 && menuGrip(79));
     for (unsigned script=0;script<6;++script)
         for (unsigned next=0;next<5;++next) {
             assert(consolePhase(79,script,next)==((script==3 && !next) || (script==4 && next==2)));
             assert(consolePhase(80,script,next)==(script==2 && next<2));
             assert(!consolePhase(84,script,next));
         }
-    for (unsigned kind:{49,54,56,75,76,83,84}) assert(gripFrames(kind)==6 && menuGrip(kind));
+    for (unsigned kind:{49,54,56,75,76,83,84}) assert(gripFrames(kind)==5 && menuGrip(kind));
     assert(drawerMotion(23).clip==179 && drawerMotion(23).frames==10);
     assert(drawerMotion(24).clip==181 && drawerMotion(24).frames==16);
     assert(drawerMotion(25).clip==183 && drawerMotion(25).frames==11);
     assert(drawerMotion(26).clip==159 && drawerMotion(26).frames==21);
     for (unsigned k=0;k<256;k++) {
         assert(bool(drawerMotion(k).clip)==(k>=23 && k<=26));
+        assert(serviceCueDelay(k)==((k==75 || k==76) ? 2u : (k==49 || k==54 || k==79 || k==80) ? 1u : 0u));
         assert(consoleGame(k)==(k==79 || k==80));
         assert(scripted(k)==(k==56 || k==83 || k==84));
         assert(fortune(k)==(k==49 || k==54));
         assert(disposal(k)==(k==75 || k==76));
     }
-    assert(gripFrames(38)==6 && gripFrames(23)==6 && gripFrames(45)==6);
+    assert(gripFrames(38)==5 && gripFrames(23)==6 && gripFrames(45)==6);
     assert(slideYaw(0,-1,false)==0x8000 && slideYaw(0,1,true)==0x8000);
     assert(slideYaw(1,0,false)==0x4000 && slideYaw(-1,0,true)==0x4000);
     assert(slideYaw(0,1,false)==0 && slideYaw(0,-1,true)==0);

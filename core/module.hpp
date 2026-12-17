@@ -73,6 +73,7 @@ inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool tri
         return 0;
     }
     if ((vtable==tv && method==base+0x1C954) ||
+        (vtable==base+0x27620 && method==base+0x9B94) || // Theremin
         (vtable==base+0x268D0 && method==base+0x6198) ||
         (vtable==base+0x2B764 && method==base+0x1E434) ||
         (vtable==base+0x25BB4 && method==base+0x46FC)) return 2;

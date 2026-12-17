@@ -9,6 +9,10 @@ The [97 paired results](comparison.csv) cover one item from every previously uns
 | Check menu | 6 | A menu was detected on one side only. Check facing, actual Display placement and native menu handling |
 | Manual review | 54 | The available samples do not establish equivalent behavior. Check movement, dialogue, visuals, touch actions or playback separately |
 
+## Fresh tests through pockets
+
+The [Display audit](display.md) repeats all 97 groups, replaces the earlier service references and adds 21 side and rear dresser approaches. Use that report for current timing. The historical comparison below sampled a different point in the update.
+
 ## Player animation audit
 
 [All 97 sampled groups](animation-audit.csv) have an outdoor tap trace from this audit. The house column uses 82 new traces and 15 earlier service references from [the original review](review.csv). The table combines passes as fixes landed. A match means the same sampled player clip IDs began on the same updates. The sampler holds A for five polls, records changes and uses B to dismiss menus. It cannot certify every model, blending, audio or all dialogue branches. Some earlier house service samples ended while still in a menu.

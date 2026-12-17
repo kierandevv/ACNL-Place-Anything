@@ -1,0 +1,47 @@
+# Priority 5 • Furniture interactions and animation parity
+
+## What changed
+
+- **Storage respects the front face.** A tap at the back or either side now finishes the short reach. Only the front starts storage. The check uses the piece's current rotation and runs again before a deferred interaction. Long grabs, turning, sliding and pickup still use the full footprint.
+- **The drawer follows the hand.** The old implementation started opening the drawer and played its cue one update before the player pose became visible. Start the actor effect with the visible reach instead. If the actor is no longer usable, the resident can still finish the storage menu.
+- **Service taps release sooner.** Holding A keeps two animation frames in reserve for a possible drag. Simply shortening the clip left the same delay. Releasing a five-poll tap now ends the last reserved reach frame for service entry. Storage has a separate hand pose. The ordinary switch and grab paths keep their existing timing.
+- **Service sounds.** Keep the standing player and native menu ownership in place. Recheck the selected actor and its backing item before dispatching a delayed effect. Trash lids trigger the sound immediately, while the consoles and bamboo grass advance their script before playing their cue.
+
+## Fresh Display comparison
+
+[118 paired measurements](display-audit.csv) cover one item from each of the [97 frozen groups](comparison.md), plus the rear and two sides of seven dressers. The sample compares player clip IDs and the updates on which they change. It does not compare bone transforms, every furniture ID, speaker output or complete dialogue branches.
+
+The diagnostic ran offline in muted, temporary EUR Welcome amiibo 1.5 Azahar profiles. A test build cleared the outdoor layout in memory, assigned a temporary pocket item and used X, touch and A to choose Display. It positioned the player for the approach and sent A for five polls. No test town was saved. A fresh boot isolated each service tap so a dialogue or music panel could not interfere with the next sample. The gameplay plugin contains no driver or fixture injection.
+
+The first A poll is update 1. The input hook samples the clip before the player update. This differs from the sampling point in the older audit. Compare house and town columns in the same file. The approach names are relative to the front of the test piece. Menu values and cue IDs are hexadecimal. The cue column tracks changes at actor audio offset +84 after the tap. An empty column can mean a continuing cue, a different handle or no sound request. It cannot establish silence.
+
+| Trial | Evidence |
+|---|---|
+| R338 | All seven outdoor dressers opened from the back. The room returned to idle. A right-side test on a wide cabinet started inside its footprint and was repeated from the next cell. |
+| R340 and R344 | All 28 approaches agreed on opening storage or only reaching. The seven front player sequences and opening and closing cue IDs and onsets matched. All seven were picked up after testing four approaches. |
+| R341, R342 and R344 | Replaced the 15 earlier house service references. The original outdoor reach returned to idle at 9, or 10 for the handheld, against 8 indoors. Changing the duration alone still gave 9. After the release fix all 15 gave 8. |
+| R343 and R345 | The remaining 75 groups used pocket placement, tap and pickup. Six house fixtures failed at the first location. All six passed with a clear approach at X 272, Z 431. Only the successful placements enter the table. |
+| R346 and R347 | Compared centre, one cell right, one cell left and centre again. At the doorway the room missed the right approach. Moving the player one row inward restored the same reach results as town for five 3 × 3 models, one 3 × 2, a wide dresser and a single dresser. Both cells of the wide dresser opened storage. |
+| R348 and R349 | Two service polls aligned the trash lid but delayed the consoles and bamboo grass too far. Using the first service poll for those scripts aligned all five observed cues on update 9. |
+| R350 | Four separate 32-piece runs exercised long grabs, push, pull, both turns, pickup and re-Display with optional Move Furniture toggles. The stereo, wide dresser, handheld and trash can each returned to the same cell with one backed item and an empty pocket. |
+
+The CSV combines the matching input paths after each fix. House samples use R340 for dressers, R341 for services, R343 for ordinary items and R345 for the six relocated fixtures. Town samples use R344 for drawers and the first corrected service taps, R349 for five service cues, R355 for the phone, R354 for post-update switches and R343 for the two launchers that retain their input-time path.
+
+## What the comparison establishes
+
+- All 118 pairs matched player clip transitions. For the 82 non-service items, both scenes also returned the same item to pockets and removed the actor after the last approach. For the other 15, the sample ended inside or just after the service. This run did not test spending, disposal confirmation, game rewards or picking up after every dialogue.
+- The outdoor player uses action 196 for a reach and 15 for standing service ownership. The room uses action 98 for the reach and 149, 150 and 151 for drawer movement, waiting and closing. The town reproduces the visible clips without dispatching the unloaded indoor module's action handlers.
+- Storage menu 3D appeared at update 21 outside. Indoors the first observed update was 19 for class 23, 25 for class 24, 21 for class 25 and 30 for class 26. The drawer state byte settled one update later outdoors even where the cues and player clips matched. The trash picker appeared at 20 outdoors and 10 indoors. The six music players use the outdoor playlist instead of house menu 62.
+- The cached cue can describe either voice and outlive playback. On the first pass, eight rows suggested different sounds. R351 read live IDs from both actor handles (+0x4C and +0x50, then ID +0xB0). In town a loop could end one update before the room, leaving no overlap with the switch sound. R352 moved switch dispatch to the post-update callback. In [R353](display-audio.csv) all seven switch cases matched the live house IDs on every sampled update, including the overlap at 7 and motor start at 8. Four cached cue columns still differ in the final CSV. These do not represent four missing sounds. For the phone, R355 and R356 matched both cues on 8 and 24, after moving the call to the first service tick. The audio CSV keeps the earlier phone difference for comparison. A plus sign joins simultaneous live IDs in either handle order. A dash means neither handle was playing.
+- The theremin originally reached for the instrument without toggling. The furniture module uses a distinct two-state method at +0x9B94 with table +0x27620. The existing guard now recognises this pair. In R356, both scenes went from 0 to 1 on update 7 and back to 0 on update 171 after another tap. The standard two handles did not report a note. Audio pitch and proximity response are unverified.
+- The launcher timing depends on room position. R356–358 repeated two taps per location on separate placements. 2C8D settled on update 38 or 47 in the house and 47 outside. 2EA0 settled on 94 or 96 in the house and 57 outside. The house called the reset from the tile check. That check fails every update in town, so the outdoor guard still waits for the actor's own clip completion. A fixed timer would misrepresent the different room outcomes. The player clips and first cue agree. Matching the projectile's interaction with scenery remains open.
+- Five plain decorations (29E5, 29E7, 29F2, 2B09, 2B0D) toggled a byte at +0x834 indoors. The town skips that switch on passive decorations to avoid a needless save change. Their player clips matched. No visual effect has been established for this byte on those models.
+- No claim about real hardware, other regions, complete visual blending or unsampled items follows from these measurements.
+
+## Repeat the audit
+
+For a manual check, display a closed dresser from pockets, approach the front with empty hands and tap A. Close storage with B. Repeat from the rear and both sides. Expect a short reach with no storage menu. Turn the piece and check its new front. For a wide dresser, check both front cells. Finish with Y and confirm a single item returns. For a service, check a tap separately from a sustained grab.
+
+The [reader](../tools/compare_display.py) accepts raw diagnostic captures only. Use `python tools/compare_display.py --house house.bin --town town.bin` with one or more paths per scene. Each case starts at tick zero and contains 440 service, 460 ordinary or 1,060 dresser rows. Use one complete case per item in each scene. The reader rejects missing ticks, duplicates, missing actors, incomplete pocket transfers, wrong tap duration and a missing return where pickup was tested. It exits unsuccessfully on a player clip mismatch. Inspect menu and cue columns separately.
+
+Each row is 16 little-endian 32-bit words in order. Record item, tick, pocket 12, action, clip, player X, player Z, yaw, menu, matching actor, two diagnostic fields, actor state, actor byte at +0x834, cue ID and injected buttons. The first contact starts at tick 272. Dresser contacts repeat every 170 ticks. Compare 68 updates per ordinary or service tap and 155 per dresser approach. Keep raw files local. Only the CSV contains portable observations.
