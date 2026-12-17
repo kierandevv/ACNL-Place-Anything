@@ -42,8 +42,9 @@ The first player report on 3DS was positive overall. The exact build, hardware m
 
 - [x] [Route ordinary walks around furniture](engine.md#villager-navigation). Compare the same blocked path with steering disabled and enabled. Verify blocked destinations, clear lanes, large pieces and streaming on Azahar. Host tests cover footprint changes and rotation.
 - [ ] Repeat [villager walks](test.md#villagers-and-furniture) during live pickup and movement on console. Check spontaneous schedules, special events and performance at the active limit.
-- [ ] Restore indoor grab, push, pull and turn sounds. Compare release timing and check that a denied move does not play a successful slide.
-- [ ] Pickup already plays the shrinking sound. Restore the separate pocket rustle when the furniture enters inventory. Check a full pocket and interrupted pickup for false or doubled audio.
+- [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
+- [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.
+- [ ] [Listen on hardware](test.md#handling-sounds) with music playing. Check balance and attenuation. The reference for slides is the ordinary indoor floor.
 
 ## Required placement workflow
 

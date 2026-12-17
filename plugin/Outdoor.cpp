@@ -89,6 +89,8 @@ struct PickupCue {
     u32 player=0,actor=0;
     unsigned index=0,frames=0;
 } pickupCue;
+outdoor::PocketSound pocketSound{};
+Hook pushSoundHook, pullSoundHook;
 // A table drives its child's updates until state 6 finishes.
 struct Shrink {
     u32 actor=0,parent=0;
@@ -300,6 +302,7 @@ const StageInfo* moduleInfo(u32 stage) {
     sittingActor=0;
     topMotion={};
     shrinking={};
+    pocketSound={};
     pickupCue=PickupCue{};
     loading=stage==0;
     restoreAnnounced=false;
@@ -559,6 +562,18 @@ bool profile() {
         guard(0x6E9E50,0xE3500000) &&
         guard(0x75D8C4,0xE92D4030) &&
         guard(0x60E50C,0xE92D4010) &&
+        guard(0x571554,0xEB055346) &&
+        guard(0x571550,0xE2840E2E) &&
+        guard(0x58CEE4,0xE1A01000) &&
+        guard(0x58CEFC,0xEB049E25) &&
+        guard(0x57171C,0xEB0552D4) &&
+        guard(0x571718,0xE2840E2E) &&
+        guard(0x6C6274,0xE92D4070) &&
+        guard(0x571E38,0xE5912030) &&
+        guard(0x571E4C,0x010007DA) &&
+        guard(0x68D724,0xE92D4070) &&
+        guard(0x68D748,0xEBEF0BA3) &&
+        guard(0x95D384,0x010007D8) &&
         guard(0x53FC74,0xE2841D57) && guard(0x53FC94,0xE2811F75) &&
         guard(0x53FCA4,0xE59F00BC) && guard(0x53FD68,0x15D0) &&
         guard(0x53FCAC,0xEBF84AF2) && guard(0x611E84,0xEB034ACF) &&
@@ -1345,6 +1360,24 @@ void attachmentMatrix(u32 actor,Transform* matrix,u32 mode,u32 angle) {
     reinterpret_cast<void(*)(u32,Transform*,u32,u32)>(gameSite(0x750A44))(actor,matrix,mode,angle);
 }
 
+// Match the ordinary indoor floor. State 4/5 already plays this cue
+// on the furniture. Replace its material lookup only for our actors.
+constexpr u32 floorSlide=0x010007D8, quarterTurn=0x010007DA;
+u32 slideSound(u32 ground) {
+    if (findPreview(ground-0x2E0) && inTown()) return floorSlide;
+    return reinterpret_cast<u32(*)(u32)>(gameSite(0x6C6274))(ground);
+}
+
+// The indoor turn wrapper dispatches to AudioObjFurniture::StartSound
+// after entering state 3. Independent tabletop slides bypass state 4/5.
+void movementSound(u32 actor,u32 cue) {
+    const u32 audio=*reinterpret_cast<const u32*>(actor+0x300);
+    if (!audio) return;
+    const u32 method=(*reinterpret_cast<const u32* const*>(audio))[0x30/4];
+    if (method>=0x100000 && method<0x83A000)
+        reinterpret_cast<void(*)(u32,u32)>(method)(audio,cue);
+}
+
 Event slideTop(unsigned base,int dx,int dz,bool pull) {
     const auto bounds=previews.cells.get(base);
     if (!bounds || topMotion.actor || !canCarry(base)) return MoveBlocked;
@@ -1360,6 +1393,7 @@ Event slideTop(unsigned base,int dx,int dz,bool pull) {
         *reinterpret_cast<const u16*>(actor+0x60C)!=actorIndex(readyActor(base))) return MoveBlocked;
     int lx=dx*32,lz=dz*32;
     outdoor::localShift(requests[base].rotation,lx,lz);
+    movementSound(actor,floorSlide);
     topMotion={actor,unsigned(index),0,0,0,lx,lz,*reinterpret_cast<const float*>(actor+0x610),
                *reinterpret_cast<const float*>(actor+0x618),0};
     auto& saved=layout.pieces[n];
@@ -1397,6 +1431,7 @@ Event turnTop(unsigned base,int delta) {
         *target=old;
         return MoveBlocked;
     }
+    movementSound(actor,quarterTurn);
     topMotion=motion;
     itemId=piece.item&0xffff;
     auto& saved=layout.pieces[recordIndex[index]];
@@ -1440,6 +1475,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
         *target=old;
         return MoveBlocked;
     }
+    movementSound(actor,quarterTurn);
     piece.rotation=next;
     auto& saved=layout.pieces[recordIndex[i]];
     saved.x=piece.x=x;
@@ -1835,6 +1871,7 @@ bool input(u32 player) {
                 slide(i,gripActor,dx,dz,drag.pull);
             event=result;
             if (result!=Push && result!=Pull) {
+                Game::PlaySound(0x396);
                 const unsigned direction=drag.pull ? 3 : 1;
                 drag={};
                 if (held && playMotion(player,Motion::hold,7)) grip.hold.reject(direction);
@@ -1949,7 +1986,10 @@ bool input(u32 player) {
         if (result==Turn) {
             playMotion(player,outdoor::turnClip(left),outdoor::turnFrames);
             grip.turnRemaining=outdoor::turnFrames;
-        } else grip.hold.reject(stamp[16]);
+        } else {
+            Game::PlaySound(0x396);
+            grip.hold.reject(stamp[16]);
+        }
         event=result;
     }
     if (gesture==Gesture::push || gesture==Gesture::pull) {
@@ -2013,6 +2053,13 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
 // mutation on an interrupted animation, scene change or a changed slot.
 void finishPickup() {
     finishShrink();
+    if (pocketSound.player) {
+        const auto current=inTown()?reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0):0;
+        if (!current) pocketSound={};
+        else if (pocketSound.due(current,*reinterpret_cast<const u8*>(current+0x1A9),
+                *reinterpret_cast<const u16*>(current+0x8CA),*reinterpret_cast<const u32*>(current+0x153C)))
+            reinterpret_cast<void(*)(u32,u32,u32)>(0x68D724)(current,0x01000557,0);
+    }
     if (!pickupCue.actor) return;
     const auto player=pickupCue.player;
     const auto i=pickupCue.index;
@@ -2036,6 +2083,8 @@ void finishPickup() {
         event=result==outdoor::Return::full ? PocketsFull : Changed;
         return;
     }
+    pocketSound.player=player;
+    pocketSound.top=requests[i].layer!=0;
     retire(i,actor,true);
     layout.pieces[recordIndex[i]]={};
     stream.invalidate();
@@ -2400,6 +2449,8 @@ void AddOutdoor(PluginMenu* menu) {
     loadHook.Initialize(0x6A4C84,reinterpret_cast<u32>(&loadModule)).SetFlags(USE_LR_TO_RETURN);
     moduleHook.Initialize(0x6A4944,reinterpret_cast<u32>(&moduleInfo)).SetFlags(USE_LR_TO_RETURN);
     buildHook.Initialize(0x5B4778,reinterpret_cast<u32>(&buildStage)).SetFlags(USE_LR_TO_RETURN);
+    pullSoundHook.Initialize(0x571554,reinterpret_cast<u32>(&slideSound)).SetFlags(USE_LR_TO_RETURN);
+    pushSoundHook.Initialize(0x57171C,reinterpret_cast<u32>(&slideSound)).SetFlags(USE_LR_TO_RETURN);
     npcWalkHook.Initialize(gameSite(0x6E9E4C),reinterpret_cast<u32>(&walkArrival)).SetFlags(USE_LR_TO_RETURN);
     graphicsAHook.Initialize(0x69043C,reinterpret_cast<u32>(&makeGraphics<0>)).SetFlags(USE_LR_TO_RETURN);
     graphicsBHook.Initialize(0x6905DC,reinterpret_cast<u32>(&makeGraphics<1>)).SetFlags(USE_LR_TO_RETURN);
@@ -2411,7 +2462,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+    Hook* hooks[]={&pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&commitHook};
     unsigned installed=0;

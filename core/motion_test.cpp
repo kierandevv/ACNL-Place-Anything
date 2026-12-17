@@ -5,6 +5,24 @@
 
 using namespace outdoor;
 int main() {
+    for (bool top:{false,true}) {
+        PocketSound cue{};
+        const unsigned frame=top?23:21;
+        const auto clip=uint16_t(pickupClip(top));
+        assert(!cue.due(7,196,clip,frame));
+        cue.top=top;
+        cue.player=7;
+        for (unsigned t=0;t<28;++t) assert(cue.due(7,196,clip,t)==(t==frame));
+        assert(!cue.due(7,196,clip,frame));
+        cue.player=7;
+        assert(!cue.due(7,196,159,frame-2) && !cue.player);
+        cue.player=7;
+        assert(!cue.due(7,6,clip,frame) && !cue.player);
+        cue.player=7;
+        assert(!cue.due(8,196,clip,frame) && !cue.player);
+        cue.player=7;
+        assert(!cue.due(7,196,clip,frame+1) && !cue.player);
+    }
     for (unsigned kind:{1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,23,25,35,36,38,39,40,41,42,43,44,45,46,47,48,49,51,54,55,56,57,58,59,60,61,62,63,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
     for (unsigned kind:{0,53}) assert(!gripOnPress(kind));
     for (unsigned kind:{2,3,4,5,6,7,8,9,10,41,42,51,61,63}) assert(gripFrames(kind)==6);
@@ -55,7 +73,8 @@ int main() {
         assert(d.finished());
     }
     assert(pickupStep(3,196,166,2,true)==Cue::wait);
-    assert(pickupStep(4,196,166,3,true)==Cue::take);
+    assert(pickupStep(4,196,166,3,true)==Cue::wait);
+    assert(pickupStep(5,196,166,4,true)==Cue::take);
     assert(pickupStep(4,196,37,3,true)==Cue::cancel);
     assert(pickupStep(4,196,166,3,false)==Cue::cancel);
     assert(pickupStep(2,196,37,1)==Cue::take);

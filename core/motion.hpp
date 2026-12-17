@@ -111,9 +111,26 @@ inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,b
     if (action!=196 || clip!=uint16_t(pickupClip(top)))
         return age<=2 ? Cue::wait : Cue::cancel;
     if (frame>6) return Cue::cancel;
-    // The actor updates on the tick following the validated hand cue.
-    return top && frame<3 ? Cue::wait : Cue::take;
+    // The first live tabletop shrink handle coincides with player frame 4.
+    return top && frame<4 ? Cue::wait : Cue::take;
 }
+// ModuleIndoor tests animation frame 20 for the floor and 22 for a
+// tabletop. Arm only after the actual inventory transfer succeeds.
+struct PocketSound {
+    uint32_t player=0;
+    bool top=false;
+    bool due(uint32_t current,uint8_t action,uint16_t clip,unsigned frame) {
+        if (!player) return false;
+        const bool same=player==current && action==196 && clip==uint16_t(pickupClip(top));
+        // This update runs after the player counter advances. The next
+        // sample sees 21/23 just like the native pickup action.
+        const unsigned contact=top?23:21;
+        if (same && frame<contact) return false;
+        player=0;
+        return same && frame==contact;
+    }
+};
+
 inline bool motionReady(Motion motion,uint16_t banks,uint32_t clip,uint32_t idle) {
     const unsigned id=static_cast<unsigned>(motion);
     return (banks&1) && (id<=159 || (banks&2)) && clip && idle && clip!=idle;

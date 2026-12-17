@@ -7,6 +7,17 @@
 3. Push, turn or pick up the obstruction while the villager approaches. Check the old footprint clears and the next walk uses the new layout. Walk far enough away to unload the group, return, then repeat after entering a building. Verify open paths stay direct.
 4. On hardware, compare the same route in a sparse area and at the active limit. Record the model, edition, cap, frame intervals and any blocked location. See [the controlled Azahar walks](engine.md#villager-navigation).
 
+## Handling sounds
+
+Use the same music and effects settings for both runs. Test on a plain indoor floor, then on level ground outdoors. Leave room for a push and a pull. Keep a free pocket for pickup.
+
+1. Hold A without moving, then release. Compare against an ordinary fan indoors. Check for an extra click or a switch triggered on release.
+2. Turn left once and right once. Listen for one turn sound per successful turn. Push once, pull back, then try to push against an occupied tile. Listen for one slide per successful step and one error cue for rejection. Continue holding the rejected direction and check for repeated beeps.
+3. Pick up a piece with Y. Check the shrink and later pocket rustle separately. Repeat with a desktop TV on a ranch table. Check that a full inventory leaves the item in place without a pickup sound.
+4. Move and turn only the TV using L + A. Listen for a single cue on the moving item. Repeat after a room change, with a nearby music player running. Check the balance and stereo position on hardware.
+
+See [the sound trace](engine.md#furniture-handling-audio) for cue IDs and timing.
+
 ## Test the player workflow
 
 Use European Welcome amiibo **0004000000198F00** with update 1.5, the 3GX loader enabled and a backed-up test town. Cold boot after installation. Decline version overrides. Keep multiplayer and optional cheats off, including Move Furniture.

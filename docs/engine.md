@@ -29,6 +29,44 @@ R255 reproduced the obstruction. R256 checked both directions and R257 repeated 
 
 The driver can request another walk after an idle transition. Only the first arrival or release is scored. [Manual follow-up](test.md#villagers-and-furniture) covers unscripted schedules, moving obstructions and physical hardware.
 
+## Furniture handling audio
+
+R258 compared a native house fan with a village cushion on a copy of the EUR Welcome amiibo town in Azahar. The house turn wrapper calls the audio object's method at slot 0x30 after the state 3 transition. The outdoor code entered state 3 directly and skipped that call. Slide states 4 and 5 already dispatch a sound through the actor. On the test path the village selected soil and the house selected floor. Starting another slide sound on top would double the event.
+
+The disappearing model and the rustle belong to different sources. In the house the furniture handle started 0x01000951 on entry to state 6. The player later started 0x01000557. Outdoors the player cue was missing. The indoor action in ModuleIndoor checks animation frame 20 for clip 37 and 22 for clip 166. The field adapter arms a single player cue after a successful pocket transfer and checks the player, action, clip and frame before dispatch. No change to inventory layout or audio heap size.
+
+### Sound verification
+
+The R259 diagnostic build recorded archive setup calls at EUR WA 0x4C0730. It also read the four player handles and both furniture handles, checking the live sound ID at +0xB0. This caught two errors that a push-only test missed. Pull has its own material lookup at 0x571554, separate from push at 0x57171C. The first rustle request was one update early because the field callback sees the counter after the player update. Both sites now retain the native material resolver for untracked objects. The outdoor choice is the ordinary house floor used in this comparison, independent of the town surface.
+
+| Action | Native cue | Outdoor trigger |
+|---|---|---|
+| Grab, hold, release | No dedicated request in the fan trace | No extra sound |
+| Turn | 0x010007DA | Once on a successful state 3 transition |
+| Push or pull | 0x010007D8 | Native state 4 or 5 material lookup |
+| Blocked push | 0x01000396 | Reject the movement once per direction |
+| Independent tabletop slide | 0x010007D8 | Dispatch from the child on successful movement |
+| Shrink | 0x01000951 | Existing state 6 on the furniture |
+| Pocket | 0x01000557 | Player sound function at 0x68D724 |
+
+The tabletop controls extend the native movement system. A slide on a table uses the same cue as a floor slide. The ordinary grip comparison ran through actions 98 and 99 without any additional grab or release sound request. Keep switch and instrument sounds tied to the interaction that triggers them. No test recorder, forced input or replacement sound assets are included in the normal build.
+
+### R260 paired results
+
+Muted Azahar, European Welcome amiibo 1.5, disposable town. The numbers are archive request ticks in this run. A live handle was present on the expected source at the following sample for each successful movement and pickup cue.
+
+| Item and scene | Turn | Push | Pull | Shrink → pocket | First player handle frame |
+|---|---|---|---|---|---|
+| Fan 2BA3 inside | 2011 | 2265 | 2179 | 2324 → 2344 | 21 |
+| Fan 2BA3 outside | 6165 | 6249 | 6337 | 6400 → 6420 | 21 |
+| Cushion 2D42 outside | 3415 | 3499 | 3673 | 3796 → 3816 | 21 |
+| Desktop TV 2F28 on ranch table inside | — | — | — | 2869 → 2888 | 23 |
+| Desktop TV 2F28 on ranch table outside | 4809 | 4889 | 5051 | 5109 → 5128 | 23 |
+
+The first TV shrink handle appeared on frame 4 in both scenes. The blocked fan push indoors (2093), blocked cushion push outside (3585) and invalid tabletop push (4971) produced one system error each. No slide accompanied those errors. A refused pickup with full pockets produced neither successful pickup cue. Clearing a test pocket allowed the cushion pickup. The tests used a single Y press per attempt.
+
+These tests establish dispatch, cue identity and pickup timing for the sampled actions. Hardware audibility, final volume, stereo balance and other flooring materials require separate listening checks. [Repeat the tests](test.md#handling-sounds).
+
 ## Evidence and limits
 
 **S1, source.** [ACNL decompilation cee95bb](https://github.com/RedShyGuy/acnl-decomp/tree/cee95bb59b3a96955e5037a191bf8f6a3c5cb728) targets USA 1.5. See [BsFtrMgr](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsFtrMgr.cpp), [placement menu](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsMenuItem.cpp#L2668-L2688) and [chair stubs](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Ac/dAcFtrChair.cpp). The indoor path finds a place, requests an actor and clears the inventory slot. Reusing the last step prematurely could lose an item. The prototype skips it.
