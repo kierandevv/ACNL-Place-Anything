@@ -13,5 +13,34 @@ int main() {
         assert(curved.m[i]==expected.m[i]);
         assert(unchanged.m[i]==flat.m[i]);
     }
+    CurveCache cache{};
+    CurveView view{5,1,2,3,4,5,6};
+    Transform frame{};
+    unsigned builds=0;
+    auto build=[&](Transform& out) { ++builds; out=tilt; };
+    float pivot[]={2480,112,1776};
+    assert(!cache.resolve(frame,pivot,view,build));
+    pivot[0]+=32;
+    assert(cache.resolve(frame,pivot,view,build) && builds==1);
+    for (int i=0;i<12;++i) assert(frame.m[i]==(i==3?pivot[0]:tilt.m[i]));
+    pivot[1]+=0.125f;
+    assert(!cache.resolve(frame,pivot,view,build));
+    pivot[2]+=0.125f;
+    assert(!cache.resolve(frame,pivot,view,build));
+    pivot[2]+=512;
+    assert(!cache.resolve(frame,pivot,view,build));
+    pivot[2]-=512;
+    assert(!cache.resolve(frame,pivot,view,build));
+    float* inputs[]={&view.cameraZ,&view.radius,&view.scale,&view.slope,
+                     &view.offset,&view.falloff,&view.depth};
+    for (auto f:inputs) {
+        *f+=0.125f;
+        assert(!cache.resolve(frame,pivot,view,build));
+        assert(cache.resolve(frame,pivot,view,build));
+    }
+    cache.valid=0;
+    assert(!cache.resolve(frame,pivot,view,build));
+    pivot[2]=NAN;
+    assert(!cache.resolve(frame,pivot,view,build));
     assert(fixed(-469)==-46900 && fixed(NAN)==-2147483647);
 }

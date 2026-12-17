@@ -21,6 +21,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Profile duplicate buffers, reduce unused graphics reservations, test fragmentation, pressure and recovery, and probe 32 slots in isolation. [Graphics results](graphics.md) include the decision to keep mutable resources separate.
 - [ ] Verify physical frame delivery, GPU memory, audio output and longer sessions on a verified hardware profile. Confirm visual and saved outcomes for additional custom models and overlapping services.
 
+## CPU and frame pacing
+
+- [x] Buffer callback timings on a fixed route without synchronous diagnostic writes during the sample. Record [before and after windows](optimisation.md#route-results).
+- [x] Compare every reused curve frame against a fresh game calculation. Test camera changes, row collisions, motion and invalid coordinates. Keep all native model updates.
+- [x] Reduce repeated region lookup, lighting and admission work. Compare streaming masks against a full scan. Confirm identical restoration milestones with 0, 8 and 24 actors.
+- [ ] Repeat on physical hardware at the current limits. Measure actual presentation and test extended dense routes before changing defaults.
+
 ## Phase 2 • streaming and storage
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.

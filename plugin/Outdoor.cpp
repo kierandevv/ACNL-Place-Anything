@@ -1,5 +1,6 @@
 #include "core/game_api/Game.hpp"
 #include "core/HUD.hpp"
+#include "core/infrastructure/Address.hpp"
 #include "preview.hpp"
 #include "loan.hpp"
 #include "layout.hpp"
@@ -231,6 +232,23 @@ void furnitureLoop(u32 actor) {
 // Intercept only the main furniture model, after the game builds its 3x4
 // matrix. Never write actor position, collision, shadow or map data.
 u32 largestBlock(u32 heap);
+outdoor::CurveCache curveCache{};
+void villageFrame(Transform& frame,const float* pivot) {
+    auto build=[&](Transform& out) {
+        reinterpret_cast<void(*)(Transform*,const float*,u32)>(0x52D988)(&out,pivot,0);
+    };
+    // Mirror the camera branch at 0x52D930 only for stage zero. During
+    // scene changes let the game handle the stage or missing camera.
+    if (reinterpret_cast<u32(*)()>(0x2F73AC)()!=0) return build(frame);
+    const auto mgr=*reinterpret_cast<const u32*>(0x94EDE8);
+    const auto camera=mgr ? *reinterpret_cast<const u32*>(mgr+0x1A4) : 0;
+    if (!camera) return build(frame);
+    const auto params=reinterpret_cast<const float*(*)()>(0x60C0D4)();
+    const outdoor::CurveView view{*reinterpret_cast<const float*>(camera+0x2C),
+        params[0],params[1],params[2],params[6],params[7],params[8]};
+    curveCache.resolve(frame,pivot,view,build);
+}
+
 void modelMatrix(u32 node,const Transform* source) {
     auto original=reinterpret_cast<void(*)(u32,const Transform*)>(0x4EDB98);
     u32 actor=node-0x1B4;
@@ -241,7 +259,7 @@ void modelMatrix(u32 node,const Transform* source) {
     // furniture rotation and animation. Keep all physics in map space.
     const float pivot[]={source->m[3],source->m[7],source->m[11]};
     Transform frame;
-    reinterpret_cast<void(*)(Transform*,const float*,u32)>(0x52D988)(&frame,pivot,0);
+    villageFrame(frame,pivot);
     const Transform model=outdoor::curveModel(*source,frame);
     if (!tracked) return original(node,&model);
     auto& trace=*tracked;
@@ -295,6 +313,7 @@ const StageInfo* moduleInfo(u32 stage) {
     for (auto& visual:visuals) visual=outdoor::Visual::None;
     actorLookup=outdoor::ActorLookup{};
     ++walkRevision;
+    curveCache.valid=0;
     liveActors=outdoor::ActiveSet{};
     linearLookup=false;
     previews=outdoor::Previews{};
@@ -756,6 +775,17 @@ bool profile() {
         guard(0x575A14,0xE596062C) && guard(0x575A64,0xE7951101) &&
         guard(0x5704B4,0xEB078162) && guard(0x750A44,0xE92D4FF0) &&
         guard(0x570578,0xEBFDF586) && guard(0x570574,0xE2840F6D) &&
+        guard(0x888F08,0x00000026) &&
+        guard(0x52D984,0x0094EDE8) &&
+        guard(0x52D944,0xE59511A4) &&
+        guard(0x52D94C,0xE2813024) &&
+        guard(0x60C0D4,0xE59F005C) &&
+        guard(0x75D188,0xED930A02) &&
+        guard(0x75D18C,0xEDD02A06) &&
+        guard(0x75D1B4,0xE280101C) &&
+        guard(0x75D204,0xE5921000) &&
+        guard(0x75D20C,0xE5841000) &&
+        guard(0x8ADFF4,0x43360B61) &&
         guard(0x52D988,0xE92D4030) && guard(0x52D99C,0xEBFFFFCF) &&
         guard(0x52D954,0xEB08BE06) && guard(0x573E7C,0xEB054742) &&
         guard(0x6A4C84,0xEBFB1606) && guard(0x6A4C68,0xE5972004) &&
@@ -805,8 +835,13 @@ bool profile() {
         guard(0x4E9720,table) && guard(0x88919C,38);
 }
 bool inTown() {
-    return Game::GetRoom()==0 && !Game::IsRoomLoading() && !Game::IsGameSaving() &&
-           Game::GetGameMode()==Game::OFFLINE && Game::GetOnlinePlayerCount()==0;
+    if (Game::GetRoom()!=0 || Game::IsRoomLoading() || Game::IsGameSaving() ||
+        Game::GetGameMode()!=Game::OFFLINE) return false;
+    // Same checks as VapeCord Game::GetOnlinePlayerCount. Its helper
+    // walks the regional address table for the global on every call.
+    // Cache only the two addresses. Read the live game and count each time.
+    static Address count(0x75EFF8),game(0x954648);
+    return count.Call<u8>(*reinterpret_cast<const u32*>(game.addr))==0;
 }
 Event eligible(const u32* item,u8* shape=nullptr) {
     if (!item || (*item&0xffff)<0x29DF || (*item&0xffff)>0x30CB) return Invalid;
@@ -2108,11 +2143,10 @@ Event poolStatus() {
     if (!buffer) return NoBuffer;
     if (buffer!=reinterpret_cast<u32>(workBuffer) || count!=previewSlots || size!=outdoor::workBytes) return WrongSize;
     u32 occupied=0;
-    for (u32 i=0;i<38;++i) {
-        u32 entry;
-        if (!Process::Read32(table+4*i,entry)) return Unreadable;
-        occupied+=entry!=0;
-    }
+    // The guarded game table is the same one used by registered().
+    // A single local pass avoids 38 process-memory checks per spawn.
+    const auto entries=reinterpret_cast<const u32*>(table);
+    for (u32 i=0;i<38;++i) occupied+=entries[i]!=0;
     used=occupied;
     unsigned reserved=0,pending=0;
     for (const auto& trace:traces) if (trace.actor.load()) {
@@ -2231,11 +2265,15 @@ void restoreVillage(u32 player) {
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 
+    // A settled view has no possible victim. Ownership checks above
+    // still run, including the rotating audit of distant reservations.
+    if (!incoming && stream.allRetained(liveActors)) { loading=false; return; }
+
     // Release children first. Keep the nearest group together when the
     // actor or memory budget fills, and avoid swapping equal-distance rows.
     unsigned farthest=0, victim=previewSlots;
     u32 parents=0;
-    for (auto bits=liveActors.occupied;bits;) {
+    for (auto bits=liveActors.occupied & previews.upper;bits;) {
         const unsigned child=outdoor::ActiveSet::take(bits);
         const auto support=layout.pieces[recordIndex[child]].support;
         if (support) {
@@ -2271,7 +2309,7 @@ void restoreVillage(u32 player) {
         return;
     }
     // A full registry needs no native heap probes until space opens up.
-    const Event status=liveActors.occupied==(~0u>>(32-previewSlots)) ? Full : poolStatus();
+    const Event status=unsigned(__builtin_popcount(liveActors.occupied))>=actorLimit ? Full : poolStatus();
     if (status!=None) {
         const bool pressure=status==LowMemory || status==ModelFull || status==GraphicsFull || status==Full;
         if (pressure && victim!=previewSlots) {

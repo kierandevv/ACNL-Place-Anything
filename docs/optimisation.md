@@ -115,6 +115,42 @@ See [graphics allocation and test results](graphics.md) and the [sample data](gr
 
 [Phase 2](streaming.md) separates 180 saved records from the native actor and graphics budgets. The 24 active slots, stage reserve, graphics heaps and model allowance remain unchanged.
 
+### CPU and frame pacing
+
+R261 used a separate muted EUR Welcome amiibo 1.5 profile at 100% speed. The driver buffered 1,440 input samples and wrote them after the route. No diagnostic disk polling during the route. It measured the plugin callbacks with the game tick clock, including their native calls. The game clock measures emulated work and cadence. It cannot establish physical GPU frame delivery.
+
+The first stationary 24-piece window averaged 95.3 microseconds per update in model callbacks, 23.2 in ownership checks and 18.0 in lighting. The overlapping offline checks averaged 30.6 microseconds in total. Do not add nested timings. Empty, eight-piece and both 24-piece windows had a 33.426 ms median. The next checks compare identical windows, all camera-relative transforms and restoration counts on the same town.
+
+#### What changed
+
+- The native village curve copies the pivot X directly and bends Y/Z around the camera. Cache 16 curve frames by exact pivot Y and Z. Clear the mask when the camera depth or any of the six curve inputs changes and reset on room changes. The 928-byte cache contains no model or actor pointers. Each actor still applies its current orientation, scale and animation. Other stages retain the native path.
+- R263 recomputed every cache hit independently on the game thread. All 19,679 hits out of 20,328 matrix calls matched the native 48-byte frame byte for byte. This run used accelerated emulation for correctness only. It is excluded from timing comparisons.
+- The regional address lookup in the player count helper scanned hundreds of entries per offline check. Resolve those two addresses once using VapeCord. Read the live game pointer and online count on every check. No network state or inventory ownership is cached.
+- Skip light selection only if the visual set is empty, the light is off and its fade has finished. Keep the native update. Count occupied actors directly from the same 38-entry table used by the existing registration check. Continue checking the pool owner, pending actors and model, stage and graphics budgets before admitting an item.
+- [Streaming](streaming.md) uses two record masks (48 bytes) in place of a 180-byte list and a four-byte count. A full configured actor limit can reject a request before heap probes. The parent scan visits tabletop slots only.
+
+#### Route results
+
+[Timing windows in CSV](cpu.csv) use the game tick rate of 268,123,480 Hz. The diagnostic timed modelMatrix, reconcile, restoreVillage, walkArrival, lightUpdate, musicUpdate and walkToSeat from entry to return. Per-update values include zero when a callback was skipped. The separate inTown column overlaps those functions and is excluded from the sum. R261 is the baseline at 7628ae6. R262 tried curve reuse, light skips, pool checks and a temporary early exit for villagers. R264 retained the original guard order for villagers, cached the regional addresses and added the streaming masks.
+
+| Mean microseconds per update over the full route | R261 | R264 |
+|---|---:|---:|
+| Model transforms | 56.11 | 46.81 |
+| Active ownership | 18.72 | 8.67 |
+| Streaming | 23.43 | 18.74 |
+| Villager routes | 4.00 | 2.54 |
+| Lighting | 17.53 | 3.94 |
+| Music and seat contact | 2.14 | 2.14 |
+| Total sampled callbacks | 121.93 | 82.84 |
+
+The measured callbacks saved about 39 microseconds per update (32%). At 24 pieces the first stationary window went from 143.65 to 106.16 microseconds. Villagers were autonomous. Their work varied across runs, including an increase in the first dense window. The aggregate change is specific to this route. It does not imply a 32% frame rate improvement.
+
+One run per build, 1,439 complete intervals each. Median, p95 and p99 were 33.426 ms throughout the full runs. No interval exceeded 50 ms. The longest interval was 33.545 ms before and 33.531 ms after. The baseline already met the game's cadence. R264 maintained it. No claim about wall-clock speed, GPU presentation or console power draw follows from this comparison.
+
+To reproduce the route in a disposable copy, start stationary at (2096,2144) with no nearby actors. At sample 180 move to (1328,974) beside the 24-piece cluster. Apply north and south stick input for 45 updates each starting at sample 480. Move to the eight-piece group at (2736,1744) at 600, return to the first cluster at 960, then go home at 1260. Check active and ready counts separately. All three runs reached 24 ready at 235, eight at 663, 24 again at 1023 and zero at 1332. The diagnostic used position changes to stress streaming. The normal build contains no position driver or callback timers. The optional benchmark below collects stable-count intervals separately.
+
+R265 repeated the byte comparison with player actions in a second diagnostic run. The final checkpoint recorded 41,316 hits with zero differences. Both lamp switch requests succeeded. A conversation interrupted the first movement sequence. Discard the affected inputs. After a house return, two cushion pickups, pocket Display of a ranch table and TV, an independent TV turn, push, denied push, pull and pickup succeeded. The tabletop shrink and pocket handles appeared at player frames 4 and 23. The table turned, pulled one tile and pushed back. All 127 remaining placements were backed at the last checkpoint. This run had diagnostic file traffic and does not contribute timing data.
+
 ### Outstanding acceptance checks
 
 Repeat recordings without the automation driver. Check sustained movement, lighting and sound together, other towns, repeatedly customised models, occupied seats and simultaneous services. Measure allocations during streaming and compare rendered frames on hardware. The emulator-only profile remains guarded. No physical capacity or universal frame rate is established.

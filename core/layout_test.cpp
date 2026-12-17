@@ -149,6 +149,10 @@ int main() {
             active.add(23-i,n,i==1);
         }
         assert(active.slot(179)==23 && active.visual==(1u<<22));
+        assert(stream.allRetained(active));
+        stream.refresh(cluster,20,20,20,20);
+        assert(!stream.allRetained(active));
+        stream.refresh(cluster,79,22,79,22);
         active.remove(23,179);
         assert(stream.next(cluster,active)==179);
         active.add(23,179,false);
@@ -159,6 +163,28 @@ int main() {
         assert(!cluster.pieces[179].item);
         stream.refresh(cluster,20,20,20,20);
         assert(stream.next(cluster,active)==0);
+        // Compare the masks to the original full scan across all word
+        // boundaries, camera offsets, deferred candidates and removals.
+        for (int x=16;x<96;++x) {
+            stream.refresh(cluster,x,22,x+3,23);
+            stream.deferred.set((x*11)%layoutSlots);
+            stream.dormant.set((x*7)%layoutSlots);
+            unsigned expected=layoutSlots,score=~0u;
+            bool keep=true;
+            for (unsigned n=0;n<layoutSlots;++n) {
+                const auto& r=cluster.pieces[n];
+                if (!r.item) continue;
+                if (active.records.has(n)) {
+                    if(stream.view.range(r)>keepRadius) keep=false;
+                    continue;
+                }
+                if (!stream.view.near(r) || stream.dormant.has(n) || stream.deferred.has(n)) continue;
+                if (stream.view.rank(r)<score) { expected=n; score=stream.view.rank(r); }
+            }
+            assert(stream.allRetained(active)==keep);
+            assert(stream.next(cluster,active)==expected);
+        }
+        stream.refresh(cluster,20,20,20,20);
         stream.dormant.set(0);
         stream.refresh(cluster,33,20,33,20);
         assert(stream.dormant.has(0));

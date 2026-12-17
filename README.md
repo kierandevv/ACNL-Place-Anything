@@ -6,6 +6,8 @@
 
 The intended finished behavior is the same as indoors. Successful placement moves the selected piece out of pockets, retains its customization and supports interaction, movement, pickup and persistence. A failed placement must leave the item in pockets. Normal indoor and non-furniture actions must remain intact.
 
+[CPU and frame pacing results](docs/optimisation.md#route-results) cover a fixed Azahar route with 0, 8 and 24 nearby pieces. The active limits are unchanged.
+
 ## 3DS hardware trial
 
 [Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. The original 1.5 address map is provisional. A player reported a successful initial 3DS trial. Formal hardware measurements are still pending. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.

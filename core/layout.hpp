@@ -217,7 +217,7 @@ struct ActiveSet {
         return i;
     }
 };
-// A compact list of nearby record numbers. Rebuild on a tile change or
+// Nearby and retained record masks. Rebuild on a tile change or
 // layout mutation, never while standing still with an unchanged layout.
 struct View {
     int x=0,z=0,cx=0,cz=0,dx=0,dz=0;
@@ -264,8 +264,8 @@ inline const Record& anchor(const Layout& layout,const Record& p) {
 struct Stream {
     View view{};
     RecordSet dormant{}, deferred{};
-    uint8_t nearby[layoutSlots]{};
-    unsigned count=0, audit=0;
+    RecordSet nearby{},retained{};
+    unsigned audit=0;
     bool rebuild=true;
 
     void invalidate() { rebuild=true; }
@@ -273,13 +273,15 @@ struct Stream {
         if (!view.update(x,z,cx,cz) && !rebuild) return;
         rebuild=false;
         deferred={};
-        count=0;
+        nearby={};
+        retained={};
         for (unsigned n=0;n<layoutSlots;++n) {
             const auto& p=layout.pieces[n];
             if (!p.item) { dormant.clear(n); continue; }
             const auto& base=anchor(layout,p);
             if (view.range(base)>keepRadius) dormant.clear(n);
-            if (view.near(base)) nearby[count++]=uint8_t(n);
+            else retained.set(n);
+            if (view.near(base)) nearby.set(n);
         }
     }
     // Check remote dresser reservations in slices. New requests always
@@ -295,15 +297,23 @@ struct Stream {
         }
         return changed;
     }
+    bool allRetained(const ActiveSet& active) const {
+        for (unsigned w=0;w<(layoutSlots+31)/32;++w)
+            if (active.records.words[w]&~retained.words[w]) return false;
+        return true;
+    }
     unsigned next(const Layout& layout,const ActiveSet& active) {
         unsigned best=layoutSlots, score=~0u;
-        for (unsigned j=0;j<count;++j) {
-            const unsigned n=nearby[j];
-            const auto& p=layout.pieces[n];
-            if (!p.item || active.records.has(n) || dormant.has(n) || deferred.has(n) ||
-                (p.support && !active.records.has(p.support-1))) continue;
-            const unsigned cost=view.rank(anchor(layout,p));
-            if (cost<score) { best=n; score=cost; }
+        // Iterate only eligible records. Ascending bits preserve ties.
+        for (unsigned w=0;w<(layoutSlots+31)/32;++w) {
+            auto bits=nearby.words[w]&~(active.records.words[w]|dormant.words[w]|deferred.words[w]);
+            while (bits) {
+                const unsigned n=w*32+ActiveSet::take(bits);
+                const auto& p=layout.pieces[n];
+                if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
+                const unsigned cost=view.rank(anchor(layout,p));
+                if (cost<score) { best=n; score=cost; }
+            }
         }
         if (best==layoutSlots) deferred={};
         return best;
