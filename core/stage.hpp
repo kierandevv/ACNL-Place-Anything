@@ -40,7 +40,18 @@ struct WorkPool {
 };
 static_assert(sizeof(WorkPool)==20 && previewSlots<=38,"EUR work pool ABI");
 
-// The first model allocator owns a locked stage heap. Later banks borrow
+constexpr uint32_t structureSite=0x952C68, structureBytes=0x500000;
+// Budget only a verified opening. Leave 384 KiB for later structure
+// activity plus a page for alignment and allocator metadata.
+constexpr uint32_t structureReserve=384*1024;
+constexpr uint32_t minModels=640*1024, maxModels=744*1024;
+inline uint32_t expandedModelBytes(unsigned cap,uint32_t space) {
+    const auto keep=structureReserve+4096;
+    if (cap<=24 || cap>32 || space<keep+minModels) return 0;
+    const auto bytes=(space-keep)&~8191u;
+    return bytes>maxModels ? maxModels : bytes;
+}
+// The first model allocator owns a locked game heap. Later banks borrow
 // it, retaining their own allocator object, graphics allocations and model data.
 constexpr uint32_t arenaBytes=0x82000, extraModelBytes=0x8000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
@@ -51,6 +62,10 @@ struct ModelArena {
     uint32_t descriptorParent=0;
     unsigned bound=0;
     bool building=false;
+#ifdef OUTDOOR_HARDWARE32
+    bool checkedCapacity=false;
+    uint32_t structureParent=0;
+#endif
 
     bool start(uint32_t stageHeap) {
         if (building || owner || !stageHeap) return false;
@@ -68,6 +83,17 @@ struct ModelArena {
     }
     bool ready(uint32_t manager) const {
         return !building && heap && owner==manager && bound==previewSlots;
+    }
+    // Check every alias before changing any. The caller must verify
+    // both native heaps and that the old pool has no live allocations.
+    template<class HeapAt>
+    bool replaceEmpty(uint32_t manager,uint32_t next,HeapAt heapAt) {
+        if (!manager || !ready(manager) || !next || next==heap) return false;
+        for (unsigned i=0;i<bound;++i)
+            if (heapAt(i)!=heap) return false;
+        for (unsigned i=0;i<bound;++i) heapAt(i)=next;
+        heap=next;
+        return true;
     }
     // The native finalizer visits every bank. Leave the first heap pointer
     // for it to destroy once. Never clear a different manager's resources.

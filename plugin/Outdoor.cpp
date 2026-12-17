@@ -449,6 +449,9 @@ u32 descriptorParent(u32 stage) {
     return net;
 }
 
+#ifdef OUTDOOR_HARDWARE32
+std::atomic<u32> modelPoolBytes{0};
+#endif
 // Only the BsFtrMgr model creation loop calls this site. The ordinary
 // house path still creates one private heap per bank. In town, alias
 // only the allocator heap field, never a model, animation or VRAM slot.
@@ -464,6 +467,7 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
         if (!create(alloc,bytes,parent,name,direction,1) || !heap) return false;
 #ifdef OUTDOOR_HARDWARE32
         // The first bank still owns this locked heap exclusively here.
+        modelPoolBytes=bytes;
         if (actorLimit>24 && matches(heap,outdoor::expHeapType)) {
             outdoor::selectSmallestFit(actorLimit,*reinterpret_cast<const u32*>(heap+32),bytes,
                 *reinterpret_cast<const u32*>(heap),*reinterpret_cast<const u32*>(heap+outdoor::usedCountOffset),
@@ -567,6 +571,10 @@ void report() {
     if (code==Stored || code==Sent || code==Restored || code==Removed || code==Full)
         text+=Utils::Format("Last admission | model %u stage %u graphics %u/%u (zero if unsampled)\n",
                             modelRoom.load(),stageRoom.load(),graphicsRoom[0].load(),graphicsRoom[1].load());
+#endif
+#ifdef OUTDOOR_HARDWARE32
+    if (code==Stored || code==Sent || code==Restored || code==ModelFull || code==Full)
+        text+=Utils::Format("Model pool bytes %u\n",modelPoolBytes.load());
 #endif
     if (code==GraphicsFull)
         text+=Utils::Format("Aligned graphics bytes | A %u | B %u\n",
@@ -2157,6 +2165,51 @@ void finishPickup() {
     event=Removed;
 }
 
+#ifdef OUTDOOR_HARDWARE32
+// Wait for the first offline town admission. The building resource
+// managers have finished their initial reservations by this point.
+void expandModelPool(u32 mgr) {
+    using namespace outdoor;
+    arena.checkedCapacity=true;
+    const u32 old=arena.heap;
+    const u32 expected=modelBudget(actorLimit,arena.descriptorParent!=arena.parent);
+    u32 parent=0;
+    if (!inTown() || Game::GetGameMode()!=Game::OFFLINE ||
+        !matches(old,expHeapType) || !matches(old+32,expected) ||
+        !matches(old+36,arena.parent) || !matches(old+usedCountOffset,0) ||
+        !matches(expHeapType+0x10,0x55DE3C) ||
+        !Process::Read32(structureSite,parent) || parent<0x14000000 || parent>=0x40000000 ||
+        (parent&3) || !matches(parent,expHeapType) || !matches(parent+32,structureBytes) ||
+        !matches(parent+36,arena.parent)) return;
+    const u32 expandedModels=expandedModelBytes(actorLimit,largestBlock(parent));
+    if (!expandedModels) return;
+
+    // Use the same native factory, lock and bank name. A temporary
+    // allocator keeps the stage heap intact if the allocation fails.
+    const auto first=mgr+firstAllocator;
+    u32 temp[2]={*reinterpret_cast<const u32*>(first),0};
+    const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
+    if (!create(u32(temp),expandedModels,parent,old+0x10,1,1) || !temp[1]) return;
+    const auto destroy=reinterpret_cast<void(*)(u32)>(0x55DE3C);
+    const u32 next=temp[1];
+    auto bank=[first](unsigned i)->u32& {
+        return *reinterpret_cast<u32*>(first+4+i*bankStride);
+    };
+    if (!matches(next,expHeapType) || !matches(next+32,expandedModels) ||
+        !matches(next+36,parent) || !matches(structureSite,parent) ||
+        largestBlock(parent)<structureReserve || !matches(old+usedCountOffset,0) ||
+        !arena.replaceEmpty(mgr,next,bank)) {
+        destroy(next);
+        return;
+    }
+    selectSmallestFit(actorLimit,expandedModels,expandedModels,expHeapType,0,
+                      *reinterpret_cast<u8*>(next+modeOffset));
+    arena.structureParent=parent;
+    modelPoolBytes=expandedModels;
+    destroy(old);
+}
+#endif
+
 Event poolStatus() {
     blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
@@ -2187,6 +2240,11 @@ Event poolStatus() {
     if (occupied!=reserved) return Unready;
     if (!matches(0x952C48,arena.parent) || !matches(mgr+outdoor::firstAllocator+4,arena.heap))
         return Unready;
+#ifdef OUTDOOR_HARDWARE32
+    if (actorLimit>24 && !occupied && !arena.checkedCapacity)
+        expandModelPool(mgr);
+    if (arena.structureParent && !matches(outdoor::structureSite,arena.structureParent)) return Unready;
+#endif
     const auto models=largestBlock(arena.heap);
     const auto stage=occupied>=outdoor::baselineSlots ? largestBlock(arena.parent) : 0;
     modelRoom=models;

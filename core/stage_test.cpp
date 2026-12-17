@@ -19,6 +19,20 @@ int main() {
         mode=2;
         assert(!selectSmallestFit(32,bytes,bytes,expHeapType,0,mode) && mode==2);
     }
+    constexpr auto opening=minModels+structureReserve+4096;
+    assert(!expandedModelBytes(24,opening));
+    assert(!expandedModelBytes(33,opening));
+    assert(!expandedModelBytes(32,opening-1));
+    assert(expandedModelBytes(25,opening)==minModels);
+    assert(expandedModelBytes(32,opening+8191)==minModels);
+    assert(expandedModelBytes(32,opening+8192)==minModels+8192);
+    assert(expandedModelBytes(32,1164764)==maxModels);
+    assert(expandedModelBytes(32,~0u)==maxModels);
+    for (unsigned bytes=opening;bytes<=opening+256*1024;bytes+=127) {
+        const auto size=expandedModelBytes(32,bytes);
+        assert(size>=minModels && size<=maxModels && !(size&8191));
+        assert(size+structureReserve+4096<=bytes);
+    }
     constexpr auto net=offlineReserve+metadataBudget;
     constexpr auto stage=arenaBytes+extraModelBytes+4096;
 #ifdef OUTDOOR_HARDWARE32
@@ -75,6 +89,33 @@ int main() {
     auto at=[&](unsigned i)->uint32_t& { return heaps[i]; };
     assert(arena.ready(manager) && !arena.ready(manager+4));
     assert(!arena.start(parent) && !arena.expects(manager+firstAllocator,parent));
+    constexpr auto larger=0x32100000u;
+    assert(!arena.replaceEmpty(manager+4,larger,at));
+    assert(!arena.replaceEmpty(manager,0,at));
+    assert(!arena.replaceEmpty(manager,heap,at));
+    // A mismatched last bank must leave the earlier banks untouched.
+    heaps[previewSlots-1]=heap+4;
+    assert(!arena.replaceEmpty(manager,larger,at));
+    for (unsigned i=0;i+1<previewSlots;++i) assert(heaps[i]==heap);
+    assert(arena.heap==heap && heaps[previewSlots-1]==heap+4);
+    heaps[previewSlots-1]=heap;
+    {
+        auto changed=arena;
+        assert(changed.replaceEmpty(manager,larger,at));
+        assert(changed.heap==larger && changed.parent==parent && changed.ready(manager));
+        for (auto ptr:heaps) assert(ptr==larger);
+#ifdef OUTDOOR_HARDWARE32
+        changed.structureParent=parent+0x100;
+        changed.checkedCapacity=true;
+#endif
+        changed.detach(manager,at);
+        assert(heaps[0]==larger);
+        for (unsigned i=1;i<previewSlots;++i) assert(!heaps[i]);
+#ifdef OUTDOOR_HARDWARE32
+        assert(!changed.structureParent && !changed.checkedCapacity);
+#endif
+        for (auto& ptr:heaps) ptr=heap;
+    }
     arena.detach(manager+4,at);
     assert(arena.ready(manager) && heaps[1]==heap);
     heaps[2]=heap+4;

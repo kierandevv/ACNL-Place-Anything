@@ -2,6 +2,8 @@
 
 This is a candidate for physical testing. [Installation and rollback](hardware.md#experimental-32-piece-hardware-test) · [Previous Azahar trial](density.md) · [Cycle measurements](hardware32.csv)
 
+The [heavy furniture update](heavy.md) can replace the empty stage-backed model pool with a larger one after the buildings load. The figures below describe the initial allocation and earlier stress runs.
+
 ## Memory layout
 
 At the same 32 actors the previous build kept one graphics descriptor heap in stage memory. The hardware trial shifts 16 KiB from the device transfer back to the offline parent at startup. This is one unit of the game's ARM subtraction instruction. All startup literals and both console branches still have to match before the change. The total root reservation, DLL size, audio memory and graphics areas stay fixed.

@@ -56,6 +56,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Reproduce sequential withdrawals, compare initial load order and verify 32 ready actors in place with [three replacement mixes](hardware32.md#loading-order).
 - [x] Validate the guarded allocator choice and rebuild both hardware test packages.
 
+## Heavy furniture capacity
+
+- [x] Measure the loaded furniture sound extension and town heaps. Retain the sound allocation and both TV banks.
+- [x] Trial a larger model pool only when the first request finds a completely empty pool and sufficient spare town structure memory.
+- [x] Verify heap ownership, fallback, [heavy clusters](heavy.md), room transitions and repeated unloads on Azahar. Record actual limits and package the hardware test.
+- [ ] Check physical console timing, additional towns, custom building sets and later building changes before changing standard limits.
+
 ## Phase 2 • streaming and storage
 
 - [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.
