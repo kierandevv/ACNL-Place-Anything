@@ -32,6 +32,18 @@ class TraceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_comparison.generate("outside", start=97)
 
+    def test_motion_pass(self):
+        ids = compare.motion_cases(self.rows)
+        self.assertEqual(len(set(ids)), 37)
+        self.assertFalse(set(ids).intersection(compare.matched_cases(self.rows, "manual review")))
+        for scene in ("inside", "outside"):
+            source, _ = make_comparison.generate(scene, motion=True)
+            self.assertIn("constexpr bool review = true", source)
+            self.assertIn(f"compare-{scene}-motion-0", source)
+            self.assertEqual(source.split("constexpr Case cases[] = {")[1].split("};")[0].count("{"), 37)
+        with self.assertRaises(ValueError):
+            make_comparison.generate("inside", motion=True, review=True)
+
     def test_animation_trace(self):
         source, _ = make_comparison.generate("inside", review=True)
         self.assertIn("constexpr bool review = true", source)

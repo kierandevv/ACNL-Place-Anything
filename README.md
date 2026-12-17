@@ -44,7 +44,7 @@ Tap **A** on the conga to play individual notes.
 - **Green chair** — Enter from the front or either side.
 - **Pine chair, ranch chair, lab chair, massage chair and massage recliner** — Front seating worked in Azahar. Walking into the pine chair also worked. Massage effects remain unverified.
 
-**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, keep holding A and walk directly away until you have stepped clear. The piece slides into the tile you left. Turn back toward the piece for the next action. Release A between gestures. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. Timing and foot placement remain experimental.
+**Hold A** facing a landed piece until the prompt appears. Move the Circle Pad sideways relative to the player to turn it a quarter turn, or toward the piece to push it one tile on level ground. To pull, hold A and tilt the Circle Pad away from the piece. The player stays facing it and steps back one tile. Once the slide starts, releasing A or steering sideways will not interrupt it. Release the stick after one step to stop moving. A short tap still interacts. The player uses the furniture hold, push, pull and turn clips. Floor and tabletop pickup use different reaches. [Animation test results and remaining differences](docs/comparison.md#player-animation-audit) include the seat controls and pickup timing.
 
 Benches and backless stools are experimental. Physical 3DS support is pending. See the [engine notes](docs/engine.md) for results and limitations.
 

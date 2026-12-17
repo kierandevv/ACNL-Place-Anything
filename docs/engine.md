@@ -814,3 +814,43 @@ After Save and quit and a full emulator restart, we walked back to the same outd
 The save made after reopening the outdoor handheld and checking the replay prompt contained one new Nintendo letter. Its text confirmed Story completion and identified a fruit-panel cushion (30A2). The stage 6 checkpoint and the first town save after the ending had no such attachment. The later save still had (0, 7) and 3,270. Use `python tools/check_minigames.py stage6.dat later.dat --game story --mail` to see the checkpoint and mailbox increase together. Check the mailbox again after a restart before diagnosing a missing reward. These observations do not establish a required wait or a need to replay the game.
 
 A second cold boot confirmed the completion letter on screen. We read it and left the cushion attached with the carried letter slots full. After saving again the mailbox held exactly one 30A2, the Puzzle League payload was byte-for-byte unchanged and all seven outdoor reservations passed validation.
+
+## Player and actor animation audit (EUR WA 1.5)
+
+A desktop TV (2F28) placed from pockets in the resident's house provided the first reference. Each update recorded the player's action, actual model clip, action frame, map position and yaw. A separate model callback recorded the actor state and world pivot. These are different clocks. Action 196 alone cannot identify a pose, and seeing a switch change state cannot establish that the player used the right clip.
+
+| Input | House reference |
+|---|---|
+| Tap A | Action 98, clip 159 on updates 2 through 7. No raised switch clip 168. |
+| Push | Hold 159, action 102 with 162 for the wind-up, action 103 with 163 for travel. Furniture state 4. |
+| Pull | Hold 159, action 100 with 160 for the wind-up, action 101 with 161 for travel. Furniture state 5. |
+| Y on floor TV | Action 67, clip 37, actor state 6 from update 1 through 7. |
+
+Both directions spent six updates in the opening action and 25 in travel. The player kept yaw 8000. The map position stayed fixed during travel and changed by 32 units at the handoff to action 99. The TV pivot moved over frames 3–23. The old outdoor pull deliberately let the player walk backward, which changed facing and let go of the grip. The earlier notes on walking describe the superseded implementation.
+
+### Locked travel, turn and pickup
+
+For the player, use the loaded human bank and non-cancellable animation action 196. Keep the reach active while A is held by maintaining the action countdown at +0x5C0 only while the current clip is 159. Lock the stick through the last update of the move, including when A is released early. Use the facing yaw for both directions. Passing the displacement yaw into state 5 made the TV slide away before snapping back. At the final step update the player's current and previous XZ together. Updating only the current position let collision rewind the player into the piece. Check the retreat tile before committing the pull.
+
+In the house, left input produced clip 165, right input 164. Each action 104 lasted 24 updates even though state 3 ended at frame 15. Both clips had previously been assigned by name and played only for their default length. The indoor desk TV on a ranch table used clip 166 with the shrink on frames 4–10. Floor pickup used clip 37. State 6 owns the disappearance sound, particle request, uniform scale reduction and destruction. Its update at 0x571A18 decreases scale at actor +0x2EC by one seventh. The matrix pivot remains unchanged. A scale observation therefore requires reading the actor scale separately. Keep streaming eviction and failed placement cleanup on the immediate retirement path.
+
+### Azahar movement regression
+
+On the isolated town copy, the desktop TV moved north from Z 1712 to 1680 and back. The player stayed at X 2736, moved from Z 1750 to 1718 and back and kept yaw 8000. Changing the stick to left during the push and right during the pull never started a walk during travel. Early release during the reach produced no slide. A blocked retreat kept both positions. Holding through two turns produced two clip 165 turns in one direction and two clip 164 turns in the other, with one grip sample between them. A short tap still switched the screen. The grip threshold follows the 18-update reach in the house. Releasing after the tap window but before the grab cancels the input.
+
+The tabletop test exposed a separate failure. Clearing the parent link at the start of pickup left the flat-screen TV drawn after ownership returned. The parent must keep updating the child until state 6 destroys it. The plugin now keeps the link through the shrink and clears a stale slot after removal. A flat-screen TV (2D31) and desktop TV (2F28) used the same spot in succession. Both reached scales 0.857, 0.714, 0.571, 0.428, 0.285, 0.142 and zero at frames 4–10. On the floor, state 6 appeared on frames 2–8 outdoors and 1–7 inside. The one-update delay preserves the guard on the player's accepted pickup action. The audio and particle requests come from the native actor. Sound and particle appearance still need separate comparison.
+
+### Storage references
+
+Tapping a dresser indoors can produce more than a menu and a drawer animation. Sample the player after the grip as well. In the isolated tests the native menu was 3D. Some reused indoor fixtures started open and never played the opening. Only a closed fixture with a confirmed open and close counts for these timings.
+
+| Class | Open | Wait | Close | First idle after cancellation on update 89 |
+|---|---|---|---|---|
+| 23 | 179 | 180 | 179 in reverse | 98 |
+| 24 | 181 | 182 | 181 in reverse | 104 |
+| 25 | 183 | 184 | 183 in reverse | 99 |
+| 26 | 159 | 159 | 159 | 109 |
+
+The normal outdoor storage service keeps ownership of the player and inventory. EUR WA AcPlayer::PlayAnim at 0x68D62C is the target of the call at 0x6823F8. Both are checked before enabling the plugin. The presentation path must never invoke the indoor-only action handlers.
+
+All seven previously sampled dresser cases reached menu 3D and returned to idle. The first retest showed one idle sample on update 8 between the grip and the opening. Maintaining the grip pose through the standing action handoff removed it. The opening, waiting and closing clip transitions then matched the house. The class 26 control kept 159 until update 109. During a failed test a resident holding a shovel used action 75 instead. That run is excluded.

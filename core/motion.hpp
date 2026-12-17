@@ -4,12 +4,42 @@
 
 namespace outdoor {
 enum class Motion : uint16_t {
-    pickup=37, hold=159, pull=160, push=162, left=164, right=165, highSwitch=168
+    pickup=37, hold=159, pullBegin=160, pull=161, pushBegin=162, push=163, left=164, right=165, pickupTop=166
+};
+// EUR WA action 100/102 lasts six updates before entering 101/103.
+constexpr unsigned windupFrames=6, slideFrames=25;
+inline uint16_t slideYaw(int dx,int dz,bool pull) {
+    const unsigned yaw=dx>0 ? 0x4000 : dx<0 ? 0xC000 : dz>0 ? 0 : 0x8000;
+    return uint16_t(pull ? yaw^0x8000 : yaw);
+}
+// Indoor action 104 selects by the side the player reaches across.
+// Clip names describe the turn, not the stick direction.
+inline Motion turnClip(bool stickLeft) { return stickLeft ? Motion::right : Motion::left; }
+constexpr unsigned turnFrames=24;
+struct Drag {
+    unsigned tick;
+    bool pull;
+    float x,z;
+    bool active() const { return tick!=0; }
+    bool moving() const { return tick>windupFrames; }
+    bool finished() const { return tick>windupFrames+slideFrames; }
+    Motion clip() const {
+        if (moving()) return pull ? Motion::pull : Motion::push;
+        return pull ? Motion::pullBegin : Motion::pushBegin;
+    }
 };
 // A short grip starts before A is released. The service menus take over
 // one update earlier than the ordinary return to idle.
 inline bool gripOnPress(unsigned kind) {
     switch (family(kind)) {
+    // Ordinary floor switches use the same reach as a grip. The high
+    // switch is a separate indoor target, never inferred from a state change.
+    case Family::Switch:
+    case Family::Trigger:
+    case Family::Motor:
+    case Family::Opening:
+    case Family::Effect:
+    case Family::Metronome:
     case Family::Stereo:
     case Family::Dresser:
     case Family::Instrument:
@@ -38,15 +68,33 @@ inline bool menuGrip(unsigned kind) {
            family(kind)==Family::Dresser || family(kind)==Family::Stereo;
 }
 inline int gripFrames(unsigned kind) {
-    return menuGrip(kind) && kind!=79 ? 6 : 7;
+    // Five-poll taps return to idle on update 8. The handheld uses
+    // a longer first phase before starting its launch dialogue.
+    return kind==79 ? 7 : 6;
+}
+struct DrawerMotion {
+    uint16_t clip;
+    unsigned frames;
+};
+inline DrawerMotion drawerMotion(unsigned kind) {
+    switch (kind) {
+    case 23: return {179,10};
+    case 24: return {181,16};
+    case 25: return {183,11};
+    case 26: return {159,21};
+    default: return {};
+    }
 }
 enum class Cue { wait, take, cancel };
-inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame) {
+inline Motion pickupClip(bool top) { return top ? Motion::pickupTop : Motion::pickup; }
+
+inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,bool top=false) {
     if (age>18) return Cue::cancel;
-    if (action!=196 || clip!=uint16_t(Motion::pickup))
+    if (action!=196 || clip!=uint16_t(pickupClip(top)))
         return age<=2 ? Cue::wait : Cue::cancel;
-    if (frame>12) return Cue::cancel;
-    return frame>=6 ? Cue::take : Cue::wait;
+    if (frame>6) return Cue::cancel;
+    // The actor updates on the tick following the validated hand cue.
+    return frame>=(top ? 3u : 1u) ? Cue::take : Cue::wait;
 }
 inline bool motionReady(Motion motion,uint16_t banks,uint32_t clip,uint32_t idle) {
     const unsigned id=static_cast<unsigned>(motion);

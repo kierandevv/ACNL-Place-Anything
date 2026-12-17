@@ -25,8 +25,20 @@ bool playMotion(u32 player,Motion motion,s16 frames=0) {
     if (!outdoor::motionReady(motion,banks,clips[4*id],clips[4*12])) return false;
     // StartAnimation, pose REST. The clip length controls return to input.
     typedef bool (__attribute__((pcs("aapcs-vfp"))) *Start)(u32,u16,u8,u32,float,u8,s16,int);
-    const int effect=motion==Motion::pickup ? 0x01000951 : -1;
+    // State 6 plays the furniture's own pickup sound.
+    const int effect=-1;
     return reinterpret_cast<Start>(0x677D88)(player,id,4,0,6.f,0,frames,effect);
+}
+
+// AcPlayer::PlayAnim changes the rendered pose without replacing the
+// standing action that owns storage. Closing plays the opening in reverse.
+bool drawerClip(u32 player,u16 id,bool waiting,bool closing) {
+    const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
+    const auto banks=*reinterpret_cast<const u16*>(humanTable+0x35E2);
+    if ((id!=159 && (id<179 || id>184)) || !outdoor::motionReady(Motion(id),banks,clips[4*id],clips[4*12])) return false;
+    using Play=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u8,float,float,float,float,float,u8);
+    return reinterpret_cast<Play>(0x68D62C)(player,id,waiting ? 1 : 0,0,id==159 ? 6.f : 0.f,
+        closing ? -1.f : 1.f,2.f,6.f,6.f,15);
 }
 
 bool ownLight=false;

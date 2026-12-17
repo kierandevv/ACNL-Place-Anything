@@ -5,8 +5,10 @@
 
 using namespace outdoor;
 int main() {
-    for (unsigned kind:{1,11,12,14,23,25,36,38,39,40,43,44,45,46,47,49,54,55,56,57,58,59,62,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
-    for (unsigned kind:{0,16,19,20,53,61}) assert(!gripOnPress(kind));
+    for (unsigned kind:{1,2,3,4,5,6,7,8,9,10,11,12,14,23,25,36,38,39,40,41,42,43,44,45,46,47,48,49,51,54,55,56,57,58,59,60,61,62,63,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
+    for (unsigned kind:{0,16,19,20,53}) assert(!gripOnPress(kind));
+    for (unsigned kind:{2,3,4,5,6,7,8,9,10,41,42,51,61,63}) assert(gripFrames(kind)==6);
+    assert(unsigned(turnClip(true))==165 && unsigned(turnClip(false))==164);
     assert(gripFrames(80)==6 && menuGrip(80));
     assert(gripFrames(79)==7 && menuGrip(79));
     for (unsigned script=0;script<6;++script)
@@ -16,15 +18,35 @@ int main() {
             assert(!consolePhase(84,script,next));
         }
     for (unsigned kind:{49,54,56,75,76,83,84}) assert(gripFrames(kind)==6 && menuGrip(kind));
+    assert(drawerMotion(23).clip==179 && drawerMotion(23).frames==10);
+    assert(drawerMotion(24).clip==181 && drawerMotion(24).frames==16);
+    assert(drawerMotion(25).clip==183 && drawerMotion(25).frames==11);
+    assert(drawerMotion(26).clip==159 && drawerMotion(26).frames==21);
     for (unsigned k=0;k<256;k++) {
+        assert(bool(drawerMotion(k).clip)==(k>=23 && k<=26));
         assert(consoleGame(k)==(k==79 || k==80));
         assert(scripted(k)==(k==56 || k==83 || k==84));
         assert(fortune(k)==(k==49 || k==54));
         assert(disposal(k)==(k==75 || k==76));
     }
-    assert(gripFrames(38)==6 && gripFrames(23)==6 && gripFrames(45)==7);
+    assert(gripFrames(38)==6 && gripFrames(23)==6 && gripFrames(45)==6);
+    assert(slideYaw(0,-1,false)==0x8000 && slideYaw(0,1,true)==0x8000);
+    assert(slideYaw(1,0,false)==0x4000 && slideYaw(-1,0,true)==0x4000);
+    assert(slideYaw(0,1,false)==0 && slideYaw(0,-1,true)==0);
+    assert(slideYaw(-1,0,false)==0xC000 && slideYaw(1,0,true)==0xC000);
+    for (bool pull:{false,true}) {
+        Drag d{1,pull,0,0};
+        for (;d.tick<=6;++d.tick) assert(d.active() && !d.moving() && unsigned(d.clip())==(pull?160:162));
+        for (;d.tick<=31;++d.tick) assert(!d.finished() && unsigned(d.clip())==(pull?161:163));
+        assert(d.finished());
+    }
+    assert(pickupStep(3,196,166,2,true)==Cue::wait);
+    assert(pickupStep(4,196,166,3,true)==Cue::take);
+    assert(pickupStep(4,196,37,3,true)==Cue::cancel);
+    assert(pickupStep(4,196,166,3,false)==Cue::cancel);
+    assert(pickupStep(2,196,37,1)==Cue::take);
     assert(pickupStep(1,6,12,88)==Cue::wait);
-    assert(pickupStep(4,196,37,4)==Cue::wait);
+    assert(pickupStep(2,196,37,0)==Cue::wait);
     assert(pickupStep(7,196,37,6)==Cue::take);
     assert(pickupStep(7,196,168,6)==Cue::cancel);
     assert(pickupStep(7,6,37,6)==Cue::cancel);
@@ -32,7 +54,7 @@ int main() {
     assert(pickupStep(19,196,37,0)==Cue::cancel);
     assert(motionReady(Motion::pickup,1,1,2));
     assert(motionReady(Motion::hold,1,1,2));
-    for (auto m:{Motion::push,Motion::pull,Motion::left,Motion::right,Motion::highSwitch}) {
+    for (auto m:{Motion::push,Motion::pull,Motion::left,Motion::right,Motion::pickupTop,Motion::pushBegin,Motion::pullBegin}) {
         assert(!motionReady(m,1,1,2));
         assert(!motionReady(m,3,2,2));
         assert(!motionReady(m,3,0,2));

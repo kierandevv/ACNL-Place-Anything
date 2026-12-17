@@ -12,8 +12,8 @@ def inject(source, before, after):
     return source.replace(before, after)
 
 
-def generate(scene, follow=False, start=0, matched=False, review=False):
-    if sum((matched, follow, review))>1:
+def generate(scene, follow=False, start=0, matched=False, review=False, motion=False):
+    if sum((matched, follow, review, motion))>1:
         raise ValueError("Choose a single comparison pass")
     if scene not in ("inside", "outside"):
         raise ValueError("Unknown scene")
@@ -23,6 +23,9 @@ def generate(scene, follow=False, start=0, matched=False, review=False):
     subset = compare.matched_cases(rows) if matched else range(len(rows))
     if review:
         subset = compare.matched_cases(rows, "manual review")
+    if motion:
+        subset = compare.motion_cases(rows)
+        review = True
     selected = []
     for i, row in enumerate(rows):
         if i not in subset or i < start or (follow and row["input"] != "idle"):
@@ -33,7 +36,7 @@ def generate(scene, follow=False, start=0, matched=False, review=False):
     if not selected:
         raise ValueError("No matching cases")
     overlay = (compare.CASES.parent / "sampler.inc").read_text()
-    suffix = "review" if review else "matched" if matched else "follow" if follow else "baseline"
+    suffix = "motion" if motion else "review" if review else "matched" if matched else "follow" if follow else "baseline"
     for token, value in (("@ROOM@", "3" if scene == "inside" else "0"),
                          ("@REVIEW@", str(review).lower()),
                          ("@MATCHED@", str(matched).lower()),
@@ -61,10 +64,11 @@ if __name__ == "__main__":
     parser.add_argument("scene", choices=["inside", "outside"])
     parser.add_argument("--follow", action="store_true")
     parser.add_argument("--matched", action="store_true")
+    parser.add_argument("--motion", action="store_true")
     parser.add_argument("--review", action="store_true")
     parser.add_argument("--start", type=int, default=0)
     args = parser.parse_args()
-    src, panel = generate(args.scene, args.follow, args.start, args.matched, args.review)
+    src, panel = generate(args.scene, args.follow, args.start, args.matched, args.review, args.motion)
     target = ROOT / "local/comparison"
     target.mkdir(parents=True, exist_ok=True)
     (target / "Outdoor.cpp").write_text(src)

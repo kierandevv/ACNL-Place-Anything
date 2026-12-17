@@ -9,6 +9,20 @@ The [97 paired results](comparison.csv) cover one item from every previously uns
 | Check menu | 6 | A menu was detected on one side only. Check facing, actual Display placement and native menu handling |
 | Manual review | 54 | The available samples do not establish equivalent behavior. Check movement, dialogue, visuals, touch actions or playback separately |
 
+## Player animation audit
+
+[All 97 sampled groups](animation-audit.csv) have an outdoor tap trace from this audit. The house column uses 82 new traces and 15 earlier service references from [the original review](review.csv). The table combines passes as fixes landed. A match means the same sampled player clip IDs began on the same updates. The sampler holds A for five polls, records changes and uses B to dismiss menus. It cannot certify every model, blending, audio or all dialogue branches. Some earlier house service samples ended while still in a menu.
+
+- 92 groups matched, including the seven dresser fixtures. The earlier pass that used a shovel and the fixtures facing the wrong tile were discarded. Repeats used empty hands and the correct tile. For storage, use a closed drawer and require a complete menu cycle.
+- Five seat fixtures (2A0F, 2D42, 2D88, 2F2A and 2FD8) showed a grip on the indoor A tap. Town A intentionally still starts sitting. All five outdoor trials showed 171 → 174 → 175, then idle. A walk-up test is needed to compare seating itself. See the [separate seating measurements](seats.csv).
+- For floor and tabletop pickup, turning, push and pull, see [the measured phase timings and remaining differences](engine.md#player-and-actor-animation-audit-eur-wa-15). These inputs are outside the tap comparison.
+
+## Switch and trigger animation pass
+
+[37 tap traces](motion.csv) cover the 21 matching transitions and the 16 groups previously flagged for different starting states. In the first outdoor retest the player returned to idle one update later than indoors. After shortening this group’s grip, all 37 pairs showed clip 12 on update 1, clip 159 on update 2 and clip 12 again on update 8. Eleven cue IDs differed. Each of those pairs began in different states and switched in opposite directions. These runs measured clip selection and timing. They do not establish identical audio, hand position, blending, or the full animation of every model.
+
+Use the disposable profiles described below with `./build.ps1 -Comparison inside -Motion` and `./build.ps1 -Comparison outside -Motion`. Run `python tools/compare.py compare-inside-motion-0.log compare-outside-motion-0.log --motion` on the collected logs. Use a fresh log name for each repeat. The [earlier 54 traces](review.csv) and six storage checks below are separate runs.
+
 ## Storage through Display
 
 The six original flags were false negatives for front access. These results use actual pocket placement on the floor in both profiles. Each row passed Display, A to open, B to close, and Y to pick up. IDs are hexadecimal. An open menu alone does not establish matching motion or audio.

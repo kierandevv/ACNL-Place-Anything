@@ -20,6 +20,11 @@ bool menuIdle() {
 
 unsigned chestSlot=previewSlots;
 u32 chestActor=0;
+const u8* parameters(const u32* item);
+bool drawerClip(u32 player,u16 id,bool waiting,bool closing);
+outdoor::DrawerMotion drawer{};
+unsigned drawerAge=0;
+bool drawerClosing=false;
 
 // The four-state dresser method is specific to this ModuleFtr build.
 bool drawerPose(unsigned slot,u32 actor,bool opening) {
@@ -47,6 +52,10 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
     if (opened && drawerPose(slot,actor,true)) {
         chestSlot=slot;
         chestActor=actor;
+        const auto param=parameters(&requests[slot].item);
+        drawer=param ? outdoor::drawerMotion(param[17]) : outdoor::DrawerMotion{};
+        drawerAge=0;
+        drawerClosing=false;
     }
     event=opened ? StorageOpened : Declined;
 }
@@ -237,16 +246,44 @@ bool finishSpecial() {
 }
 
 void finishServiceMenu() {
+    // Action 196 hands back to idle one update before the storage
+    // request can run. Preserve the hand pose across this transition.
+    if (!chestPlayer && grip.pendingMenu && grip.player && inTown() &&
+        grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
+        *reinterpret_cast<const u8*>(grip.player+0x1A9)==6 &&
+        readyActor(grip.index)==grip.pendingMenu) {
+        const auto param=parameters(&requests[grip.index].item);
+        if (param && outdoor::chest(param[17])) drawerClip(grip.player,159,false,false);
+    }
     if (!chestPlayer) return;
     if (special.actor) {
         if (!finishSpecial()) return;
         special.detach();
         special.actor=0;
+    } else if (chestActor && drawer.clip && inTown() &&
+               chestPlayer==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
+               *reinterpret_cast<const u8*>(chestPlayer+0x1A9)==15 &&
+               readyActor(chestSlot)==chestActor) {
+        // Keep the normal storage menu and standing action. The indoor
+        // player action handlers live in an unloaded module in town.
+        if (!menuIdle()) {
+            if (!drawerAge) drawerClip(chestPlayer,drawer.clip,false,false);
+            if (drawer.clip!=159 && drawerAge==drawer.frames) drawerClip(chestPlayer,drawer.clip+1,true,false);
+            if (drawerAge<=drawer.frames) ++drawerAge;
+            return;
+        }
+        if (!drawerClosing) {
+            drawerPose(chestSlot,chestActor,false);
+            drawerClosing=true;
+            drawerAge=0;
+            if (drawer.clip!=159 && !drawerClip(chestPlayer,drawer.clip,false,true)) drawerAge=drawer.frames;
+        }
+        if (++drawerAge<drawer.frames) return;
     } else if (!menuIdle()) return;
     const u32 player=chestPlayer;
     chestPlayer=0;
     if (chestActor) {
-        if (inTown()) drawerPose(chestSlot,chestActor,false);
+        if (!drawerClosing && inTown()) drawerPose(chestSlot,chestActor,false);
         chestActor=0;
     }
     const bool songs=selectingSong;

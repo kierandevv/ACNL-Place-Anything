@@ -49,7 +49,12 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Sit on the pine chair from the front with A and by walking. Stand, pick up, check the pocket name and verify Put on Ground still drops a leaf.
 - [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
-- [ ] Compare native hold and movement clips with indoor timing, including the idle sample between the short reach and long grip in R130. Test cancelled, interrupted and obstructed pulls. Check NPC access, doorways and collision after repeated slides.
+- [x] Compare TV taps, left and right turns, both travel phases and pickup against indoor clips. Remove the idle gap between the initial reach and sustained hold.
+- [x] Replay the 37 switch and trigger groups in [the animation pass](motion.csv). Compare the first reach frame and return to idle.
+- [x] Check the native shrink on a floor TV and two tabletop TVs. Reuse the same table and verify that a second pickup removes only the upper item.
+- [ ] Compare exact hand and foot contact, off-centre grabs, every orientation and large footprints. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
+- [x] Record outdoor tap clips for [all 97 groups](animation-audit.csv), using new house measurements for 82 and earlier service references for 15. Check seven dresser cycles with empty hands.
+- [ ] Resolve the five seat tap differences while preserving seating access. Repeat 15 earlier house service traces. Check floor shrink onset, particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check the pinned VapeCord Move Furniture addresses against all 34 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.

@@ -38,6 +38,11 @@ def matched_cases(rows, result="different start"):
     return [i for i, r in enumerate(baseline) if r["result"] == result]
 
 
+def motion_cases(rows):
+    """The switch/trigger cohort omitted from the earlier clip review."""
+    return sorted(matched_cases(rows) + matched_cases(rows, "same sampled transition"))
+
+
 def validate(rows, data):
     details = list(catalog.checklist(data, catalog.audit(data)))
     groups = {r[0]: r[3:] for r in details if r[1] in ("candidate", "large trial")}
@@ -193,12 +198,12 @@ def review_summary(r):
             " ".join(f"{cue:X}" for cue in cues), note)
 
 
-def review_report(rows, inside, outside, output):
+def review_report(rows, inside, outside, output, motion=False):
     writer = csv.writer(output, lineterminator="\n")
     fields = ["status", "clip@update", "cue", "note onset"]
     writer.writerow(["item", "kind", "shape", "family",
                      *(f"{scene} {field}" for scene in ("house", "town") for field in fields)])
-    for i in matched_cases(rows, "manual review"):
+    for i in (motion_cases(rows) if motion else matched_cases(rows, "manual review")):
         row = rows[i]
         writer.writerow([row["item"], row["kind"], row["shape"], row["family"],
                          *review_summary(inside.get(i, {})), *review_summary(outside.get(i, {}))])
@@ -208,7 +213,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inside", type=Path)
     parser.add_argument("outside", type=Path)
-    parser.add_argument("--review", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--review", action="store_true")
+    group.add_argument("--motion", action="store_true")
     parser.add_argument("--reverse", type=Path, nargs=2, metavar=("INSIDE", "OUTSIDE"))
     parser.add_argument("--catalog", type=Path)
     parser.add_argument("--more-inside", type=Path, action="append", default=[])
@@ -219,14 +226,14 @@ def main():
     rows = cases()
     if args.catalog:
         validate(rows, args.catalog.read_bytes())
-    if args.review:
+    if args.review or args.motion:
         if args.reverse or args.follow_inside or args.follow_outside:
             parser.error("Use separate logs for review")
         rows = follow_up(rows)
     inside = collect([args.inside, *args.more_inside], rows)
     outside = collect([args.outside, *args.more_outside], rows)
-    if args.review:
-        review_report(rows, inside, outside, sys.stdout)
+    if args.review or args.motion:
+        review_report(rows, inside, outside, sys.stdout, args.motion)
         return
     if args.reverse:
         if args.follow_inside or args.follow_outside:

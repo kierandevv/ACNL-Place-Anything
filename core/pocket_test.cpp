@@ -43,12 +43,7 @@ int main() {
         Retreat step{};
         assert(!step.start(40,40,41,41) && !step.start(40,40,40,40));
         assert(step.start(chair.x,chair.z,40,40));
-        const int center=40*32+16;
-        assert(!step.clear(center,center));
-        assert(step.clear(center+step.dx*32,center+step.dz*32));
-        assert(!step.clear(center+step.dx*25,center+step.dz*25));
-        assert(!step.clear(center+step.dx*50,center+step.dz*50));
-        assert(!step.clear(center+step.dx*32+step.dz*20,center+step.dz*32+step.dx*20));
+        assert(step.x==40 && step.z==40 && chair.x+step.dx==40 && chair.z+step.dz==40);
         float seat[]={0,112,0};
         assert(!seatAnchor(chair,chair.x,chair.z,31,seat));
         assert(!seatAnchor(chair,40,40,33,seat));
@@ -84,9 +79,14 @@ int main() {
     Hold tap{};
     assert(tap.update(true,2)==Gesture::wait && tap.update(false,0)==Gesture::tap);
     assert(tap.update(false,0)==Gesture::wait);
+    for(unsigned duration=1;duration<18;++duration) {
+        Hold release{};
+        for (unsigned i=0;i<duration;++i) assert(release.update(true,1)==Gesture::wait);
+        assert(release.update(false,1)==(duration<8 ? Gesture::tap : Gesture::cancel));
+    }
     for(unsigned dir=0;dir<=4;++dir) {
         Hold hold{};
-        for(int n=0;n<7;++n) assert(hold.update(true,dir)==Gesture::wait);
+        for(int n=0;n<17;++n) assert(hold.update(true,dir)==Gesture::wait);
         assert(hold.update(true,0)==Gesture::grab);
         const Gesture expected[]={Gesture::cancel,Gesture::push,Gesture::turnLeft,Gesture::pull,Gesture::turnRight};
         assert(hold.update(dir!=0,dir)==expected[dir]);

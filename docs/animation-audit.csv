@@ -1,0 +1,98 @@
+item,kind,family,house reference,house clip@update,town clip@update,comparison
+29E0,23,regular dresser,current,12@1 159@2 179@9 180@19 179@89 12@98,12@1 159@2 179@9 180@19 179@89 12@98,same clip transitions
+29E1,25,regular dresser,current,12@1 159@2 183@9 184@20 183@89 12@99,12@1 159@2 183@9 184@20 183@89 12@99,same clip transitions
+29E5,1,decoration,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+29E7,1,decoration,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+29EB,23,regular dresser,current,12@1 159@2 179@9 180@19 179@89 12@98,12@1 159@2 179@9 180@19 179@89 12@98,same clip transitions
+29F2,1,decoration,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+29F6,23,regular dresser,current,12@1 159@2 179@9 180@19 179@89 12@98,12@1 159@2 179@9 180@19 179@89 12@98,same clip transitions
+2A07,59,clock,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2A0F,19,front seat,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2A38,23,regular dresser,current,12@1 159@2 179@9 180@19 179@89 12@98,12@1 159@2 179@9 180@19 179@89 12@98,same clip transitions
+2A4B,39,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2A5F,41,broadcast,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2A6C,41,broadcast,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2A96,8,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2AB7,45,instrument,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2ACD,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2ADB,38,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2AF8,59,clock,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2AF9,61,effect with point light,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B03,2,animated switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B08,2,animated switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B09,1,decoration,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B0A,1,check decoration effect,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B0D,1,decoration,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B1D,1,check decoration effect,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B26,4,one-shot trigger,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B32,43,wheeled furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B39,3,one-shot trigger,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B3E,6,motorized switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B41,36,lab bench,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B46,8,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B4D,46,compass,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B64,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B6C,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2B9A,1,check decoration effect,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2BA9,3,one-shot trigger,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2BAA,9,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2BB7,1,check decoration effect,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2BEE,45,instrument,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2BF5,75,trash,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2BF8,76,trash,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C03,3,one-shot trigger,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C0A,2,animated switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C20,6,motorized switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C3C,62,toilet,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C3E,24,regular dresser,current,12@1 159@2 181@9 182@25 181@89 12@104,12@1 159@2 181@9 182@25 181@89 12@104,same clip transitions
+2C3F,7,motor with coast-down,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C49,38,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C4F,39,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C54,58,clock,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C5B,12,desk,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C5C,11,desk,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C67,53,contact effect,current,12@1,12@1,same clip transitions
+2C68,63,electronic switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C6E,26,regular dresser,current,12@1 159@2 12@109,12@1 159@2 12@109,same clip transitions
+2C8D,51,launcher,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C91,8,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2C93,3,one-shot trigger,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2CA1,49,phone,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2CA3,47,piggy bank,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2CA4,56,bellpoint,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2CA8,54,bamboo grass,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2CF2,65,theremin,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2D0E,7,motor with coast-down,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2D42,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2D44,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2D4C,14,special chair,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2D61,39,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2D88,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2E58,10,appliance,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2E5E,61,effect with point light,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2EA0,51,launcher,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2ED4,44,line marker,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2EFD,7,motor with coast-down,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2F2A,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2F53,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2F92,80,game console,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2FA2,8,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+2FD8,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2FDA,1,check decoration effect,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3015,79,game console,earlier,12@1 159@2 12@9,12@1 159@2 12@9,same clip transitions
+301D,42,broadcast,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3025,9,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+302E,6,motorized switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3030,2,animated switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3038,7,motor with coast-down,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+303A,9,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3041,4,one-shot trigger,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3042,57,clock,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+304A,63,electronic switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3084,84,gossip stone,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+3085,53,contact effect,current,12@1,12@1,same clip transitions
+309B,5,special egg,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+30A0,40,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+30A6,9,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+30B5,63,electronic switch,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
+30CB,83,instruction manual,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions

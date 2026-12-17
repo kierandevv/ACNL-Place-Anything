@@ -19,6 +19,9 @@ inline void remap(Choice& c) {
 }
 
 enum class Gesture { wait, tap, grab, cancel, turnLeft, turnRight, push, pull };
+// The indoor MOVE_FTR reach runs for 18 updates before HOLD_WAIT.
+// Keep a shorter tap cutoff so releasing a partial drag cannot toggle a TV.
+constexpr unsigned tapLimit=8, grabFrames=18;
 struct Hold {
     unsigned ticks=0;
     bool done=false;
@@ -26,9 +29,9 @@ struct Hold {
         if (done) return Gesture::wait;
         if (!held) {
             done=true;
-            return ticks<8 ? Gesture::tap : Gesture::cancel;
+            return ticks<tapLimit ? Gesture::tap : Gesture::cancel;
         }
-        if (ticks<8) return ++ticks==8 ? Gesture::grab : Gesture::wait;
+        if (ticks<grabFrames) return ++ticks==grabFrames ? Gesture::grab : Gesture::wait;
         if (!relative || relative>4) return Gesture::wait;
         done=true;
         // Positive yaw is counterclockwise in map space.
@@ -36,23 +39,15 @@ struct Hold {
         return actions[relative-1];
     }
 };
-// A pull is allowed only after the player has actually stepped into
-// the next cell behind the destination. Never teleport the player.
+// Unit vector from the contact tile to the player.
 struct Retreat {
     int x=0,z=0,dx=0,dz=0;
-    unsigned frames=0;
     bool start(int ax,int az,int px,int pz) {
         x=px;
         z=pz;
         dx=px-ax;
         dz=pz-az;
-        frames=0;
         return dx*dx+dz*dz==1;
-    }
-    bool clear(float wx,float wz) const {
-        float xoff=wx-(32*x+16), zoff=wz-(32*z+16);
-        float along=dx*xoff+dz*zoff, side=dx*zoff-dz*xoff;
-        return along>=28 && along<48 && side>=-14 && side<=14;
     }
 };
 struct Target { int x, z; uint8_t rotation; };

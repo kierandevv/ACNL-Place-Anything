@@ -65,6 +65,11 @@ struct PickupCue {
     u32 player=0,actor=0;
     unsigned index=0,frames=0;
 } pickupCue;
+// A table drives its child's updates until state 6 finishes.
+struct Shrink {
+    u32 actor=0,parent=0;
+    unsigned slot=38,age=0;
+} shrinking;
 
 // Attached models use a local translation and yaw even while the actor
 // itself runs the standard turn state.
@@ -91,10 +96,11 @@ struct Grip {
     u32 player=0, actor=0;
     unsigned index=0;
     u32 pendingMenu=0;
-    unsigned menuWait=0;
+    unsigned menuWait=0,turnRemaining=0;
     outdoor::Hold hold{};
     outdoor::Retreat retreat{};
-    bool pulling=false,upper=false;
+    outdoor::Drag drag{};
+    bool upper=false;
 } grip;
 Hook matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook;
@@ -167,14 +173,16 @@ void modelMatrix(u32 node,const Transform* source) {
     auto original=reinterpret_cast<void(*)(u32,const Transform*)>(0x4EDB98);
     u32 actor=node-0x1B4;
     auto tracked=findPreview(actor);
-    if (!tracked) return original(node,source);
-    auto& trace=*tracked;
+    if (!tracked && (actor!=shrinking.actor || *reinterpret_cast<const u8*>(actor+0x5F8)!=6)) return original(node,source);
+
     // EUR MakeWorldCurveMatrix with zero yaw. The input already includes
     // furniture rotation and animation. Keep all physics in map space.
     const float pivot[]={source->m[3],source->m[7],source->m[11]};
     Transform frame;
     reinterpret_cast<void(*)(Transform*,const float*,u32)>(0x52D988)(&frame,pivot,0);
     const Transform model=outdoor::curveModel(*source,frame);
+    if (!tracked) return original(node,&model);
+    auto& trace=*tracked;
     // The pivot check for a grab at the far end needs the latest XZ,
     // even after the startup diagnostics have finished.
     trace.x.store(outdoor::fixed(pivot[0]),std::memory_order_relaxed);
@@ -220,6 +228,7 @@ const StageInfo* moduleInfo(u32 stage) {
     for (auto& trace:traces) trace.actor.store(0);
     previews=outdoor::Previews{};
     topMotion={};
+    shrinking={};
     pickupCue=PickupCue{};
     loading=stage==0;
     restoreAnnounced=false;
@@ -403,6 +412,7 @@ bool profile() {
         matches(0x6E517C,0xE5C01000) &&
         matches(0x6E5188,0xEBFFFEEC) &&
         matches(0x611E78,0xE59F0138) &&
+        matches(0x6823F8,0xEB002C8B) && matches(0x68D62C,0xE92D43F0) &&
         matches(0x677D88,0xE92D47F0) &&
         matches(0x677DC0,0xE1E090BE) &&
         matches(0x677E04,0xE3A010C4) &&
@@ -948,8 +958,6 @@ void interact(u32 player,unsigned i,u32 actor) {
         return;
     }
     switchPiece(i,actor);
-    if (!outdoor::gripOnPress(param[17]) && actionState.load()!=0xFFFF && (actionState.load()>>8)!=(actionState.load()&255))
-        playMotion(player,Motion::highSwitch);
 }
 
 int surfaceTarget(unsigned floor);
@@ -959,7 +967,7 @@ bool press(u32 player,u32 checkOnly) {
     const u32 actor=i<0 ? 0 : readyActor(i);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
-    if (topMotion.actor) return true;
+    if (topMotion.actor || pickupCue.actor) return true;
     if (!grip.player) {
         grip.player=player;
         grip.actor=actor;
@@ -1234,6 +1242,16 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     if (!validPivot(i,*bounds,pos) ||
         !outdoor::roomFor(layout,recordIndex[i],x,z) || !storedClear(*pending.get(i)) ||
         !npcFree(*pending.get(i)) || !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
+    if (pull) {
+        // Recheck the retreat after the wind-up. The translated furniture
+        // footprint alone says nothing about the space behind the player.
+        const int rx=grip.retreat.x+dx, rz=grip.retreat.z+dz;
+        const acnl_outdoor::Placement retreat{1,u16(rx),u16(rz),1,1,0};
+        if (rx<16 || rz<16 || rx>=96 || rz>=80 || !storedClear(retreat) ||
+            !npcFree(retreat) || !levelTile(rx,rz,pos[1]) ||
+            pending.slotAt(rx,rz)>=0 || !clearGround(field.context,rx,rz))
+            return MoveBlocked;
+    }
     // Match the native slide target. The actor owns interpolation,
     // its registration and the final collision transform.
     struct Slide { float x,y,z; u16 yaw; };
@@ -1242,8 +1260,10 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     target->x=pos[0]+dx*32;
     target->y=pos[1];
     target->z=pos[2]+dz*32;
-    target->yaw=dx>0 ? 0x4000 : dx<0 ? 0xC000 : dz>0 ? 0 : 0x8000;
-    if (!reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,4)) {
+    // Both native paths take the player's facing. State 5 applies
+    // negative travel along that axis while state 4 moves forward.
+    target->yaw=outdoor::slideYaw(dx,dz,pull);
+    if (!reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,pull ? 5 : 4)) {
         *target=old;
         return MoveBlocked;
     }
@@ -1282,11 +1302,36 @@ bool transferStereo(unsigned from) {
     return false;
 }
 
+void unlinkChild(u32 parent,unsigned child) {
+    if (!parent || child>=38 || !findPreview(parent) || !registered(parent)) return;
+    auto links=reinterpret_cast<u32*>(parent+0x61C);
+    for (unsigned k=0;k<4;++k)
+        if (links[k]==child) links[k]=~0u;
+}
+
+void finishShrink() {
+    const u32 actor=shrinking.actor;
+    if (!actor) return;
+    if (inTown() && shrinking.slot<38) {
+        const u32 current=reinterpret_cast<const u32*>(table)[shrinking.slot];
+        if (current==actor && *reinterpret_cast<const u8*>(actor+0x5F8)==6) {
+            if (++shrinking.age<=12) return;
+            // A missing support can stop a child's native updates.
+            reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
+        } else if (current) {
+            shrinking={};
+            return;
+        }
+        unlinkChild(shrinking.parent,shrinking.slot);
+    }
+    shrinking={};
+}
+
 // Only inspect loans during normal local play. A menu can temporarily
 // remove an item during drag and drop, so wait until the menu closes.
 // Retirement frees only the live actor. Its dresser slot and placement
 // remain owned until an explicit pickup or withdrawal.
-void retire(unsigned i,u32 actor) {
+void retire(unsigned i,u32 actor,bool pickup=false) {
     if (topMotion.actor==actor) topMotion={};
     if (grip.actor==actor) grip=Grip{};
     if (musicSource==actor && !loans[i].intact(storage()) && !transferStereo(i)) shuffleResident=0;
@@ -1294,18 +1339,20 @@ void retire(unsigned i,u32 actor) {
     // The generic actor destructor leaves the old slot in the table.
     // Clear only a reciprocal link before the game can reuse that slot.
     const auto support=layout.pieces[recordIndex[i]].support;
-    if (support) {
-        const int base=liveSlot(support-1);
-        const auto parent=base<0 ? 0 : traces[base].actor.load();
-        const auto child=actorIndex(actor);
-        if (parent && findPreview(parent) && registered(parent) && child<38 &&
-            *reinterpret_cast<const u16*>(actor+0x60C)==actorIndex(parent)) {
-            auto links=reinterpret_cast<u32*>(parent+0x61C);
-            for (unsigned k=0;k<4;++k)
-                if (links[k]==child) links[k]=~0u;
-        }
+    const int base=support ? liveSlot(support-1) : -1;
+    const u32 parent=base<0 ? 0 : traces[base].actor.load();
+    const unsigned child=actorIndex(actor);
+    const bool linked=parent && registered(parent) && child<38 &&
+        *reinterpret_cast<const u16*>(actor+0x60C)==actorIndex(parent);
+    // State 6 owns the shrink, particle, cue and final destruction.
+    if (pickup && reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,6)) {
+        shrinking.actor=actor;
+        shrinking.slot=child;
+        shrinking.parent=linked ? parent : 0;
+    } else {
+        if (linked) unlinkChild(parent,child);
+        reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     }
-    reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     traces[i].actor.store(0);
     pendingPower[i]=0;
     previews.release(i);
@@ -1404,6 +1451,63 @@ bool input(u32 player) {
     const u32 gripActor=grip.actor;
     auto stamp=reinterpret_cast<u8*>(player+0x90C);
     const bool held=(stamp[15]&0x40)!=0;
+    auto consume=[&] {
+        for (unsigned k=0;k<14;++k) stamp[k]=0;
+        stamp[16]=stamp[17]=0;
+    };
+    auto finishMove=[&] {
+        if (!held || readyActor(i)!=gripActor || facingPreview(player)!=int(i)) {
+            grip=Grip{};
+            return;
+        }
+        grip.hold.done=false;
+        playMotion(player,Motion::hold,7);
+    };
+    if (grip.turnRemaining) {
+        consume();
+        if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor)) grip=Grip{};
+        else if (!--grip.turnRemaining) finishMove();
+        return ok;
+    }
+    auto& drag=grip.drag;
+    if (drag.active()) {
+        consume();
+        if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor)) {
+            grip=Grip{};
+            return ok;
+        }
+        const auto& step=grip.retreat;
+        const int dx=drag.pull ? step.dx : -step.dx, dz=drag.pull ? step.dz : -step.dz;
+        ++drag.tick;
+        if (drag.tick==outdoor::windupFrames+1) {
+            if (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+                *reinterpret_cast<const u16*>(player+0x8CA)!=u16(drag.pull ? Motion::pullBegin : Motion::pushBegin) ||
+                readyActor(i)!=gripActor || facingPreview(player)!=int(i)) {
+                grip=Grip{};
+                return ok;
+            }
+            const auto result=grip.upper ? slideTop(i,dx,dz,drag.pull) :
+                slide(i,gripActor,dx,dz,drag.pull);
+            event=result;
+            if (result!=Push && result!=Pull) { grip=Grip{}; return ok; }
+            playMotion(player,drag.clip(),outdoor::slideFrames);
+        }
+        if (drag.finished()) {
+            // The player clip supplies root motion until the last frame.
+            // Apply the validated one-tile change once, without walking.
+            if (!grip.upper) {
+                auto pos=reinterpret_cast<float*>(player+0x14);
+                // Carry the collision origin along with the clip root.
+                // Otherwise a pull sweeps through the newly occupied tile.
+                auto previous=reinterpret_cast<float*>(player+0x20);
+                previous[0]=pos[0]=drag.x+32*dx;
+                previous[2]=pos[2]=drag.z+32*dz;
+            }
+            drag={};
+            finishMove();
+        }
+        return ok;
+    }
     if (!ok || !stamp[19] || (stamp[14]&~0x40) || !inTown() ||
         traces[i].actor.load()!=gripActor) {
         grip=Grip{};
@@ -1423,24 +1527,18 @@ bool input(u32 player) {
         }
         return ok;
     }
-    if (grip.pulling) {
-        auto& step=grip.retreat;
-        const auto pos=reinterpret_cast<const float*>(player+0x14);
-        if (!held || ++step.frames>30 || readyActor(i)!=gripActor) {
-            grip=Grip{};
-            return ok;
-        }
-        if (!step.clear(pos[0],pos[2])) return ok;
-        grip.pulling=false;
-        const auto result=slide(i,gripActor,step.dx,step.dz,true);
-        if (result==Pull) playMotion(player,Motion::pull);
-        event=result;
-    }
     if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
         grip=Grip{};
         return ok;
     }
     using outdoor::Gesture;
+    // Keep our reach at its last pose while waiting for a direction.
+    // Never extend a menu, a replacement clip or a released button.
+    if (held && !grip.hold.done && *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+        *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+        auto remaining=reinterpret_cast<u16*>(player+0x5C0);
+        if (*remaining<2) *remaining=2;
+    }
     const auto gesture=grip.hold.update(held,stamp[16]);
     itemId=requests[i].item&0xffff;
     if (gesture==Gesture::tap) {
@@ -1457,16 +1555,25 @@ bool input(u32 player) {
             interact(player,target,actor);
         } else event=WaitForActor;
     }
+    // Chairs reserve short taps for sitting. Start the reach only once
+    // the tap interval has passed, so a grab can still lead into a slide.
+    if (held && grip.hold.ticks==outdoor::tapLimit &&
+        *reinterpret_cast<const u8*>(player+0x1A9)==6)
+        playMotion(player,Motion::hold,7);
     if (gesture==Gesture::grab) {
         grip.upper=upperModifier;
         event=Grab;
-        playMotion(player,Motion::hold,12);
+        if (*reinterpret_cast<const u8*>(player+0x1A9)!=196)
+            playMotion(player,Motion::hold,7);
     }
     if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
         const bool left=gesture==Gesture::turnLeft;
         const auto result=(grip.upper || upperModifier) ? turnTop(i,left ? 1 : -1) :
             turnPiece(i,gripActor,left ? 1 : -1);
-        if (result==Turn) playMotion(player,left ? Motion::left : Motion::right);
+        if (result==Turn) {
+            playMotion(player,outdoor::turnClip(left),outdoor::turnFrames);
+            grip.turnRemaining=outdoor::turnFrames;
+        }
         event=result;
     }
     if (gesture==Gesture::push || gesture==Gesture::pull) {
@@ -1476,50 +1583,17 @@ bool input(u32 player) {
         const auto bounds=previews.cells.get(i);
         if (!bounds || !bounds->covers(contact>>16,contact&65535) ||
             !step.start(contact>>16,contact&65535,cell>>16,cell&65535)) event=MoveBlocked;
-        else if (grip.upper || upperModifier) {
+        else {
+            grip.upper=grip.upper || upperModifier;
             const bool pull=gesture==Gesture::pull;
-            const auto result=slideTop(i,pull ? step.dx : -step.dx,pull ? step.dz : -step.dz,pull);
-            if (result==Push || result==Pull) playMotion(player,pull ? Motion::pull : Motion::push);
-            event=result;
-        } else if (gesture==Gesture::push) {
-            const auto result=slide(i,gripActor,-step.dx,-step.dz,false);
-            event=result;
-            if (result==Push) {
-                playMotion(player,Motion::push);
-                grip=Grip{};
-                return ok;
-            }
-        } else {
-            const u32 map=Game::GetCurrentMap();
-            const int x=step.x+step.dx,z=step.z+step.dz;
-            auto pending=previews.cells;
-            const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(map)};
-            const float ground=*reinterpret_cast<const float*>(player+0x18);
-            const int tx=bounds->x+step.dx,tz=bounds->y+step.dz;
-            // Validate the player's retreat cell separately from the whole
-            // translated footprint. The held piece cannot occupy it.
-            size_t other=0;
-            const acnl_outdoor::Placement retreat{1,u16(x),u16(z),1,1,0};
-            if (map && x>=16 && z>=16 && tx>=16 && tz>=16 &&
-                pending.move(i,tx,tz,bounds->quarterTurns,field)==acnl_outdoor::Result::ok &&
-                outdoor::roomFor(layout,recordIndex[i],requests[i].x+step.dx,requests[i].z+step.dz) &&
-                storedClear(retreat) && storedClear(*pending.get(i)) &&
-                npcFree(retreat) && npcFree(*pending.get(i)) &&
-                !pending.get(i)->covers(x,z) && levelFootprint(*pending.get(i),ground) &&
-                pending.remove(i)==acnl_outdoor::Result::ok &&
-                pending.place(retreat,{96,80,clearGround,field.context},other)==acnl_outdoor::Result::ok &&
-                levelTile(x,z,ground)) {
-                grip.pulling=true;
-                return ok;
-            }
-            event=MoveBlocked;
+            const auto pos=reinterpret_cast<const float*>(player+0x14);
+            outdoor::Drag start{1,pull,pos[0],pos[2]};
+            if (playMotion(player,start.clip(),outdoor::windupFrames)) drag=start;
+            else event=MoveBlocked;
         }
     }
-    if (held) {
-        // Consume the stick through the turn, including the non-idle frames.
-        for (unsigned k=0;k<14;++k) stamp[k]=0;
-        stamp[16]=stamp[17]=0;
-    } else grip=Grip{};
+    if (held || drag.active()) consume();
+    else grip=Grip{};
     return ok;
 }
 
@@ -1531,7 +1605,7 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     int i=facingPreview(player);
     if (i<0) return original(player,x,z,a,b,checkOnly);
     if (checkOnly) return true;
-    if (topMotion.actor) { event=WaitForActor; return true; }
+    if (topMotion.actor || grip.actor) { event=WaitForActor; return true; }
     i=surfaceTarget(i);
     if (i<0) { event=WaitForActor; return true; }
     if (layout.carries(recordIndex[i])) { event=ClearTable; return true; }
@@ -1541,13 +1615,13 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         event=WaitForActor;
         return true;
     }
-    if (pickupCue.actor) return true;
+    if (pickupCue.actor || shrinking.actor) return true;
     const auto result=loans[i].checkReturn(storage());
     if (result!=outdoor::Return::ok) {
         event=result==outdoor::Return::full ? PocketsFull : Changed;
         return true;
     }
-    if (playMotion(player,Motion::pickup)) {
+    if (playMotion(player,outdoor::pickupClip(requests[i].layer!=0))) {
         pickupCue.player=player;
         pickupCue.actor=actor;
         pickupCue.index=i;
@@ -1558,6 +1632,7 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
 // Delay ownership transfer until the pickup cue. No player or dresser
 // mutation on an interrupted animation, scene change or a changed slot.
 void finishPickup() {
+    finishShrink();
     if (!pickupCue.actor) return;
     const auto player=pickupCue.player;
     const auto i=pickupCue.index;
@@ -1572,7 +1647,7 @@ void finishPickup() {
     const auto cue=outdoor::pickupStep(++pickupCue.frames,
         *reinterpret_cast<const u8*>(player+0x1A9),
         *reinterpret_cast<const u16*>(player+0x8CA),
-        *reinterpret_cast<const u32*>(player+0x153C));
+        *reinterpret_cast<const u32*>(player+0x153C),requests[i].layer!=0);
     if (cue==outdoor::Cue::wait) return;
     pickupCue=PickupCue{};
     if (cue!=outdoor::Cue::take) return;
@@ -1581,7 +1656,7 @@ void finishPickup() {
         event=result==outdoor::Return::full ? PocketsFull : Changed;
         return;
     }
-    retire(i,actor);
+    retire(i,actor,true);
     layout.pieces[recordIndex[i]]={};
     dirty=true;
     event=Removed;
