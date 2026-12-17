@@ -13,8 +13,8 @@ The [97 paired results](comparison.csv) cover one item from every previously uns
 
 [All 97 sampled groups](animation-audit.csv) have an outdoor tap trace from this audit. The house column uses 82 new traces and 15 earlier service references from [the original review](review.csv). The table combines passes as fixes landed. A match means the same sampled player clip IDs began on the same updates. The sampler holds A for five polls, records changes and uses B to dismiss menus. It cannot certify every model, blending, audio or all dialogue branches. Some earlier house service samples ended while still in a menu.
 
-- 92 groups matched, including the seven dresser fixtures. The earlier pass that used a shovel and the fixtures facing the wrong tile were discarded. Repeats used empty hands and the correct tile. For storage, use a closed drawer and require a complete menu cycle.
-- Five seat fixtures (2A0F, 2D42, 2D88, 2F2A and 2FD8) showed a grip on the indoor A tap. Town A intentionally still starts sitting. All five outdoor trials showed 171 → 174 → 175, then idle. A walk-up test is needed to compare seating itself. See the [separate seating measurements](seats.csv).
+- All 97 sampled A-tap sequences matched across the combined runs, including the seven dresser fixtures. The earlier pass that used a shovel and the fixtures facing the wrong tile were discarded. Repeats used empty hands and the correct tile. For storage, use a closed drawer and require a complete menu cycle.
+- R193 repeated the five seat fixtures (2A0F, 2D42, 2D88, 2F2A and 2FD8) with the same five-poll A input. All showed idle 12 on update 1, grip 159 on update 2 and idle 12 on update 8, matching the house. The earlier outdoor A shortcut started sitting. Test walking contact separately from A. See the [seat heights](seats.csv).
 - For floor and tabletop pickup, turning, push and pull, see [the measured phase timings and remaining differences](engine.md#player-and-actor-animation-audit-eur-wa-15). These inputs are outside the tap comparison.
 
 ## Switch and trigger animation pass
@@ -82,7 +82,7 @@ python tools/compare.py local/compare-inside-review-0.log local/compare-outside-
 
 The [11 seat measurements](seats.csv) cover all seven low seats in the EUR WA table plus four controls. The resident sat down, reached the seated loop, stood up and returned to idle for every row. Separate pocket tests also confirmed Display and Y pickup on all eleven items. The vertical offset is relative to the standard chair height of 16. The check uses world units. The entry and exit columns are sampled cue IDs from a muted emulator.
 
-To repeat the player test, use Pockets → Display on a clear tile, approach the front and tap A outside. Indoors, keep walking toward the placed seat. Release the stick after sitting, then move toward a clear exit. Face the seat and press Y. An NPC conversation is a different action and invalidates the attempt.
+To repeat the player test, use Pockets → Display on a clear tile, walk toward the front of the seat in both scenes. Release the stick after sitting, then move toward a clear exit. Face the seat and press Y. An NPC conversation is a different action and invalidates the attempt.
 
 Use the optional `--indoor` path in the [host checks](../README.md) with the matching `--catalog` file to compare the recorded heights and offsets to the room table. The host checks do not launch Azahar.
 

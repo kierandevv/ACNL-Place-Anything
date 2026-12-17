@@ -98,6 +98,18 @@ inline bool seatAnchor(Target chair,int px,int pz,float reach,float* out) {
     out[2]=chair.z*32+16+z*(reach-7);
     return true;
 }
+// Only a straight approach stopped at the collision face can request
+// a seat. Give native walking contact the first opportunity to take over.
+inline bool seatContact(float x,float z,float previousX,float previousZ,uint16_t yaw) {
+    if (x!=previousX || z!=previousZ) return false;
+    switch (yaw) {
+    case 0: return z>=-32 && z<=-30 && x>=-6 && x<=6;
+    case 0x4000: return x>=-32 && x<=-30 && z>=-6 && z<=6;
+    case 0x8000: return z>=30 && z<=32 && x>=-6 && x<=6;
+    case 0xC000: return x>=30 && x<=32 && z>=-6 && z<=6;
+    default: return false;
+    }
+}
 // Action 121 advances along the entry angle, then offsets seven units
 // along the final facing. The two axes differ for a side approach.
 struct SeatEntry {

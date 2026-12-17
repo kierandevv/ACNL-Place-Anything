@@ -36,7 +36,7 @@ Outdoor stereos share one song. Select the same song on a second stereo in the s
 
 Tap **A** on the conga to play individual notes.
 
-**Seating.** Approach an open side and tap **A**. Release the Circle Pad once seated, then push it toward a clear exit to stand. Face the seat again and press **Y** to pick it up.
+**Seating.** Walk into an open side to sit. Tapping **A** gives a short grip. Release the Circle Pad once seated, then push it toward a clear exit to stand. Face the seat again and press **Y** to pick it up.
 
 - **Cushions and floor seats** — The [seven low seats](docs/seats.csv) now use their individual sitting heights. Approach the floor seat from the front.
 - **Space captain’s seat** — Enter and leave from the front.

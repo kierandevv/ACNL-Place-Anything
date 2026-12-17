@@ -53,9 +53,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Replay the 37 switch and trigger groups in [the animation pass](motion.csv). Compare the first reach frame and return to idle.
 - [x] Check the native shrink on a floor TV and two tabletop TVs. Reuse the same table and verify that a second pickup removes only the upper item.
 - [x] Reproduce and fix double player displacement. Compare map and model positions at the final step across four headings and test stationary tabletop slides.
+- [x] [Measure hand and foot spacing](movement.csv) throughout two desktop TV turns, a push and a pull. Reverse the reach during recovery and use the indoor movement blend durations.
 - [ ] Compare exact hand and foot contact, off-centre grabs, every orientation and large footprints. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
 - [x] Record outdoor tap clips for [all 97 groups](animation-audit.csv), using new house measurements for 82 and earlier service references for 15. Check seven dresser cycles with empty hands.
-- [ ] Resolve the five seat tap differences while preserving seating access. Repeat 15 earlier house service traces. Check floor shrink onset, particles, placement timing and nonstandard pickup heights.
+- [x] Match the five seat A taps, verify walking entry on the space captain’s seat and match the desktop TV floor shrink on updates 1–7.
+- [ ] Repeat the 15 earlier house service traces, test all seat approaches with the new controls and compare particles, placement timing and nonstandard pickup heights.
 - [x] Enter and leave the house, verify TV resource recovery and test indoor paper tiger Display in the copied town.
 - [x] Check the pinned VapeCord Move Furniture addresses against all 34 outdoor hooks. No direct overlap was found. Optional cheat behavior still needs in-game tests.
 - [x] R16 only. Save and continue, then display again, save and quit and reload a disposable town. Verify desktop TV recovery and compare all four player inventories.

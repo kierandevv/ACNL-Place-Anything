@@ -5,10 +5,20 @@
 
 using namespace outdoor;
 int main() {
-    for (unsigned kind:{1,2,3,4,5,6,7,8,9,10,11,12,14,23,25,36,38,39,40,41,42,43,44,45,46,47,48,49,51,54,55,56,57,58,59,60,61,62,63,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
-    for (unsigned kind:{0,16,19,20,53}) assert(!gripOnPress(kind));
+    for (unsigned kind:{1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,23,25,35,36,38,39,40,41,42,43,44,45,46,47,48,49,51,54,55,56,57,58,59,60,61,62,63,65,75,76,79,80,83,84}) assert(gripOnPress(kind));
+    for (unsigned kind:{0,53}) assert(!gripOnPress(kind));
     for (unsigned kind:{2,3,4,5,6,7,8,9,10,41,42,51,61,63}) assert(gripFrames(kind)==6);
     assert(unsigned(turnClip(true))==165 && unsigned(turnClip(false))==164);
+    for (unsigned n=0;n<=turnFrames;++n) {
+        assert(returnReach(n,196,164)==(n==12));
+        assert(returnReach(n,196,165)==(n==12));
+        assert(!returnReach(n,196,159));
+        assert(!returnReach(n,6,165));
+    }
+    for (auto clip:{Motion::pushBegin,Motion::pullBegin,Motion::push,Motion::pull})
+        assert(moveBlend(clip)==3);
+    assert(moveBlend(Motion::left)==8 && moveBlend(Motion::right)==8);
+    assert(!moveBlend(Motion::pickup) && !moveBlend(Motion::pickupTop) && !moveBlend(Motion::hold));
     assert(gripFrames(80)==6 && menuGrip(80));
     assert(gripFrames(79)==7 && menuGrip(79));
     for (unsigned script=0;script<6;++script)
@@ -49,7 +59,8 @@ int main() {
     assert(pickupStep(4,196,166,3,false)==Cue::cancel);
     assert(pickupStep(2,196,37,1)==Cue::take);
     assert(pickupStep(1,6,12,88)==Cue::wait);
-    assert(pickupStep(2,196,37,0)==Cue::wait);
+    assert(pickupStep(1,196,37,0)==Cue::take);
+    assert(pickupStep(1,196,166,0,true)==Cue::wait);
     assert(pickupStep(7,196,37,6)==Cue::take);
     assert(pickupStep(7,196,168,6)==Cue::cancel);
     assert(pickupStep(7,6,37,6)==Cue::cancel);

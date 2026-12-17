@@ -17,6 +17,7 @@ bool loadPose(u32 tableAddr,u32 stageHeap) {
     return regular && !pending;
 }
 
+using PlayPose=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u8,float,float,float,float,float,u8);
 bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr) {
     if (!player || !inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) return false;
     const u16 id=static_cast<u16>(motion);
@@ -27,7 +28,23 @@ bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr) {
     typedef bool (__attribute__((pcs("aapcs-vfp"))) *Start)(u32,u16,u8,const u16*,float,u8,s16,int);
     // State 6 plays the furniture's own pickup sound.
     const int effect=-1;
-    return reinterpret_cast<Start>(0x677D88)(player,id,4,yaw,6.f,0,frames,effect);
+    if (!reinterpret_cast<Start>(0x677D88)(player,id,4,yaw,6.f,0,frames,effect)) return false;
+    // Action 196 defaults to six frames of blending. Set the native
+    // movement duration before the first model update, retaining its lock.
+    const auto blend=outdoor::moveBlend(motion);
+    if (blend && *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+        *reinterpret_cast<const u16*>(player+0x8CA)==id)
+        reinterpret_cast<PlayPose>(0x68D62C)(player,id,0,0,0.f,1.f,float(blend),6.f,6.f,15);
+    return true;
+}
+
+// The turn bank contains the outward reach. Reverse it for the return
+// half without restarting the action, rotating twice or unlocking input.
+void finishTurnPose(u32 player,unsigned remaining) {
+    const auto clip=*reinterpret_cast<const u16*>(player+0x8CA);
+    if (!outdoor::returnReach(remaining,*reinterpret_cast<const u8*>(player+0x1A9),clip) ||
+        *reinterpret_cast<const u16*>(player+0x5E2)!=clip) return;
+    reinterpret_cast<PlayPose>(0x68D62C)(player,clip,0,0,0.f,-1.f,2.f,6.f,6.f,15);
 }
 
 // AcPlayer::PlayAnim changes the rendered pose without replacing the
@@ -36,8 +53,7 @@ bool drawerClip(u32 player,u16 id,bool waiting,bool closing) {
     const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
     const auto banks=*reinterpret_cast<const u16*>(humanTable+0x35E2);
     if ((id!=159 && (id<179 || id>184)) || !outdoor::motionReady(Motion(id),banks,clips[4*id],clips[4*12])) return false;
-    using Play=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u8,float,float,float,float,float,u8);
-    return reinterpret_cast<Play>(0x68D62C)(player,id,waiting ? 1 : 0,0,id==159 ? 6.f : 0.f,
+    return reinterpret_cast<PlayPose>(0x68D62C)(player,id,waiting ? 1 : 0,0,id==159 ? 6.f : 0.f,
         closing ? -1.f : 1.f,2.f,6.f,6.f,15);
 }
 

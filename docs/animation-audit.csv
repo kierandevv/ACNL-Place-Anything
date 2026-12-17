@@ -7,7 +7,7 @@ item,kind,family,house reference,house clip@update,town clip@update,comparison
 29F2,1,decoration,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 29F6,23,regular dresser,current,12@1 159@2 179@9 180@19 179@89 12@98,12@1 159@2 179@9 180@19 179@89 12@98,same clip transitions
 2A07,59,clock,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
-2A0F,19,front seat,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2A0F,19,front seat,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2A38,23,regular dresser,current,12@1 159@2 179@9 180@19 179@89 12@98,12@1 159@2 179@9 180@19 179@89 12@98,same clip transitions
 2A4B,39,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2A5F,41,broadcast,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
@@ -63,21 +63,21 @@ item,kind,family,house reference,house clip@update,town clip@update,comparison
 2CA8,54,bamboo grass,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2CF2,65,theremin,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2D0E,7,motor with coast-down,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
-2D42,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2D42,20,stool,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2D44,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2D4C,14,special chair,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2D61,39,music player,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
-2D88,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2D88,20,stool,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2E58,10,appliance,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2E5E,61,effect with point light,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2EA0,51,launcher,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2ED4,44,line marker,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2EFD,7,motor with coast-down,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
-2F2A,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2F2A,20,stool,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2F53,55,display furniture,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2F92,80,game console,earlier,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2FA2,8,opening and closing,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
-2FD8,20,stool,current,12@1 159@2 12@8,12@1 171@7 174@32 175@74 12@101,grip indoors / sit outdoors
+2FD8,20,stool,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 2FDA,1,check decoration effect,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions
 3015,79,game console,earlier,12@1 159@2 12@9,12@1 159@2 12@9,same clip transitions
 301D,42,broadcast,current,12@1 159@2 12@8,12@1 159@2 12@8,same clip transitions

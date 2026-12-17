@@ -366,8 +366,6 @@ void report() {
         messages[code], itemId.load(), used.load(), blocks.load(), blockBytes.load(),
         progress.load(),managerPtr.load(),poolPtr.load(),
         route.load(),dllSpace.load(),netSpace.load(),tvTable.load(),tvMethod.load(),facing.load(),origin.load(),destination.load());
-    if (code==Seat || code==SeatBusy)
-        text+=Utils::Format("Seat height %u reach x100 %u\n",actionTable.load(),actionMethod.load());
     if (code==Switched || code==NoSwitch || code==Declined)
         text+=Utils::Format("Switch table %08X method %08X state %04X\n",
                             actionTable.load(),actionMethod.load(),actionState.load());
@@ -936,29 +934,8 @@ void interact(u32 player,unsigned i,u32 actor) {
     }
     // The instrument sounded on press. Release must not replay the note.
     if (group==Family::Instrument) return;
-    if (group==Family::Seat && outdoor::frontChair(param[17],param[23]&15)) {
-        const auto height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
-        float seat[]={0,*reinterpret_cast<const float*>(player+0x18),0};
-        const u32 cell=origin.load();
-        const u32 contact=destination.load();
-        outdoor::Target target{int(contact>>16),int(contact&65535),piece.rotation};
-        outdoor::SeatEntry entry;
-        const float reach=*reinterpret_cast<const float*>(0x94DF14);
-        // Room parameters can be absent in town. SetChairDistAt then uses 16.
-        const bool ready=outdoor::seatHeightAllowed(param[17],param[23]&15,height) &&
-                entry.resolve(param[17],param[23]&15,target,
-                cell>>16,cell&65535,reach,seat);
-        actionTable=height;
-        actionMethod=outdoor::fixed(reach);
-        itemId=piece.item&0xffff;
-        if (!ready) {
-            event=SeatBusy;
-            return;
-        }
-        using Sit=bool(*)(const float*,u32,u32,u32);
-        event=reinterpret_cast<Sit>(0x5C4E40)(seat,entry.angle,entry.side,0) ? Seat : SeatBusy;
-        return;
-    }
+    // Contact owns entry, including approach direction, height and exit.
+    if (group==Family::Seat) return;
     switchPiece(i,actor);
 }
 
@@ -1436,6 +1413,33 @@ void reconcile(u32 player) {
     }
 }
 
+// Some chairs stop the walking action at the collision face without
+// ever requesting action 121. Reuse the native sit request on contact.
+void walkToSeat(u32 player) {
+    const auto stamp=reinterpret_cast<const u8*>(player+0x90C);
+    if (!stamp[19] || stamp[16]!=1 || stamp[14] || stamp[15]) return;
+    const auto pos=reinterpret_cast<const float*>(player+0x14);
+    if (pos[0]!=pos[3] || pos[2]!=pos[5]) return;
+    const int i=facingPreview(player);
+    if (i<0 || !readyActor(i)) return;
+    const auto& piece=requests[i];
+    const auto param=parameters(&piece.item);
+    if (!param || !outdoor::frontChair(param[17],param[23]&15)) return;
+    const u32 cell=origin.load(), contact=destination.load();
+    outdoor::Target target{int(contact>>16),int(contact&65535),piece.rotation};
+    const float x=target.x*32+16, z=target.z*32+16;
+    if (!outdoor::seatContact(pos[0]-x,pos[2]-z,pos[3]-x,pos[5]-z,facing.load())) return;
+    const int height=reinterpret_cast<int(*)(const u32*)>(0x768CE4)(&piece.item);
+    float seat[]={0,pos[1],0};
+    outdoor::SeatEntry entry;
+    if (!outdoor::seatHeightAllowed(param[17],param[23]&15,height) ||
+        !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535,
+                       *reinterpret_cast<const float*>(0x94DF14),seat)) return;
+    using Sit=bool(*)(const float*,u32,u32,u32);
+    itemId=piece.item&0xffff;
+    event=reinterpret_cast<Sit>(0x5C4E40)(seat,entry.angle,entry.side,0) ? Seat : SeatBusy;
+}
+
 void restoreVillage(u32 player);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
@@ -1443,6 +1447,8 @@ bool input(u32 player) {
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     if (ok && player && (progress.load()&15)==15) {
         if (!loading) reconcile(player);
+        if (!loading && !grip.actor && used.load() &&
+            *reinterpret_cast<const u8*>(player+0x1A9)==13) walkToSeat(player);
         if (!grip.actor && ++delay>=12) {
             delay=0;
             restoreVillage(player);
@@ -1469,6 +1475,7 @@ bool input(u32 player) {
         consume();
         if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor)) grip=Grip{};
         else if (!--grip.turnRemaining) finishMove();
+        else finishTurnPose(player,grip.turnRemaining);
         return ok;
     }
     auto& drag=grip.drag;
@@ -1563,8 +1570,7 @@ bool input(u32 player) {
             interact(player,target,actor);
         } else event=WaitForActor;
     }
-    // Chairs reserve short taps for sitting. Start the reach only once
-    // the tap interval has passed, so a grab can still lead into a slide.
+    // A contact-only target can still transition to a long grab.
     if (held && grip.hold.ticks==outdoor::tapLimit &&
         *reinterpret_cast<const u8*>(player+0x1A9)==6)
         playMotion(player,Motion::hold,7);
@@ -1634,6 +1640,9 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         pickupCue.player=player;
         pickupCue.actor=actor;
         pickupCue.index=i;
+        // StartAnimation installs action 196 synchronously. Sample floor
+        // contact now so the actor starts shrinking on its first update.
+        if (!requests[i].layer) finishPickup();
     } else event=Busy;
     return true;
 }

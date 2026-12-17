@@ -76,6 +76,14 @@ int main() {
             assert(entry.resolve(19,1,chair,40,40,31,seat)==(turn==2));
         }
     }
+    assert(seatContact(0,31,0,31,0x8000));
+    assert(seatContact(-31,0,-31,0,0x4000));
+    assert(seatContact(31,0,31,0,0xC000));
+    assert(seatContact(0,-31,0,-31,0));
+    assert(!seatContact(0,31,0,32,0x8000));
+    assert(!seatContact(0,38,0,38,0x8000));
+    assert(!seatContact(0,31,0,31,0));
+    assert(!seatContact(9,31,9,31,0x8000));
     Hold tap{};
     assert(tap.update(true,2)==Gesture::wait && tap.update(false,0)==Gesture::tap);
     assert(tap.update(false,0)==Gesture::wait);

@@ -838,7 +838,7 @@ In the house, left input produced clip 165, right input 164. Each action 104 las
 
 On the isolated town copy, the desktop TV moved north from Z 1712 to 1680 and back. The player stayed at X 2736, moved from Z 1750 to 1718 and back and kept yaw 8000. Changing the stick to left during the push and right during the pull never started a walk during travel. Early release during the reach produced no slide. A blocked retreat kept both positions. Holding through two turns produced two clip 165 turns in one direction and two clip 164 turns in the other, with one grip sample between them. A short tap still switched the screen. The grip threshold follows the 18-update reach in the house. Releasing after the tap window but before the grab cancels the input.
 
-The tabletop test exposed a separate failure. Clearing the parent link at the start of pickup left the flat-screen TV drawn after ownership returned. The parent must keep updating the child until state 6 destroys it. The plugin now keeps the link through the shrink and clears a stale slot after removal. A flat-screen TV (2D31) and desktop TV (2F28) used the same spot in succession. Both reached scales 0.857, 0.714, 0.571, 0.428, 0.285, 0.142 and zero at frames 4–10. On the floor, state 6 appeared on frames 2–8 outdoors and 1–7 inside. The one-update delay preserves the guard on the player's accepted pickup action. The audio and particle requests come from the native actor. Sound and particle appearance still need separate comparison.
+The tabletop test exposed a separate failure. Clearing the parent link at the start of pickup left the flat-screen TV drawn after ownership returned. The parent must keep updating the child until state 6 destroys it. The plugin now keeps the link through the shrink and clears a stale slot after removal. A flat-screen TV (2D31) and desktop TV (2F28) used the same spot in succession. Both reached scales 0.857, 0.714, 0.571, 0.428, 0.285, 0.142 and zero at frames 4–10. On the floor, state 6 appeared on frames 2–8 outdoors and 1–7 inside. R193 below removes that delay. The audio and particle requests come from the native actor. Sound and particle appearance still need separate comparison.
 
 ### Storage references
 
@@ -869,3 +869,31 @@ In an isolated Azahar town, log actor position (+0x14), previous position (+0x20
 | Pull | 31.8 | 0.0 | 32.1 | 0.8 |
 
 R192 recorded 12 completed floor steps with both directions of travel on all four headings. At the handoff, actor XZ advanced 32 units and the map position stayed within 0.4 units of the new actor position. A TV on a ranch table slid away and back without changing player XZ. This is an emulator regression check for the recorded cases. Other footprints and physical hardware still need testing.
+
+
+### Walk-up seating and pickup onset (R193–194)
+
+A short press on a seat now plays the grip. The native walk-up can seat the player on a cushion, but the space captain’s seat stopped a northbound player 31 units from its center through 55 polls. The walking fallback checks local action 13, forward stick, no buttons, stationary XZ, cardinal alignment and a ready seat at the collision face. It reuses the approach and height checks and calls the existing sit request. The game owns entry and exit. No additional hook or model bank is required.
+
+In R194 a tap on 2E51 returned from 159 to idle. Walking north then reached clip 171 at tick 1927 and seated clip 174 at 1952, centered at (2736,1712). The resident stood up toward the south and Y returned the chair. Repeat with side, corner, blocked and non-cardinal approaches before signing off the full seat catalog.
+
+The EUR WA StartAnimation path writes action 196 at 0x64CCDC and resets its frame counter before returning. Check the action, requested clip, resident and actor at that point for floor pickups. The earlier service-only check missed frame zero. The captain’s seat and desktop TV now shrink over updates 1–7. On the TV the recorded scale in thousandths was 857, 714, 571, 428, 285, 142, 0 in both rooms. The visible player clip still reads 12 on update 1 and 37 on update 2. The tabletop cue still waits for frame 3 of requested clip 166. A full-pocket Y request left the tabletop TV in place.
+
+### Player pose comparison (EUR WA, R194–196)
+
+A clip can play in the right state and still stop at the wrong pose. In R194 the resident's hands spread from 8 to 20 units apart during both desktop TV turns and stayed there. Indoors they returned to 8. R195 reverses the same clip halfway through the 24-update action. The check requires action 196 and matching requested and displayed turn IDs. Input remains locked, with one rotation of the furniture. A reverse request only changes the player pose.
+
+The measurement build reads five bone positions through the same routine used by the game at 0x6541C8. At each input poll it records the tick, room, then XYZ for the base, left hand, right hand, left foot and right foot, in hundredths of a unit. The normal plugin contains no bone sampler. For a north-facing TV, align the first travel or turn action frame 1 in each scene. The outdoor displayed clip field can lag the request one update. Never align by searching for the smallest error.
+
+Use `python tools/compare_pose.py house.log town.log HOUSE_TICK TOWN_TICK FRAMES` with 25 updates for travel or 24 for turning. The comparison takes the largest absolute difference among ten pairwise distances on each update. It detects changes in limb spacing even across scenes with different cameras. It cannot detect a rigid displacement of the whole player, so also check model position against the actor, map and furniture pivot. Quantization, walking approach and the previous pose affect the results.
+
+R196 uses the EUR WA indoor blend durations. The four slide literals at ModuleIndoor +0x52180, +0x52284, +0x53858 and +0x5390C import 3.0 from 0x844FF8. The turn literal at +0x53110 imports 8.0 from 0x844FF0. Action 196 defaults to 6.0. Keep the lock and apply the appropriate duration before the first model update. Only movement clips get the override. The [per-update comparison](movement.csv) uses a desktop TV 31 units from the player, with R194 indoors and R194 / R196 outdoors.
+
+| Motion | House start | Old town start | New town start | Old peak | New peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Push | 3911 | 6974 | 2020 | 0.752 | 0.119 |
+| Pull | 3675 | 7036 | 2080 | 1.723 | 0.095 |
+| Left input | 4631 | 7086 | 2132 | 12.020 | 0.424 |
+| Right input | 4687 | 7152 | 2202 | 12.020 | 0.422 |
+
+Both steps changed player Z by 32 units. The model base changed by 0.8 units across each handoff. Floor TV pickup shrank on updates 1–7 and tabletop TV pickup on updates 4–10. R196 also confirmed grip followed by walking entry on an exotic bench at (2000,2192). These are measured differences on the EUR WA emulator. They do not establish identical motion for every item or approach.

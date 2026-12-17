@@ -16,6 +16,19 @@ inline uint16_t slideYaw(int dx,int dz,bool pull) {
 // Clip names describe the turn, not the stick direction.
 inline Motion turnClip(bool stickLeft) { return stickLeft ? Motion::right : Motion::left; }
 constexpr unsigned turnFrames=24;
+// ModuleIndoor imports different morph durations for slides and turns.
+inline unsigned moveBlend(Motion clip) {
+    switch (clip) {
+    case Motion::pullBegin: case Motion::pull:
+    case Motion::pushBegin: case Motion::push: return 3;
+    case Motion::left: case Motion::right: return 8;
+    default: return 0;
+    }
+}
+inline bool returnReach(unsigned remaining,uint8_t action,uint16_t clip) {
+    return remaining==turnFrames/2 && action==196 &&
+           (clip==uint16_t(Motion::left) || clip==uint16_t(Motion::right));
+}
 struct Drag {
     unsigned tick;
     bool pull;
@@ -35,6 +48,8 @@ inline bool gripOnPress(unsigned kind) {
     switch (family(kind)) {
     // Ordinary floor switches use the same reach as a grip. The high
     // switch is a separate indoor target, never inferred from a state change.
+    case Family::Seat:
+    case Family::Bed:
     case Family::Switch:
     case Family::Trigger:
     case Family::Motor:
@@ -95,7 +110,7 @@ inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,b
         return age<=2 ? Cue::wait : Cue::cancel;
     if (frame>6) return Cue::cancel;
     // The actor updates on the tick following the validated hand cue.
-    return frame>=(top ? 3u : 1u) ? Cue::take : Cue::wait;
+    return top && frame<3 ? Cue::wait : Cue::take;
 }
 inline bool motionReady(Motion motion,uint16_t banks,uint32_t clip,uint32_t idle) {
     const unsigned id=static_cast<unsigned>(motion);
