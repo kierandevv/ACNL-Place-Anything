@@ -113,6 +113,7 @@ struct TopMotion {
 void finishPickup();
 Hook inputHook, resetHook, shortResetHook, commitHook, prepareHook, prepareNetHook, startSaveHook;
 outdoor::Layout layout{};
+bool entryFade=false;
 bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false, storedAnnounced=false;
 // Keep the idle scan cheap. After a successful transition, spread the
 // rest of the cluster over separate updates without waiting a full poll.
@@ -326,6 +327,7 @@ const StageInfo* moduleInfo(u32 stage) {
     shrinking={};
     pocketSound={};
     pickupCue=PickupCue{};
+    entryFade=false;
     loading=stage==0;
     restoreAnnounced=storedAnnounced=false;
     stream=outdoor::Stream{};
@@ -1125,6 +1127,7 @@ void committed(u32 step) {
 // The dresser is the only owner across stage teardown. The layout contains
 // no actor or player pointers. Do not put displayed items back on unload.
 void unload(u32 anim) {
+    entryFade=false;
     loading=false;
     if (!dirty) layout={};
     reinterpret_cast<void(*)(u32)>(0x4EC598)(anim);
@@ -1138,11 +1141,13 @@ int facingPreview(u32 player) {
     return previews.cells.slotAt(target.x,target.z);
 }
 
-u32 readyActor(unsigned i,bool reachOnly=false) {
+using outdoor::ActorUse;
+u32 readyActor(unsigned i,ActorUse use=ActorUse::Interaction) {
     auto& trace=traces[i];
     const u32 actor=trace.actor.load();
     if (!actor || !registered(actor) || findPreview(actor)!=&trace ||
-        trace.matrices.load()<(reachOnly && !requests[i].type ? 1u : 30u) || *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
+        trace.matrices.load()<outdoor::requiredMatrices(use,requests[i].type!=0) ||
+        *reinterpret_cast<const u8*>(actor+0xE)!=1 ||
         *reinterpret_cast<const u8*>(actor+0xF) ||
         *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return 0;
     return actor;
@@ -1385,7 +1390,7 @@ int surfaceTarget(unsigned floor);
 
 bool press(u32 player,u32 checkOnly) {
     const int i=facingPreview(player);
-    const u32 actor=i<0 ? 0 : readyActor(i,true);
+    const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
     if (topMotion.actor || pickupCue.actor) return true;
@@ -1397,7 +1402,7 @@ bool press(u32 player,u32 checkOnly) {
         const int target=surfaceTarget(i);
         const auto hit=target<0 ? 0 : readyActor(target);
         // Never dispatch an interaction against a partial restore. The child
-        // may still need its parent to reach 30 matrices before it can spawn.
+        // may still be initializing even when the table is fully interactive.
         if (!hit) {
             grip.waiting=true;
             grip.upper=upperModifier;
@@ -1445,15 +1450,18 @@ int surfaceTarget(unsigned floor) {
     return top==layoutSlots ? int(floor) : liveSlot(top);
 }
 
-bool canSupport(unsigned i,const u32* item) {
+bool supportsItem(unsigned i,u32 actor,const u32* item) {
     const auto bounds=previews.cells.get(i);
-    const auto actor=readyActor(i);
     const auto param=parameters(item);
     if (!actor || !bounds || !param || (param[23]&15)>2 ||
         ((param[25]>>4)!=2 && (param[25]>>4)!=3) ||
         !reinterpret_cast<bool(*)(u32)>(gameSite(0x75123C))(actor)) return false;
     const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&requests[i].item);
     return indoor && indoor[3];
+}
+
+bool canSupport(unsigned i,const u32* item) {
+    return supportsItem(i,readyActor(i),item);
 }
 
 bool canCarry(unsigned i) {
@@ -1863,17 +1871,17 @@ void checkAttachment(unsigned i) {
     const auto support=layout.pieces[recordIndex[i]].support;
     if (!support) return;
     const int base=liveSlot(support-1);
-    if (base<0 || !canSupport(base,&requests[i].item)) return;
-    const u32 parent=readyActor(base);
-    if (!parent) return;
+    if (base<0) return;
+    const u32 parent=readyActor(base,ActorUse::Restore);
+    if (!parent || !supportsItem(base,parent,&requests[i].item)) return;
     auto links=reinterpret_cast<u32*>(parent+0x61C);
     outdoor::linkChild(links,links[4],actorIndex(parent),actorIndex(actor),
         *reinterpret_cast<const u16*>(actor+0x60C));
 }
 
-void reconcile(u32 player) {
+void reconcile(u32 player,bool entering=false) {
     if (!used.load() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
-        !inTown() || Game::BaseInvPointer()) return;
+        !(entering ? offlineTown() : inTown()) || Game::BaseInvPointer()) return;
     const auto inventory=storage();
     if (!inventory.dresser || !layout.key) return;
     // Most updates only compare owned dresser slots. Recompute the 44-byte
@@ -1881,21 +1889,28 @@ void reconcile(u32 player) {
     bool verified=false;
     for (auto bits=liveActors.occupied;bits;) {
         const unsigned i=outdoor::ActiveSet::take(bits);
+        const bool attach=requests[i].layer && !requests[i].type &&
+                          traces[i].matrices.load(std::memory_order_relaxed)<30;
+        // During the fade only restore effects and parent links. Keep
+        // inventory changes and retirements on the normal input path.
+        if (entering && (requests[i].type || (!attach && !pendingPower[i]))) continue;
         auto& loan=loans[i];
         if (!loan.owner || loan.owner!=inventory.bag) continue;
         const bool intact=loan.intact(inventory);
-        const bool attach=intact && requests[i].layer && !requests[i].type &&
-                          traces[i].matrices.load(std::memory_order_relaxed)<30;
+        if (entering && !intact) continue;
         if (intact && !attach && !pendingPower[i]) continue;
         if (!verified) {
             if (resident(inventory)!=layout.key) return;
             verified=true;
         }
-        if (attach) checkAttachment(i);
+        if (intact && attach) checkAttachment(i);
         if (intact && !pendingPower[i]) continue;
-        const u32 actor=readyActor(i);
+        // A restored model can apply its saved state once initialized.
+        // Keep the original wait for pocket throws and interactive actions.
+        const u32 actor=readyActor(i,intact ? ActorUse::Restore : ActorUse::Interaction);
         if (!actor) continue;
         if (intact) {
+            if (entering && layout.pieces[recordIndex[i]].song && Game::IsRoomLoading()) continue;
             const auto remaining=pendingPower[i];
             pendingPower[i]=0;
             auto& saved=layout.pieces[recordIndex[i]];
@@ -1975,9 +1990,13 @@ bool input(u32 player) {
     if (topMotion.actor && !topMotion.delta && (progress.load()&15)==15 &&
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     // The village manager and map are available during the door fade,
-    // before the general room-loading flag clears. Only restore here.
-    if (!ok && player && loading && (progress.load()&15)==15 &&
+    // before the general room-loading flag clears. The last spawn can
+    // end loading before its first matrix, so keep settling saved states
+    // for the rest of the door action.
+    if (!ok && player && (loading || entryFade) && (progress.load()&15)==15 &&
         *reinterpret_cast<const u8*>(player+0x1A9)==72 && arena.ready(*reinterpret_cast<const u32*>(manager))) {
+        entryFade=true;
+        reconcile(player,true);
         // Each request still checks the live heaps and accounts for
         // every pending model. Never spin on a blocked or retiring actor.
         if (untilPoll>1) --untilPoll;
@@ -1988,6 +2007,7 @@ bool input(u32 player) {
         }
     }
     if (ok && player && (progress.load()&15)==15) {
+        entryFade=false;
         if (!loading) reconcile(player);
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
         if (!outdoor::sittingAction(action)) sittingActor=0;
@@ -2101,7 +2121,7 @@ bool input(u32 player) {
         return ok;
     }
     if (grip.waiting) {
-        if (facingPreview(player)!=int(i) || readyActor(i,true)!=gripActor ||
+        if (facingPreview(player)!=int(i) || readyActor(i,ActorUse::Reach)!=gripActor ||
             *reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
             *reinterpret_cast<const u16*>(player+0x8CA)!=u16(Motion::hold)) {
             grip=Grip{};
@@ -2415,8 +2435,10 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz,bool probe=
     size_t index;
     if (p.support) {
         const int base=liveSlot(p.support-1);
-        if (base<0 || !readyActor(base)) return Waiting;
-        if (!canSupport(base,&p.item) ||
+        if (base<0) return Waiting;
+        const auto parent=readyActor(base,ActorUse::Restore);
+        if (!parent) return Waiting;
+        if (!supportsItem(base,parent,&p.item) ||
             !layout.fitsOn(p.support-1,*previews.cells.get(base),bounds,surfaceShape,n)) return Stored;
         if (probe) return Listed;
         if (!previews.reserveTop(index)) return Stored;

@@ -31,6 +31,8 @@ if ($Action -eq 'Package') {
     Copy-OutdoorVerified "$repo/LICENSE.md" "$package/../VapeCord-LICENSE.md"
     Copy-OutdoorVerified "$PSScriptRoot/docs/hardware.md" "$package/../README.md"
     Copy-OutdoorVerified "$PSScriptRoot/docs/recovery.md" "$package/../recovery.md"
+    Copy-OutdoorVerified "$PSScriptRoot/docs/restoration.md" "$package/../restoration.md"
+    Copy-OutdoorVerified "$PSScriptRoot/docs/restoration.csv" "$package/../restoration.csv"
     if ($Hardware32) {
         Copy-OutdoorVerified "$PSScriptRoot/docs/hardware32.md" "$package/../hardware32.md"
         Copy-OutdoorVerified "$PSScriptRoot/docs/hardware32.csv" "$package/../hardware32.csv"

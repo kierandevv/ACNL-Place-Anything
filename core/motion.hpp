@@ -148,6 +148,13 @@ inline Visual visualType(uint16_t id,uint8_t kind,uint8_t flags) {
     if (family(kind)==Family::Effect) return lit ? Visual::LitEffect : Visual::Effect;
     return lit ? Visual::Lamp : Visual::None;
 }
+// A stationary restore owns its model once the first transform arrives.
+// A new Display is still in flight. Interaction keeps the full warm-up.
+enum class ActorUse { Interaction, Reach, Restore };
+constexpr unsigned requiredMatrices(ActorUse use,bool thrown) {
+    return !thrown && use!=ActorUse::Interaction ? 1u : 30u;
+}
+
 // An actor can start powered before the saved switch is applied.
 // Prevent a saved-off lamp from briefly winning nearest-light selection.
 inline bool restoringDark(bool pending,unsigned saved) {

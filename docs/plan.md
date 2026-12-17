@@ -78,6 +78,12 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Cache nearby candidates and audit remote dresser ownership in slices.
 - [x] Test cold starts, both save paths, repeated building visits, high record indices, pressure and walking in isolated Azahar copies. See [test results](streaming.md).
 
+## Seamless restoration
+
+- [x] Restore saved lighting, power and tabletop links during the door fade. Retain the normal interaction and pocket throw checks.
+- [x] Verify [mixed layouts, repeated transitions and cold saves](restoration.md) on Azahar, including a two-cell tabletop TV, active stereo, dark lamps and appliances.
+- [ ] Compare the opening circle and lighting on physical hardware and check additional model sets.
+
 ## Phase 3 • hardware trials
 
 - [x] Build and package separate combined plugins for both European title folders, with an optional benchmark. Verify install and rollback in temporary SD folders.

@@ -10,6 +10,8 @@ Use pockets → furniture → **Display** as before. No new menu, cheat setting 
 
 ## Furniture during the door fade
 
+[Power and tabletop restoration](restoration.md) covers the subsequent fix for delayed shades, power and parent links.
+
 Previously, restoration waited for normal player input and then polled every twelve updates. Blocked tiles could add a full poll interval each. On a cold start or a house exit the mod now starts during the opening circle. It waits for the village manager, local player, map, offline state and resident inventory. Only the restore path can run during the loading flag, while the door action (72) still owns input. Ordinary placement and interactions still require a fully loaded room.
 
 At most four requests run per door update. Each request rechecks the model and graphics space including outstanding actors. A blocked or retiring piece ends the batch. Subsequent updates can try other records. If a pass exhausts its candidates with temporary deferrals, retry after three updates during the door animation. See the [endurance tests](endurance.md). Repeated blocked-tile alerts are limited to one during this early pass. If the door window is unavailable the normal input path polls immediately on entry. Walking, actor caps, save files and model quality are unchanged.

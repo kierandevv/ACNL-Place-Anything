@@ -14,6 +14,8 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 [32-piece endurance tests](docs/endurance.md) cover memory recovery, repeated house visits, simultaneous devices and cold saves.
 
+[Power and tabletop restoration](docs/restoration.md) applies saved states while the opening circle expands.
+
 ## 3DS hardware trial
 
 [Developed town tests](docs/developed.md) cover custom buildings, a native actor blocking restoration and cold reloads at 32 pieces.

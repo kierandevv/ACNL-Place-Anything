@@ -96,6 +96,10 @@ int main() {
     }
     assert(lampType(0x2C7E,1,0x16) && lampType(0x2FAA,1,0x1A));
     assert(!lampType(0x2B2B,1,0x0E) && !lampType(0x2C51,59,0x30));
+    for (auto use:{ActorUse::Restore,ActorUse::Reach,ActorUse::Interaction}) {
+        assert(requiredMatrices(use,true)==30);
+        assert(requiredMatrices(use,false)==(use==ActorUse::Interaction ? 30 : 1));
+    }
     assert(restoringDark(true,1) && !restoringDark(false,1));
     assert(!restoringDark(true,0) && !restoringDark(true,2));
     assert(visualType(0x2C7C,61,0x2E)==Visual::LitEffect);

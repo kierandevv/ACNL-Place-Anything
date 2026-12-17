@@ -76,7 +76,7 @@ u32 lightUpdate(u32 light) {
     // neither a player lookup nor a scan of the furniture table.
     if (!liveActors.visual && !*on && *end==0.f) return regular;
     outdoor::NearestLamp lamp;
-    if ((progress.load()&15)==15 && inTown()) {
+    if ((progress.load()&15)==15 && (entryFade ? offlineTown() : inTown())) {
         const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
         const u32 tv=tvTable.load();
         if (player && outdoor::linkedTable(tv)) for (auto bits=liveActors.visual;bits;) {
