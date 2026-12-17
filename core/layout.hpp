@@ -14,7 +14,8 @@ struct Record {
     uint8_t song; // 0 silent, otherwise registered track index + 1
     uint8_t support; // 0 floor, otherwise one-based layout record of the table
 };
-constexpr unsigned layoutSlots=24;
+// Every saved placement has one of the resident's 180 dresser items.
+constexpr unsigned layoutSlots=180, oldSlots=24, oldSize=16+10*oldSlots;
 constexpr unsigned priorSize=46;
 struct Layout {
     uint32_t key, generation;
@@ -122,6 +123,8 @@ struct Layout {
 
     bool valid() const {
         if (!key) return false;
+        uint32_t shelves[6]={};
+        bool music=false;
         for (unsigned i=0;i<layoutSlots;++i) {
             const Record& p=pieces[i];
             if (p.song>songCount || p.power>2 || (p.song && p.power)) return false;
@@ -139,8 +142,11 @@ struct Layout {
                 for (unsigned j=0;j<i;++j)
                     if (pieces[j].support && pieces[j].x==p.x && pieces[j].z==p.z) return false;
             }
-            for (unsigned j=0;j<i;++j)
-                if ((pieces[j].item && pieces[j].shelf==p.shelf) || (pieces[j].song && p.song)) return false;
+            auto& word=shelves[p.shelf/32];
+            const uint32_t bit=1u<<(p.shelf%32);
+            if ((word&bit) || (music && p.song)) return false;
+            word|=bit;
+            if (p.song) music=true;
         }
         return true;
     }
@@ -170,30 +176,35 @@ inline uint32_t residentKey(const uint8_t* id) {
 inline bool backed(const Record& p,Storage s) {
     return p.item && s.bag && s.dresser && p.shelf<180 && s.dresser[p.shelf]==p.item;
 }
-// Load at eight tiles and retire past eleven
+// Preload a fringe around the view and retain a wider band
 // so walking across the threshold does not rebuild on every step.
-constexpr unsigned loadRadius=8, keepRadius=11;
+constexpr unsigned loadRadius=10, keepRadius=13;
 inline unsigned distance(int x,int z,const Record& other) {
     const int dx=other.x>x ? other.x-x : x-other.x;
     const int dz=other.z>z ? other.z-z : z-other.z;
     return dx>dz ? dx : dz;
 }
-// Every saved record can have a slot. A separate proximity veto is
-// redundant. Memory and occupied cells still gate the actual spawn.
-static_assert(layoutSlots==previewSlots && layoutSlots<=32,"Review density and masks");
+static_assert(previewSlots<=32 && layoutSlots<=180,"Review actor and shelf indices");
+struct RecordSet {
+    uint32_t words[(layoutSlots+31)/32]={};
+    bool has(unsigned n) const { return words[n/32]&(1u<<(n%32)); }
+    void set(unsigned n) { words[n/32]|=1u<<(n%32); }
+    void clear(unsigned n) { words[n/32]&=~(1u<<(n%32)); }
+};
 struct ActiveSet {
-    uint32_t occupied=0, records=0, visual=0;
+    uint32_t occupied=0, visual=0;
+    RecordSet records{};
     uint8_t byRecord[layoutSlots]={};
     void add(unsigned i,unsigned n,bool hasVisual) {
         occupied|=1u<<i;
-        records|=1u<<n;
+        records.set(n);
         if (hasVisual) visual|=1u<<i;
         byRecord[n]=uint8_t(i+1);
     }
     void remove(unsigned i,unsigned n) {
         occupied&=~(1u<<i);
         visual&=~(1u<<i);
-        records&=~(1u<<n);
+        records.clear(n);
         byRecord[n]=0;
     }
     int slot(unsigned n) const {
@@ -206,30 +217,98 @@ struct ActiveSet {
         return i;
     }
 };
-// Round robin prevents a record under the player from starving its neighbors.
-// Active loans are reconciled separately, once their actors are safe to retire.
-inline unsigned nextRecord(Layout& layout,Storage inventory,unsigned cursor,
-                           int x,int z,uint32_t active,uint32_t& dormant,bool& changed) {
-    unsigned candidate=layoutSlots;
-    changed=false;
-    for (unsigned j=0;j<layoutSlots;++j) {
-        const unsigned n=(cursor+j)%layoutSlots;
-        auto& p=layout.pieces[n];
-        const uint32_t bit=1u<<n;
-        if (!p.item || (active&bit)) continue;
-        if (!backed(p,inventory)) {
-            layout.detach(n);
-            dormant&=~bit;
-            changed=true;
-            continue;
+// A compact list of nearby record numbers. Rebuild on a tile change or
+// layout mutation, never while standing still with an unchanged layout.
+struct View {
+    int x=0,z=0,cx=0,cz=0,dx=0,dz=0;
+
+    static int step(int n) { return (n>0)-(n<0); }
+    bool update(int px,int pz,int cameraX,int cameraZ) {
+        // Camera targets can belong to a previous scene during a warp.
+        if (cameraX<px-4 || cameraX>px+4 || cameraZ<pz-4 || cameraZ>pz+4) {
+            cameraX=px;
+            cameraZ=pz;
         }
-        if (p.support && !(active&(1u<<(p.support-1)))) continue;
-        const unsigned d=distance(x,z,p.support ? layout.pieces[p.support-1] : p);
-        if (d>keepRadius) dormant&=~bit;
-        if (candidate==layoutSlots && !(dormant&bit) && d<=loadRadius) candidate=n;
+        if (x==px && z==pz && cx==cameraX && cz==cameraZ) return false;
+        if (x!=px || z!=pz) {
+            const bool walk=px-x>=-2 && px-x<=2 && pz-z>=-2 && pz-z<=2;
+            dx=walk ? step(px-x) : 0;
+            dz=walk ? step(pz-z) : 0;
+        }
+        x=px; z=pz; cx=cameraX; cz=cameraZ;
+        return true;
     }
-    return candidate;
+    unsigned range(const Record& p) const {
+        const unsigned a=distance(x,z,p), b=distance(cx,cz,p);
+        return a<b ? a : b;
+    }
+    bool near(const Record& p) const {
+        return range(p)<=loadRadius || distance(x+dx,z+dz,p)<=loadRadius;
+    }
+    // Distance to the player or camera is primary. Break ties toward
+    // movement and the centre of the view. A table always precedes its top.
+    unsigned rank(const Record& p) const {
+        return range(p)*64+2*distance(x+dx,z+dz,p)+distance(cx,cz,p);
+    }
+    bool replace(const Record& old,const Record& next) const {
+        const unsigned far=range(old);
+        const unsigned close=range(next);
+        // Keep a two-tile gap to prevent back-and-forth swaps. Only a
+        // missing piece within reach can displace a mid-range actor.
+        return far>=close+2 && (far>6 || (close<=2 && far>3));
+    }
+};
+inline const Record& anchor(const Layout& layout,const Record& p) {
+    return p.support ? layout.pieces[p.support-1] : p;
 }
+struct Stream {
+    View view{};
+    RecordSet dormant{}, deferred{};
+    uint8_t nearby[layoutSlots]{};
+    unsigned count=0, audit=0;
+    bool rebuild=true;
+
+    void invalidate() { rebuild=true; }
+    void refresh(const Layout& layout,int x,int z,int cx,int cz) {
+        if (!view.update(x,z,cx,cz) && !rebuild) return;
+        rebuild=false;
+        deferred={};
+        count=0;
+        for (unsigned n=0;n<layoutSlots;++n) {
+            const auto& p=layout.pieces[n];
+            if (!p.item) { dormant.clear(n); continue; }
+            const auto& base=anchor(layout,p);
+            if (view.range(base)>keepRadius) dormant.clear(n);
+            if (view.near(base)) nearby[count++]=uint8_t(n);
+        }
+    }
+    // Check remote dresser reservations in slices. New requests always
+    // check their own backing before they can reach the actor factory.
+    bool reconcile(Layout& layout,Storage s,const ActiveSet& active,unsigned budget) {
+        bool changed=false;
+        for (unsigned j=0;j<budget;++j) {
+            const unsigned n=audit;
+            if (++audit==layoutSlots) audit=0;
+            if (!layout.pieces[n].item || active.records.has(n) || backed(layout.pieces[n],s)) continue;
+            layout.detach(n);
+            changed=rebuild=true;
+        }
+        return changed;
+    }
+    unsigned next(const Layout& layout,const ActiveSet& active) {
+        unsigned best=layoutSlots, score=~0u;
+        for (unsigned j=0;j<count;++j) {
+            const unsigned n=nearby[j];
+            const auto& p=layout.pieces[n];
+            if (!p.item || active.records.has(n) || dormant.has(n) || deferred.has(n) ||
+                (p.support && !active.records.has(p.support-1))) continue;
+            const unsigned cost=view.rank(anchor(layout,p));
+            if (cost<score) { best=n; score=cost; }
+        }
+        if (best==layoutSlots) deferred={};
+        return best;
+    }
+};
 struct LayoutFile {
     uint8_t bytes[16+10*layoutSlots];
     void put(unsigned offset,uint32_t value) {
@@ -240,14 +319,13 @@ struct LayoutFile {
         for (unsigned i=0;i<4;++i) v|=uint32_t(bytes[offset+i])<<(8*i);
         return v;
     }
-    void encode(const Layout& layout) {
-        put(0,0x03414C50); // PLA, version 3
+    void encode(const Layout& layout,unsigned generation=0) {
+        put(0,0x05414C50); // PLA, version 5
         put(4,layout.key);
-        put(8,layout.generation);
+        put(8,generation ? generation : layout.generation);
         for (unsigned i=0;i<layoutSlots;++i) {
             const auto& p=layout.pieces[i];
             unsigned n=12+i*10;
-            if (p.support) put(0,0x04414C50);
             put(n,p.item);
             bytes[n+4]=p.x | (p.support ? 0x80 : 0);
             bytes[n+5]=p.z;
@@ -260,13 +338,24 @@ struct LayoutFile {
         put(sizeof(bytes)-4,fingerprint(bytes,sizeof(bytes)-4));
     }
     bool decode(uint32_t key,Layout& out,unsigned length=16+10*layoutSlots) const {
+        Layout temp{};
+        if (!decodeInto(key,temp,length)) return false;
+        out=temp;
+        return true;
+    }
+    // The game uses a dedicated scratch layout to avoid large stack frames.
+    bool decodeInto(uint32_t key,Layout& layout,unsigned length) const {
         const bool legacy=get(0)==0x01414C50;
         const bool shortFile=legacy || get(0)==0x02414C50;
-        const bool stacked=get(0)==0x04414C50;
-        if (shortFile ? length!=priorSize : ((!stacked && get(0)!=0x03414C50) || length!=sizeof(bytes))) return false;
+        const bool current=get(0)==0x05414C50;
+        const bool stacked=current || get(0)==0x04414C50;
+        if (!shortFile && !stacked && get(0)!=0x03414C50) return false;
+        if (length!=(shortFile ? priorSize : current ? sizeof(bytes) : oldSize)) return false;
         if (get(4)!=key || !get(8) || get(length-4)!=fingerprint(bytes,length-4)) return false;
-        Layout layout{key,get(8),{}};
-        const unsigned count=shortFile ? 3 : layoutSlots;
+        layout.key=key;
+        layout.generation=get(8);
+        const unsigned count=shortFile ? 3 : current ? layoutSlots : oldSlots;
+        for (unsigned i=count;i<layoutSlots;++i) layout.pieces[i]={};
         for (unsigned i=0;i<count;++i) {
             unsigned n=12+i*10;
             const uint8_t packed=bytes[n+6];
@@ -282,9 +371,7 @@ struct LayoutFile {
             }
         }
         for (auto& p:layout.pieces) if (p.support) p.height=layout.pieces[p.support-1].height;
-        if (!layout.valid()) return false;
-        out=layout;
-        return true;
+        return layout.valid();
     }
 };
 // A missing slot is normal on a first save. Never let a failed decode or a
@@ -295,5 +382,5 @@ inline bool considerLayout(Layout& current,unsigned slot,const Layout& candidate
     if (candidate.generation>current.generation) current=candidate;
     return true;
 }
-static_assert(sizeof(LayoutFile)==256 && layoutSlots<=32,"Check file size and slot masks");
+static_assert(sizeof(LayoutFile)==1816,"Check file size and slot masks");
 }

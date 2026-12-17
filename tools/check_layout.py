@@ -18,7 +18,7 @@ def decode(data, key, slot):
         raise ValueError("Short header")
     magic, resident, generation = struct.unpack_from("<4sII", data)
     version = magic[3]
-    if magic[:3] != b"PLA" or version not in (1, 2, 3, 4) or len(data) != (256 if version >= 3 else 46):
+    if magic[:3] != b"PLA" or len(data) != {1: 46, 2: 46, 3: 256, 4: 256, 5: 1816}.get(version):
         raise ValueError("Unknown format or wrong length")
     if resident != key or not generation or generation % 2 != slot:
         raise ValueError("Resident or generation mismatch")
@@ -29,7 +29,7 @@ def decode(data, key, slot):
     entries = list(struct.iter_unpack("<I6B", data[12:-4]))
     tops = set()
     for item, x, z, flags, pocket, shelf, height in entries:
-        if version == 4 and x & 128:
+        if version >= 4 and x & 128:
             x &= 127
             if not item or not 1 <= height <= len(entries) or (x, z) in tops:
                 raise ValueError("Invalid tabletop placement")
@@ -54,7 +54,7 @@ def decode(data, key, slot):
 
 def supports(data):
     """Map dresser slots to their support slots after decode validation."""
-    if data[3] != 4:
+    if data[3] not in (4, 5):
         return {}
     entries = list(struct.iter_unpack("<I6B", data[12:-4]))
     return {entry[5]: entries[entry[6]-1][5] for entry in entries if entry[1] & 128}

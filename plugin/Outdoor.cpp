@@ -94,8 +94,12 @@ bool dirty=false, loading=false, layoutError=false, restoreAnnounced=false;
 // Keep the idle scan cheap. After a successful transition, spread the
 // rest of the cluster over separate updates without waiting a full poll.
 constexpr unsigned idlePoll=12, streamPoll=3;
-unsigned restoreIndex=0, untilPoll=idlePoll;
-u32 dormant=0;
+unsigned untilPoll=idlePoll;
+outdoor::Stream stream{};
+// Save and restore run serially on the game thread. Keep large I/O
+// temporaries out of native callbacks' limited stack space.
+outdoor::Layout scratchLayout{};
+outdoor::LayoutFile layoutData{};
 unsigned recordIndex[previewSlots]{};
 // Counts ready samples, not loading frames. Zero means nothing pending.
 constexpr u8 powerBudget=120;
@@ -279,7 +283,7 @@ const StageInfo* moduleInfo(u32 stage) {
     pickupCue=PickupCue{};
     loading=stage==0;
     restoreAnnounced=false;
-    restoreIndex=dormant=0;
+    stream=outdoor::Stream{};
     untilPoll=idlePoll;
     for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
@@ -843,11 +847,11 @@ std::string layoutPath(u32 key,unsigned slot) {
 }
 bool readLayout(const std::string& path,u32 key,outdoor::Layout& dest) {
     File f;
-    outdoor::LayoutFile data{};
+    auto& data=layoutData;
     if (File::Open(f,path,File::READ)!=File::SUCCESS) return false;
     const auto length=f.GetSize();
-    if (length!=outdoor::priorSize && length!=sizeof(data)) return false;
-    return f.Read(&data,length)==File::SUCCESS && data.decode(key,dest,length);
+    if (length!=outdoor::priorSize && length!=outdoor::oldSize && length!=sizeof(data)) return false;
+    return f.Read(&data,length)==File::SUCCESS && data.decodeInto(key,dest,length);
 }
 void openLayout(u32 key) {
     if (layout.key==key) return;
@@ -856,7 +860,7 @@ void openLayout(u32 key) {
     for (unsigned slot=0;slot<2;++slot) {
         const auto path=layoutPath(key,slot);
         if (File::Exists(path)==0) continue;
-        outdoor::Layout candidate{};
+        auto& candidate=scratchLayout;
         if (!readLayout(path,key,candidate) || !outdoor::considerLayout(layout,slot,candidate))
             layoutError=true;
     }
@@ -867,17 +871,17 @@ void openLayout(u32 key) {
 }
 bool writeLayout() {
     if (!layout.valid() || layout.generation==0xFFFFFFFF || layoutError) return false;
-    auto next=layout;
-    ++next.generation;
-    const auto path=layoutPath(next.key,next.generation&1);
-    outdoor::LayoutFile data{};
-    data.encode(next);
+    const unsigned generation=layout.generation+1;
+    const auto path=layoutPath(layout.key,generation&1);
+    auto& data=layoutData;
+    data.encode(layout,generation);
     File file;
     if (File::Open(file,path,File::RWC|File::TRUNCATE|File::SYNC)!=File::SUCCESS ||
         file.Write(&data,sizeof(data))!=File::SUCCESS || file.Close()!=File::SUCCESS) return false;
-    outdoor::Layout check{};
-    if (!readLayout(path,next.key,check) || !outdoor::sameLayout(next,check)) return false;
-    layout=next;
+    if (!readLayout(path,layout.key,scratchLayout) || scratchLayout.generation!=generation) return false;
+    scratchLayout.generation=layout.generation;
+    if (!outdoor::sameLayout(layout,scratchLayout)) return false;
+    layout.generation=generation;
     dirty=false;
     return true;
 }
@@ -1184,15 +1188,12 @@ bool press(u32 player,u32 checkOnly) {
 }
 
 bool levelFootprint(const acnl_outdoor::Placement&,float);
-u32 activeRecords() {
-    return liveActors.records;
-}
 // The active registry cannot see stored pieces waiting for terrain clearance.
 bool storedClear(const acnl_outdoor::Placement& b) {
-    const auto active=activeRecords();
+    const auto& active=liveActors.records;
     for (unsigned n=0;n<layoutSlots;++n) {
         const auto& p=layout.pieces[n];
-        if (!p.item || p.support || (active&(1u<<n)) || outdoor::distance(b.x,b.y,p)>4) continue;
+        if (!p.item || p.support || active.has(n) || outdoor::distance(b.x,b.y,p)>4) continue;
         const auto param=parameters(&p.item);
         acnl_outdoor::Placement other{};
         if (!param || !outdoor::footprint(p.item,param[23],p.x,p.z,p.rotation,-1,-1,other) ||
@@ -1239,6 +1240,7 @@ bool canCarry(unsigned i) {
 }
 
 void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) {
+    stream.invalidate();
     layout.carry(recordIndex[i],*previews.cells.get(i),*pending.get(i),surfaceShape);
     for (unsigned j=0;j<previewSlots;++j) {
         if (!traces[j].actor.load()) continue;
@@ -1641,6 +1643,7 @@ void reconcile(u32 player) {
         if (waiting) continue;
         retire(i,actor);
         layout.detach(recordIndex[i]);
+        stream.invalidate();
         dirty=true;
         event=Detached;
     }
@@ -1688,6 +1691,13 @@ bool input(u32 player) {
         if (!outdoor::sittingAction(action)) sittingActor=0;
         if (!loading && !grip.actor && used.load() && action==13) walkToSeat(player);
         else contactSeat={};
+        // Check a tile crossing promptly while walking. Standing still
+        // keeps the 12-update poll, including for camera-only motion.
+        if (untilPoll>streamPoll && !loading && stream.view.x) {
+            const auto pos=reinterpret_cast<const float*>(player+0x14);
+            const float dx=pos[0]-stream.view.x*32, dz=pos[2]-stream.view.z*32;
+            if (dx<0 || dx>=32 || dz<0 || dz>=32) untilPoll=streamPoll;
+        }
         if ((!grip.actor || grip.waiting) && --untilPoll==0) {
             untilPoll=idlePoll;
             restoreVillage(player);
@@ -1941,6 +1951,7 @@ void finishPickup() {
     }
     retire(i,actor,true);
     layout.pieces[recordIndex[i]]={};
+    stream.invalidate();
     dirty=true;
     event=Removed;
 }
@@ -2006,7 +2017,7 @@ u32 spawn(size_t index,Arg request) {
     if (!actor) previews.release(index);
     return actor;
 }
-Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
+Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz,bool probe=false) {
     auto& p=layout.pieces[n];
     u8 shape=0;
     acnl_outdoor::Placement bounds{};
@@ -2021,10 +2032,19 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz) {
         const int base=liveSlot(p.support-1);
         if (base<0 || !readyActor(base)) return Waiting;
         if (!canSupport(base,&p.item) ||
-            !layout.fitsOn(p.support-1,*previews.cells.get(base),bounds,surfaceShape,n) ||
-            !previews.reserveTop(index)) return Stored;
-    } else if (!levelFootprint(bounds,p.height) ||
-        !previews.reserve(p.pocket,bounds,field,index)) return Stored;
+            !layout.fitsOn(p.support-1,*previews.cells.get(base),bounds,surfaceShape,n)) return Stored;
+        if (probe) return Listed;
+        if (!previews.reserveTop(index)) return Stored;
+    } else {
+        if (!levelFootprint(bounds,p.height)) return Stored;
+        if (probe) {
+            for (unsigned x=bounds.x;x<bounds.endX();++x)
+                for (unsigned z=bounds.y;z<bounds.endY();++z)
+                    if (x>=field.width || z>=field.height || previews.cells.slotAt(x,z)>=0 || !field.clear(field.context,x,z)) return Stored;
+            return Listed;
+        }
+        if (!previews.reserve(p.pocket,bounds,field,index)) return Stored;
+    }
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
     const u32 actor=spawn(index,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}});
     if (!actor) return Refused;
@@ -2052,36 +2072,91 @@ void restoreVillage(u32 player) {
     int px,pz;
     reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);
     if (px<16 || px>=96 || pz<16 || pz>=80) return;
+    if (pickupCue.actor || topMotion.actor || shrinking.actor) return;
+    if (stream.reconcile(layout,inventory,liveActors,stream.rebuild ? layoutSlots : 12)) {
+        dirty=true;
+        event=Changed;
+    }
+    int cx=px,cz=pz;
+    if (const auto camera=Camera::GetInstance()) {
+        const auto pos=reinterpret_cast<const float*>(camera+4);
+        if (pos[0]>=512 && pos[0]<3072 && pos[2]>=512 && pos[2]<2560) {
+            cx=int(pos[0])/32;
+            cz=int(pos[2])/32;
+        }
+    }
+    stream.refresh(layout,px,pz,cx,cz);
+    const auto& view=stream.view;
+    const unsigned candidate=stream.next(layout,liveActors);
+    const auto incoming=candidate==layoutSlots ? nullptr :
+        &outdoor::anchor(layout,layout.pieces[candidate]);
+
+    // Release children first. Keep the nearest group together when the
+    // actor or memory budget fills, and avoid swapping equal-distance rows.
+    unsigned farthest=0, victim=previewSlots;
+    u32 parents=0;
+    for (auto bits=liveActors.occupied;bits;) {
+        const unsigned child=outdoor::ActiveSet::take(bits);
+        const auto support=layout.pieces[recordIndex[child]].support;
+        if (support) {
+            const int base=liveSlot(support-1);
+            if (base>=0) parents|=1u<<base;
+        }
+    }
     for (auto bits=liveActors.occupied;bits;) {
         const unsigned i=outdoor::ActiveSet::take(bits);
-        if (!traces[i].actor.load()) continue;
         const auto& p=layout.pieces[recordIndex[i]];
-        if (outdoor::distance(px,pz,p.support ? layout.pieces[p.support-1] : p)<=outdoor::keepRadius) continue;
-        bool carrying=false;
-        for (unsigned j=0;j<previewSlots;++j)
-            if (traces[j].actor.load() && layout.pieces[recordIndex[j]].support==recordIndex[i]+1)
-                carrying=true;
-        if (carrying) continue;
-        const auto actor=readyActor(i);
-        if (actor) { retire(i,actor); untilPoll=streamPoll; return; }
+        const auto& base=outdoor::anchor(layout,p);
+        const unsigned d=view.range(base);
+        if (d<=farthest || (d<=outdoor::keepRadius && (!incoming || !view.replace(base,*incoming)))) continue;
+        const auto actor=traces[i].actor.load();
+        if (!actor || actor==sittingActor || actor==grip.actor ||
+            (d<=outdoor::keepRadius && actor==musicSource)) continue;
+        if ((parents&(1u<<i)) || !readyActor(i)) continue;
+        farthest=d;
+        victim=i;
     }
-    bool changed=false;
-    const unsigned candidate=outdoor::nextRecord(layout,inventory,restoreIndex,px,pz,
-                                                  activeRecords(),dormant,changed);
-    if (changed) { dirty=true; event=Changed; }
-    if (candidate==layoutSlots) { loading=false; return; }
-    const Event status=poolStatus();
+    if (farthest>outdoor::keepRadius) {
+        retire(victim,traces[victim].actor.load());
+        untilPoll=incoming ? 1 : streamPoll;
+        return;
+    }
+    if (!incoming) { loading=false; return; }
+    const auto& request=layout.pieces[candidate];
+    if (!outdoor::backed(request,inventory)) {
+        layout.detach(candidate);
+        stream.invalidate();
+        dirty=true;
+        event=Changed;
+        return;
+    }
+    // A full registry needs no native heap probes until space opens up.
+    const Event status=liveActors.occupied==(~0u>>(32-previewSlots)) ? Full : poolStatus();
     if (status!=None) {
-        if (status==WaitForActor) { loading=false; return; }
-        if (loading && (status==LowMemory || status==ModelFull || status==GraphicsFull)) event=status;
+        const bool pressure=status==LowMemory || status==ModelFull || status==GraphicsFull || status==Full;
+        if (pressure && victim!=previewSlots) {
+            // Never sacrifice a live piece for an occupied or blocked tile.
+            const Event eligibleNow=restoreOne(candidate,inventory,px,pz,true);
+            if (eligibleNow==Listed) {
+                retire(victim,traces[victim].actor.load());
+                untilPoll=1;
+                return;
+            }
+            stream.deferred.set(candidate);
+        }
+        if (loading && pressure) event=status;
         loading=false;
         return;
     }
-    restoreIndex=(candidate+1)%layoutSlots;
     const Event result=restoreOne(candidate,inventory,px,pz);
-    if (result==Waiting) { loading=false; return; }
-    if (result!=Restored) dormant|=1u<<candidate;
-    else untilPoll=streamPoll;
+    if (result==Waiting) {
+        stream.deferred.set(candidate);
+        untilPoll=streamPoll;
+        loading=false;
+        return;
+    }
+    if (result!=Restored) stream.dormant.set(candidate);
+    else untilPoll=view.range(*incoming)<=6 ? 1 : streamPoll;
     if ((loading && !restoreAnnounced) || result!=Restored) {
         if (result==Restored) restoreAnnounced=true;
         itemId=layout.pieces[candidate].item&65535;
@@ -2107,11 +2182,11 @@ Event preview(u32 owner) {
     // that shelf while an inactive record still claims it.
     for (const auto& record:layout.pieces)
         if (record.item && !outdoor::backed(record,inventory)) return Changed;
-    const int shelf=inventory.available();
-    if (shelf<0) return StorageFull;
     unsigned n=0;
     while (n<layoutSlots && layout.pieces[n].item) ++n;
     if (n==layoutSlots) return LayoutFull;
+    const int shelf=inventory.available();
+    if (shelf<0) return StorageFull;
     Event status=poolStatus();
     if (status!=None) return status;
     // Match FindPlaceOfPlayer. VapeCord GetRotation reads +0x2C (pitch).
@@ -2149,7 +2224,8 @@ Event preview(u32 owner) {
         return Invalid;
     }
     recordIndex[index]=n;
-    dormant&=~(1u<<n);
+    stream.dormant.clear(n);
+    stream.invalidate();
     const auto param=parameters(&selected);
     pendingPower[index]=(param && outdoor::poseStates(param[17])) ? powerBudget : 0;
     layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};

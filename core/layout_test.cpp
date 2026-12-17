@@ -32,7 +32,7 @@ int main() {
     for (unsigned song=0;song<songCount;++song) {
         Layout group{key,1,{}};
         for (unsigned i=0;i<layoutSlots;++i)
-            group.pieces[i]={0x2A5E,uint8_t(40+i),40,uint8_t(i%4),
+            group.pieces[i]={0x2A5E,uint8_t(20+i%60),uint8_t(40+i/60),uint8_t(i%4),
                              uint8_t(i%16),uint8_t(i),112,0,0,0};
         group.pieces[0].song=song+1;
         for (unsigned i=0;i<layoutSlots;++i) {
@@ -92,7 +92,7 @@ int main() {
     }
     for (unsigned n=0;n<sizeof(file);++n) assert(!file.decode(key,loaded,n));
     Layout extended{key,3,{}};
-    for (unsigned i=0;i<layoutSlots;++i)
+    for (unsigned i=0;i<oldSlots;++i)
         extended.pieces[i]={0x2A44,uint8_t(18+25*(i%3)),uint8_t(18+25*(i/9)+i%9),2,0,uint8_t(i),112,0,0,0};
     file.encode(extended);
     assert(file.decode(key,loaded));
@@ -108,7 +108,7 @@ int main() {
     ActiveSet live{};
     assert(live.slot(layoutSlots)==-1);
     for (unsigned i=0;i<previewSlots;++i) live.add(i,layoutSlots-1-i,i%2);
-    assert(live.occupied==0xFFFFFF && live.records==0xFFFFFF && live.visual==0xAAAAAA);
+    assert(live.occupied==0xFFFFFF && live.records.has(179) && live.records.has(156) && !live.records.has(155) && live.visual==0xAAAAAA);
     unsigned count=0;
     for (auto bits=live.occupied;bits;) {
         unsigned i=ActiveSet::take(bits);
@@ -116,60 +116,87 @@ int main() {
         live.remove(i,layoutSlots-1-i);
         assert(live.slot(layoutSlots-1-i)==-1);
     }
-    assert(!live.occupied && !live.records && !live.visual);
+    assert(!live.occupied && !live.records.has(179) && !live.visual);
     live.add(23,12,false);
     assert(live.slot(12)==23 && !live.visual);
     Inventory bag{};
     uint32_t shelves[180]={};
     Storage s{&bag,shelves};
     for (unsigned n=0;n<layoutSlots;++n) shelves[n]=extended.pieces[n].item;
-    uint32_t dormant=0;
-    bool changed=false;
+    // The old compact file has 24 entries and a checksum at offset 252.
+    file.put(0,0x03414C50);
+    file.put(oldSize-4,fingerprint(file.bytes,oldSize-4));
+    assert(file.decode(key,loaded,oldSize) && sameLayout(extended,loaded));
+    assert(!file.decode(key,loaded));
     {
-        // Stream a full cluster into reversed actor slots, then reuse
-        // two slots in the opposite order. No duplicate restore requests.
-        auto cluster=extended;
+        Layout cluster{key,17,{}};
         ActiveSet active{};
+        Stream stream{};
         for (unsigned i=0;i<layoutSlots;++i) {
-            cluster.pieces[i].x=38+i%6;
-            cluster.pieces[i].z=25+2*(i/6);
+            cluster.pieces[i]={0x2D42,uint8_t(20+i%60),uint8_t(20+i/60),0,0,uint8_t(i),112,0,0,0};
+            shelves[i]=0x2D42;
         }
         file.encode(cluster);
-        Layout reload{};
-        assert(file.decode(key,reload) && sameLayout(cluster,reload));
-        auto next=[&] {
-            return nextRecord(reload,s,0,40,30,active.records,dormant,changed);
-        };
-        for (unsigned i=0;i<layoutSlots;++i) {
-            assert(next()==i && !changed);
-            active.add(23-i,i,i==1);
+        assert(file.bytes[3]==5 && file.decode(key,loaded) && sameLayout(loaded,cluster));
+        stream.refresh(cluster,79,22,79,22);
+        assert(stream.next(cluster,active)==179);
+        stream.deferred.set(179);
+        assert(stream.next(cluster,active)!=179);
+        stream.deferred={};
+        for (unsigned i=0;i<previewSlots;++i) {
+            unsigned n=stream.next(cluster,active);
+            assert(n<layoutSlots && !active.records.has(n));
+            active.add(23-i,n,i==1);
         }
-        assert(next()==layoutSlots && active.visual==(1u<<22));
-        active.remove(22,1);
-        active.remove(0,23);
-        assert(next()==1 && !active.visual);
-        active.add(0,1,true);
-        assert(next()==23);
-        active.add(22,23,false);
-        assert(next()==layoutSlots && active.visual==1);
-        assert(active.slot(23)==22 && active.slot(1)==0);
+        assert(active.slot(179)==23 && active.visual==(1u<<22));
+        active.remove(23,179);
+        assert(stream.next(cluster,active)==179);
+        active.add(23,179,false);
+        shelves[179]=emptyItem;
+        assert(!stream.reconcile(cluster,s,active,layoutSlots));
+        active.remove(23,179);
+        assert(stream.reconcile(cluster,s,active,layoutSlots));
+        assert(!cluster.pieces[179].item);
+        stream.refresh(cluster,20,20,20,20);
+        assert(stream.next(cluster,active)==0);
+        stream.dormant.set(0);
+        stream.refresh(cluster,33,20,33,20);
+        assert(stream.dormant.has(0));
+        stream.refresh(cluster,34,20,34,20);
+        assert(!stream.dormant.has(0));
+        // Predict the next tile only on a short move. Ignore stale camera on warp.
+        View view{};
+        view.update(30,20,30,20);
+        assert(!view.near(cluster.pieces[22]));
+        view.update(31,20,31,20);
+        assert(view.near(cluster.pieces[22]));
+        assert(view.rank(cluster.pieces[12])<view.rank(cluster.pieces[10]));
+        view.update(65,20,30,20);
+        assert(view.cx==65 && !view.dx);
+        view.update(65,20,62,20);
+        assert(view.range(cluster.pieces[42])==0);
+        assert(view.replace(cluster.pieces[60],cluster.pieces[45]));
+        assert(!view.replace(cluster.pieces[39],cluster.pieces[45]));
+        assert(view.replace(cluster.pieces[38],cluster.pieces[45]));
+        assert(!view.replace(cluster.pieces[38],cluster.pieces[39]));
+        // Support numbers and shelf indices must survive beyond 127.
+        Layout high{key,18,{}};
+        high.pieces[179]={0x29E4,65,68,2,11,179,112,0,0,0};
+        high.pieces[127]={0x2F28,65,68,2,12,127,112,2,0,180};
+        file.encode(high);
+        assert(file.decode(key,loaded) && sameLayout(high,loaded));
+        Stream next{};
+        ActiveSet group{};
+        next.refresh(loaded,65,68,65,68);
+        assert(next.next(loaded,group)==179);
+        group.add(23,179,false);
+        assert(next.next(loaded,group)==127);
+        group.add(0,127,false);
+        assert(next.next(loaded,group)==layoutSlots);
+        high.pieces[127].support=181;
+        file.encode(high);
+        assert(!file.decode(key,loaded));
     }
-    assert(nextRecord(extended,s,0,18,18,0,dormant,changed)==0 && !changed);
-    assert(nextRecord(extended,s,1,18,18,0,dormant,changed)==3);
-    assert(nextRecord(extended,s,0,18,18,9,dormant,changed)==6);
-    dormant=1;
-    assert(nextRecord(extended,s,0,18,18,72,dormant,changed)==layoutSlots);
-    nextRecord(extended,s,0,29,18,0,dormant,changed);
-    assert(dormant==1);
-    nextRecord(extended,s,0,30,18,0,dormant,changed);
-    assert(!dormant);
-    assert(nextRecord(extended,s,0,26,18,0,dormant,changed)==0);
-    assert(nextRecord(extended,s,0,27,18,0,dormant,changed)==layoutSlots);
-    shelves[23]=emptyItem;
-    nextRecord(extended,s,0,18,18,1u<<23,dormant,changed);
-    assert(!changed && extended.pieces[23].item);
-    nextRecord(extended,s,0,18,18,0,dormant,changed);
-    assert(changed && !extended.pieces[23].item);
     {
         Layout stack{key,2,{}};
         stack.pieces[23]={0x29E4,65,68,2,11,1,112,0,0,0};
@@ -177,7 +204,10 @@ int main() {
         stack.pieces[1]={0x2BA3,64,68,3,13,3,112,0,0,24};
         assert(stack.valid() && stack.carries(23));
         file.encode(stack);
-        assert(file.bytes[3]==4 && file.decode(key,loaded) && sameLayout(stack,loaded));
+        assert(file.bytes[3]==5 && file.decode(key,loaded) && sameLayout(stack,loaded));
+        file.put(0,0x04414C50);
+        file.put(oldSize-4,fingerprint(file.bytes,oldSize-4));
+        assert(file.decode(key,loaded,oldSize) && sameLayout(stack,loaded));
         auto shape=[](const uint32_t* id)->unsigned {
             return *id==0x2D31 ? 1 : *id==0x2E71 ? 2 : 0;
         };
@@ -275,12 +305,16 @@ int main() {
         assert(!stack.valid());
         stack=loaded;
         for (const auto& piece:stack.pieces) if (piece.item) shelves[piece.shelf]=piece.item;
-        dormant=0;
-        assert(nextRecord(stack,s,0,65,68,0,dormant,changed)==23);
-        assert(nextRecord(stack,s,0,65,68,1u<<23,dormant,changed)==0);
+        Stream stream{};
+        ActiveSet active{};
+        stream.refresh(stack,65,68,65,68);
+        assert(stream.next(stack,active)==23);
+        active.add(0,23,false);
+        assert(stream.next(stack,active)==0);
+        active.remove(0,23);
         shelves[1]=emptyItem;
-        assert(nextRecord(stack,s,0,65,68,0,dormant,changed)==layoutSlots);
-        assert(changed && !stack.carries(23) && !stack.pieces[0].item && shelves[2]==0x2F28);
+        assert(stream.reconcile(stack,s,active,layoutSlots));
+        assert(!stack.carries(23) && !stack.pieces[0].item && shelves[2]==0x2F28);
     }
     Record& p=town.pieces[1];
     shelves[179]=0x2F28;

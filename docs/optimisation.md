@@ -111,6 +111,10 @@ Cold boot the R239 generation 2 save. All 24 actor signatures matched the pre-sa
 
 See [graphics allocation and test results](graphics.md) and the [sample data](graphics.csv). The current 24-slot build uses two 168 KiB graphics heaps, a 520 KiB model arena and the existing CPU work pool. The graphics heaps retain the original alternating memory areas. Tests reached 17 mixed pieces and a full 24-piece layout. The larger slot probe did not change the installed limit.
 
+### R248–R252 • streaming and storage
+
+[Phase 2](streaming.md) separates 180 saved records from the native actor and graphics budgets. The 24 active slots, stage reserve, graphics heaps and model allowance remain unchanged.
+
 ### Outstanding acceptance checks
 
 Repeat recordings without the automation driver. Check sustained movement, lighting and sound together, other towns, repeatedly customised models, occupied seats and simultaneous services. Measure allocations during streaming and compare rendered frames on hardware. The emulator-only profile remains guarded. No physical capacity or universal frame rate is established.

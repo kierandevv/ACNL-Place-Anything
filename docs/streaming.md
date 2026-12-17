@@ -1,0 +1,47 @@
+# Phase 2 • outdoor streaming and save compatibility
+
+## Limits and controls
+
+The offline EUR Welcome amiibo 1.5 build for Azahar now tracks up to **180 pieces per resident**. Each display holds one real regular dresser slot, including each tabletop piece. Clothes and other items already in the dresser reduce your available capacity. A resident with 52 other dresser items can display up to 128 pieces. No game save fields were expanded.
+
+Up to **24 nearby actors** can be live. A heavy group can exhaust the model or graphics budget sooner. These limits apply across the loaded area, including the edges of neighbouring acres. Try spreading crowded groups apart. A refused Display leaves the item in pockets. A saved piece waiting for room remains in the dresser. Leave its slot untouched. Pick up an active piece with Y to reclaim the slot.
+
+Use pockets → furniture → **Display** as before. No new menu, cheat setting or hotkey is required.
+
+## Upgrade, backup and recovery
+
+Back up the town and its two matching `sdmc/Vapecord/Outdoor-<resident>-<slot>.bin` files together before changing builds. The plugin accepts the 46-byte versions 1 and 2 and the 256-byte versions 3 and 4. It selects the newest valid generation with the correct resident, checksum and slot parity. Opening a town alone does not rewrite a layout.
+
+After a normal game save with changed furniture, the plugin writes version 5 into the alternate slot, closes it, reads it back and compares every field. It keeps the previous generation. A write failure leaves the layout dirty for a retry. The native save and companion file are separate writes. If the game stops between them, keep both files and inspect the dresser before any more changes. Use the read-only audit on a closed copy.
+
+```powershell
+python tools/check_layout.py 'path/to/garden_plus.dat' 'path/to/sdmc/Vapecord'
+```
+
+Use `--player 2` for the second resident. Older builds cannot load version 5 and may instead pick an older generation. Restore a matching backup before downgrading. For uninstallation, collect furniture and save first.
+
+## How the loader works
+
+- The camera target can trail the player. Rank pieces by the smaller of their player and camera distances, using the larger horizontal axis difference in tiles. A camera target over four tiles from the player is treated as stale. Break ties toward movement and the camera. Predict one tile ahead only after a short move.
+- Consider pieces within ten tiles, with one extra tile ahead. Retain existing actors through thirteen tiles under normal conditions. A table and its children use the same ground anchor. Restore a support first and unload its children first.
+- Cache the nearby record numbers until the player or camera changes tile or the layout changes. Refresh remote ownership in slices of twelve. Recheck a candidate before loading it. Inspect all reservations on initial indexing and before a manual placement. Active loans still receive live checks.
+- At rest the game polls every twelve eligible input updates. A tile crossing shortens the wait to at most three. A successful nearby restore can schedule the next request one update later. Peripheral restores wait three. A scan starts or retires at most one actor. Native animation, collision, sound and graphics updates for live actors keep their usual cadence.
+- If space is tight, only retire a farther actor when the incoming anchor is at least two tiles closer. Keep the inner three tiles protected. Inside six tiles only an incoming piece within two tiles can displace another. Check terrain and occupancy first. Preserve seats in use, gripped items, children on tables and playing music within retention range. Temporarily obstructed actors yield to other requests.
+- The live actor mask remains 32 bits for 24 slots. Saved and deferred records use six 32-bit words each. The index and save scratch buffers have fixed sizes. File buffers live outside native callback stack frames. Version 5 stores a 12-byte header, 180 ten-byte entries and a four-byte fingerprint (1,816 bytes). A tabletop item retains the high X flag and a one-based support index including 180.
+
+## Azahar checks
+
+These checks used muted, offline Old 3DS emulation and disposable copies. The test driver populated groups with synthetic furniture and moved between checkpoints. It also supplied directional stick input and the normal Display, pickup and save controls. The installed plugin excludes that driver.
+
+| Trial | Observations |
+|---|---|
+| R248 | Sampled the camera target at rest, during stick movement and after jumps. |
+| R250 | Loaded a previous 24-piece file and added 104 backed cushions in the free dresser slots. Save and Continue wrote generation 5. Pickup and pocket Display at (86,55) changed the count from 128 to 127 and back. Save and Quit wrote generation 6 with the lamp off. |
+| R251 | Cold-started generation 6. All eight groups returned. The lamp switched back on. In a separate 59-record pressure test, 52 candidates competed for 24 slots. Moving the table and its child to record numbers 180 and 179 in memory preserved the parent link across house visits. |
+| R252 | A separate clone used the R251 code with the other 52 dresser slots cleared for a maximum-capacity fixture. Save and Continue and Save and Quit wrote generations 7 and 8. All 180 reservations and eight player checksums passed. A 181st Display retained the paper tiger. A cold restart restored the lamp state and all 180 distinct placements across 13 checkpoints. |
+
+Five routes visited the same 13 locations. Four showed all 180 placements ready. On the first reverse route, the checkpoint after 135 updates missed the cushion at (83,68). The following route restored it. Standing on that tile deliberately postponed the cushion until the player moved. Three more approaches and a reverse run with 211 updates per stop all restored it. The cause of the original miss is unconfirmed. All 180 dresser items stayed intact.
+
+The [checkpoint data](streaming.csv) count an actor as ready in state 2 after 30 model updates. During the R251 stick-input test between two groups, all saved anchors within five tiles horizontally and four vertically of the player had at least one matrix at each of 13 checkpoints. This rectangle is a diagnostic approximation. It cannot prove frame-by-frame absence of visible pop-in. Extremely dense groups can leave individual pieces waiting for an actor or sufficient contiguous memory.
+
+Real hardware, other editions and other regions still need separate verification. The 180-piece test used light furniture and controlled movement. Do not assume every combination of 180 pieces can render together or that emulator timings predict physical frame delivery.

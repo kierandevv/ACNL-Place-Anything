@@ -21,6 +21,13 @@ See the [optimisation plan and measurements](optimisation.md) for memory, frame 
 - [x] Profile duplicate buffers, reduce unused graphics reservations, test fragmentation, pressure and recovery, and probe 32 slots in isolation. [Graphics results](graphics.md) include the decision to keep mutable resources separate.
 - [ ] Verify physical frame delivery, GPU memory, audio output and longer sessions on a verified hardware profile. Confirm visual and saved outcomes for additional custom models and overlapping services.
 
+## Phase 2 • streaming and storage
+
+- [x] Separate 180 saved records from 24 active actors. Read revisions 1–4 and check version 5 after each write.
+- [x] Prioritise the player and camera, preload along movement, protect active interactions and keep tables together.
+- [x] Cache nearby candidates and audit remote dresser ownership in slices.
+- [x] Test cold starts, both save paths, repeated building visits, high record indices, pressure and walking in isolated Azahar copies. See [test results](streaming.md).
+
 ## Required placement workflow
 
 The mod enables native pocket placement automatically. Open inventory outdoors, choose a piece and select Display to place it in front of the player. Keep ordinary drops separate. A VapeCord menu, hotkey or item spawner must never be required to place furniture. The next test must begin in pockets.
