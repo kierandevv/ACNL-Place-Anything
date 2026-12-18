@@ -249,7 +249,7 @@ def step_paths(folders, run, profiles, tools):
         raise ValueError('Unexpected joint difference during movement')
 
 
-def resisted_moves(folders, run, profiles, durations):
+def resisted_moves(folders, run, profiles, durations, turn=False):
     import numpy as np
 
     for index, (ref, town) in enumerate(zip(profiles[:2], profiles[2:])):
@@ -262,12 +262,18 @@ def resisted_moves(folders, run, profiles, durations):
             back = 732 + max(7, stick)
             idle = max(back+1, 732+button)
             windup = 160 if index else 162
+            if turn:
+                if (a[back+1, 4] != (165 if j % 2 else 164)
+                        or b[back+25, 12] != (49152 if j % 2 else 16384)
+                        or np.any(a[back:idle, 12] != b[back:idle, 12])):
+                    raise ValueError(f'{town} failed direct turn {j}')
+            end = back+1 if turn else idle
             if (not a[705, 9] or not b[705, 9] or a[-1, 9] or b[-1, 9]
                     or a[-1, 8] != 1 or b[-1, 8] != 1
-                    or np.any(a[732:back, 4] != windup) or np.any(a[back:idle, 4] != 159)
+                    or np.any(a[732:back, 4] != windup) or np.any(a[back:end, 4] != 159)
                     or a[idle, 4] != 12 or np.any(a[705:idle+1, [4, 5, 15]] != b[705:idle+1, [4, 5, 15]])
                     or np.any(x[j, 706:idle, 2] != y[j, 706:idle, 2])
-                    or np.any(b[732:idle, 10:13] != b[705, 10:13])):
+                    or np.any(b[732:end, 10:13] != b[705, 10:13])):
                 raise ValueError(f'{town} blocked move {j} with stick {stick} and A {button}')
     print(f'R{run} matched eight blocked moves through release')
 
@@ -282,6 +288,7 @@ def main():
     loaded_table(folders)
     resisted_moves(folders, 1484, "ABCD", ((14, 14), (8, 8), (7, 520), (32, 520)))
     resisted_moves(folders, 1485, "UVYZ", ((25, 520), (9, 520), (4, 9), (5, 5)))
+    resisted_moves(folders, 1487, "UVYZ", [(t, 520) for t in (25, 9, 7, 32)], turn=True)
     step_paths(folders, 1486, "ABCD", TOOLS[:3])
     step_paths(folders, 1473, "ABCD", TOOLS)
     step_paths(folders, 1474, "UVYZ", VARIANTS)

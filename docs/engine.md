@@ -1295,7 +1295,7 @@ Use the R1473 trace format and four consecutive 1,600-update trials. In the hous
 | R1484 | A/C | B/D | 14/14, 8/8, 7/520, 32/520 |
 | R1485 | U/Y | V/Z | 25/520, 9/520, 4/9, 5/5 |
 
-All 16 paired attempts matched indoor body frames through release, including the 7-update minimum refusal. The actor stayed in place and each trial recovered its target. R1484 used a trial implementation. R1485 additionally checks registration before retaining the wind-up. R1486 repeated six successful movement sequences after the refusal fix. All 24 moves retained the player and actor paths, body frames and cue starts. Directly changing stick direction during refusal and a villager interrupting the contact still need separate checks.
+All 16 paired attempts matched indoor body frames through release, including the 7-update minimum refusal. The actor stayed in place and each trial recovered its target. R1484 used a trial implementation. R1485 additionally checks registration before retaining the wind-up. R1486 repeated six successful movement sequences after the refusal fix. All 24 moves retained the player and actor paths, body frames and cue starts. R1487 switched directly from the obstruction to a 12-update sideways input after 25, 9, 7 and 32 updates. All eight cases returned to grip for one update and turned on the next update, matching the indoor clip, body frame and furniture yaw through release. A villager interrupting the contact still needs a separate check.
 
 ### Judge's bell decay
 
