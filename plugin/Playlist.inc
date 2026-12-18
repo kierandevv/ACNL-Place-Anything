@@ -132,6 +132,8 @@ struct MusicPanel {
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false},entering{false};
+    unsigned pickerSlide=0;
+    std::atomic<unsigned> offset{outdoor::recordHidden};
     std::atomic<unsigned> request{0},pressed{0};
     std::atomic<Button> contact{Button::none};
     std::atomic_flag drawing=ATOMIC_FLAG_INIT;
@@ -145,6 +147,8 @@ struct MusicPanel {
         refresh=true;
     }
     void reset() {
+        pickerSlide=0;
+        offset=outdoor::recordHidden;
         entering=false;
         visible=false;
         player=actor=timeout=0;
@@ -164,26 +168,36 @@ struct MusicPanel {
 } panel;
 
 bool drawRecords(const Screen& screen) {
-    if (screen.IsTop || !panel.visible || panel.drawing.test_and_set()) return false;
+    if (screen.IsTop) return false;
+    const unsigned shift=panel.offset.load();
+    if (shift>=outdoor::recordHidden || panel.drawing.test_and_set()) return false;
     const auto& page=panel.page;
     const auto pressed=Button(panel.pressed.load());
     const Color touch(245,205,92);
     const Color ink(62,64,54), green(30,120,100), cream(255,249,222), mint(210,242,212);
-    screen.DrawRect(0,0,320,240,cream);
+    // Clip before drawing. The system font has no partial-glyph clip.
+    auto rect=[&](int x,unsigned y,int w,unsigned h,Color color) {
+        y+=shift;
+        if (y<240) screen.DrawRect(x,y,w,h>240-y ? 240-y : h,color);
+    };
+    auto label=[&](const std::string& text,int x,unsigned y,Color color) {
+        if (y+shift+20<=240) screen.DrawSysfont(text,x,y+shift,color);
+    };
+    rect(0,0,320,240,cream);
     if (page.prompt!=Prompt::none) {
         const auto& labels=page.labels;
-        screen.DrawRect(12,18,296,198,mint);
-        screen.DrawRect(16,22,288,190,cream);
+        rect(12,18,296,198,mint);
+        rect(16,22,288,190,cream);
         const int top=81-13*int(labels.count);
         for (unsigned i=0;i<labels.count;++i) labels.lines[i].draw(screen,160,top+26*i,ink);
         const bool cancel=pressed==Button::cancel,confirm=pressed==Button::confirm;
         if (page.prompt==Prompt::removal) {
-            screen.DrawRect(36,158,116,42,cancel ? touch : green);
-            screen.DrawRect(168,158,116,42,confirm ? touch : green);
+            rect(36,158,116,42,cancel ? touch : green);
+            rect(168,158,116,42,confirm ? touch : green);
             labels.left.draw(screen,94,169,cancel ? ink : Color::White);
             labels.right.draw(screen,226,169,confirm ? ink : Color::White);
         } else {
-            screen.DrawRect(100,158,120,42,cancel ? touch : green);
+            rect(100,158,120,42,cancel ? touch : green);
             labels.left.draw(screen,160,169,cancel ? ink : Color::White);
         }
         panel.shown=page.prompt;
@@ -192,28 +206,28 @@ bool drawRecords(const Screen& screen) {
     }
     panel.shown=Prompt::none;
     const Color teal(28,135,138),dark(20,88,91),muted(148,161,144);
-    screen.DrawRect(48,6,224,27,!page.canShuffle ? muted : pressed==Button::random ? touch : page.shuffle ? mint : dark);
+    rect(48,9,224,24,!page.canShuffle ? muted : pressed==Button::random ? touch : page.shuffle ? mint : dark);
     const Color shuffleInk=page.shuffle || pressed==Button::random ? ink : Color::White;
-    screen.DrawSysfont("R",57,9,shuffleInk);
-    screen.DrawSysfont(page.labels.shuffle.text,76,9,shuffleInk);
-    screen.DrawRect(48,33,224,108,teal);
+    label("R",57,11,shuffleInk);
+    label(page.labels.shuffle.text,76,11,shuffleInk);
+    rect(48,33,224,108,teal);
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
         const int y=33+27*row;
         if (page.title(row).empty()) continue;
         const bool down=unsigned(pressed)==unsigned(Button::firstRow)+row;
         const bool selected=row==page.selected;
-        if (down || selected) screen.DrawRect(50,y+1,220,25,down ? touch : mint);
-        else screen.DrawRect(56,y+26,208,1,green);
-        screen.DrawSysfont(page.title(row),56,y+3,down || selected ? ink : Color::White);
-        if (row==page.playing) screen.DrawSysfont("♪",251,y+3,selected ? green : cream);
+        if (down || selected) rect(50,y+1,220,25,down ? touch : mint);
+        else rect(56,y+26,208,1,green);
+        label(page.title(row),56,y+3,down || selected ? ink : Color::White);
+        if (row==page.playing) label("♪",251,y+3,selected ? green : cream);
     }
-    if (page.title(0).empty()) screen.DrawSysfont("♪  +",143,75,Color::White);
+    if (page.title(0).empty()) label("♪  +",143,75,Color::White);
     if (page.canScrollUp || page.canScrollDown) {
-        screen.DrawRect(285,40,5,100,mint);
-        screen.DrawRect(279,page.top,17,page.height,teal);
+        rect(285,40,5,100,mint);
+        rect(279,page.top,17,page.height,teal);
         for (int i=0;i<9;++i) {
-            screen.DrawRect(287-i,23+i,1+i*2,1,page.canScrollUp ? dark : muted);
-            screen.DrawRect(287-i,152-i,1+i*2,1,page.canScrollDown ? dark : muted);
+            rect(287-i,23+i,1+i*2,1,page.canScrollUp ? dark : muted);
+            rect(287-i,152-i,1+i*2,1,page.canScrollDown ? dark : muted);
         }
     }
     const char* keys[]={"L","X","Y","B"};
@@ -224,21 +238,21 @@ bool drawRecords(const Screen& screen) {
                         (i==3 && pressed==Button::back);
         const bool disabled=i<2 && !page.canReplay;
         const int y=i==3 ? 196 : 155;
-        screen.DrawRect(left[i]+2,y,width[i]-4,35,disabled ? muted : down ? touch : i==3 ? dark : green);
+        rect(left[i]+2,y,width[i]-4,35,disabled ? muted : down ? touch : i==3 ? dark : green);
         const Color icon=down && !disabled ? ink : Color::White;
-        screen.DrawSysfont(keys[i],left[i]+8,y+7,icon);
+        label(keys[i],left[i]+8,y+7,icon);
         const int x=left[i]+width[i]/2+7;
         if (!i) {
-            for (int j=0;j<9;++j) screen.DrawRect(x-j,y+9+j,1+2*j,1,icon);
-            screen.DrawRect(x-9,y+21,19,3,icon);
-        } else if (i==1 && page.active) screen.DrawRect(x-8,y+9,16,16,icon);
+            for (int j=0;j<9;++j) rect(x-j,y+9+j,1+2*j,1,icon);
+            rect(x-9,y+21,19,3,icon);
+        } else if (i==1 && page.active) rect(x-8,y+9,16,16,icon);
         else if (i==1) {
-            for (int j=0;j<9;++j) screen.DrawRect(x-6+2*j,y+9+j,2,17-2*j,icon);
+            for (int j=0;j<9;++j) rect(x-6+2*j,y+9+j,2,17-2*j,icon);
         } else if (i==2) {
-            screen.DrawSysfont("♪",x-14,y+7,icon);
-            screen.DrawRect(x+6,y+11,3,13,icon);
-            screen.DrawRect(x+1,y+16,13,3,icon);
-        } else page.labels.close.draw(screen,x,y+7,icon);
+            label("♪",x-14,y+7,icon);
+            rect(x+6,y+11,3,13,icon);
+            rect(x+1,y+16,13,3,icon);
+        } else if (y+shift+27<=240) page.labels.close.draw(screen,x,y+7+shift,icon);
     }
     panel.drawing.clear();
     return true;
@@ -309,6 +323,7 @@ void publishRecords(outdoor::Storage inv) {
         page.labels.prepare(page.prompt,page.prompt==Prompt::removal ? &page.title(0) : nullptr,id[20]==1);
         panel.refresh=false;
         panel.drawing.clear();
+        panel.offset=0;
         panel.visible=true;
         return;
     }
@@ -341,7 +356,8 @@ void publishRecords(outdoor::Storage inv) {
     }
     panel.refresh=false;
     panel.drawing.clear();
-    panel.visible=true;
+    panel.offset=outdoor::recordEntry(panel.opening);
+    panel.visible=!panel.opening;
 }
 
 bool enterStanding(u32 player,bool continuing,bool preservePose) {
@@ -383,6 +399,12 @@ void stereoAction(u32 player,unsigned slot,u32 actor,bool continuing) {
     panel.refresh=true;
 }
 
+// The native pocket picker owns input immediately. Its first rows arrive
+// after the list has left the screen. Only the cached page slides out.
+void slideToPicker() {
+    if (panel.pickerSlide) panel.offset=outdoor::recordExit(--panel.pickerSlide);
+}
+
 void registerRecord(outdoor::Storage inv) {
     panel.shown=Prompt::none;
     if (!songChoice.begin(*inv.bag,songLibrary(inv))) {
@@ -391,6 +413,8 @@ void registerRecord(outdoor::Storage inv) {
     }
     selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(gameSite(0x6D2DA0))(songChoice.disabled,11,61);
     if (!selectingSong) { event=Busy; return; }
+    panel.pickerSlide=panel.page.prompt==Prompt::none ? 19 : 0;
+    if (!panel.pickerSlide) panel.offset=outdoor::recordHidden;
     panel.visible=false;
     panel.request=0;
     chestPlayer=panel.player;
@@ -489,6 +513,7 @@ void finishRegistration(u32 player) {
         reinterpret_cast<void(*)(bool)>(0x5C616C)(false);
         return;
     }
+    panel.pickerSlide=0;
     auto library=songLibrary(inv);
     const auto song=songChoice.selection(*inv.bag,pocket,result);
     if (outdoor::registeredSong(library,song)) {
@@ -503,6 +528,13 @@ void finishRegistration(u32 player) {
         panel.transition.selected=true;
         event=Registered;
     } else if (result==1) event=Invalid;
+    else {
+        // After cancel, the room accepts B 38 polls after the first B.
+        // The native picker owns 21 of those. Drain the remaining 17
+        // exactly like entry so a held touch cannot select a song.
+        panel.entering=true;
+        panel.opening=17;
+    }
     panel.refresh=true;
 }
 
@@ -532,7 +564,18 @@ void updateRecords() {
                      loans[slot].intact(inv) && menuIdle();
     if (valid) {
         if (panel.opening) {
-            if (--panel.opening) return;
+            if (--panel.opening) {
+                // Prepare the returning player's list while input is still
+                // drained. Leave first-use prompts and their flag untouched.
+                const auto offset=outdoor::recordEntry(panel.opening);
+                if (offset<outdoor::recordHidden &&
+                    (*reinterpret_cast<const u8*>(reinterpret_cast<u32>(inv.bag)-0x6BD0+0x5725)&4)) {
+                    if (panel.refresh) publishRecords(inv);
+                    else panel.offset=offset;
+                }
+                return;
+            }
+            if (!panel.refresh) panel.visible=true;
             // Same first-use bit as house menu 62. The resident and
             // stereo reservation have been checked again above.
             auto& flags=*reinterpret_cast<u8*>(reinterpret_cast<u32>(inv.bag)-0x6BD0+0x5725);
@@ -583,6 +626,8 @@ void updateRecords() {
         const auto previous=panel.transition.highlight();
         const bool touchShuffle=panel.transition.pending==Button::random;
         const auto key=panel.transition.poll(input,musicSource!=0,panel.contact.load());
+        if (panel.transition.pending==Button::back)
+            panel.offset=outdoor::recordExit(panel.transition.remaining);
         if (previous!=panel.transition.highlight())
             panel.pressed=unsigned(panel.transition.highlight());
         bool change=false;

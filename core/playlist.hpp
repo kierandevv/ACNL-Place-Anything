@@ -11,6 +11,17 @@ static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
     none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, outside, earlier, later, track, firstRow
 };
+// The selector slides before it accepts input and leaves before the
+// standing action ends. Values are Y offsets in bottom-screen pixels.
+constexpr unsigned recordHidden=240;
+inline unsigned recordEntry(unsigned wait) {
+    if (wait>11) return recordHidden;
+    return wait==11 ? 188 : wait==10 ? 102 : wait==9 ? 30 : 0;
+}
+inline unsigned recordExit(unsigned wait) {
+    if (wait<5) return recordHidden;
+    return wait==5 ? 188 : wait==6 ? 102 : wait==7 ? 30 : 0;
+}
 enum class RecordPrompt : unsigned { none, removal, full, empty, duplicate, guide, library };
 inline bool recordWarning(RecordPrompt prompt) {
     return prompt==RecordPrompt::full || prompt==RecordPrompt::empty || prompt==RecordPrompt::duplicate;

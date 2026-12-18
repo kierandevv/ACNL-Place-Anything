@@ -4,6 +4,12 @@
 using namespace outdoor;
 using B=RecordButton;
 int main() {
+    for (unsigned i=0;i<=23;++i) {
+        const auto expected=i<5 ? 240u : i==5 ? 188u : i==6 ? 102u : i==7 ? 30u : 0u;
+        assert(recordExit(i)==expected);
+        if (i<=16) assert(recordEntry(16-i)==expected);
+        if (i>16) assert(recordEntry(i)==recordHidden);
+    }
     struct { PadSample pad; uint32_t reader; } sample={{1,2,3,4},0x12345678};
     sample.pad.consume();
     assert(!sample.pad.held && !sample.pad.pressed && !sample.pad.released && !sample.pad.stick);

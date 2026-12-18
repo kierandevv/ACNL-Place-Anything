@@ -381,3 +381,34 @@ For these trials store the initial random choice and shuffle byte in words 10 an
 ### Stereo reach regression checks
 
 After the [standing transition change](tabletop-audit.md#continuing-the-reach-into-the-selector), R1440 repeated R1362. All 26 music players matched on playback timing, mechanical cue and source fields during pickup. R1441–42 repeated the two three-song saves and restarts. The first selections were again 3 in Q and 1 in R. After the cold boot both players selected 3 on Shuffle. The verifier follows actual registered selections. Repeat choices across separate processes can vary.
+
+## Rendered list transitions
+
+R1557 compared the bottom framebuffer, independent of the native menu ID and the outdoor selector's input flag. With A pressed at 540, the indoor header first appeared at 555. Its top moved through Y 197, 111, 39 and 9. The outdoor list appeared fully formed at 566. B at 740 sent the house header down through 39, 111 and 197 starting at 757. It disappeared at 760. The outdoor frame remained until 764. Counting menu signals had understated both differences.
+
+R1558 drew the cached outdoor page while still draining input, using the same 188, 102 and 30 pixel offsets as the room. The header finished three pixels high. R1559 aligned its top to Y 9 and confirmed B, touch Close and a held early touch. That build still hid the list immediately on Add and restored it five updates early on cancellation.
+
+R1560 matched all four entry and exit paths. For Add at 640–644 the header slid down at 658–660 and disappeared at 661. After canceling at 810 it slid up at 837–839 and settled at 840. The pocket picker retained input ownership while the cached list moved offscreen. No selector draw covered the active picker during samples 725–799. Cancel kept the test record. Neither the early held touch nor the other tests started playback. Y returned the player and then the table in all pairs.
+
+The room menu ID clears one poll before the outdoor input flag. The sampled header is already gone in both scenes at that point. The game thread publishes a vertical offset to the renderer. Offscreen rectangles are clipped and partly visible font lines are omitted. No second framebuffer or per-frame text lookup is needed. This comparison covers header movement and input signals on EUR Welcome amiibo 1.5 Azahar. The panel still has its own artwork and typography. Other prompts, successful registration, exact native pocket animation and physical display timing require separate checks.
+
+### Replaying the frame test
+
+Run `python tools/compare_record_frames.py A B C D U V Y Z --run 1560` with the private recording directories. Use the [tabletop turn setup](rect-turn.md#reproduction) without rotation. Display 29F0 at 0 and one music player at 260. Use the west column facing north for both. Pair A/B, C/D, U/V and Y/Z with the house first and items 2A95, 2C4A, 2C4B and 2C4C. Use a returning player with two songs and the guide bit set. Hold A at 540–544.
+
+- A/B press B at 740–743. C/D touch (160,212) at 735–739 and release. Y/Z hold (160,73) from 558 through 617 before the same B close.
+- U/V put 212C in pocket 12 at 530. Touch (250,170) at 640–644, cancel with B at 810–813 and close with B at 1010–1013. Clear the test record at 1080 after checking it is still there.
+- Use Y at 1150 and 1240, clearing the test pocket at 1210 after checking the returned player. Record 1,340 R1555 rows with words 6 and 7 replaced by music playback state and player action.
+- After the bottom-screen draw callback, append the input sample count, stride, bytes per pixel and selector draw result as four little-endian words, followed by 320 columns of 512 bytes in RGB565 order. Record intervals 530–609, 650–704, 725–799, 810–874 and 1000–1049. The checker locates the header by colour and width. Only the two-song layout with Shuffle disabled uses these reference colours. Keep framebuffer files private.
+
+### Input after canceling Add
+
+R1561 found that B could close the outdoor list 22 updates after B canceled the picker. The house first accepted it at 38. The native picker took 21 updates. The mod now spends the remaining 17 in the same input-draining transition used for normal entry. During that time the page can draw but cannot select a song.
+
+R1562 tested 24 delays from 18 through 41. Both scenes ignored the second B through 37 and accepted it from 38. The standing action ended on the same poll in every pair. Use the frame test command with `--delays --run 1562`. R1561 is the failing baseline. The delay test uses 4,280 rows per profile and no image files. Put 212C in pocket 12 at 530. Start six trials 600 updates apart at 540. Press A for five updates, touch Add at +100 through +104, cancel at +270 through +273 and press B for a single poll after the selected delay from +270. Press B again at +470 through +473 as a fallback. The first delay is 18, 19, 20 or 21 for the four pairs respectively. Add four each trial.
+
+R1563 repeated the four visual pairs after the delay correction and added a hold on song row two from 837–872 during U/V's return from Add. No song started. Each header followed the same path as indoors and the test disc remained in the pocket. Word 8 records the injected touch with X in the low halfword, Y in the high halfword and zero for no contact. Use `--run 1563 --controls`.
+
+For the streaming check, keep the four R1563 house references. In B, D, V and Z, insert 800 updates before 520. At the start of that interval move to X 2736 Z 1712. Return to the same column 400 updates later. Record all 2,140 input rows with consecutive indices and retain the original relative timestamps for the frame captures. R1564 omitted the inserted rows. R1565 flushed one row early in each batch. Both recordings are excluded.
+
+R1566 passed all four pairs with `--run 1566 --stream`. Both actors were absent during the last 200 updates away and ready for the final 20 updates before resuming. Header movement, cancellation, held touches and both pickups matched the R1563 reference checks.

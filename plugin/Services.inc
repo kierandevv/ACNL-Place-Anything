@@ -464,6 +464,7 @@ void loadEffects() {
 }
 void finishMenuReach(u32 player,bool continuing=false);
 void updateRecords();
+void slideToPicker();
 void trackFinished(u32 mgr,const uint32_t* library);
 void finishSwitch();
 void finishMusicBox(bool handoff);
@@ -628,6 +629,7 @@ bool musicUpdate() {
     const bool pickingRecord=selectingSong;
     finishServiceMenu();
     if (!pickingRecord) updateRecords();
+    else if (selectingSong) slideToPicker();
     if (recordResume) resumeRecordLoop();
     // Start the selector or drawer after the final reach step, before idle can
     // replace it. Other services wait for the ordinary standing action.

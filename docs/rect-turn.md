@@ -42,7 +42,7 @@ Run `python tools/compare_stream_turn.py A B C D U V Y Z --run 1555` with privat
 
 R1555 completed 80 quarter-turns and 40 returns. Maximum model centre error relative to the expected arc was 0.00006824 game units. All 20 items and tables returned to pockets in order. Player clips, upper state at +0x834, actor phases and yaw agreed during the final interaction and pickups. Byte 0x834 alone does not describe every animation.
 
-The six wide music players opened the selector. The house reported native menu 98 at 3099–3334. The outdoor panel acquired its player at 3096, set its visible flag at 3116 and released both at 3336. The checker verifies these separately. The flags measure different events. The one-update difference at exit still needs a comparison of rendered frames. No song was selected.
+The six wide music players opened the selector. The house reported native menu 98 at 3099–3334. The outdoor panel acquired its player at 3096, set its visible flag at 3116 and released both at 3336. The checker verifies these separately. The flags measure different events. The [rendered frame comparison](selector.md#rendered-list-transitions) subsequently isolated the difference between those signals and screen timing. No song was selected.
 
 ### Television power replay
 

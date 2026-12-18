@@ -410,7 +410,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [duplicate registration](selector.md#duplicate-record) on both players, including one-update taps, A, B, cancellation and sliding back.
 - [x] Measure [warning entry and dismissal](selector.md#warning-input-timing) and [Eject confirmation timing](selector.md#eject-confirmation-timing). Check Cancel, held early taps and B during a confirmed transfer.
 - [x] Compare [duplicate prompt entry](selector.md#duplicate-record) at 12 consecutive updates and [controller presses during a held touch](selector.md#controller-and-touch-overlap).
-- [ ] Compare [selector exit timing after streaming](rect-turn.md#results-after-the-tv-correction), artwork, transitions, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
+- [x] Match [rendered selector entry and exit](selector.md#rendered-list-transitions) before and after streaming, including canceling Add and testing the next B press.
+- [ ] Compare successful registration, prompt transitions, selector artwork, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families
