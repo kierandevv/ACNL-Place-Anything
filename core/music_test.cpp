@@ -33,11 +33,13 @@ int main() {
         bag.items[2]=0x10000+firstSong+i;
         bag.items[3]=firstSong+i;
         bag.appearance[3]=1;
-        assert(choice.begin(bag,owned) && choice.disabled==0xfffc);
+        assert(choice.begin(bag,owned) && choice.disabled==0xfff8);
         assert(!choice.confirm(bag,owned,255,1));
         assert(!choice.confirm(bag,owned,1,0));
         assert(!choice.confirm(bag,owned,1,255));
+        bag.items[2]^=0x10000;
         assert(!choice.confirm(bag,owned,2,1));
+        bag.items[2]^=0x10000;
         assert(!choice.confirm(bag,owned,3,1));
         ++bag.items[0];
         assert(!choice.confirm(bag,owned,0,1));
@@ -46,7 +48,12 @@ int main() {
         assert(choice.confirm(bag,owned,1,1));
         assert(registeredSong(owned,i) && bag.items[1]==emptyItem);
         assert(!choice.confirm(bag,owned,0,1) && bag.items[0]==firstSong+i);
-        assert(!choice.begin(bag,owned));
+        assert(choice.begin(bag,owned));
+        assert(choice.selection(bag,0,1)==i && !choice.confirm(bag,owned,0,1));
+        assert(bag.items[0]==firstSong+i && bag.items[2]==0x10000+firstSong+i);
+        owned[i/32]=0;
+        assert(choice.confirm(bag,owned,2,1) && bag.items[2]==emptyItem);
+        assert(registeredSong(owned,i));
     }
     // Remove every valid record and register it again, including the
     // final partial word. Occupied or flagged pockets are unavailable.

@@ -61,27 +61,31 @@ struct RecordRemoval {
         return Return::ok;
     }
 };
-// Only plain, unwrapped pocket tracks can be added. The menu displays
-// a disabled bit for each other slot. Recheck the selected word on return.
+// The room picker accepts record IDs with item flags but excludes gifts
+// marked in the appearance array. Bind confirmation to the entire word.
 struct SongChoice {
     uint16_t disabled;
-    uint16_t items[16];
+    uint32_t items[16];
     bool begin(const Inventory& bag,const uint32_t* library) {
         disabled=0xffff;
         if (!library) return false;
         for (unsigned i=0;i<16;++i) {
-            const unsigned song=bag.items[i]-firstSong;
-            if (song>=songCount || bag.appearance[i] || registeredSong(library,song)) continue;
+            const unsigned song=uint16_t(bag.items[i])-firstSong;
+            if (song>=songCount || bag.appearance[i]) continue;
             disabled&=~(1u<<i);
             items[i]=bag.items[i];
         }
         return disabled!=0xffff;
     }
+    unsigned selection(const Inventory& bag,unsigned slot,unsigned result) const {
+        if (slot>=16 || result!=1 || (disabled&(1u<<slot)) ||
+            bag.items[slot]!=items[slot] || bag.appearance[slot]) return noSong;
+        const unsigned song=uint16_t(items[slot])-firstSong;
+        return song<songCount ? song : noSong;
+    }
     bool confirm(Inventory& bag,uint32_t* library,unsigned slot,unsigned result) {
-        if (slot>=16 || result!=1 || !library || (disabled&(1u<<slot)) ||
-            bag.items[slot]!=items[slot] || bag.appearance[slot]) return false;
-        const unsigned song=items[slot]-firstSong;
-        if (song>=songCount || registeredSong(library,song)) return false;
+        const unsigned song=selection(bag,slot,result);
+        if (!library || song==noSong || registeredSong(library,song)) return false;
         library[song/32]|=1u<<(song%32);
         bag.items[slot]=emptyItem;
         disabled=0xffff;

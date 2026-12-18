@@ -11,11 +11,11 @@ static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
     none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, firstRow
 };
-enum class RecordPrompt : unsigned { none, removal, full };
+enum class RecordPrompt : unsigned { none, removal, full, empty, duplicate };
 inline RecordButton promptTouch(RecordPrompt prompt,unsigned x,unsigned y) {
     using B=RecordButton;
     if (y<158 || y>=200) return B::none;
-    if (prompt==RecordPrompt::full) return x>=100 && x<220 ? B::cancel : B::none;
+    if (prompt!=RecordPrompt::none && prompt!=RecordPrompt::removal) return x>=100 && x<220 ? B::cancel : B::none;
     if (prompt!=RecordPrompt::removal) return B::none;
     if (x>=36 && x<152) return B::cancel;
     return x>=168 && x<284 ? B::confirm : B::none;
@@ -24,7 +24,7 @@ inline RecordButton promptKey(RecordPrompt prompt,unsigned pressed) {
     using B=RecordButton;
     if (prompt==RecordPrompt::none) return B::none;
     if (pressed&2) return B::cancel;
-    if (pressed&1) return prompt==RecordPrompt::full ? B::cancel : B::confirm;
+    if (pressed&1) return prompt==RecordPrompt::removal ? B::confirm : B::cancel;
     return B::none;
 }
 constexpr unsigned rowsPerPage=5;
@@ -93,6 +93,13 @@ struct Playlist {
             if (n==current) cursor=count;
             ids[count++]=uint8_t(n);
         }
+    }
+    // Only follow an automatic song change if the cursor was on the
+    // playing row. Browsing a different page must survive a transition.
+    void follow(unsigned previous,unsigned next) {
+        if (cursor>=count || ids[cursor]!=previous) return;
+        for (unsigned n=0;n<count;++n)
+            if (ids[n]==next) { cursor=n; return; }
     }
     unsigned start() const { return cursor/rowsPerPage*rowsPerPage; }
     unsigned pages() const { return count ? (count+rowsPerPage-1)/rowsPerPage : 1; }

@@ -15,7 +15,7 @@ struct MusicPanel {
     outdoor::RecordRemoval removal;
     Prompt prompt=Prompt::none;
     std::atomic<Prompt> shown{Prompt::none};
-    unsigned confirmWait=0;
+    unsigned confirmWait=0,autoplay=outdoor::noSong;
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false};
@@ -31,6 +31,7 @@ struct MusicPanel {
         prompt=Prompt::none;
         shown=Prompt::none;
         confirmWait=0;
+        autoplay=outdoor::noSong;
         request=pressed=0;
         refresh=false;
     }
@@ -46,8 +47,12 @@ bool drawRecords(const Screen& screen) {
     screen.DrawRect(0,0,320,35,green);
     if (page.prompt!=Prompt::none) {
         screen.DrawSysfont("Music player",106,8,Color::White);
-        if (page.prompt==Prompt::full) {
-            screen.DrawSysfont("Your pockets are full.",66,94,ink);
+        if (page.prompt!=Prompt::removal) {
+            if (page.prompt==Prompt::empty)
+                screen.DrawSysfont("No records in your pockets.",45,94,ink);
+            else if (page.prompt==Prompt::duplicate)
+                screen.DrawSysfont("This song is already registered.",28,94,ink);
+            else screen.DrawSysfont("Your pockets are full.",66,94,ink);
             screen.DrawRect(100,158,120,42,green);
             screen.DrawSysfont("OK",146,169,Color::White);
         } else {
@@ -137,6 +142,7 @@ void publishRecords(outdoor::Storage inv) {
         }
         panel.refresh=false;
         panel.drawing.clear();
+        panel.visible=true;
         return;
     }
     const auto& list=panel.list;
@@ -176,9 +182,30 @@ void stereoAction(u32 player,unsigned slot,u32 actor) {
     panel.refresh=true;
 }
 
-void updateRemoval(outdoor::Storage inv,Button input) {
+void registerRecord(outdoor::Storage inv) {
+    panel.shown=Prompt::none;
+    if (!songChoice.begin(*inv.bag,songLibrary(inv))) {
+        panel.prompt=Prompt::empty;
+        panel.refresh=true;
+        return;
+    }
+    selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(gameSite(0x6D2DA0))(songChoice.disabled,11,61);
+    if (!selectingSong) { event=Busy; return; }
+    panel.visible=false;
+    panel.request=0;
+    chestPlayer=panel.player;
+    event=ChooseSong;
+}
+
+void updateRecordPrompt(outdoor::Storage inv,Button input) {
     using outdoor::Return;
     if (input==Button::cancel) {
+        if (panel.prompt==Prompt::duplicate) {
+            panel.prompt=Prompt::none;
+            panel.refresh=true;
+            registerRecord(inv);
+            return;
+        }
         panel.removal={};
     } else if (panel.prompt==Prompt::removal && panel.confirmWait) {
         if (--panel.confirmWait) return;
@@ -217,6 +244,49 @@ void updateRemoval(outdoor::Storage inv,Button input) {
     panel.refresh=true;
 }
 
+void stopSelectedRecord() {
+    stopStereo(musicSource,6);
+    shuffleResident=0;
+    for (auto& record:layout.pieces) record.song=0;
+    dirty=true;
+}
+
+// The room menu automatically plays a newly registered song. Leave one
+// update between the pocket transfer and the new playback request.
+void finishRegistration(u32 player) {
+    const auto inv=storage();
+    const u8 result=*reinterpret_cast<const u8*>(0x94FD3B);
+    const u8 pocket=*reinterpret_cast<const u8*>(0x94FD35);
+    if (panel.player!=player || !inv.bag || !layout.key || resident(inv)!=layout.key ||
+        panel.slot>=previewSlots || readyActor(panel.slot)!=panel.actor ||
+        !loans[panel.slot].intact(inv)) {
+        panel.reset();
+        reinterpret_cast<void(*)(bool)>(0x5C616C)(false);
+        return;
+    }
+    auto library=songLibrary(inv);
+    const auto song=songChoice.selection(*inv.bag,pocket,result);
+    if (outdoor::registeredSong(library,song)) {
+        panel.prompt=Prompt::duplicate;
+    } else if (songChoice.confirm(*inv.bag,library,pocket,result)) {
+        if (musicSource) stopSelectedRecord();
+        panel.autoplay=song;
+        panel.list.open(library,panel.autoplay);
+        panel.transition.selected=true;
+        event=Registered;
+    } else if (result==1) event=Invalid;
+    panel.refresh=true;
+}
+
+void playFromPanel(unsigned song,bool shuffle) {
+    playStereo(panel.slot,panel.actor,song+1,true,shuffle);
+    // Our selector runs immediately before the room player's update.
+    // The house starts a fresh load after that update.
+    if (musicSource==panel.actor && currentSong==song && musicActive() &&
+        *reinterpret_cast<const u8*>(musicInstance+0x19)==1 && matches(musicInstance+0x20,15))
+        *reinterpret_cast<u32*>(musicInstance+0x20)=16;
+}
+
 void updateRecords() {
     if (!panel.player) return;
     const u32 player=panel.player,actor=panel.actor;
@@ -233,13 +303,20 @@ void updateRecords() {
     const bool valid=inv.bag && resident(inv)==layout.key && readyActor(slot)==actor &&
                      loans[slot].intact(inv) && menuIdle();
     if (valid) {
+        if (panel.autoplay!=outdoor::noSong) {
+            playFromPanel(panel.autoplay,false);
+            panel.autoplay=outdoor::noSong;
+        }
         if (panel.refresh) publishRecords(inv);
-        const auto input=Button(panel.request.exchange(0));
+        auto input=Button(panel.request.exchange(0));
         if (panel.prompt!=Prompt::none) {
-            updateRemoval(inv,input);
+            updateRecordPrompt(inv,input);
             return;
         }
         if (input==Button::confirm || input==Button::cancel) return;
+        // Tapping unused space must not lock out a subsequent valid row.
+        if (input>=Button::firstRow && panel.list.rowSong(input)==outdoor::noSong)
+            input=Button::none;
         const auto key=panel.transition.poll(input,musicSource!=0);
         if (input!=Button::none || key!=Button::none)
             panel.pressed=unsigned(panel.transition.pending);
@@ -261,19 +338,12 @@ void updateRecords() {
             return;
         }
         if (key==Button::add) {
-            if (!songChoice.begin(*inv.bag,library)) { event=NoRecords; return; }
-            panel.reset();
-            chestPlayer=player;
-            selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(gameSite(0x6D2DA0))(songChoice.disabled,11,61);
-            event=selectingSong ? ChooseSong : Busy;
+            registerRecord(inv);
             return;
         }
         if (change || key==Button::stop) {
             if (musicSource) {
-                stopStereo(musicSource,6);
-                shuffleResident=0;
-                for (auto& record:layout.pieces) record.song=0;
-                dirty=true;
+                stopSelectedRecord();
                 if (!change) event=MusicOff;
             }
         } else if (key!=Button::back) {
@@ -282,13 +352,7 @@ void updateRecords() {
             panel.transition.selected=true;
             if (!outdoor::registeredSong(library,song)) { event=Changed; }
             else if (musicSource!=actor || currentSong!=song || shuffling()!=(key==Button::random)) {
-                playStereo(slot,actor,song+1,true,key==Button::random);
-                // Our selector runs immediately before the room player's
-                // update. The house starts a new load after that update.
-                if (musicSource==actor && currentSong==song && musicActive() &&
-                    *reinterpret_cast<const u8*>(musicInstance+0x19)==1 &&
-                    matches(musicInstance+0x20,15))
-                    *reinterpret_cast<u32*>(musicInstance+0x20)=16;
+                playFromPanel(song,key==Button::random);
             }
         }
         // The room selector stays open while listening and after Stop.

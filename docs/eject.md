@@ -20,7 +20,7 @@ The eight paired routes matched from 720 through 1799 on library words, record l
 
 R605 used two extra town copies with a stereo in dresser slot 1 at (40, 27) among 32 placements. Q used 2C46 playing track 0, R used 2CFE playing track 3. Open the selector at 280, eject at 460, confirm at 640 and close at 820. Save and quit via Start at 1100. Both returned the disc at 669. Generation 15 cleared the saved selection, retained the stereo and matched all 32 dresser reservations. Both building checksums and all eight player checksums per copy passed. Each same-generation pending payload matched the committed layout.
 
-R606 started fresh processes using those copies. All 32 slots were occupied at update 350. The music stayed off, the ejected disc was in pocket 12 and the library contained only the other song. At 360 open the player, press Y at 550, touch pocket 12 at 850 and Register at 1070. The native picker closed at 1096 with the pocket empty and both songs registered. The repeat registration was in memory only.
+R606 started fresh processes using those copies. All 32 slots were occupied at update 350. The music stayed off, the ejected disc was in pocket 12 and the library contained only the other song. At 360 open the player, press Y at 550, touch pocket 12 at 850 and Register at 1070. The native picker closed at 1096 with the pocket empty and both songs registered. The repeat registration was in memory only. [R620](selector.md) repeated this test with automatic playback after registration.
 
 ## Repeat the comparison
 

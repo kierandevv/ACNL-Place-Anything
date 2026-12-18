@@ -80,4 +80,20 @@ int main() {
     assert(panel.rowSong(recordTouch(10,185))==noSong && panel.cursor==1);
     assert(panel.count==3 && panel.cursor==1 && panel.choose(B::play,3,0)==3);
     assert(panel.choose(recordTouch(10,96),3,0)==90);
+    panel.follow(90,3);
+    assert(panel.cursor==1);
+    panel.follow(3,5);
+    assert(panel.cursor==1);
+    panel.follow(0,90);
+    assert(panel.cursor==1);
+    panel.open(nullptr,noSong);
+    panel.follow(3,90);
+    assert(panel.cursor==0);
+    uint32_t all[]={~0u,~0u,~0u};
+    panel.open(all,0);
+    panel.follow(0,90);
+    assert(panel.start()==90 && panel.cursor==90);
+    panel.choose(B::previous,90,0);
+    panel.follow(90,0);
+    assert(panel.cursor==85);
 }
