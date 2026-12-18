@@ -59,3 +59,34 @@ The synchronized Azahar stereo captures cover about 120 seconds per scene at 32,
 ## Regression checks
 
 R371 ran six leave-and-return cycles per emulated model. Each cycle streamed all 32 actors out and restored all 32 with alternating lamp state. The final away sample retained 32 backed records. After shutdown all three test profiles matched the original inventory, dresser and layout files with no pending write. Physical 3DS playback and other game regions remain unverified.
+
+### First sound after standing still
+
+R951–955 used isolated EUR Welcome amiibo 1.5 Azahar profiles. After a long pause the town camera reduced the gain of a centred Bellpoint and handheld from 1 to 0.728. The first tap started while the camera was still recovering. Subsequent taps sounded normal. The room kept both pieces at 1.
+
+R952 cleared the actor sound object's camera flag at 605 in town. That alone removed the loss. R953 applied the fix at actor creation instead. Both the stationary and Display factories publish the actor through the same function. It checks the audio Start method against the three known wrappers for standard furniture, instruments and music boxes. Only those actor-owned objects have their extra camera fade disabled. The existing listener projection, position, master fade, ambient sound and [shared stereo path](stereo-mix.md#why-the-volume-changed-in-town) remain independent. There is no new hook, per-update scan, heap reservation or boost. Runtime and offline instruction checks cover the audio pointer, embedded object offsets and fade byte.
+
+#### What reached the output
+
+The table reports the level of each opening sound relative to its later repeats in the same recording. Measurements use both channels from the game output before emulator speaker volume. R951 was the control, R953 the fix.
+
+| Model | Idle before | Idle after | First tap before | First tap after |
+|---|---:|---:|---:|---:|
+| Handheld 3015 | .728 / .728 | 1.001 / 1.001 | .881 / .881 | .999 / .999 |
+| Bellpoint 2CA4 | .727 / .729 | .999 / .998 | .843 / .844 | 1.001 / .998 |
+
+R953 matched all 48 cue start updates across scenes. The first live handle differed at release on six sampled updates for the handheld and nine for the Bellpoint. For example the Bellpoint's first opening stayed live for 16 updates in both scenes, while the fourth stayed live for 16 inside and 18 outside. Across eight player-triggered uses, the median town-to-room ratios for the later Bellpoint window were .994 opening and .996 closing. All eight repetitions in each scene retained a measurable signal in both windows. This supports keeping native release timing. It does not establish sample-identical endings, speaker output or clipping performance with many simultaneous sources.
+
+#### Reproduce the comparison
+
+Use the [muted PCM capture procedure](stereo-mix.md#running-the-checks). Run `python tools/compare_idle_audio.py AUDIO A B C D` with the folder of extracted a951C.pcm, a951D.pcm and a953A.pcm through a953D.pcm, then the four Vapecord directories. The captures and instrumented plugins stay private.
+
+- Use the [dialogue trace layout](variants.md#rechecking-the-private-captures), 3,520 rows. Word 15 is the final gain. In R953, words 4, 5, 8, 9 and 10 hold the word at sound object +38 hex, distance gain, relative X, depth and volume scale. The object is at audio +8 and the camera byte is at object +39 hex. Test 3015 in B/D and 2CA4 in A/C, room first. Display as in R932.
+- At updates 640, 713, 798, 864, 965, 1044, 1115 and 1216 request alternating native opening and closing sounds from the actor. Then use ordinary A presses for 1, 5, 12 and 17 updates twice, starting at 1360 at intervals of 240. Dismiss with five updates of B every 24 from +80 through +214. Pick up at 3370.
+- Use the first outdoor R951 calibration of each cue as an independent reference for R953. Align 7,800 stereo samples at 32,728 Hz by cross-correlation on second differences, which reduce unrelated music. Fit each channel to the reference and normalize idle and first-use levels by the median of the seven later uses. The script's approximate start times are specific to these captures. For the late Bellpoint check, use samples 15,000–18,999 relative to the matched window start. Project onto the median of the eight direct plays and compare the two scenes using only player-triggered uses.
+
+#### Distance and menu controls
+
+R954 and R955 displayed motor 2C3F, instrument 2AB7, TV 2F28 and drawer 29E0. Tap at 640 and 1360. Try B at 740 and 1460. At 1080 and 1160 move the player 48 units left and right of the original position. At 1240 return to centre 63 units south and at 1280 return to 31 units. All four pairs returned the item to slot 12 at 1641.
+
+The motor settled at .94551 and pan ±.13333 on either side and .97651 at 63 units, matching the room. The town reacted one update earlier to the forced position changes. Check ordinary walking separately. The drawer still faded to .976 at 660 and 1380 in both scenes. The TV switch and drawer handles matched from 640 onward. Instrument reach clips matched but its sampled handles contained no note, so this test cannot confirm instrument output. Music box playback and dense restoration still need separate runs.

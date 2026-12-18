@@ -193,7 +193,20 @@ unsigned creating=previewSlots;
 outdoor::ActorLookup actorLookup{};
 outdoor::ActiveSet liveActors{};
 bool linearLookup=false;
+// These three actor-owned AudioObj classes embed SoundObjFurniture at +8.
+// Its listener is already projected into room space. Exclude the extra
+// village camera fade, including the first sound after a long idle.
+// The shared stereo source has its own lifetime in Services.inc.
+void configureActorAudio(u32 actor) {
+    const auto audio=*reinterpret_cast<const u32*>(actor+0x300);
+    if (!audio) return;
+    const auto start=(*reinterpret_cast<const u32* const*>(audio))[2];
+    if (start!=0x2C53F4 && start!=0x324354 && start!=0x32D178) return;
+    auto& faded=*reinterpret_cast<u8*>(audio+8+0x39);
+    if (faded==1) faded=0;
+}
 void publishActor(unsigned i,u32 actor) {
+    configureActorAudio(actor);
     const auto buffer=poolPtr.load();
     if (!actorLookup.base) actorLookup.base=buffer;
     if (actorLookup.base!=buffer || actorLookup.block(actor)==nativeSlots) linearLookup=true;
@@ -859,6 +872,11 @@ bool profile() {
         guard(0x2B2B68,0xEB0AD941) &&
         guard(0x569074,0xE5D01014) &&
         guard(0x74FDCC,0xE5D01014) &&
+        guard(0x571564,0xE5940300) &&
+        guard(0x2C5420,0xE2840008) &&
+        guard(0x324380,0xE2840008) &&
+        guard(0x32D1A4,0xE2840008) &&
+        guard(0x20B3F4,0xE5C01039) &&
         guard(0x2C5410,0xEBFC8296) &&
         guard(0x2C54FC,0xEBFC825B) &&
         guard(0x324370,0xEBFB06BE) &&
