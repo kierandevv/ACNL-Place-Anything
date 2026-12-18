@@ -43,3 +43,24 @@ R1315 exposed a separate problem. All 64 beds played 100095A and 100095B outdoor
 R1319 matched every bed's cue IDs and starts at updates 309 and 390. The seat cue starts also matched. Cue presence differed for up to four updates per seat trial and six per bed trial. Further checks include side approaches, occupied exits, rolls and the unmodified village hammock on hardware.
 
 Run `python tools/compare_rest.py A B C D U V Y Z --output results.csv`. Use the Display sequence above in trials of 600 updates. Walk north from 37 units away at 276, reverse at 375 on seats or 387 on beds, face the actor again at 478 and pick up at 500. The last five trace words are player XYZ floats, yaw and action. The report stores cue starts as update/ID. R1315 rows are the original failure and R1319 rows show the correction.
+
+### Rolling and leaving the bed
+
+R1337 compared both directions of travel on all 25 double beds. All played clips 190 and 191 after the respective one-update transitions 188 and 189. The first player audio handle started 1000955 at 387 and 477 in the house and in town. The common bed 2C81 was a single-bed control and exited on the far side with 195. All 26 pairs returned the item to pockets. The largest player coordinate difference on any axis was 0.000916 units after removing the location offset.
+
+The exit tile is at the head of the bed. With a northward approach from X 240 and Z 405 in the room, the player rests at X 267 and exits at X 272, Z 337 on a single bed. An obstacle at X 240 leaves the exit free. We discarded R1338 because the obstacle was absent, and R1340 because it was one tile to the side. Both allowed re-entry from the opposite direction during the attempted recovery. The checker requires the TV to remain present for the whole trial and the player to enter the blocked roll state.
+
+Run `python tools/compare_beds.py U V Y Z` with the four private trace directories. Use the same format as the seat trials but record the first player audio handle in place of the state byte's word. The second player handle in R1337 and the TV actor in later runs replace field 61C. Use 760 updates for the unblocked comparison. After entry, walk north at 385, then south at 475 and 565 for double beds. Pick up at 660. For the obstacle comparison use 880 updates. Place the TV at X 272 and Z 336 for singles or 304 for doubles. Translate by 1056 and 608 in town. Attempt the far exit at 385 on singles or after rolling at 385 on doubles, at 475. Reverse at 580 and again at 670 on doubles. Pick up at 780.
+
+R1342 covered all 40 single beds and R1343 covered all 25 doubles with a repeated 29DF control. The blocked side triggered clip 188 for 16 updates and 192 for 36, followed by rest. Sound 1000956 started at 402 for singles and 492 for doubles. The double beds rolled at 387 and 582 with 1000955. All 66 pairs left on the clear side, returned to pockets and played 1000557 at 801. The player action through exit, yaw, clips and measured cue starts matched. Maximum per-axis position error was 0.000916. These trials used the same heading for every bed.
+
+## Complete floor Display and pickup comparison
+
+[The trial index](floor-catalog.csv) has one measured pair for each of the 1,654 EUR WA floor candidates. R1322–32 added the 866 models outside the earlier groups on this page. Each new trial used 360 updates with Display at 120, a fresh approach at 260 and Y at 290. Use the same 16 words as the A tests. We checked both scenes independently, including cases where the same error in both scenes could appear to match.
+
+- The exact item left slot 12 at 138. The tracked actor appeared on that update, played growth sound 1000950 at 165 and changed phase at 184 and 185.
+- Every Y request returned the original item on the next update. The actor entered phase 6 with cue 1000951, stayed through Y+7 and was gone at Y+8. Player clip 37 ran from Y+2 through Y+27.
+- The first idle clip after the pocket close was at 233 indoors. Outdoors it was at 235 in 840 pairs and 236 in 814. The [plain pocket control](receivers.md) showed the same delay, so the plugin keeps the native close timing.
+- Run `python tools/compare_floor_catalog.py A B C D U V Y Z 0 1 2 3 --catalog path/to/Item.bin --output results.csv`. The verifier independently checks the item set, including all seven interrupted trials described above for which we have successful repeats. It selects the last valid pair per ID. The index column counts alternating comparisons within each run, starting at zero.
+
+These results combine several builds on one test save. Timing and actor phases do not establish correct rendering, interaction, collision or persistence in all conditions. They exclude the [119 wall candidates](wall.md), customization variants and other executable profiles.

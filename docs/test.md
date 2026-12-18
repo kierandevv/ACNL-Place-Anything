@@ -75,6 +75,8 @@ It checks two CRC32C regions for each of four player records and compares all po
 
 ## Catalog checklist
 
+The [floor comparison](floor-sweep.md#complete-floor-display-and-pickup-comparison) checks Display and pickup for every EUR WA floor candidate. The observation column below tracks separate interaction notes. An empty observation does not mean the item lacks a Display test.
+
 Use the matching local RomFS table. The tool checks its SHA-256 and refuses other revisions. From the project root in PowerShell 7, substitute your own path.
 
 ~~~powershell

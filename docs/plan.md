@@ -23,14 +23,17 @@ A release remains blocked while any required edition lacks a verified executable
 | Hardware | Record physical Old and New 3DS results separately. Emulation cannot demonstrate hardware headroom. |
 | Packaging | Rebuild from a clean checkout, verify plugin paths, hashes, defaults, rollback instructions and third-party distribution terms. Publishing requires separate approval. |
 
-## Floor catalogue gaps
+The [clean build and installer checks](hardware.md#reproducing-the-installer-tests) cover two plugin binaries and four disposable SD scenarios. Physical installation and distribution review remain open.
+
+## Floor catalogue
 
 - [x] Compare [556 floor models](floor-sweep.md) and correct false A presses on 12 decorations.
 - [x] Prevent [digging through passive decorations](floor-sweep.md#equipped-tools) and measure sound endings for 2D7C, 2D7D and 2E7B over 480 activations.
 - [x] Compare [167 additional seats and 62 beds](floor-sweep.md#sitting-and-lying-down) against the house. Restore model-specific bed sounds.
-- [ ] Check placement, growth, inventory transfer and pickup across the combined 1,654 floor candidates. Compare pocket close timing.
+- [x] Check [Display, actor phases, growth and pickup cues and inventory transfer](floor-sweep.md#complete-floor-display-and-pickup-comparison) on all 1,654 floor models. Compare pocket close timing.
 - [x] Check [digging beside furniture and across corners](field-actions.md#digging-near-a-live-display). Protect the resolved shovel target on one-, two- and four-cell pieces.
-- [ ] Retest bed rolls, side exits and the native village hammock.
+- [x] Compare [rolls on all 25 double beds and blocked exits on all 65 beds](floor-sweep.md#rolling-and-leaving-the-bed).
+- [ ] Check the native village hammock and additional exit orientations.
 
 ## Receiver and timepiece tests
 

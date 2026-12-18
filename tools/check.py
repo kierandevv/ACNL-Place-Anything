@@ -161,6 +161,12 @@ def main():
         if args.indoor:
             check_seats(data, args.indoor.read_bytes())
         details = list(catalog.checklist(data, rows))
+        with (ROOT / 'docs/floor-catalog.csv').open(newline='') as src:
+            measured = list(csv.DictReader(src))
+        floor = sorted(r[0] for r in details if r[1] != 'wall')
+        if ([r['item'] for r in measured] != floor
+                or any(r['room idle'] != '233' or r['town idle'] not in ('235', '236') for r in measured)):
+            raise ValueError('Floor trial index or timing differs from the verified catalogue')
         groups = list(catalog.representatives(details))
         players = {int(r[0], 16) for r in details if r[5] == 'music player'}
         if players != {0x2a5e, 0x2c46}.union(*catalog.STEREO_CYCLES):

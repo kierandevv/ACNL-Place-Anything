@@ -53,8 +53,20 @@ $path="$dir/Vapecord_Public.3gx"
 $prior="$path.before-outdoor"
 $marker="$path.outdoor-sha256"
 $active=if (Test-Path -LiteralPath $path) {Get-OutdoorDigest $path} else {''}
-$known=if (Test-Path -LiteralPath $marker) {Get-Content -LiteralPath $marker -Raw} else {''}
-$known=$known.Trim()
+$known=''
+$rollback=if (Test-Path -LiteralPath $prior) {Get-OutdoorDigest $prior} else {'none'}
+if (Test-Path -LiteralPath $marker) {
+    $record=@(Get-Content -LiteralPath $marker)
+    if ($record.Count -notin 1,2 -or $record[0] -notmatch '^[0-9A-F]{64}$') {
+        throw 'Invalid installation marker. Preserve the plugin and backup.'
+    }
+    $known=$record[0]
+    if ($record.Count -eq 1) {
+        Write-Warning 'Older installation. No original backup hash was recorded. Verify your independent backup.'
+    } elseif ($record[1] -ne $rollback) {
+        throw 'Rollback copy changed or missing. Preserve the plugin and recover the original backup.'
+    }
+}
 if (Test-Path -LiteralPath $dir) {
     if (@(Get-ChildItem -LiteralPath $dir -Force -Filter '*.3gx' | Where-Object Name -ne 'Vapecord_Public.3gx').Count) {
         throw "Additional plugin in $dir. Leave only one active plugin."
@@ -95,10 +107,13 @@ foreach ($entry in Get-ChildItem -LiteralPath "$package/Vapecord/Data" -File -Re
         Copy-OutdoorVerified $entry.FullName $target
     }
 }
-if (!$known -and $active -and !(Test-Path -LiteralPath $prior)) {Copy-OutdoorVerified $path $prior}
+if (!$known -and $active -and !(Test-Path -LiteralPath $prior)) {
+    Copy-OutdoorVerified $path $prior
+    $rollback=$active
+}
 $stage="$path.staging-$([guid]::NewGuid())"
 Copy-OutdoorVerified $artifact $stage
 Move-Item -LiteralPath $stage -Destination $path -Force
 if ((Get-OutdoorDigest $path) -ne $hash) {throw 'Plugin verification failed'}
-Set-Content -LiteralPath $marker -Value $hash -Encoding ascii
+Set-Content -LiteralPath $marker -Value @($hash,$rollback) -Encoding ascii
 Write-Output "Installed $variant for $id. Retain the rollback files."

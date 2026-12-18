@@ -28,6 +28,16 @@ Run from the project root in PowerShell 7. Substitute the actual card root for `
 
 Run Restore only when you are done testing. It restores the previous plugin or disables the new file if none existed. It keeps shared assets and companion files. If you copied manually, use your own backup. Collect furniture with Y and save before removing the mod or restore the matching pretest backup.
 
+The current installer records the active plugin SHA-256 on the first line of `Vapecord_Public.3gx.outdoor-sha256`. The second line stores the hash of the `.before-outdoor` file or `none` if there was no plugin. If the backup goes missing, changes or appears unexpectedly, Install, Check and Restore stop before changing the plugin. Recover the backup from your independent copy. Keep both files with the plugin and use this version of the installer for rollback.
+
+A one-line marker from an older install cannot prove the backup is intact. The installer warns and retains the previous restore behavior. Verify the backup separately before proceeding. A subsequent Install records the current backup state. The hash detects accidental changes and does not protect against changes to both files.
+
+### Reproducing the installer tests
+
+After building Hardware32 run `./tools/test_hardware.ps1` in PowerShell 7. It packages both editions and uses new disposable card directories under local. No SD argument is accepted. Tests cover existing and absent plugins, a second install, a missing or altered backup, a newly introduced backup, migration of a one-line marker, restoration and preservation of a pending file. Both editions previously restored a deliberately damaged file. All four cases passed after the change. Physical SD writes and power loss still require separate testing.
+
+A clean export of f88a1e9 and a fresh local clone of the pinned VapeCord commit reproduced both existing plugin files byte for byte. SHA-256 for the standard Azahar build was `180215C5CC195AF0AFA784CB0A3FD9D7D9500097D4184C9CE940672EB75EB31F`. Hardware32 was `DC7539244B342C979984D64B6829222EAF98E42B7D6941FA36D86170B6C2BE8A`. This comparison used the same Windows toolchain for both builds.
+
 ## Experimental 32-piece hardware test
 
 Use **Hardware32** only on a backed-up offline town. The [stress test](hardware32.md) covers EUR Welcome amiibo on Azahar. Physical performance and the original European executable remain unverified. The standard Hardware package retains its previous memory layout and maximum of 24. Do not combine plugins.
