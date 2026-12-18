@@ -97,3 +97,11 @@ To repeat R476, run `python tools/compare_pickup.py --house east.bin west.bin --
 R492 repeated the mirrored floor grid against the R476 house files. The reader now also compares heading for 100 updates. Pickup outcomes, clip timing, shrink state and inventory still match. The strict comparison exits with failure because of the two forced corner overlaps above. Each has 99 unequal headings. The other 38 approaches match exactly.
 
 At the forced corners the absolute X and Z offsets immediately before Y were 26.6065673828125 and 26.60662841796875 outdoors, versus 22 and 22 indoors. These select entries 1023 and 1024 respectively in the EUR angle table at 0x975404. The entries are 8187 and 8192. The final difference is five angle units (about 0.027 degrees). Investigate how collision handles the initial overlap before changing the angle calculation. Keep the strict test, including the two differences. See the later [competing-item and corner trials](pickup-priority.md).
+
+## Corner pickup controls
+
+R1542 and R1543 repeated the R476 setup on both sides with 2A6C. Use `python tools/compare_pickup_corners.py U V Y Z` with the east house, east town, west house and west town capture directories. All 40 pairs agreed on the pickup result, clip, shrink phase and pocket transfer. Each side and run had seven successful pickups through 32 units per axis and three misses at 34, 36 and 38. At 38 the house corrected both offsets to about 37.3934 before Y, so that miss is not an equal-distance comparison.
+
+R1542 reproduced both 22-unit overlaps. It also found a five-unit final heading difference on the west side at 26.6067. The house represented the absolute X offset as 26.606704711914062 and Z as 26.606689453125. Town represented both as 26.606689453125.
+
+R1543 started both scenes at the exact town contact offsets from the forced overlap, then at 26.606689453125 on both axes. The indoor player reproduced both outdoor headings, including the five-unit shift. All 20 pairs matched heading for 100 polls each. Keep the original strict failures as collision and precision evidence. Snapping the angle would change the result for equal inputs.

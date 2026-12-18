@@ -14,7 +14,7 @@ GRID = ((0, 31, 32768), (16, 31, 32768), (24, 31, 32768), (32, 31, 32768),
         (30, 30, 32768), (34, 34, 32768), (0, 31, 24576), (0, 31, 40960))
 
 
-def capture(rows, approach, sign):
+def capture(rows, approach, sign, *, contact=None):
     x, z, yaw = approach
     item = 0x2a6c
     if (len(rows) != 500 or rows[0][0] != item or rows[0][2] != item or
@@ -28,7 +28,10 @@ def capture(rows, approach, sign):
     dx, dz = (value(start[10])-value(start[6]), value(start[11])-value(start[7]))
     if (value(rows[260][10])-value(start[6]), value(rows[260][11])-value(start[7])) != (sign*x, z):
         raise ValueError('Wrong initial approach')
-    if (x, z) != (22, 22) and (dx, dz) != (sign*x, z):
+    if contact is not None:
+        if (dx, dz) != contact:
+            raise ValueError("Unexpected collision correction")
+    elif (x, z) != (22, 22) and (dx, dz) != (sign*x, z):
         raise ValueError('Obstructed approach')
     hit = window[-1][2] == item
     for t, r in enumerate(window):

@@ -111,3 +111,12 @@ The standing action moves to the lower quarter-unit coordinate over nine updates
 R1157 repeated 32 pairs at ±10 and ±14 units on the modern dresser, ranch dresser, kiddie stereo and safe. All matched within 0.000183 units. This covered a north-facing contact, not every rotation or drawer type. The checks compare every sample from setup at 520 through both pickups, including the clip, heading, X/Z, switch and drawer states, pocket and button input.
 
 R1158 entered the native announcement action 42 indoors on trial 7 of U during the stereo tap. The equipment and both pickups survived but that run did not establish matched menu entry. R1160 repeated the full batch. All 32 six-unit pairs matched within 0.000153 units. Use `--menus 1151 1160 --swap-offsets --limits 1157` with the command above. R1160 repeats R1152 in U/Y and V/Z. R1157 uses A/C and B/D. The full check covers 600 floor pairs and 96 stacked pairs across revisions.
+
+## Replaying the 14 distance differences
+
+Run `python tools/compare_reach_rounding.py A B C D` with the four capture directories. The strict R445 report still includes all 14 differences across 320 paired approaches. Both clip and heading match throughout, as does activation.
+
+* Ten differences follow a forced start 28 units from the centre. Town collision pushes the player to 31 before A. Across both items, all ten lateral offsets at 28 then follow their corresponding 31-unit town runs exactly, including both position words for 140 polls. Five offsets per item differ from the indoor start beyond the first poll.
+* Four nine-poll reaches at ±14 and depths 31.18 and 31.25 differ by up to 0.001282 and 0.001343 units respectively. R1541 ran the approach calculation on separate copies at house (240, 336) and town (1296, 944) coordinates. The two predictions from each indoor setup reproduced every X and Z bit in the original recordings from poll 0 through 10. All later differences were within 0.001. Repeated single-precision steps at different world coordinates explain the drift.
+
+The new town runs encountered unrelated heading changes during standing action 15. They are excluded from the replay evidence. The original paired captures remain the comparison target. Keep the strict threshold and native movement calculation.
