@@ -11,15 +11,18 @@ def point(row, actor=False):
     return complex(value(row[x]), value(row[z]))
 
 
-def compare(house, town, direction, end):
+def compare(house, town, direction, end, *, starts=None):
     # Origin is the centre of the table. Facing north, +X is east.
     whole = end == 'whole'
     side = direction if end == 'outer' else -direction
     indoor = [16j, direction*16, -16j, -direction*16, 16j]
-    outdoor = indoor if whole else [16j, side*16, 16j]
-    for i in range(len(outdoor)-1):
+    if starts is None:
+        starts = (540, 790, 1040, 1290) if whole else (540, 790)
+    if len(starts) not in (2, 4):
+        raise ValueError('Expected two or four quarter-turns')
+    outdoor = indoor if whole else [16j, side*16, 16j, side*16, 16j]
+    for i, start in enumerate(starts):
         peak = 0
-        start = 540 + 250*i
         # Rotate the reference arc to the selected pivot. Use the required
         # endpoints so a wrong observed radius or turn cannot normalize away.
         rotation = (outdoor[i+1]-outdoor[i]) / (indoor[i+1]-indoor[i])

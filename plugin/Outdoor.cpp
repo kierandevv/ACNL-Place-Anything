@@ -3715,6 +3715,13 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     }
 #endif
     if (!actor) previews.release(index);
+    else if (param && param[17]==41 && !request.type) {
+        // A stationary village TV otherwise starts on, even when Display
+        // left it off. Set its initial flags before the first model update.
+        const auto tv=tvTable.load();
+        if (outdoor::linkedTable(tv) && *reinterpret_cast<const u32*>(actor)==tv)
+            reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(actor,power==2,0);
+    }
     else if (param && param[17]==63) {
         // The village factory assumes these devices are on, even during
         // an off Display. Seed both switch bits before stationary actors

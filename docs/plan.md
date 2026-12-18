@@ -67,7 +67,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Explain [14 strict differences](reach-distance.csv) with [contact controls and coordinate replays](reach.md#replaying-the-14-distance-differences).
 - [x] Match [competing diagonal A targets](reach.md#competing-diagonal-a-targets) for both placement orders and pickup followed by replacement.
 - [x] Match [120 pairs after saving and restarting](reach.md#save-quit-and-restart-at-the-same-corner) across three placement sequences.
-- [ ] Compare competing targets across block boundaries, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
+- [x] Check [all 20 two-cell upper items](rect-turn.md#independent-rotation-through-streaming) through four independent turns, two returns, use and pickup.
+- [ ] Compare competing targets across block boundaries and check one-cell tabletop turns after streaming. Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
 - [ ] Check physical camera timing, stereoscopic captures and the photo booth.
@@ -409,7 +410,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [duplicate registration](selector.md#duplicate-record) on both players, including one-update taps, A, B, cancellation and sliding back.
 - [x] Measure [warning entry and dismissal](selector.md#warning-input-timing) and [Eject confirmation timing](selector.md#eject-confirmation-timing). Check Cancel, held early taps and B during a confirmed transfer.
 - [x] Compare [duplicate prompt entry](selector.md#duplicate-record) at 12 consecutive updates and [controller presses during a held touch](selector.md#controller-and-touch-overlap).
-- [ ] Compare selector artwork, transitions, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
+- [ ] Compare [selector exit timing after streaming](rect-turn.md#results-after-the-tv-correction), artwork, transitions, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families
@@ -433,6 +434,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Fix [axe and shovel priority](engine.md#equipped-tools-and-furniture-priority) with the washer and bell. Verify the axe and shovel variants, pickup and free tool controls.
 - [x] Correct the [turn hand timing](engine.md#continuous-movement-with-tools) and test 112 moves under a continuous grip with tools equipped.
 - [x] Match [equipped hand poses](engine.md#hand-poses-with-equipped-tools) for washer and bell contact, reaction and pickup. Verify subsequent free tool actions.
+- [x] Preserve [untouched and selected TV power](rect-turn.md#television-power-replay) across streaming on all floor and tabletop broadcasts (class 41).
 - [ ] Compare startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 
 ## Tabletop progress

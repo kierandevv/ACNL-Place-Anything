@@ -23,3 +23,29 @@ Use independent disposable saves and [the near TV setup](table-pickup.md). Displ
 Hold A for 80 updates starting at 540 and every 250 updates thereafter. Add L for independent trials. Hold the stick horizontally at +27 through +35. Record 1,000 updates for two independent turns and 1,600 for four whole-table turns. Each row contains 16 little-endian 32-bit words in order. Record item ID, update, pocket 12, TV target yaw, player clip, relative yaw, model X and Z, actor X, TV pointer, actor Z, table yaw, TV state, table pointer, TV yaw and held buttons. Store coordinates as floats.
 
 Run `python tools/compare_rect_turn.py whole HOUSE TOWN` with R519 and repeat with `inner` for R520 and `outer` for R521. Add `--left` for left-turn pairs. R517 and R518 fail the 0.0001-unit threshold on the original build. The checker derives the expected pivot from the input direction and chosen end. It never fits the radius to the recorded outcome.
+
+## Independent rotation through streaming
+
+R1553 placed all 20 two-cell tabletop models on a ranch table, one at a time. In each trial the upper piece turned once, left the active area, returned, completed three more turns, then left and returned again. A five-update tap and Y pickups followed. The house kept both actors present and turned the whole table with L+A. Compare the upper item's travel around its contacted end against the rotated indoor arc, as in R520. The table itself must stay still outdoors.
+
+Both flat-screen models (2D31 and 2DF7) started off after Display, then returned on after the first trip. A turned them off while the indoor TVs turned on. The untouched power field is zero. This left the village factory free to choose an initial state when making a stationary actor. The fix applies the TV's initial flags immediately after creation, before its first model update. It requires class 41, stationary creation and the linked TV virtual table. Only an explicitly saved on state starts on. Pocket throws and the separate monitor path are unchanged. This adds no per-frame work or save data.
+
+### Reproduction
+
+Run `python tools/compare_stream_turn.py A B C D U V Y Z --run 1555` with private trace directories. Use the R519 word layout with word 1 counting continuously, word 3 recording the upper actor's byte at 0x834 and word 5 recording the menu ID, plus bit 8 for the outdoor selector owner and bit 9 for its visible panel. R1553 has only the native menu ID. This earlier trace cannot confirm the custom panel opened.
+
+- Pair A/B, C/D, U/V and Y/Z with the indoor run first. Each column takes every fourth item from ITEMS. The four controls are inner right, inner left, outer right and outer left. Record five trials of 4,100 updates per profile.
+- Use the R519 Display inputs and an 80-update L+A hold at 540, 1590, 1840 and 2090, with horizontal input at +27 through +35. Approach the same end 20 updates before each hold. In the village move to (2736,1712) at 700 and 2250. Return to the table at 1100 and 2650. Require both actors absent for the last 200 updates away. Check the returned item against its pre-departure position, heading and state.
+- Use a returning player with the record guide already read. Face the same end at 3060, tap A at 3090 and press B for four polls at multiples of 24 between 3300 and 3700. Reposition at 3720 and 3900. Pick up the upper item at 3750, clear the test pocket at 3890 only after successful transfer and collect the table at 3930. No test save is made.
+
+### Results after the TV correction
+
+R1555 completed 80 quarter-turns and 40 returns. Maximum model centre error relative to the expected arc was 0.00006824 game units. All 20 items and tables returned to pockets in order. Player clips, upper state at +0x834, actor phases and yaw agreed during the final interaction and pickups. Byte 0x834 alone does not describe every animation.
+
+The six wide music players opened the selector. The house reported native menu 98 at 3099–3334. The outdoor panel acquired its player at 3096, set its visible flag at 3116 and released both at 3336. The checker verifies these separately. The flags measure different events. The one-update difference at exit still needs a comparison of rendered frames. No song was selected.
+
+### Television power replay
+
+R1556 uses `python tools/compare_tv_stream.py 4 5 6 7 8 --run 1556` with the private directories. Each profile takes every fifth item from that reader, starting with a tabletop trial and then four floor trials. Use the R1555 format, with words 5–7 replaced by the two flag bytes at 0x7A2 and 0x7A3 and the actor's virtual table address. Only place the ranch table for the first trial. Display the TV at 260. Leave at 700, 1650 and 2600 and return 400 polls later. Tap A at 1450, 2400 and 3400 for five polls each. Collect the TV at 3750 and the support if present at 3930. Require both flags on the first actor sample and the switch state from the first ready sample. This separates a TV that initializes correctly from a late correction.
+
+All 20 floor-capable class 41 TVs and the five tabletop placements passed, with 75 returns and 75 switches. Each TV came back off before any tap, on after the first tap and off after the second. The third tap switched it on. Y returned each item and each occupied support. These are actor and flag measurements in EUR Welcome amiibo 1.5 Azahar. The recordings do not establish audio, picture timing, wall-mounted TVs or physical console performance.
