@@ -68,15 +68,17 @@ inline bool projectileTile(const Transform& joint,const Transform& frame,float p
 
 // SoundObjBase uses camera X and Y for panning and distance. Match the
 // house listener on a level floor, retaining height and stereo separation.
-inline void furnitureListener(float* relative,const float* world,const float* listener) {
+inline void furnitureListener(float* relative,const float* world,const float* listener,
+                              float depthOffset=50.f) {
     const float dx=world[0]-listener[0],dy=world[1]-listener[1],dz=listener[2]-world[2];
     if (!(dx>=-4096 && dx<=4096 && dy>=-512 && dy<=512 && dz>=-4096 && dz<=4096)) return;
     relative[0]=dx;
-    // The room uses a 35 degree projection. SoundObjBase adds 50 to
-    // this coordinate, then multiplies negative depths by 1.7 in town.
+    // SoundObjBase::Start adds 20 in town before OnEnterStage switches
+    // the actor to type 3. SetPosition then adds 50. Both scale rear
+    // depths by 1.7 in town. Keep the same 35 degree room projection.
     // Fit the level-floor projection to the room matrix at Z +/-63.
-    const float depth=10.679245f+0.5735331f*dz+0.81917f*dy;
-    relative[1]=(depth<0 ? depth/1.7f : depth)-50.f;
+    const float depth=10.679245f+0.5735331f*dz+0.8191824f*dy;
+    relative[1]=(depth<0 ? depth/1.7f : depth)-depthOffset;
 }
 inline int fixed(float f) {
     return f>=-10000 && f<=10000 ? int(f*100) : -2147483647;

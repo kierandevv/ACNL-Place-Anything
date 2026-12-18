@@ -1,6 +1,6 @@
 import unittest
 
-from compare_world_audio import dense, notes, walk, WORD, FLOAT
+from compare_world_audio import attacks, dense, notes, walk, WORD, FLOAT
 
 
 def bits(x):
@@ -44,3 +44,20 @@ class WorldAudioTests(unittest.TestCase):
         rows[641][6] = 0
         with self.assertRaises(ValueError):
             notes(rows, 0x2ab7)
+
+    def test_paired_clock(self):
+        rows = [[0]*16 for _ in range(1040)]
+        for t in range(640, 940):
+            r = rows[t]
+            r[0], r[2], r[13] = 0x2be3, 0x7ffe, 2
+            r[7] = int(t % 60 in range(40, 45))
+            r[10] = (t-641) % 60
+            r[6] = int(r[10] < 10)
+        rows[941][2] = 0x2be3
+        town = [r.copy() for r in rows]
+        attacks(rows, town, 0x2be3, 940)
+        for field in (5, 6, 7, 10, 12, 15):
+            town[701][field] ^= 1
+            with self.assertRaises(ValueError):
+                attacks(rows, town, 0x2be3, 940)
+            town[701][field] ^= 1

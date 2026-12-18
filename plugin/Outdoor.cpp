@@ -22,7 +22,9 @@ namespace {
 u32 walkRevision=1;
 float listener[3]{};
 bool listenerReady=false;
-u32 switchActor=0, openBoxes=0;
+u32 switchActor=0;
+unsigned boxOwner=~0u;
+bool boxPaused=false;
 u32 reachPlayer=0;
 u16 reachYaw=0;
 outdoor::ReactionEnd reactionEnd;
@@ -359,7 +361,7 @@ const StageInfo* moduleInfo(u32 stage) {
     actorLookup=outdoor::ActorLookup{};
     ++walkRevision;
     curveCache.valid=0;
-    openBoxes=0;
+    boxOwner=~0u;
     liveActors=outdoor::ActiveSet{};
     linearLookup=false;
     previews=outdoor::Previews{};
@@ -1471,6 +1473,12 @@ bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
 }
 
 Hook ftrStartHook,ftrUpdateHook,instStartHook,instUpdateHook,stereoStartHook,stereoUpdateHook,orgelStartHook,orgelUpdateHook;
+void startFurnitureAudio(float* relative,const float* world) {
+    reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
+    // A first Display can precede publication of the first live slot.
+    if (listenerReady || creating<previewSlots)
+        outdoor::furnitureListener(relative,world,listener,20.f);
+}
 void furnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
     if (listenerReady) outdoor::furnitureListener(relative,world,listener);
@@ -1502,6 +1510,17 @@ const u8* parameters(const u32* item) {
 #include "Services.inc"
 #include "Motion.inc"
 
+bool boxReady(unsigned id,u32 vt,u32 method) {
+    const auto loader=boxLoader.load();
+    if (!outdoor::musicBoxMethod(tvTable.load(),vt,method) ||
+        !matches(method,0xE92D4070) || !matches(method+0x10,0xE3540008) ||
+        !matches(method+0x54,0xE5C54834) || !loader || !soundStage ||
+        !matches(0x952CA4,soundStage)) return false;
+    const auto get=reinterpret_cast<u32(*)(u32,u32)>((*reinterpret_cast<const u32* const*>(loader))[4]);
+    return get(loader,1456) && get(loader,effectsData::waveFile) &&
+           get(loader,effectsData::boxFile+id-outdoor::firstBox);
+}
+
 // Call the same guarded native method for a tap and a saved power change.
 // Never replay one-shot actions when recreating a piece.
 void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
@@ -1509,6 +1528,10 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     const auto param=parameters(&piece.item);
     actionState=0xffff;
     if (!param) return;
+    if (outdoor::family(param[17])==outdoor::Family::Instrument) {
+        if (!desired) playNote(actor);
+        return;
+    }
     // The house dispatches even static decorations. Keep their transient
     // actor state local and never create a saved power change for it.
     const bool passive=outdoor::passiveDecoration(param[17],param[27],param[8]|(param[9]<<8),
@@ -1525,22 +1548,16 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     const unsigned id=piece.item&0xffff;
     if (outdoor::musicBox(id)) {
         if (desired) return;
-        const auto loader=boxLoader.load();
-        if (!linked || param[17]!=64 || !outdoor::musicBoxMethod(tv,vt,method) ||
-            !matches(method,0xE92D4070) || !matches(method+0x10,0xE3540008) ||
-            !matches(method+0x54,0xE5C54834) || !loader || !soundStage ||
-            !matches(0x952CA4,soundStage)) { event=MusicBusy; return; }
-        const auto get=reinterpret_cast<u32(*)(u32,u32)>((*reinterpret_cast<const u32* const*>(loader))[4]);
-        if (!get(loader,1456) || !get(loader,effectsData::waveFile) ||
-            !get(loader,effectsData::boxFile+id-outdoor::firstBox)) { event=MusicBusy; return; }
+        if (!linked || param[17]!=64 || !boxReady(id,vt,method)) { event=MusicBusy; return; }
         const int phase=outdoor::musicBoxNext(*reinterpret_cast<const u8*>(actor+0x834));
         if (phase<0) return;
         if (!reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,phase,0,0)) {
             event=Declined;
             return;
         }
-        if (phase==4) openBoxes&=~(1u<<i);
-        else openBoxes|=1u<<i;
+        if (boxOwner!=i && boxOwner!=~0u) finishMusicBox(true);
+        boxOwner=i;
+        boxPaused=phase==4;
         return;
     }
     const unsigned pose=linked ? outdoor::poseOffset(tv,vt,method,param[17]) : 0;
@@ -1725,30 +1742,41 @@ void interact(u32 player,unsigned i,u32 actor) {
     // Contact owns entry, including approach direction, height and exit.
     if (group==Family::Seat) return;
     if (!usableSide(player,piece)) return;
+    // The room visits actors in table order. When the old box comes
+    // later it gets its first closing update during this same frame.
+    const unsigned id=piece.item&0xffff;
+    if (boxOwner!=~0u && boxOwner!=i && !boxPaused && param[17]==64 &&
+        outdoor::musicBox(id) && *reinterpret_cast<const u8*>(actor+0x834)==1) {
+        const u32 old=readyActor(boxOwner);
+        const auto vt=*reinterpret_cast<const u32*>(actor);
+        u32 method=0;
+        if (old && actorIndex(actor)<actorIndex(old) && furnitureLinked() &&
+            Process::Read32(vt+0x98,method) && boxReady(id,vt,method))
+            finishMusicBox(true);
+    }
     // Dispatch after the native actor update, as in the house. Starting
     // in the input hook advances the animation and loop cutoff one tick.
     switchSlot=i;
     switchActor=actor;
 }
 
-// In town the native voice winds down but the room does not tell the
-// actor to close. Follow the voice, including pause and resume, without
-// a second song timer. Only an open, stationary box can enter phase 0.
-void finishMusicBoxes() {
-    for (auto bits=openBoxes;bits;) {
-        const unsigned i=outdoor::ActiveSet::take(bits);
-        const u32 actor=readyActor(i);
-        if (!actor) continue;
-        const auto phase=*reinterpret_cast<const u8*>(actor+0x834);
-        if (phase!=3 && phase!=7) continue;
+// The room owns one song, even while paused. On handoff a closed
+// lid stays closed and loses its resume point. An open lid winds down.
+// Otherwise only the native end of the voice should close the box.
+void finishMusicBox(bool handoff) {
+    const u32 actor=readyActor(boxOwner);
+    if (!actor) return;
+    const auto phase=*reinterpret_cast<const u8*>(actor+0x834);
+    if (!handoff) {
+        if (phase!=3 && phase!=7) return;
         const u32 audio=*reinterpret_cast<const u32*>(actor+0x300);
-        if (!audio || *reinterpret_cast<const u32*>(audio+0x98)) continue;
-        const auto vt=*reinterpret_cast<const u32*>(actor);
-        const auto method=*reinterpret_cast<const u32*>(vt+0x98);
-        if (outdoor::musicBoxMethod(tvTable.load(),vt,method) &&
-            reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,0,0,0))
-            openBoxes&=~(1u<<i);
+        if (!audio || *reinterpret_cast<const u32*>(audio+0x98)) return;
     }
+    const auto vt=*reinterpret_cast<const u32*>(actor);
+    const auto method=*reinterpret_cast<const u32*>(vt+0x98);
+    if (outdoor::musicBoxMethod(tvTable.load(),vt,method) &&
+        reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,phase==5 ? 1 : 0,0,0))
+        boxOwner=~0u;
 }
 
 void finishSwitch() {
@@ -1800,7 +1828,12 @@ bool press(u32 player,u32 checkOnly) {
             grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (!grip.reachOnly && outdoor::family(param[17])==outdoor::Family::Instrument &&
-                usableSide(player,requests[target])) playNote(hit);
+                usableSide(player,requests[target])) {
+                // The house starts a note on press, after the instrument's
+                // update. Starting before it advances the voice by one tick.
+                switchSlot=target;
+                switchActor=hit;
+            }
             const auto id=requests[target].item&0xffff;
             const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
             if (playMotion(player,Motion::hold,frames)) {
@@ -2328,7 +2361,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     if (walkMotion.actor==actor) walkMotion={};
     if (switchActor==actor) switchActor=0;
     ++walkRevision;
-    openBoxes&=~(1u<<i);
+    if (boxOwner==i) boxOwner=~0u;
     liveActors.remove(i,recordIndex[i]);
     visuals[i]=outdoor::Visual::None;
     pendingPower[i]=0;
@@ -3045,7 +3078,7 @@ Event poolStatus() {
     }
     return None;
 }
-u32 spawn(size_t index,Arg request) {
+u32 spawn(size_t index,u32 player,Arg request) {
     requests[index]=request;
     const auto param=parameters(&requests[index].item);
     visuals[index]=param ? outdoor::visualType(request.item&65535,param[17],param[27]) :
@@ -3054,6 +3087,7 @@ u32 spawn(size_t index,Arg request) {
     trace.matrices=0;
     trace.intervalUs=trace.stageFree=0;
     trace.flight=0;
+    if (!listenerReady) __builtin_memcpy(listener,reinterpret_cast<const void*>(player+0x14),sizeof(listener));
     creating=index;
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
@@ -3100,7 +3134,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         if (!previews.reserve(p.pocket,bounds,field,index)) return Stored;
     }
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
-    const u32 actor=spawn(index,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}});
+    const u32 actor=spawn(index,player,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}});
     if (!actor) return Refused;
     auto& loan=loans[index];
     loan.owner=inventory.bag;
@@ -3294,7 +3328,7 @@ Event preview(u32 owner) {
                 return storedClear(bounds) && npcFree(bounds) && levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
             },pos.x,pos.z)) return Blocked;
     // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
-    const u32 actor=spawn(index,{*item,u8(pos.x),u8(pos.z),pos.rotation,u8(support!=0),1,{}});
+    const u32 actor=spawn(index,player,{*item,u8(pos.x),u8(pos.z),pos.rotation,u8(support!=0),1,{}});
     if (!actor) return Refused;
     if (!loans[index].store(inventory,slot,shelf,selected)) {
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
@@ -3418,13 +3452,13 @@ void AddOutdoor(PluginMenu* menu) {
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
     mapExitHook.Initialize(0x2B2AFC,reinterpret_cast<u32>(&mapFinished)).SetFlags(USE_LR_TO_RETURN);
-    ftrStartHook.Initialize(0x2C5410,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    ftrStartHook.Initialize(0x2C5410,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     ftrUpdateHook.Initialize(0x2C54FC,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
-    instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     instUpdateHook.Initialize(0x324458,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     stereoStartHook.Initialize(0x32CF94,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&stereoAudio)).SetFlags(USE_LR_TO_RETURN);
-    orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,

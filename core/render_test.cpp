@@ -17,6 +17,12 @@ int main() {
     float source[]={1064,112,944},relative[]={0,0,7};
     furnitureListener(relative,source,listener);
     assert(relative[0]==64 && std::abs(relative[1]+50-28.458771)<0.00005 && relative[2]==7);
+    source[1]+=24;
+    furnitureListener(relative,source,listener,20.f);
+    const float initial=relative[1]+20.f;
+    furnitureListener(relative,source,listener);
+    assert(std::abs(initial-48.119156)<.00002 && std::abs(initial-(relative[1]+50))<.00001);
+    source[1]-=24;
     source[0]=936;
     source[2]=1038;
     furnitureListener(relative,source,listener);

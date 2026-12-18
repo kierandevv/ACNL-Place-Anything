@@ -450,7 +450,7 @@ void finishMenuReach(u32 player);
 void updateRecords();
 void trackFinished(u32 mgr,const uint32_t* library);
 void finishSwitch();
-void finishMusicBoxes();
+void finishMusicBox(bool handoff);
 // Use the game's town theme fader. Leave the stereo and the shared sound
 // players alone. The existing music update runs on the game thread.
 void mixStereo(bool active) {
@@ -573,7 +573,7 @@ bool musicUpdate() {
             }
         }
     }
-    if (openBoxes) finishMusicBoxes();
+    if (boxOwner!=~0u && !boxPaused) finishMusicBox(false);
     if (switchActor) finishSwitch();
     if (soundQueue) loadEffects();
     finishPickup();

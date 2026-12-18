@@ -1,6 +1,7 @@
 import unittest
 
-from compare_boxes import FIRST, cluster, restart, stage
+from box_saves import FIRST, stack_rows
+from compare_boxes import cluster, handoff, restart, stage
 
 
 class BoxTests(unittest.TestCase):
@@ -50,3 +51,40 @@ class BoxTests(unittest.TestCase):
         rows[3438][8] = 3
         with self.assertRaises(ValueError):
             restart(rows, FIRST)
+
+    def test_restored_table(self):
+        rows = [[0]*16 for _ in range(2200)]
+        for t, row in enumerate(rows):
+            row[0] = FIRST
+            row[2] = row[3] = 0x7ffe
+            row[6] = 0 if 600 <= t < 820 else 0xffffffff
+            row[8:11] = 1, 158, FIRST
+            row[11] = 999 if not row[6] else 1 if t < 1046 else 2 if t < 1077 else 3
+            row[12] = 0xffffffff
+            if t >= 1077:
+                row[4], row[5], row[12], row[13] = 2, 1, 0, t-1077
+        rows[1960][7] = 8
+        rows[-1][15] = 1960
+        stack_rows(rows, FIRST, 1)
+        for t, field in ((400, 2), (750, 6), (950, 9), (1046, 11), (1077, 5),
+                         (1100, 12), (1390, 13), (1960, 7)):
+            rows[t][field] ^= 1
+            with self.assertRaises(ValueError):
+                stack_rows(rows, FIRST, 1)
+            rows[t][field] ^= 1
+
+    def test_handoff(self):
+        rows = [[0]*16 for _ in range(2500)]
+        for r in rows:
+            r[0], r[2] = FIRST, 0x7ffe
+        for t, slot, song in ((1077, 6, 0), (1317, 11, 90), (1557, 6, 0), (1797, 11, 90)):
+            for r in rows[t:t+209]:
+                r[slot:slot+5] = 3, 2, 100, song, 0
+        rows[2071][2] = FIRST+90
+        town = [r.copy() for r in rows]
+        handoff(rows, town, FIRST, FIRST+90, False)
+        for t, j in ((1317, 8), (1556, 11), (1797, 15), (2071, 2)):
+            town[t][j] ^= 1
+            with self.assertRaises(ValueError):
+                handoff(rows, town, FIRST, FIRST+90, False)
+            town[t][j] ^= 1

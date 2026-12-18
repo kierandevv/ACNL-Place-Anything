@@ -66,10 +66,52 @@ def notes(rows, item):
     return [next(i for i in range(1, 120) if not rows[t+i][6]) for t in starts]
 
 
+def attacks(room, town, item, pickup):
+    expected = list(range(641, pickup-50, 60))
+    for rows in (room, town):
+        if rows[pickup+1][2] != item:
+            raise ValueError(f'{item:04X} missing pickup')
+        starts = [t for t in range(640, pickup) if rows[t][6] and not rows[t-1][6]]
+        if starts != expected or any(rows[t][10] for t in starts):
+            raise ValueError(f'{item:04X} missing or late instrument attack')
+        for t in range(640, pickup):
+            r = rows[t]
+            held = int((t-640) % 60 < 5 and t <= expected[-1]+3)
+            if r[0] != item or r[2] != 0x7ffe or r[7] != held or r[13] != 2:
+                raise ValueError(f'{item:04X} unexpected actor or input at {t}')
+    for t in range(640, pickup):
+        for j in (5, 10, 12, 15):
+            if room[t][j] != town[t][j]:
+                raise ValueError(f'{item:04X} mismatch at {t} in field {j}')
+
+
+def instruments(a, b, c, d):
+    import csv
+    with (Path(__file__).resolve().parents[1]/'docs'/'instruments.csv').open() as f:
+        items = [int(row['item'], 16) for row in csv.DictReader(f)]
+    if len(items) != 35 or len(set(items)) != 35:
+        raise ValueError('Unexpected instrument list')
+    items.append(items[0])
+    for offset, (room, town) in enumerate(((b, d), (a, c))):
+        for run in (999, 1015):
+            name = f'Pa{run}.bin'
+            attacks(read(room/name, 1800), read(town/name, 1800), (0x2ab7, 0x2be4)[offset], 1640)
+        for batch in range(3):
+            name = f'Pa{1002+batch}.bin'
+            indoor, outdoor = read(room/name, 6240), read(town/name, 6240)
+            for slot in range(6):
+                i = 1040*slot
+                attacks(indoor[i:i+1040], outdoor[i:i+1040], items[12*batch+2*slot+offset], 940)
+    print('35 instruments verified across 244 paired attacks including the dispatcher retest')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
+    parser.add_argument('--instruments', action='store_true', help='Include repeated note timing')
     args = parser.parse_args()
+    if args.instruments:
+        instruments(*args.profiles)
     a, b, c, d = args.profiles
     for folder in args.profiles:
         dense(read(folder / 'Pa962.bin', 2300))
