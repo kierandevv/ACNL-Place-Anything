@@ -49,8 +49,8 @@ def generate(scene, follow=False, start=0, matched=False, review=False, motion=F
     src = inject(src, site, "namespace comparison { void pad(outdoor::PadSample&); }\n" + site)
     site = "void restoreVillage(u32 player,bool entering=false);"
     src = inject(src, site, overlay + "\n" + site)
-    site = "    if (loading) openLayout(key);"
-    src = inject(src, site, site + "\n    if (loading) comparison::prepare();")
+    site = "        openLayout(key);"
+    src = inject(src, site, site + "\n        comparison::prepare();")
     site = "    const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);"
     src = inject(src, site, site + "\n    comparison::step(player);")
     panel = (ROOT / "plugin/Playlist.inc").read_text()

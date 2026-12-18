@@ -156,19 +156,23 @@ inline float contactDelta(float pos,unsigned first,unsigned end) {
     if (pos>high) return high-pos;
     return 0;
 }
-// A newly displayed piece wins when both adjacent faces accept A.
-// Keep a bounded permutation so removing and reusing a slot cannot let
-// the previous occupant's rank decide a later tap.
+// Rooms create floor actors in block order, then row order within
+// each 16x16 block. Freeze the starting order across moves and streaming.
+// New Display actions take priority until the next room entry.
 template<unsigned N> struct ReachOrder {
-    static_assert(N>0 && N<=256,"reach rank must fit in one byte");
-    uint8_t rank[N];
-    void reset() {
-        for (unsigned i=0;i<N;++i) rank[i]=uint8_t(i);
+    static_assert(N>0 && N<0x8000,"display ranks must fit above field keys");
+    uint16_t rank[N];
+    template<class Record> void enter(const Record (&pieces)[N]) {
+        for (unsigned i=0;i<N;++i) {
+            const unsigned x=pieces[i].x, z=pieces[i].z;
+            rank[i]=uint16_t(((z&0x70)<<8) | ((x&0xF0)<<4) | ((z&15)<<4) | (x&15));
+        }
     }
     void display(unsigned slot) {
         const unsigned previous=rank[slot];
-        for (auto& n:rank) if (n>previous) --n;
-        rank[slot]=uint8_t(N-1);
+        // Only compress live Display ranks. Never shift a field key.
+        for (auto& n:rank) if (n>=0x8000 && n>previous) --n;
+        rank[slot]=0xFFFF;
     }
     bool newer(unsigned a,unsigned b) const { return rank[a]>rank[b]; }
 };

@@ -125,7 +125,7 @@ The new town runs encountered unrelated heading changes during standing action 1
 
 A player standing at an inside corner can be within 32 units of two faces. The two 60-degree reach cones overlap. On EUR Welcome amiibo 1.5, the house favored the last piece displayed in that overlap. Outside the overlap, only the reachable piece was eligible. Picking up the first piece and displaying it again gave it priority indoors even though its actor address was reused.
 
-The previous outdoor search took the closest heading first. This disagreed with the house in 112 of 320 trials, with a peak position difference of 0.700012 units. The updated search checks both eligible faces before committing the target cell and alignment axis. It keeps one byte of order per layout record (180 bytes). Only Display updates the order, with no new per-frame scan or allocation. Streaming keeps the order while the layout stays loaded. Opening a layout initializes priority from record order. The save format carries no placement history, so the reused-slot case after a cold load still needs a separate comparison.
+The previous outdoor search took the closest heading first. This disagreed with the house in 112 of 320 trials, with a peak position difference of 0.700012 units. The updated search checks both eligible faces before committing the target cell and alignment axis. The [restart tests](#save-quit-and-restart-at-the-same-corner) below explain how that order changes on town entry.
 
 ### Reproducing the corner test
 
@@ -136,3 +136,17 @@ Run `python tools/compare_competing.py A B C D U V Y Z` with the private trace d
 * R1544 and R1546 use A/B for east and C/D for west, house first. R1545 and R1547 use U/V and Y/Z. R1548 repeats the four town pairs in order in A/B, C/D, U/V and Y/Z.
 
 R1548 matched all 320 pairs for the 168 polls starting at each tap. Both switch bytes, body clip and heading agreed. The peak X or Z difference was 0.000153 units. The runs include reaches without activation at depth 32. They cover stationary five-poll taps on this pair of models.
+
+### Save, quit and restart at the same corner
+
+R1549 used six new isolated Azahar profiles with identical starting player saves. Each pair had a bell to the north and a cradle to the east. Profiles 4/5 placed the bell first, 6/7 placed the cradle first, and 8/9 placed the bell first then picked it up and displayed it again. The first profile of each pair placed the items in the house. The second used the outdoor Display command. Press Start at 960, confirm at 1068 and repeat at 100-update intervals until the save and quit completes. All six player saves passed the eight player checksums. Each outdoor layout had two intact dresser reservations at generation one.
+
+After a full process restart the house favored the cradle in all three setups. The earlier outdoor implementation used layout slot order, which retained the reversed placement order for profile 7. R1550 differed in 28 of 120 paired trials. Every discrepancy was in that pair at an angle allowing both targets.
+
+The [indoor furniture manager](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsFtrMgr.cpp#L370-L399) recreates the floor layer in block Z, block X, local Z, local X order. On town entry, store that key once per layout record, before the streaming system selects nearby actors. This preserves the initial order across camera movement and later movement of a piece. Fresh Display actions use higher ranks and retain their relative order. The 180 keys take 360 bytes total. There is no additional save data.
+
+Run `python tools/compare_competing.py 4 5 6 7 8 9 --cold --run 1551` with the six trace directories. Use 1550 for the failing baseline. Reopen the game, return to the saved corner without displaying either piece and wait 920 updates. Repeat the four ten-angle sets from the live test. Verify the layout separately with `tools/check_layout.py` and the saved town files. The second boot begins with the original saved furniture, without input during the settling period.
+
+R1551 matched all 120 post-restart pairs, including the 28 previous differences. Peak X or Z difference was 0.000153 units. Both state bytes, clip and heading matched for 168 polls per trial. All dresser reservations passed again after the test. This checks two floor actors within one block. The block boundary is covered by a host test, with an in-game crossing still open.
+
+R1552 repeated all 320 live-placement pairs on the same revision as R1551. No changes in clip, heading or either actor state were detected. Peak X or Z difference was 0.000153 units. Use the live comparison command above with `--run 1552`.

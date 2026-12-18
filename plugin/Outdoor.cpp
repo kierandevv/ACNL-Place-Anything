@@ -161,6 +161,7 @@ outdoor::PendingLayout journal{};
 outdoor::SaveStamp loadedStamp{};
 unsigned recordIndex[previewSlots]{};
 outdoor::ReachOrder<layoutSlots> reachOrder{};
+bool resetReachOrder=true;
 // Counts ready samples, not loading frames. Zero means nothing pending.
 constexpr u8 powerBudget=120;
 u8 pendingPower[previewSlots]{};
@@ -400,6 +401,7 @@ const StageInfo* moduleInfo(u32 stage) {
     pickupCue=PickupCue{};
     entryFade=false;
     loading=stage==0;
+    resetReachOrder=true;
     restoreAnnounced=storedAnnounced=false;
     stream=outdoor::Stream{};
     untilPoll=1;
@@ -1425,7 +1427,6 @@ bool publishLayout(unsigned generation) {
 void openLayout(u32 key) {
     if (layout.key==key) return;
     layout={key,0,{}};
-    reachOrder.reset();
     dirty=layoutError=false;
     const auto inventory=storage();
     loadedStamp=playerStamp(inventory);
@@ -3806,7 +3807,13 @@ void restoreVillage(u32 player,bool entering) {
     const auto inventory=storage();
     const u32 key=resident(inventory);
     if (!key || !inventory.dresser) return;
-    if (loading) openLayout(key);
+    if (loading) {
+        openLayout(key);
+        if (resetReachOrder) {
+            reachOrder.enter(layout.pieces);
+            resetReachOrder=false;
+        }
+    }
     if (layoutError || key!=layout.key) { loading=false; return; }
     int px,pz;
     reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&px,&pz,player+0x14);

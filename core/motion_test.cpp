@@ -7,9 +7,16 @@
 using namespace outdoor;
 int main() {
     ReachOrder<180> order{};
-    static_assert(sizeof(order)==180,"one byte per record");
-    order.reset();
-    assert(order.newer(179,0));
+    static_assert(sizeof(order)==360,"two bytes per record");
+    struct Cell { uint8_t x,z; } places[180]{};
+    places[0]={41,30};
+    places[179]={40,29};
+    places[5]={39,29};
+    places[6]={48,16};
+    places[7]={16,32};
+    order.enter(places);
+    assert(order.newer(0,179) && order.newer(179,5));
+    assert(order.newer(6,0) && order.newer(7,6));
     order.display(5);
     order.display(170);
     assert(order.newer(170,5) && order.newer(5,179));
@@ -20,7 +27,7 @@ int main() {
         order.display(slot);
         for (unsigned j=0;j<180;++j) assert(order.newer(slot,j)==(slot!=j));
     }
-    order.reset();
+    order.enter(places);
     assert(order.newer(179,5));
     for (unsigned quarter=0;quarter<4;++quarter) {
         const uint16_t axis=quarter<<14;
