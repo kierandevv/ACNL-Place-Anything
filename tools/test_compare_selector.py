@@ -1,7 +1,8 @@
 """Playback comparisons must catch stale prompts and early registration."""
 import unittest
 
-from compare_selector import EMPTY, check_reach, guide, paging, registration, restart, shuffle
+from compare_selector import (EMPTY, check_reach, guide, paging, registration, restart,
+                              shuffle, two_players)
 
 
 class SelectorChecks(unittest.TestCase):
@@ -20,6 +21,25 @@ class SelectorChecks(unittest.TestCase):
         shuffle(rows, 3)
         with self.assertRaises(ValueError):
             shuffle(rows, 2)
+
+    def test_pair_keeps_source_then_stops(self):
+        rows = [[0]*16 for _ in range(2240)]
+        for tick, row in enumerate(rows):
+            row[7] = 0xffffffff
+            if 913 <= tick < 1701:
+                row[7:10] = [0, 0x2c46, 4]
+                row[11:13] = [7, 42]
+            if 1701 <= tick < 1707:
+                row[11] = 8
+            if tick >= 1694:
+                row[15] = 0x2c46
+        self.assertEqual(two_players(rows, rows, False, True, True), [])
+        for tick, field in ((1223, 9), (1300, 12), (1694, 15), (1701, 11), (1800, 12)):
+            changed = rows.copy()
+            changed[tick] = rows[tick].copy()
+            changed[tick][field] ^= 1
+            with self.subTest(tick=tick, field=field), self.assertRaises(ValueError):
+                two_players(rows, changed, False, True, True)
 
     def test_stereo_reach(self):
         house = [[0]*16 for _ in range(150)]

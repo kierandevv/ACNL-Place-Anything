@@ -328,7 +328,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [first-use guide and input timing](selector.md#first-use-and-early-taps) on two models. Verify the resident flag after saving and restarting with 32 pieces.
 - [x] Resolve the [standing pose delay](selector.md#releasing-a-on-music-players) and compare short taps, held presses and release into a grab on 2C46 and 2CFE.
 - [x] Compare [all 26 floor music players](selector.md#all-26-music-players-on-the-floor) for one- and 17-update presses, track selection, playback and pickup.
-- [ ] Repeat the selector tests on tabletop players. Compare remaining controls, presentation and localization. Verify short notes in the mix and on hardware.
+- [x] Compare [near and far interactions on all 13 tabletop players](selector.md#tabletop-music-players). Match repeated selection and pickup with two players in both scenes.
+- [ ] Check the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the audible mix. Repeat pickup with shuffle and after saving.
+- [ ] Compare remaining controls, presentation and localization. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

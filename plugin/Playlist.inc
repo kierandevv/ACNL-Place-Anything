@@ -385,7 +385,7 @@ void updateRecords() {
             if (song==outdoor::noSong) { panel.refresh=true; return; }
             panel.transition.selected=true;
             if (!outdoor::registeredSong(library,song)) { event=Changed; }
-            else if (musicSource!=actor || currentSong!=song || shuffling()!=(key==Button::random)) {
+            else if (!musicSource || currentSong!=song || shuffling()!=(key==Button::random)) {
                 playFromPanel(song,key==Button::random);
             }
         }

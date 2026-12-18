@@ -624,11 +624,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     if (!param || !outdoor::stereo(param[17])) return;
     const unsigned index=actorIndex(actor);
     if (index==38 || !startMusicService()) { event=MusicBusy; return; }
-    // Selecting the playing track on a second stereo changes its spatial
-    // source. Keep the sequence running if its playback mode is unchanged.
-    const bool continuing=manual && musicSource && currentSong==song &&
-        shuffle==shuffling() && *reinterpret_cast<const u8*>(musicInstance+0x19)==7;
-    if (musicSource && !continuing) stopStereo(musicSource);
+    if (musicSource) stopStereo(musicSource);
     if (manual) {
         shuffleResident=shuffle ? layout.key : 0;
         shuffleRecord=shuffle ? recordIndex[slot] : outdoor::layoutSlots;
@@ -640,14 +636,12 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     setStereoKind(mgr,param);
     *reinterpret_cast<u32*>(mgr+0x850)=index;
     *reinterpret_cast<u32*>(mgr+0x854)=song;
-    if (!continuing) {
-        // Registration publishes the new selection before queuing its
-        // load. Match the room player's overlap with the previous fade.
-        if (manual && *reinterpret_cast<const u8*>(musicInstance+0x19)==8)
-            reloadWait=3;
-        else bindTrack(mgr,song);
-        event=MusicOn;
-    }
+    // Registration publishes the new selection before queuing its
+    // load. Match the room player's overlap with the previous fade.
+    if (manual && *reinterpret_cast<const u8*>(musicInstance+0x19)==8)
+        reloadWait=3;
+    else bindTrack(mgr,song);
+    event=MusicOn;
     currentSong=song;
     pickupFade=0;
     musicSource=actor;

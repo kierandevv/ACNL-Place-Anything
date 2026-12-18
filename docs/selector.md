@@ -96,6 +96,28 @@ Start a fresh process for R622 (2,300 rows). Both cases use the R606 trace forma
 
 All pockets, dressers, both layout slots and the pending file stayed identical across the restart. The game changed other save bytes including the first player checksum at boot. The same-generation pending file is inert. Validate its stamp against the copy taken at quit. Both towns passed the [layout audit](recovery.md) with `--expect-count 32 --buildings` before and after restarting. These tests used instrumented builds and measured playback state. Audio output remains unverified.
 
+## Tabletop music players
+
+The EUR WA catalog allows seven one-cell music players and six two-cell players on a table. R685 and R686 tested each on 29F0. Both sets repeat 2C46 as a control. Use A and B for the single-cell items and C and D for the wider ones. As with the floor sweep, B and D are indoors. Each of the seven trials per file lasts 1,160 updates. Use the R684 fields and reset the counter between items.
+
+Place the table at (240,368) indoors or (1296,976) outside. At 260 start Display again. For the near edge stand 31 units south facing north. For the far edge stand 63 units north facing south, one column east for a wide model. Return to the original south approach at 520. Tap A at 540, B at 595, hold A for 17 updates at 660, touch song 3 at 720 and press B at 820. At 890 pick up the stereo. At 1008 clear the returned item from pocket 12 in the test copy only, then pick up the table at 1020.
+
+All 28 pairs matched clip, relative position, yaw, song, playback state, handle presence and pocket transfer from 530 through 1159. From the near edge, standing interaction began at 543 and 678. Playback started by 753. From the far edge A reached toward the table without opening the selector in either scene. Y reached across it. Clip 166 on the near edge and 167 on the far edge both returned the stereo at 894. Clip 37 returned the empty table at 1021.
+
+## Which player owns the song
+
+R687 and R688 found two differences hidden by direct manager tests. Selecting the current song in the same mode moved playback to the other stereo outdoors. Picking up the playing unit also passed the song to another loaded stereo. R689 reproduced the pickup difference with two identical phonographs. The house kept the same source on a repeated selection and stopped when that source was picked up.
+
+The outdoor selector now leaves a repeat selection alone. Selecting a different song starts it on the player being used. A successful pickup lets the active stereo finish shrinking and stops playback. It skips the search for a replacement. [Wardrobe withdrawal](wardrobe.md#stereo-transfer-on-removal) retains its separate recovery behavior. Distance streaming keeps the selection with the original placement.
+
+R690 and R693 use two players on 29F0. R691 and R694 use two floor players. Place 2C46 on the left and either 2CFE or 2C4F on the right, 32 units apart on the table and 64 on the floor. Press A at 800, tap the first song at 880 and close at 990. At 1100 open the second player, tap the same song at 1200, change to song 3 at 1400 and close at 1590. Pick up the right player at 1690 and the left at 1900. R692 and R695 skip the second menu and pick up the left player first, with 2CFE or another 2C46 on the right.
+
+Run `python tools/compare_selector.py A B C D --table` for both tabletop sweeps and the paired sources. The paired runs use 2,240 rows per scene with R684 words 8–10 replaced by active source item, native source index and the first live record cue. Compare indices and handles for continuity within one scene. The indices themselves differ between scenes. These tests were muted and did not save.
+
+Across 12 paired runs the source item, track, sequence state, handle presence and pocket transfers matched from 790 through 2239. The same-song tap kept the original handle. The change selected the second player at 1423. Picking up the active unit started the fade at 1698 on the floor or 1701 on the table. The sequence stopped six updates later. The other unit stayed silent.
+
+The first mechanical loop cue remains position-sensitive during release. R690–692 used the floor and table coordinates above. Outdoors it remained attached four updates longer during a song change and six longer after pickup of a record player. R693–695 repeated the inputs with the indoor listener at (240,367) when detaching the source. The left placement was (208,336), (176,336) or (240,336) respectively. All six control pairs then matched the cue for the entire comparison. This agrees with the [fixed indoor reference used during detachment](stereo-mix.md#selector-timing-and-stopping-a-song). The reader reports off-reference release differences and rejects differences during steady playback or at the reference position. Audible differences have not been measured.
+
 ## Replay the checks
 
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.

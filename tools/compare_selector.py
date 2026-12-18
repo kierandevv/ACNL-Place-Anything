@@ -87,8 +87,8 @@ def restart(rows, item, song):
         raise ValueError('Reopening or closing the restored stereo failed')
 
 
-def same_position(a, b):
-    for col, offset in ((4, 1056), (5, 640)):
+def same_position(a, b, depth=640):
+    for col, offset in ((4, 1056), (5, depth)):
         x, y = struct.unpack('<ff', struct.pack('<II', a[col], b[col]))
         if y - x != offset:
             return False
@@ -163,6 +163,90 @@ def player_models(profiles):
                     raise ValueError(f'{item:04X} still active after pickup')
 
 
+def tabletop_pair(house, town, item, far):
+    if len(house) != 1160 or len(town) != 1160:
+        raise ValueError('Incomplete tabletop capture')
+    for t in range(530, 1160):
+        a, b = house[t], town[t]
+        action = 196 if a[14] in (98, 67, 99) else a[14]
+        pocket = item if 894 <= t < 1008 else 0x29f0 if t >= 1021 else EMPTY
+        if (a[0] != item or b[0] != item or not same_position(a, b, 608)
+                or a[2] != b[2] or a[6:12] != b[6:12]
+                or bool(a[12]) != bool(b[12]) or a[13] != b[13] or b[14] != action
+                or a[15] != pocket or b[15] != pocket):
+            raise ValueError(f'{item:04X} tabletop mismatch at {t}')
+    if far:
+        if any(row[3] or row[11] or row[14] == 15 for row in house[530:890]):
+            raise ValueError('Activated a player across the table')
+    elif (house[543][14] != 15 or house[678][14] != 15 or house[753][7] != 3
+          or house[753][11] != 7 or not house[753][12]):
+        raise ValueError('Near stereo failed to open or play')
+    if house[892][2] != (167 if far else 166) or house[1022][2] != 37:
+        raise ValueError('Incorrect tabletop or support pickup animation')
+    if house[1159][11] or house[1159][12] or house[1159][14] != 6:
+        raise ValueError('Player still active after table pickup')
+
+
+def tabletop_models(profiles, run, far):
+    for indoor, outdoor, items in (
+        (1, 0, (0x2c46, 0x2c48, 0x2c4e, 0x2c4f, 0x2c50, 0x2cfe, 0x2dae)),
+        (3, 2, (0x2a95, 0x2c4a, 0x2c4b, 0x2c4c, 0x2c4d, 0x2e96, 0x2c46)),
+    ):
+        name = f'Pa{run}.bin'
+        left = list(blocks((profiles[indoor] / name).read_bytes()))
+        right = list(blocks((profiles[outdoor] / name).read_bytes()))
+        if len(left) != len(items) or len(right) != len(items):
+            raise ValueError('Missing tabletop music player trials')
+        for house, town, item in zip(left, right, items):
+            tabletop_pair(house, town, item, far)
+
+
+def two_players(house, town, floor, first, reference):
+    # The native slots and handles have different addresses in each scene.
+    # Check continuity inside each run, plus source identity across scenes.
+    pickup = 1691 if floor else 1694
+    for rows in (house, town):
+        source, handle = rows[913][9], rows[913][12]
+        if source == STOP or not handle or rows[913][8] != 0x2c46:
+            raise ValueError('First player never started')
+        end = pickup if first else 1416
+        if any(r[9] != source or r[12] != handle for r in rows[913:end]):
+            raise ValueError('Playing song moved to another player or restarted')
+        if not first and (rows[1439][7] != 3 or rows[1439][9] in (source, STOP)
+                          or rows[1439][8] != rows[1439][0]):
+            raise ValueError('New song did not start at the second player')
+        if (rows[pickup][15] != (0x2c46 if first else rows[pickup][0])
+                or rows[pickup+6][11] != 7 or rows[pickup+7][11] != 8
+                or any(r[7] != STOP or r[11] or r[12] for r in rows[pickup+13:])):
+            raise ValueError('Active player did not stop after pickup')
+    tails = []
+    for t in range(790, 2240):
+        a, b = house[t], town[t]
+        if (a[0] != b[0] or a[2] != b[2] or a[6:9] != b[6:9] or a[11] != b[11]
+                or bool(a[12]) != bool(b[12]) or a[15] != b[15]
+                or b[14] != (196 if a[14] in (98, 67) else a[14])):
+            raise ValueError(f'Two-player playback mismatch at {t}')
+
+
+        if a[10] != b[10]:
+            if reference or a[11] == 7 or a[10] or not b[10]:
+                raise ValueError(f'Unexpected record cue at {t}')
+            tails.append(t)
+    return tails
+
+
+def source_routes(profiles):
+    for run in range(690, 696):
+        floor = run in (691, 694)
+        first = run in (692, 695)
+        for indoor, outdoor in ((1, 0), (3, 2)):
+            house = read(profiles[indoor] / f'Pa{run}.bin', 2240)
+            town = read(profiles[outdoor] / f'Pa{run}.bin', 2240)
+            tails = two_players(house, town, floor, first, run >= 693)
+            if tails:
+                print(f'R{run} pair {indoor} delayed record cue release on {len(tails)} updates')
+
+
 def guide(house, town):
     # Compare the entire opening sequence, including the transition
     # from the reach to standing interaction.
@@ -210,7 +294,13 @@ def main():
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
     parser.add_argument('--cold', nargs=2, type=Path, metavar=('Q', 'R'))
     parser.add_argument('--guide', action='store_true', help='Compare first use and early taps')
+    parser.add_argument('--table', action='store_true', help='Compare near and far tabletop players')
     args = parser.parse_args()
+    if args.table:
+        tabletop_models(args.profiles, 685, False)
+        tabletop_models(args.profiles, 686, True)
+        source_routes(args.profiles)
+        print('Near and far tabletop tests passed on all 13 models')
     if args.cold:
         for folder, item, song in zip(args.cold, (0x2c46, 0x2cfe), (0, 3)):
             if args.guide:

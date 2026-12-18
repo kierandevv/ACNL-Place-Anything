@@ -205,8 +205,8 @@ Use the same furniture and camera angle in the house and in town. Capture both s
 Use a disposable town. Start with two nearby robo stereos, a few empty pockets and two registered songs. Repeat with all 91 titles.
 
 1. Open the first player. From the first page go left to the last. With a complete collection only one title belongs there. Touch an empty row and verify the panel stays open without changing playback. Choose the last track.
-2. Pick up the playing stereo. Verify one inventory return and check whether the other stereo keeps the same track and playback position. Check the sound handle, native source index and both placement records separately.
-3. Enter the house and return. The remaining player should restart the selected song. Use X to stop, start another track, then pick up the final unit. Check that no sound or saved selection remains.
+2. Select the current song on the second stereo. Verify the first retains the same handle and source index. Choose a different song on the second and check the source changes. Pick up the playing stereo. Verify one inventory return, a fade after shrinking and no saved song on the other player.
+3. Enter the house and return. The remaining player should stay silent. Start another track, use X to stop and restart it, then pick up the final unit. Check that no sound or saved selection remains.
 4. Repeat with shuffle and with one player still landing. Test a second stereo beyond streaming range separately. Keep natural unloading distinct from deliberate pickup when checking saved ownership.
 
 ## Chair approaches

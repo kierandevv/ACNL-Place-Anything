@@ -2106,8 +2106,8 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     return pull ? Pull : Push;
 }
 
-// Keep one native music sequence and one saved owner. Only permanent
-// removal transfers ownership. Streaming out must preserve the old record.
+// Only wardrobe withdrawal can transfer ownership. Streaming retains
+// the original selection. Picking up the source stops it after shrink.
 bool transferStereo(unsigned from) {
     const auto inv=storage();
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
@@ -2190,9 +2190,12 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     if (topMotion.actor==actor) topMotion={};
     if (grip.actor==actor) grip=Grip{};
     if (musicSource==actor) {
-        const auto inv=storage();
-        if ((!loans[i].intact(inv) || !outdoor::supportBacked(layout,recordIndex[i],inv)) &&
-            !transferStereo(i)) shuffleResident=0;
+        if (pickup) shuffleResident=0;
+        else {
+            const auto inv=storage();
+            if ((!loans[i].intact(inv) || !outdoor::supportBacked(layout,recordIndex[i],inv)) &&
+                !transferStereo(i)) shuffleResident=0;
+        }
     }
     if (!pickup) stopStereo(actor);
     // The generic actor destructor leaves the old slot in the table.
