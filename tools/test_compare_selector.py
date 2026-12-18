@@ -1,7 +1,7 @@
 """Playback comparisons must catch stale prompts and early registration."""
 import unittest
 
-from compare_selector import (EMPTY, check_reach, guide, paging, registration, restart,
+from compare_selector import (EMPTY, check_reach, full_shuffle, guide, paging, registration, restart,
                               shuffle, two_players)
 
 
@@ -21,6 +21,26 @@ class SelectorChecks(unittest.TestCase):
         shuffle(rows, 3)
         with self.assertRaises(ValueError):
             shuffle(rows, 2)
+
+    def test_full_shuffle(self):
+        rows = [[0]*16 for _ in range(3080)]
+        for t, row in enumerate(rows):
+            row[2] = 0x2c46 if t < 1938 else EMPTY if t < 2251 else 0x2cfe
+            row[4] = 0xffffffff
+            row[6] = 0x7fffffff
+            row[8] = 9
+            row[9] = EMPTY
+            if t < 2251:
+                row[4:6] = [3, 7]
+                row[7], row[9], row[12], row[13], row[15] = 123, 0x2cfe, 9, 1, 4
+        rows[931][14], rows[1112][14] = 41, 6
+        rows[2250][6], rows[2650][6] = 0xffffffff, 0
+        full_shuffle(list(map(tuple, rows)), False)
+        for tick, col in ((931, 2), (932, 7), (950, 12), (1800, 13), (2251, 15), (3050, 5)):
+            rows[tick][col] ^= 1
+            with self.subTest(tick=tick, col=col), self.assertRaises(ValueError):
+                full_shuffle(list(map(tuple, rows)), False)
+            rows[tick][col] ^= 1
 
     def test_pair_keeps_source_then_stops(self):
         rows = [[0]*16 for _ in range(2240)]

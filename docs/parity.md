@@ -54,7 +54,7 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
 - [x] Compare the green lamp shade with indoor photos and observe light on the character.
 - [x] Select registered songs by touch and buttons, add a record and observe a shuffle transition.
-- [x] Transfer one playing sequence between two robo stereos and check that shuffle continues after pickup.
+- [x] Check that [shuffle continues after picking up the silent player](selector.md#shuffle-pickup-and-a-second-player) and stops after picking up the active one.
 - [x] Keep one playing sequence when a [wardrobe withdrawal](wardrobe.md) removes a tabletop player or its support.
 - [ ] Compare gesture timing, hand placement, pickup effects, simultaneous lights and player synchronization against a house.
 - [ ] Verify actual audio output independently of emulator speaker volume.

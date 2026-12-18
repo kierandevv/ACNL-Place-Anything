@@ -289,6 +289,81 @@ def guide_restart(folder, song):
         raise ValueError('Song selection failed after first use')
 
 
+def shuffle_pickup(before, after, active):
+    # Q collects the playing phonograph. R collects a silent copy.
+    # Both move the same item word into the same initially empty pocket.
+    remaining = (EMPTY, 0x2cfe) if active else (0x2cfe, EMPTY)
+    for saved, rows in ((False, before), (True, after)):
+        for t, row in enumerate(rows):
+            picked = saved or t >= 931
+            slots = remaining if picked else ((0x2c46, 0x2cfe) if active else (0x2cfe, 0x2c46))
+            if row[2] != (0x2c46 if picked else EMPTY) or row[8] != 9 or row[9:11] != slots:
+                raise ValueError(f'Shuffle inventory mismatch at {t}, {saved=}')
+            if picked:
+                song = 0 if active else 1
+                if saved and t >= 1771:
+                    song = after[1771][4] + 1
+                    if song not in (1, 4) or (not active and song != 4):
+                        raise ValueError('Unexpected song after shuffle restart')
+                if (row[15], row[11]) != ((0, song) if active else (song, 0)):
+                    raise ValueError(f'Wrong saved owner at {t}, {saved=}')
+
+    def window(rows, start, end, count, song=STOP, shuffle=0):
+        for t in range(start, end):
+            r = rows[t]
+            playing = song != STOP
+            if (bin(r[6]).count('1') != count or r[4] != song or r[5] != (7 if playing else 0)
+                    or bool(r[7]) != playing or (r[12] != STOP) != playing or r[13] != shuffle):
+                raise ValueError(f'Shuffle playback mismatch at {t} in window {start}-{end}')
+
+    selected = 3 if active else 0
+    window(before, 350, 510, 32, 3 - selected)
+    window(before, 527, 931, 32, selected, 1)
+    if active:
+        if before[937][5] != 7 or before[938][5] != 8:
+            raise ValueError('Wrong shrink fade timing')
+    elif any(row[7] != before[930][7] or row[12] != before[930][12]
+             for row in before[931:1220]):
+        raise ValueError('Silent pickup restarted or moved the active song')
+    kept = STOP if active else 0
+    window(before, 944, 1220, 31, kept, int(not active))
+    window(before, 1420, 1640, 0)
+    window(before, 1750, 2180, 31, kept, int(not active))
+    window(after, 350, 780, 31, kept)
+    window(after, 930, 1200, 0)
+    window(after, 1350, 1770, 31, kept)
+    window(after, 1800, 2120, 31, after[1771][4], 1)
+    window(after, 2300, 2570, 0)
+    window(after, 2700, 3080, 31, after[1771][4], 1)
+
+
+def full_shuffle(rows, right):
+    song = rows[800][4]
+    source = rows[800][12]
+    handle = rows[800][7]
+    if song not in (0, 3) or source == STOP or not handle:
+        raise ValueError('No playback before full-pocket pickup')
+    if rows[931][14] != 41 or rows[1112][14] != 6:
+        raise ValueError('Missing full-pocket dialogue or failed dismissal')
+    for t in range(800, 3080):
+        row = rows[t]
+        pocket = 0x2c46 if t < 1938 else EMPTY if t < 2251 else 0x2cfe
+        if row[2] != pocket or row[8] != 9:
+            raise ValueError(f'Wrong pocket or library at {t}')
+        if t < 2251:
+            if (row[4:6] != (song, 7) or row[7] != handle or row[12:14] != (source, 1)
+                    or row[10 if right else 9] != 0x2cfe
+                    or row[11 if right else 15] != song + 1):
+                raise ValueError(f'Full-pocket attempt interrupted playback at {t}')
+        elif row[11] or row[15] or row[10 if right else 9] != EMPTY:
+            raise ValueError(f'Pickup left a saved owner at {t}')
+        if t >= 2264 and (row[4] != STOP or row[5] or row[7] or row[13]):
+            raise ValueError(f'Shuffle restarted on the other stereo at {t}')
+    for t, count in ((931, 31), (2250, 32), (2251, 31), (2650, 0), (3050, 31)):
+        if bin(rows[t][6]).count('1') != count:
+            raise ValueError(f'Unexpected active count at {t}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
@@ -303,12 +378,14 @@ def main():
         print('Near and far tabletop tests passed on all 13 models')
     if args.cold:
         for folder, item, song in zip(args.cold, (0x2c46, 0x2cfe), (0, 3)):
+            full_shuffle(read(folder / 'Pa698.bin', 3080), song == 0)
+            shuffle_pickup(read(folder / 'Pa696.bin', 2420), read(folder / 'Pa697.bin', 3080), song == 0)
             if args.guide:
                 guide_restart(folder, song)
             repeat(read(folder / 'Pa620.bin', 1800), item, song)
             repeat(read(folder / 'Pa623.bin', 1940), item, song)
             restart(read(folder / 'Pa622.bin', 2300), item, song)
-        print('Both 32-piece registration, restart and streaming checks passed')
+        print('Both 32-piece registration, shuffle pickup, restart and streaming checks passed')
     for i, folder in enumerate(args.profiles):
         def capture(run, count=2100):
             return read(folder / f'Pa{run}.bin', count)

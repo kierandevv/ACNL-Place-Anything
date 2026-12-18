@@ -1,6 +1,6 @@
 # Registering and selecting music outdoors
 
-Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle and guide checks.
+Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle, guide checks and shuffle pickup tests.
 
 ## First use and early taps
 
@@ -117,6 +117,31 @@ Run `python tools/compare_selector.py A B C D --table` for both tabletop sweeps 
 Across 12 paired runs the source item, track, sequence state, handle presence and pocket transfers matched from 790 through 2239. The same-song tap kept the original handle. The change selected the second player at 1423. Picking up the active unit started the fade at 1698 on the floor or 1701 on the table. The sequence stopped six updates later. The other unit stayed silent.
 
 The first mechanical loop cue remains position-sensitive during release. R690–692 used the floor and table coordinates above. Outdoors it remained attached four updates longer during a song change and six longer after pickup of a record player. R693–695 repeated the inputs with the indoor listener at (240,367) when detaching the source. The left placement was (208,336), (176,336) or (240,336) respectively. All six control pairs then matched the cue for the entire comparison. This agrees with the [fixed indoor reference used during detachment](stereo-mix.md#selector-timing-and-stopping-a-song). The reader reports off-reference release differences and rejects differences during steady playback or at the reference position. Audible differences have not been measured.
+
+## Shuffle, pickup and a second player
+
+R696 used two private generation 16 town copies. Both started with 32 active placements, songs 0 and 3 registered, the guide dismissed and pocket 12 empty. On Q, 2C46 at (40,27) was playing song 0 and 2CFE at (43,27) was silent. R swapped the models and played song 3 at (40,27). The second stereo was installed in place of the existing record 5 in the fixture and the corresponding dresser reservation was updated before boot. The game performed the saves.
+
+Open the left player at 360, press R at 510 and B at 730. Press Y at 930 facing 2C46, the active player on Q and the silent one on R. Travel away at 1220 and return at 1640. Start Save and quit at 2180 and confirm from 2288 every 100 updates.
+
+| Observation | Q, active pickup | R, silent pickup |
+| --- | --- | --- |
+| Song playing at 527 | 3 | 0 |
+| Pocket 12 at 931 | 2C46 | 2C46 |
+| Playback after pickup | Fading at 938, stopped at 944 | Original handle and source unchanged |
+| Return from distance | Silent | Song 0 resumed with shuffle |
+| Generation 17 | No song | Record 1 retained song 0 |
+| Cold boot | Silent | Song 0 resumed without shuffle |
+
+Both copies dropped from 32 to 31 active slots. Only the picked-up stereo moved from its dresser reservation to the empty pocket. All other pocket and dresser bytes for all four residents, the three library words and all unrelated placements matched. Both generation 17 recovery payloads matched the committed layout and native save stamps. The building and all eight player checksums passed on each copy.
+
+R697 started fresh processes. Leave the area at 780 and return at 1200. Open the remaining stereo at 1600, shuffle at 1770 and close at 1940. Travel away again at 2120 and return at 2570. Each stereo retained its newly selected song and shuffle setting through the in-session return. No second save was made. These checks measure the native player and placement data. They do not establish audio quality.
+
+Use `--cold Q R` to check the traces. R696 ends at 2,420 buffered rows, R697 at 3,080. Use R606 fields with the library's first word at index 8, dresser slots 1 and 5, layout song 5, native source index, shuffle flag, player action and layout song 1 at indices 9–15. Layout songs use 0 for silence and store the track number plus one. Use `--expect-count 31 --buildings` with the [layout audit](recovery.md) after the save.
+
+### Retrying with full pockets
+
+R698 started with the saved 31 pieces and full pockets. Shuffle the remaining stereo at 510 and press Y at 930. Both towns entered action 41 at 931. B at 1100 returned to idle at 1112. The record, source index and playing handle stayed unchanged. Use Display from pocket 12 on the empty tile at 1800. The slot emptied at 1938 and all 32 actors became active. Return to the playing stereo and press Y at 2250. Pocket 12 received 2CFE at 2251, the fade began at 2258 and the player was silent at 2264. Travel away at 2480 and return at 2770. All 31 actors returned without restarting music. Use 3,080 rows in the R697 format. This retry did not save.
 
 ## Replay the checks
 

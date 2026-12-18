@@ -329,7 +329,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Resolve the [standing pose delay](selector.md#releasing-a-on-music-players) and compare short taps, held presses and release into a grab on 2C46 and 2CFE.
 - [x] Compare [all 26 floor music players](selector.md#all-26-music-players-on-the-floor) for one- and 17-update presses, track selection, playback and pickup.
 - [x] Compare [near and far interactions on all 13 tabletop players](selector.md#tabletop-music-players). Match repeated selection and pickup with two players in both scenes.
-- [ ] Check the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the audible mix. Repeat pickup with shuffle and after saving.
+- [ ] Check the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the audible mix.
+- [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
 - [ ] Compare remaining controls, presentation and localization. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
