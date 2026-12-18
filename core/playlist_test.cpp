@@ -11,8 +11,29 @@ int main() {
     assert(recordKey(3)==B::back && recordKey(2048)==B::add);
     assert(recordTouch(0,35)==B::previous && recordTouch(271,35)==B::none);
     assert(recordTouch(319,35)==B::next && recordTouch(27,36)==B::firstRow);
-    assert(recordTouch(80,193)==B::random && recordTouch(319,239)==B::back);
+    assert(recordTouch(80,193)==B::random && recordTouch(319,239)==B::close);
     assert(recordTouch(200,192)==B::none && recordTouch(320,10)==B::none);
+    RecordTransition transition;
+    auto command=[&](B key,bool active,unsigned delay,B result) {
+        assert(transition.poll(key,active)==B::none);
+        for (unsigned i=1;i<delay;++i) assert(transition.poll(B::none,active)==B::none);
+        assert(transition.poll(B::none,active)==result);
+        assert(transition.poll(B::none,active)==B::none);
+    };
+    assert(transition.poll(B::stop,false)==B::none && !transition.remaining);
+    command(B::firstRow,false,16,B::firstRow);
+    transition.selected=true;
+    command(B::stop,true,10,B::stop);
+    command(B::stop,false,11,B::play);
+    assert(transition.poll(B::firstRow,true)==B::none);
+    for (unsigned i=1;i<22;++i) {
+        assert(transition.poll(B::none,true)==B::none);
+        assert(transition.fadingRow()==(i==15));
+    }
+    assert(transition.poll(B::none,false)==B::firstRow);
+    assert(transition.poll(B::firstRow,true)==B::none);
+    command(B::close,true,28,B::back);
+    command(B::back,false,23,B::back);
     for (unsigned n=0;n<=songCount;++n) {
         uint32_t bits[3]={0,0,0xf8000000};
         for (unsigned j=0;j<n;++j) bits[j/32]|=1u<<(j%32);
@@ -42,6 +63,8 @@ int main() {
     }
     uint32_t sparse[]={9,0,1u<<26};
     panel.open(sparse,3);
+    assert(panel.rowSong(B::firstRow)==0 && panel.cursor==1);
+    assert(panel.rowSong(recordTouch(10,185))==noSong && panel.cursor==1);
     assert(panel.count==3 && panel.cursor==1 && panel.choose(B::play,3,0)==3);
     assert(panel.choose(recordTouch(10,96),3,0)==90);
 }

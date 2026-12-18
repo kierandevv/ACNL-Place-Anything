@@ -464,16 +464,15 @@ void prepareExtension(u32 loader,u32 heap,u32 chunk) {
              prefix+trackBytes,chunk)!=rest || effectHeap.load()!=heap) return;
     auto group=reinterpret_cast<uint32_t*>(block);
     __builtin_memcpy(group,commands,prefix);
-    u32 offsets[trackCount];
-    for (unsigned i=1;i<=trackCount;++i) offsets[i-1]=entry(group,i)[2]-0x538;
+    // The validated prefix in commands still contains the original offsets.
     compact(group);
     reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,packedBytes);
     // Native group processing skips external references after entry 0.
     // Publish the CPU commands first, then let the original loader
     // register the remaining sequences, banks and waves normally.
     for (unsigned i=1;i<=trackCount;++i) {
-        const auto row=entry(group,i);
-        set(loader,row[0],reinterpret_cast<u32>(tracks)+offsets[i-1]);
+        const auto row=entry(reinterpret_cast<uint32_t*>(commands),i);
+        set(loader,row[0],reinterpret_cast<u32>(tracks)+(row[2]-0x538));
     }
     set(loader,extensionFile,block);
 }
@@ -827,6 +826,7 @@ bool profile() {
         guard(0x69392C,0xE2864B02) && guard(0x6939E4,0xE5D40060) &&
         guard(0x6939F8,0xEBF2767C) &&
         guard(0x693924,0xEBFFFDA1) &&
+        guard(0x693994,0xE59F1158) && guard(0x693AF4,0x00AE5864) &&
         guard(0x69124C,0xEB000757) &&
         guard(0x7635C0,0xE1D032BE) && guard(0x7635E8,0xEAFBACED) &&
         guard(0x7635EC,0x41400000) && guard(0x316FAC,0xE92D41F0) &&
@@ -876,6 +876,15 @@ bool profile() {
         guard(0x58CDA0,0xE59F1008) &&
         guard(0x331414,0xE2800008) &&
         guard(0x331430,0xE5802794) &&
+        guard(0x20B2AC,0xE5C01037) &&
+        guard(0x20B55C,0xE5C02037) &&
+        guard(0x321E08,0xE3A0100F) &&
+        guard(0x321E0C,0xE5C42019) &&
+        guard(0x321E10,0xE5841020) &&
+        guard(0x32D0DC,0xE2800008) &&
+        guard(0x32D0E0,0xEAFE9799) &&
+        guard(0x2D2F68,0xE1C017BA) &&
+        guard(0x2D2F6C,0xE580307C) &&
         guard(0x582ED0,0xE2800B01) &&
         guard(0x582ED4,0xE2800FD5) &&
         guard(0x582EDC,0x0094D080) &&
@@ -1412,13 +1421,31 @@ void furnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
     if (listenerReady) outdoor::furnitureListener(relative,world,listener);
 }
-#include "Services.inc"
-
-
+// The room manager uses a zero world origin after detaching a source.
+// At town distances this silently kills the record loop before its fade.
+// Keep the previous position through the detach, then use the origin
+// as heard from the indoor reference listening position for the short tail.
+unsigned recordTail=0;
+void stereoAudio(float* relative,const float* world) {
+    furnitureAudio(relative,world);
+    if (!recordTail) return;
+    const u32 mgr=*reinterpret_cast<const u32*>(manager);
+    if (!listenerReady || !mgr || u32(world)!=0xAE5864) { recordTail=0; return; }
+    if (recordTail>=7) {
+        const auto source=reinterpret_cast<const float*>(mgr+0x724+8);
+        relative[0]=source[0];
+        relative[1]=(source[1]<0 ? source[1]/1.7f : source[1])-50.f;
+    } else {
+        constexpr float origin[3]={},roomListener[3]={240,0,367};
+        outdoor::furnitureListener(relative,origin,roomListener);
+    }
+    --recordTail;
+}
 const u8* parameters(const u32* item) {
     return reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
 }
 
+#include "Services.inc"
 #include "Motion.inc"
 
 // Call the same guarded native method for a tap and a saved power change.
@@ -2085,6 +2112,7 @@ bool transferStereo(unsigned from) {
         if (!param || !outdoor::stereo(param[17])) continue;
         const unsigned index=actorIndex(actor);
         if (index==38 || !layout.moveSong(recordIndex[from],recordIndex[i],currentSong)) continue;
+        setStereoKind(mgr,param);
         *reinterpret_cast<u32*>(mgr+0x850)=index;
         musicSource=actor;
         if (shuffling()) shuffleRecord=recordIndex[i];
@@ -2156,7 +2184,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         if ((!loans[i].intact(inv) || !outdoor::supportBacked(layout,recordIndex[i],inv)) &&
             !transferStereo(i)) shuffleResident=0;
     }
-    stopStereo(actor);
+    if (!pickup) stopStereo(actor);
     // The generic actor destructor leaves the old slot in the table.
     // Clear only a reciprocal link before the game can reuse that slot.
     const auto support=layout.pieces[recordIndex[i]].support;
@@ -2168,6 +2196,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     // State 6 owns the shrink, particle, cue and final destruction.
     if (pickup && reinterpret_cast<bool(*)(u32,u32)>(0x570420)(actor,6)) {
         if (const auto bounds=previews.cells.get(i)) shrinking.area=*bounds;
+        if (actor==musicSource) pickupFade=8;
         shrinking.actor=actor;
         shrinking.slot=child;
         shrinking.parent=linked ? parent : 0;
@@ -2177,6 +2206,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
             *reinterpret_cast<const float*>(actor+0x2EC)==1.f)
             reinterpret_cast<void(*)(u32)>(0x571A18)(actor);
     } else {
+        if (pickup) stopStereo(actor);
         if (linked) unlinkChild(parent,child);
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
     }
@@ -2341,7 +2371,8 @@ bool input(u32 player) {
     }
     // Storage and the playlist can suppress input without moving the
     // listener. Keep furniture spatialized throughout the native menu.
-    listenerReady=player && liveActors.occupied && (progress.load()&15)==15 && !loading &&
+    // The last record player can still be audible during pickup.
+    listenerReady=player && (liveActors.occupied || pickupFade || recordTail) && (progress.load()&15)==15 && !loading &&
         player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     if (listenerReady) __builtin_memcpy(listener,reinterpret_cast<const void*>(player+0x14),sizeof(listener));
     if (ok && player && (progress.load()&15)==15) {
@@ -3272,7 +3303,7 @@ void AddOutdoor(PluginMenu* menu) {
     instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     instUpdateHook.Initialize(0x324458,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     stereoStartHook.Initialize(0x32CF94,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
-    stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&stereoAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,

@@ -9,7 +9,7 @@ struct PadSample {
 };
 static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
-    none, back, play, stop, add, random, up, down, previous, next, firstRow
+    none, back, play, stop, add, random, up, down, previous, next, close, firstRow
 };
 constexpr unsigned rowsPerPage=5;
 inline RecordButton recordKey(unsigned pressed) {
@@ -30,9 +30,42 @@ inline RecordButton recordTouch(unsigned x,unsigned y) {
     if (x>=320 || y>=240) return B::none;
     if (y<36) return x<48 ? B::previous : x>=272 ? B::next : B::none;
     if (y<186) return B(unsigned(B::firstRow)+(y-36)/30);
-    if (y>=193) return x<80 ? B::add : x<160 ? B::random : x<240 ? B::stop : B::back;
+    if (y>=193) return x<80 ? B::add : x<160 ? B::random : x<240 ? B::stop : B::close;
     return B::none;
 }
+// Poll once per game update. Touch selection has a longer transition
+// when the previous row must fade out first. A close cancels queued work.
+struct RecordTransition {
+    RecordButton pending=RecordButton::none;
+    unsigned remaining=0;
+    bool selected=false;
+    bool fadingRow() const {
+        return selected && pending>=RecordButton::firstRow && remaining==7;
+    }
+    RecordButton poll(RecordButton key,bool playing) {
+        using B=RecordButton;
+        if (pending!=B::back && (key==B::back || key==B::close)) {
+            pending=B::back;
+            remaining=key==B::close ? 28 : 23;
+            return B::none;
+        }
+        if (remaining) {
+            if (--remaining) return B::none;
+            key=pending;
+            pending=B::none;
+            return key;
+        }
+        if (key==B::stop) {
+            if (!playing && !selected) return B::none;
+            pending=playing ? B::stop : B::play;
+            remaining=playing ? 10 : 11;
+        } else if (key>=B::firstRow) {
+            pending=key;
+            remaining=selected ? 22 : 16;
+        } else return key;
+        return B::none;
+    }
+};
 struct Playlist {
     uint8_t ids[songCount]{};
     unsigned count=0,cursor=0;
@@ -46,6 +79,10 @@ struct Playlist {
     }
     unsigned start() const { return cursor/rowsPerPage*rowsPerPage; }
     unsigned pages() const { return count ? (count+rowsPerPage-1)/rowsPerPage : 1; }
+    unsigned rowSong(RecordButton key) const {
+        const unsigned row=unsigned(key)-unsigned(RecordButton::firstRow);
+        return row<rowsPerPage && start()+row<count ? ids[start()+row] : noSong;
+    }
     unsigned choose(RecordButton key,unsigned current,unsigned seed) {
         using B=RecordButton;
         if (!count) return noSong;
@@ -60,10 +97,9 @@ struct Playlist {
             return ids[cursor];
         }
         if (key>=B::firstRow) {
-            const unsigned row=unsigned(key)-unsigned(B::firstRow);
-            if (row>=rowsPerPage || start()+row>=count) return noSong;
-            cursor=start()+row;
-            return ids[cursor];
+            const auto song=rowSong(key);
+            if (song!=noSong) cursor=start()+unsigned(key)-unsigned(B::firstRow);
+            return song;
         }
         if (key==B::up) cursor=cursor ? cursor-1 : count-1;
         if (key==B::down) cursor=(cursor+1)%count;

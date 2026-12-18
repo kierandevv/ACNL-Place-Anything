@@ -89,3 +89,64 @@ R576 A had one isolated right-channel peak at 289.157 seconds. All 48 placements
 To reproduce R576, run the R571 cycles in town for all four profiles, with A and B on song 0 and C and D on song 3. Replace the final seven trace words with theme value, target, remaining frames, return delay, theme state, source X and depth. Use `python tools/compare_music_players.py --fade A576.bin B576.bin C576.bin D576.bin`. For the PCM checker pair A and C with B571 and D571, then repeat using B and D as the town recordings.
 
 R577 used the R569 pairings, Z offset 31 and X offsets 0, 110, 144, 110 and 0 at updates 520, 750, 920, 1100 and 1320. Both town targets lowered at 597, returned at 922 and lowered again at 1322. The test driver requested a native fade to zero at 1430 and a 30-update delayed return at 1500. Both targets stayed at zero until 1530, lowered again at 1531 and returned at 1741 after stop. Both indoor targets stayed at 1. Both song checks passed and no channel reached full scale.
+
+## Model-specific music and record noise
+
+The R569–577 recordings established song identity and mixing. R578 exposed a gap in the direct driver. Both routes retained source kind 249 (robo stereo) for **every** item. The indoor selector sets the kind separately from the track load. Without this step the sequence can sound correct while the [biquad filter](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Sound/dSoundObjFurnitureAudio.cpp#L105-L133) and mechanical record loop are wrong.
+
+R581 entered the native indoor menu 62 on four fresh boots, dismissed both tutorial pages and selected two registered tracks. Source kinds were 249 (2A5E), 242 (2C46), 254 (2C47) and 256 (2C4B). Both record models requested 01000867. The plugin now reads the sound kind from Item.bin at +8 and calls the guarded native setter at 32D0DC when starting or transferring the source. This applies to restored tracks too.
+
+R583 repeated the R571 cycles, appending 2A5E to the first list and 2C46 to the second. The indoor driver uses the setter observed through menu 62 before loading the track. A second pair of actual menu comparisons covered 2C46 and 2CFE. All 26 models selected their catalog kind. All 11 record players held the expected live sound for updates 297–539 inclusive in each scene. The other 15 had neither secondary voice.
+
+| Live loop | Models |
+|---|---|
+| 01000867 | 2C46, 2C47, 2E94 |
+| 01000868 | 2ADB, 2B82, 2C49 |
+| 01000869 | 2C4C, 2CFE, 2D61, 30A0, 30C5 |
+
+Use the R571 row format, replacing words 9–15 with sound object words at +78, the loop ID at info +8, handles at +44/+48, cached IDs at +4C/+60 and the first live ID at handle +B0. Offsets are hexadecimal. Keep the raw files private.
+
+```
+python tools/compare_player_effects.py players A583.bin B583.bin C583.bin D583.bin --catalog Item.bin
+```
+
+### Sound heap and switch regression
+
+Group 5 banks 1616–1618 use waves 54–56. The plugin now keeps waves 40–61 contiguous in the original format. Samples and ten banks total 183,520 bytes, an increase of 80,448. Moving 57 additional group 6 command streams to CPU memory frees 81,632 device bytes. The total command buffer for files 673–756 is 123,264 bytes. The audio worker reuses the validated group prefix for the offsets. The new layout saves 1,184 device bytes before alignment and adds 81,632 bytes of plugin memory. No additional TV space or sound heap reservation is needed.
+
+R587 loaded the 32-piece developed town on Old and New Azahar profiles, alternating house entry and exit six times on each. On all 14 entries the loader had ten banks, all 84 external CSEQ addresses within the command buffer, the wave archive and 32 ready actors. Four disposal callbacks ran per return. The wave allocation address stabilized after the first return. Physical memory pressure still needs hardware testing.
+
+R584 used two indoor and two outdoor copies. Follow the 800-update switch protocol at house X 272 Z 400 and town X 1296 Z 976. Use A at 272 and 462 and Y at 698. Sample item, tick, pocket, action, clip, actor, audio wrapper, sound object +78, its two handles, two cached IDs, two live IDs, volume and pad. For each pair the onsets matched at 278 and 468.
+
+| Item | Off / on IDs (low digits) | Live updates |
+|---|---|---|
+| Desk light 2C7E and outdoor sign 2FAA | 95F / 879 | 7 / 36 |
+| Birthday cake 2E61 | 874 / 873 | 7 / 27 |
+| Large cake effect 302E | 9D5 / 9D4 | 6–7 / 28 |
+
+Run `python tools/compare_player_effects.py effects A584.bin B584.bin C584.bin D584.bin`. The existing sound data covered all four items. This checks native voices and duration. A mixed recording cannot by itself establish exact short-cue loudness.
+
+## Selector timing and stopping a song
+
+R579 stalled on the indoor music tutorial. R580 and R581 confirmed that the first visit requires two touch confirmations. R586 tested repeated song rows, changing songs while playing, Play after Stop and closing via B. The outdoor panel now stays open through selection and Stop, highlights pending touches, retains the cursor and allows Play to restart that row. A close during the wait cancels the pending selection. Outdoor controls retain the D-pad, A, R, X and Y shortcuts. The custom panel, layout, registration and missing tutorial still differ from menu 62.
+
+R585 started playback 17 updates early on the first row and 23 early on the second. The panel queues these inputs and validates the actor, resident and reservation while waiting. The normal game update occurs immediately after the plugin callback. For a fresh menu load, the plugin compensates for that update only when the room player reports loading and its native 15-update wait is intact.
+
+R589 identified a second issue. After Stop the manager passes a zero origin. The house kept a faint record loop while the sequence faded. In town, distance and height from that origin reduced gain to zero and cut the loop five updates early. The stereo update now retains the last position through detachment and projects the rest of the short tail using the indoor reference listener (240, 0, 367). Only for that tail, the object ignores the artificial height change. This is a reference-room approximation. Normal spatial tracking resumes on playback. See the pickup follow-up below.
+
+R593 and the R598 regression tested phonograph 2C46 and 2CFE through the actual selectors. Tap A at 280, then dismiss the indoor prompts at 420 and 560. Select the first track at 720, Stop at 920, select the second at 1120, Stop at 1320 and close by touch at 1520. At both positions the music state, remaining load wait, player action and live record cue matched across updates 720–1599. Both loops were live at 754–937 and 1160–1337. Gain during active loop playback matched within .0001 and the height flag returned to its initial value. Action 6 resumed at 1549. The opening action still differs before the comparison window. One spatial update during the quiet stop tail and the unloaded object's idle gain differ.
+
+Run `python tools/compare_player_effects.py selector A593.bin B593.bin C593.bin D593.bin`. A and B use 2C46, C and D use 2CFE, town first. Each 1,900-row capture contains item, update, relative X and depth, volume, playback state, load wait, music handle, shared audio object, flags at +34, loop ID, first handle, distance gain, bound object, player action and first live cue ID. Offsets are hexadecimal.
+
+### Live changes and pickup
+
+R594 found two one-update timing differences during a song change and replay. Picking up the final stereo also silenced it at the inventory transfer, before the indoor shrink finished. R595 narrowed that gap. The listener now stays active until the last stereo completes its fade. A successful pickup follows the shrinking actor for at most eight updates, checking that the native slot still belongs to that actor. A failed shrink or ordinary distance unload still stops immediately.
+
+R597 started the first track at 720, changed to the second without pressing Stop at 920, stopped at 1120, resumed at 1320, closed at 1520 and picked up the active player at 1720. Both pairs matched the pocket item, selected song, music state and live record cue across 720–1799. The item returned at 1721, the sequence began stopping at 1728, state returned to zero at 1734 and the loop released at 1735. The indoor action ID during pickup is 67 and the plugin uses the generic animation action 196. This test compares sound and pocket timing, not the rendered pickup pose. For R597 replace R593 words 2–4 with pocket, menu and song, word 6 with the source index, word 9 with object +78, and words 12–13 with the second handle and first cached cue.
+
+R596 used two village players 64 units apart. The four routes were 2C46 to 2A5E, 2A5E to 2CFE, 2C46 to 2CFE and 2C46 to 2ADB. Play song 0 at 580 and pick up the original source at 920. The music handle ran continuously, while the new kind and loop followed the remaining model at 921. When replacing one record loop with another, the second voice took over. Check its cached ID while attached. Clear the fixture pocket at 1200 and pick up the second player at 1460. Record 1,800 rows in R583 format, with the second item ID and source actor in words 3–4.
+
+```
+python tools/compare_player_effects.py switch A597.bin B597.bin C597.bin D597.bin
+python tools/compare_player_effects.py transfer A596.bin B596.bin C596.bin D596.bin
+```

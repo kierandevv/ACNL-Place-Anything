@@ -45,7 +45,8 @@ A release remains blocked while any required edition lacks a verified executable
 - [ ] Check the audible mix during a far reach. Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
 - [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [ ] Check audible playback on the twelve recovered switch effects and compare 2D66 and 2FF5 using output captures. Check camera use with both player animation banks loaded.
-- [ ] Compare active stereo background notes, record player effects, cake and fluorescent lamp sounds. Confirm remaining bank dependencies in both scenes before adding memory use.
+- [x] Compare [all 26 player sound types, 11 record loops, cake and fluorescent light cues](stereo-mix.md#model-specific-music-and-record-noise). Verify sample dependencies, stage disposal and 32 ready actors over six returns on each profile.
+- [ ] Compare music note particles and short effect levels. Check the additional CPU buffer on hardware.
 
 ## Capacity and performance
 
@@ -319,7 +320,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Clear normal Story stages 6 and 7. Check the final checkpoint, all five modes, Easy score and harder replay option after restarting.
 - [ ] Complete the harder Story replay and verify the umbrella. Reach the Score Attack dress target and check delivery.
 - [ ] Test the remaining islands, island map reward, dialogue branches and handheld variants.
-- [ ] Compare the native indoor music menu controls with the town panel. Recheck audible cues and track volume, including short notes, without conflating a live handle with heard sound.
+- [x] Compare [selector timing, playback and record loop release](stereo-mix.md#selector-timing-and-stopping-a-song) for 2C46 and 2CFE through both menus.
+- [x] Compare [live track changes, replay, last-player pickup sound and handoffs](stereo-mix.md#live-changes-and-pickup) between different source types.
+- [ ] Compare selector entry, tutorial, registration, eject, rapid input and remaining menu controls. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

@@ -32,6 +32,7 @@ OBSERVED = {
     0x2C1E: 'kitchen sink | water loop cleared and restart requested, no point light',
     0x2C7C: 'candle | indoor flame and cues compared, tabletop cold boot off and relight',
     0x2CA0: 'festive candle | flames and point light switched, tabletop cold boot off',
+    0x302E: 'large cake effect | off and on sound IDs, duration and pickup',
     0x2E61: 'birthday cake | visible flame change, tabletop cold boot off',
     0x2D02: 'oil lamp | visible flame change, no point light, tabletop cold boot off',
     0x2B35: 'sprinkler | sound loop cleared and restarted, no point light',

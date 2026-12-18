@@ -39,14 +39,21 @@ int main(int argc,char** argv) {
     assert(storage[3]==waveBytes && storage[0x48/4]==62);
     for (unsigned i=0;i<62;++i) {
         const auto row=storage+0x4C/4+i*3;
-        if (i<40 || (i>=54 && i<57)) { assert(row[1]==~0u && !row[2]); continue; }
+        if (i<40) { assert(row[1]==~0u && !row[2]); continue; }
         const unsigned start=0x428+row[1];
         assert(start%32==0 && start<waveBytes && row[2]<=waveBytes-start);
+        std::vector<char> wave(row[2]);
+        archive.seekg(0x68D420+0x363E0+start-0x440);
+        assert(archive.read(wave.data(),wave.size()));
+        assert(!std::memcmp(wave.data(),reinterpret_cast<char*>(storage)+start,wave.size()));
         assert(storage[start/4]==0x56415743 && storage[start/4+3]==row[2]);
     }
     for (auto bank:banks)
         assert(storage[(waveBytes+bank.offset)/4]==0x4B4E4243);
 
+    for (auto bank:banks)
+        if (bank.file>=1616 && bank.file<=1618)
+            assert(storage[(waveBytes+bank.offset+0x9C)/4]==54+bank.file-1616);
     std::vector<uint32_t> original(extensionBytes/4);
     archive.seekg(0x76A060);
     assert(archive.read(reinterpret_cast<char*>(original.data()),extensionBytes));

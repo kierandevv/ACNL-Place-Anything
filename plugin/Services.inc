@@ -8,7 +8,7 @@ uint32_t* songLibrary(outdoor::Storage s) {
     return s.bag ? reinterpret_cast<uint32_t*>(reinterpret_cast<u32>(s.bag)-0x6BD0+0x8F9C) : nullptr;
 }
 u32 musicInstance=0, musicSource=0;
-bool stereoFadeChanged=false;
+bool stereoFadeChanged=false,tailHeightChanged=false;
 unsigned currentSong=outdoor::noSong;
 // The track persists in the layout. Shuffle mode lasts for this session.
 u32 shuffleResident=0;
@@ -21,7 +21,6 @@ bool menuIdle() {
 
 unsigned chestSlot=previewSlots;
 u32 chestActor=0;
-const u8* parameters(const u32* item);
 bool drawerClip(u32 player,u16 id,bool waiting,bool closing);
 outdoor::DrawerMotion drawer{};
 unsigned drawerAge=0;
@@ -441,7 +440,33 @@ void mixStereo(bool active) {
     reinterpret_cast<SetTarget>(0x1B0B20)(fader,lower ? outdoor::ThemeFade::quiet : 1.f,lower ? 12 : 30);
 }
 
+void restoreTailHeight(u32 mgr) {
+    if (mgr && tailHeightChanged)
+        *reinterpret_cast<u8*>(mgr+0x724+0x37)=1;
+    tailHeightChanged=false;
+}
+
+void restoreStereoFade(u32 mgr) {
+    restoreTailHeight(mgr);
+    if (mgr && stereoFadeChanged)
+        *reinterpret_cast<u8*>(mgr+0x724+0x39)=1;
+    stereoFadeChanged=false;
+}
+
+unsigned pickupFade=0;
+void stopStereo(u32 actor,int fadeFrames=0);
 bool musicUpdate() {
+    // Only follow a shrinking source while it still owns its native slot.
+    if (pickupFade) {
+        const bool attached=musicSource==shrinking.actor && shrinking.slot<38 &&
+            reinterpret_cast<const u32*>(table)[shrinking.slot]==musicSource;
+        if (--pickupFade==0 || !attached) {
+            pickupFade=0;
+            if (musicSource) stopStereo(musicSource,6);
+        }
+    }
+    if ((stereoFadeChanged || tailHeightChanged) && !musicSource && !recordTail && musicActive())
+        restoreStereoFade(*reinterpret_cast<const u32*>(manager));
     mixStereo(musicSource && musicActive());
     if (reachPlayer) {
         const auto player=reachPlayer;
@@ -489,7 +514,10 @@ bool musicUpdate() {
     return musicActive() || reinterpret_cast<bool(*)()>(0x692FB0)();
 }
 bool musicExit() {
+    pickupFade=0;
     mixStereo(false);
+    recordTail=0;
+    tailHeightChanged=false;
     effectHeap=0;
     soundQueue=0;
     const bool active=musicActive();
@@ -522,18 +550,26 @@ bool startMusicService() {
 // The room player shares one SoundObjFurnitureAudio across stereo sources.
 // Town camera fades would attenuate its already indoor-relative depth again.
 // Keep the native distance curve, master volume, filters and track fades.
-void stopStereo(u32 actor) {
+void stopStereo(u32 actor,int fadeFrames) {
     if (actor!=musicSource || !musicActive()) return;
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (mgr) {
-        if (stereoFadeChanged && matches(musicInstance+0x794,mgr+0x724))
-            *reinterpret_cast<u8*>(mgr+0x724+0x39)=1;
-        stereoFadeChanged=false;
-        reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,0);
+        const bool attached=matches(musicInstance+0x794,mgr+0x724);
+        const bool tail=fadeFrames && attached;
+        if (!tail) restoreStereoFade(attached ? mgr : 0);
+        else {
+            // The detached origin also has Y zero. Do not interpret it as
+            // a height change between the furniture and the listener.
+            auto& height=*reinterpret_cast<u8*>(mgr+0x724+0x37);
+            if (height==1) { height=0; tailHeightChanged=true; }
+        }
+        reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,fadeFrames);
+        recordTail=tail ? 8 : 0;
         *reinterpret_cast<int*>(mgr+0x850)=-1;
         *reinterpret_cast<int*>(mgr+0x854)=-1;
         *reinterpret_cast<u8*>(mgr+0x860)=0;
     }
+    pickupFade=0;
     musicSource=0;
     currentSong=outdoor::noSong;
 }
@@ -545,6 +581,13 @@ unsigned actorIndex(u32 actor) {
     return index;
 }
 
+// The indoor selector sets the shared source's filter and record loop
+// before loading the song. Update these even for a live source handoff.
+void setStereoKind(u32 mgr,const u8* param) {
+    const unsigned kind=param[8] | (unsigned(param[9])<<8);
+    reinterpret_cast<void(*)(u32,unsigned)>(0x32D0DC)(mgr+0x71C,kind);
+}
+
 void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false) {
     const auto inv=storage();
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
@@ -552,6 +595,9 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     auto library=songLibrary(inv);
     if (!selection || !outdoor::registeredSong(library,selection-1) || (!manual && musicSource)) return;
     const unsigned song=selection-1;
+    if (slot>=previewSlots) return;
+    const auto param=parameters(&requests[slot].item);
+    if (!param || !outdoor::stereo(param[17])) return;
     const unsigned index=actorIndex(actor);
     if (index==38 || !startMusicService()) { event=MusicBusy; return; }
     // Selecting the playing track on a second stereo changes its spatial
@@ -565,6 +611,9 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     }
     // Nonzero makes the native player compute its own fade and end ticks.
     *reinterpret_cast<u8*>(mgr+0x860)=shuffling() && shuffleRecord==recordIndex[slot];
+    recordTail=0;
+    restoreTailHeight(mgr);
+    setStereoKind(mgr,param);
     *reinterpret_cast<u32*>(mgr+0x850)=index;
     *reinterpret_cast<u32*>(mgr+0x854)=song;
     if (!continuing) {
@@ -579,6 +628,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
         event=MusicOn;
     }
     currentSong=song;
+    pickupFade=0;
     musicSource=actor;
     if (manual) {
         for (auto& record:layout.pieces) record.song=0;
