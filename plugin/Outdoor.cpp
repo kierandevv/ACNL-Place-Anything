@@ -2024,11 +2024,20 @@ bool turnOnPickup(u32 player,s16 target,int speed,s16 limit,s16 minimum) {
 
 bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor);
 
+bool decorationOnly(unsigned i) {
+    if (requests[i].layer) return false;
+    const auto& item=requests[i].item;
+    const auto param=parameters(&item);
+    if (!param || param[17]!=1) return false;
+    const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&item);
+    return indoor && outdoor::ignoresFloorPress(param[17],requests[i].layer,indoor[4]);
+}
+
 bool press(u32 player,u32 checkOnly) {
     u16 axis=0;
     const int i=facingPreview(player,&axis);
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
-    if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
+    if (!actor || decorationOnly(i)) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     return pressTarget(player,checkOnly,i,axis,actor);
 }
 
@@ -2042,7 +2051,7 @@ bool toolPress(u32 player,const u32* item,u32 checkOnly) {
     u16 axis=0;
     const int i=facingPreview(player,&axis);
     const auto actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
-    if (actor && pressTarget(player,checkOnly,i,axis,actor)) return true;
+    if (actor && !decorationOnly(i) && pressTarget(player,checkOnly,i,axis,actor)) return true;
     return use(player,item,checkOnly);
 }
 

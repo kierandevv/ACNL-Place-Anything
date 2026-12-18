@@ -5,6 +5,10 @@
 int main() {
     using namespace outdoor;
     for (unsigned kind=0;kind<=85;++kind) {
+        for (unsigned flags=0;flags<256;++flags) {
+            assert(!ignoresFloorPress(kind,true,flags));
+            assert(ignoresFloorPress(kind,false,flags)==(kind==1 && (flags&4)!=0));
+        }
         const bool active=kind==3 || kind==4 || kind==7 || kind==10 ||
                           kind==41 || kind==61 || kind==63;
         assert(wallSwitch(kind,0)==active);

@@ -23,6 +23,12 @@ A release remains blocked while any required edition lacks a verified executable
 | Hardware | Record physical Old and New 3DS results separately. Emulation cannot demonstrate hardware headroom. |
 | Packaging | Rebuild from a clean checkout, verify plugin paths, hashes, defaults, rollback instructions and third-party distribution terms. Publishing requires separate approval. |
 
+## Floor catalogue gaps
+
+- [x] Compare [556 floor models](floor-sweep.md) and correct false A presses on 12 decorations.
+- [ ] Check held tools on the twelve decorations and measure variation in sound endings on 2D7C, 2D7D and 2E7B.
+- [ ] Compare remaining 167 seats and 62 beds against the house.
+
 ## Receiver and timepiece tests
 
 - [x] Compare [54 different floor models](receivers.md) after Display, two taps and pickup. Restore the missing clock and metronome banks. Check repeated teardown with 32 placements.

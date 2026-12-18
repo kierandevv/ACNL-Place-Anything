@@ -3,6 +3,11 @@
 #include <stdint.h>
 
 namespace outdoor {
+// Only floor decorations use this ItemIndoor flag to ignore A and grip.
+// Upper pieces still use their own reach and slide handling.
+inline bool ignoresFloorPress(unsigned kind,bool upper,unsigned indoorFlags) {
+    return kind==1 && !upper && (indoorFlags&4);
+}
 // Wall decorations and clocks ignore a short A press in the house.
 inline bool wallSwitch(unsigned kind,unsigned flags) {
     return (kind==1 && (flags&0x30)) || kind==3 || kind==4 || kind==7 ||
