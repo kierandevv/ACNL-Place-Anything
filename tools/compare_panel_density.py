@@ -92,6 +92,16 @@ def reordered(directory, stock):
 
 def cold_saves(directory, snapshots, profile):
     replacements(directory, int(profile) >= 2)
+    combined = read(directory/'Pa1288.bin', 11200)
+    for i in range(16):
+        picked, end = combined[500*i+210], combined[500*i+499]
+        if (picked[2] != picked[0] or picked[3:7] != (31, 31, 16, 15)
+                or end[2:7] != (0x7ffe, 32, 32, 16, 16)):
+            raise ValueError(f'R1288 replacement {i}')
+    for i, end in enumerate(combined[8399::400], 1):
+        if (end[11] != i or end[3:7] != (32, 32, 16, 16)
+                or end[8] < 128*1024 or end[9:11] != (256*1024, 256*1024)):
+            raise ValueError(f'R1288 house return {i}')
     rows = read(directory/'Pa1250.bin', 11000)
     audit(rows, 32, True, True)
     reordered(directory, rows)

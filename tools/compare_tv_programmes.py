@@ -1,0 +1,81 @@
+"""Verify native programme state, gain and pan for all 20 EUR WA floor TVs."""
+import argparse
+import csv
+from pathlib import Path
+
+import numpy as np
+
+from compare_eject import read
+from compare_pcm import RATE, read as pcm
+from compare_receiver_audio import excerpt, match
+
+ROOT = Path(__file__).resolve().parents[1]
+TRIAL = 900
+
+
+def verify(rows, item, programme):
+    if (rows[0][0] != item or rows[0][2] != item or rows[-1][2] != item
+            or any(r[2] != 0x7ffe or r[6] & 255 != int(316 <= t < 686)
+                   for t, r in enumerate(rows[270:760], 270))):
+        raise ValueError(f'{item:04X} Display, switching or pickup')
+    stable = rows[365:680]
+    if (any(r[3] != programme or not r[5] or r[9] & 255 != 3 for r in stable)
+            or any(r[5] for r in rows[690:740])):
+        raise ValueError(f'{item:04X} programme or sound state')
+    cues = {voice for r in stable for voice in r[7:9] if voice}
+    first, last = (0x1000a4f, 0x1000a57) if programme == 10 else (0x1000a58, 0x1000a5a)
+    if not cues or any(not first <= cue <= last for cue in cues):
+        raise ValueError(f'{item:04X} unexpected cues {cues}')
+    return np.array([r[11:15] for r in stable], dtype='<u4').view('<f4')
+
+
+def programme_audio(directory, pair, run, index):
+    room, town = [pcm(directory/f'a{run}{p}.pcm') for p in pair]
+    control = pcm(directory/f'a{(run+1 if run%2 else run-1)}{pair[1]}.pcm')
+    comparisons = []
+    for second in range(9):
+        start = 106+30.1*index+second
+        sample = excerpt(room, round(start*RATE), RATE)
+        comparisons.append([match(sample, other, start-28.8, .65)[0] for other in (town, control)])
+    return np.median(comparisons, axis=0)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('profiles', type=Path, nargs=4, help='A B C D trace directories')
+    parser.add_argument('--audio', type=Path, help='PCM captures for R1289–90 and R1309–10')
+    args = parser.parse_args()
+    with (ROOT/'docs/receivers.csv').open() as source:
+        items = [int(row['item'], 16) for row in csv.DictReader(source) if row['kind'] == '41']
+    if len(items) != 20:
+        raise ValueError('Expected 20 TV models')
+    for run, programme in ((1299, 10), (1300, 11), (1302, 10), (1303, 11), (1305, 10), (1306, 11),
+                           (1309, 11), (1310, 10)):
+        logs = [read(folder/f'Pa{run}.bin', 10*TRIAL) for folder in args.profiles]
+        levels = []
+        for j, item in enumerate(items):
+            i, col = divmod(j, 2)
+            # The historical town C sequence lost control on the sixth
+            # model. Keep the incomplete comparison out of the denominator.
+            if run == 1303 and col == 0 and i >= 5:
+                continue
+            room, town = [verify(logs[k][i*TRIAL:(i+1)*TRIAL], item, programme)
+                          for k in (col, col+2)]
+            if run >= 1305:
+                if not np.allclose(room, town, atol=.001, rtol=0):
+                    raise ValueError(f'R{run} {item:04X} gain, pan or distance mismatch')
+            elif run >= 1302:
+                if not np.allclose(room[:250], town[:250], atol=.001, rtol=0) or town[-1, 1] >= .73:
+                    raise ValueError(f'R{run} expected idle-camera fade')
+            elif not .80 < town[135, 1] < .81:
+                raise ValueError(f'R{run} pre-fix gain did not reproduce')
+            levels.append(town[135, 1])
+            if args.audio and (run < 1302 or run >= 1309):
+                capture = run if run >= 1309 else 1290 if programme == 10 else 1289
+                scores = programme_audio(args.audio, ('AC', 'BD')[col], capture, i)
+                print(f'{item:04X} programme {programme}, mixed/control {scores.round(4)}')
+        print(f'R{run} {len(levels)} pairs, distance gain {min(levels):.5f}–{max(levels):.5f}')
+
+
+if __name__ == '__main__':
+    main()

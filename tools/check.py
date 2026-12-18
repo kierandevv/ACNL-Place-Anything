@@ -50,7 +50,7 @@ def hooks(source, verifier):
     declarations = re.findall(r'(\w+)\.Initialize(?:ForMitm)?\((?:gameSite\()?(0x\w+)\)?,', source)
     names = {name for name, _ in declarations}
     sites = {int(address, 16) for _, address in declarations}
-    if len(names) != 61 or len(sites) != len(declarations) or len(sites) != len(names):
+    if len(names) != 62 or len(sites) != len(declarations) or len(sites) != len(names):
         raise ValueError('Missing or duplicate outdoor hook')
     group = re.search(r'Hook\* hooks\[\]=\{([^}]+)\}', source)
     enabled = re.findall(r'&(\w+)', group[1]) if group else []

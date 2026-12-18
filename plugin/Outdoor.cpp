@@ -975,6 +975,10 @@ bool profile() {
         guard(0x2C54FC,0xEBFC825B) &&
         guard(0x324370,0xEBFB06BE) &&
         guard(0x324458,0xEBFB0684) &&
+        guard(0x3439D8,0xEB0B05AB) && guard(0x60508C,0xE92D4070) &&
+        guard(0x6050A8,0xEBEF8370) && guard(0x6050AC,0xE5940000) &&
+        guard(0x6050BC,0xEBEF59CB) && guard(0x1DB7F0,0xE92D41F0) &&
+        guard(0x1DB980,0xE2840004) && guard(0x1DB984,0xEB03DA2D) &&
         guard(0x32CF94,0xEBFAE3B5) &&
         guard(0x32D088,0xEBFAE378) &&
         guard(0x32D194,0xEBFAE335) &&
@@ -1602,7 +1606,7 @@ u32 holdLoop(u32 obj,u32 id) {
     if (redundantLoop(obj,id)) return 0;
     return reinterpret_cast<u32(*)(u32,u32)>(gameSite(0x820658))(obj,id);
 }
-Hook ftrStartHook,ftrUpdateHook,instStartHook,instUpdateHook,stereoStartHook,stereoUpdateHook,orgelStartHook,orgelUpdateHook;
+Hook tvAudioHook,ftrStartHook,ftrUpdateHook,instStartHook,instUpdateHook,stereoStartHook,stereoUpdateHook,orgelStartHook,orgelUpdateHook;
 void startFurnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
     // A first Display can precede publication of the first live slot.
@@ -1612,6 +1616,24 @@ void startFurnitureAudio(float* relative,const float* world) {
 void furnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
     if (listenerReady) outdoor::furnitureListener(relative,world,listener);
+}
+// SoundTvHandle::Update projects one shared source. Once projected
+// into room space it must not also receive the village idle-camera fade.
+// Restore the flag before returning to the manager, even across channels.
+void updateTelevision(u32 handle,u32 frame,u32 channel,const float* world) {
+    using Update=void(*)(u32,u32,u32,const float*);
+    if (!listenerReady) {
+        reinterpret_cast<Update>(0x60508C)(handle,frame,channel,world);
+        return;
+    }
+    float relative[3];
+    furnitureAudio(relative,world);
+    const auto source=*reinterpret_cast<const u32*>(handle);
+    auto& faded=*reinterpret_cast<u8*>(source+4+0x39);
+    const bool restore=faded==1;
+    if (restore) faded=0;
+    reinterpret_cast<Update>(0x1DB7F0)(source,frame,channel,relative);
+    if (restore) faded=1;
 }
 // The room manager uses a zero world origin after detaching a source.
 // At town distances this silently kills the record loop before its fade.
@@ -3965,11 +3987,14 @@ void AddOutdoor(PluginMenu* menu) {
     ftrUpdateHook.Initialize(0x2C54FC,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     instUpdateHook.Initialize(0x324458,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
+    // The shared programme handle projects the nearest TV separately
+    // from its switch sound. Use the same listener as furniture updates.
+    tvAudioHook.Initialize(0x3439D8,reinterpret_cast<u32>(&updateTelevision)).SetFlags(USE_LR_TO_RETURN);
     stereoStartHook.Initialize(0x32CF94,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&stereoAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
+    Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
