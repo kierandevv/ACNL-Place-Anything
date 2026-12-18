@@ -15,22 +15,23 @@ struct MusicPanel {
     outdoor::RecordRemoval removal;
     Prompt prompt=Prompt::none;
     std::atomic<Prompt> shown{Prompt::none};
-    unsigned confirmWait=0,autoplay=outdoor::noSong;
+    unsigned opening=0,guideWait=0,confirmWait=0,autoplay=outdoor::noSong;
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
-    std::atomic<bool> visible{false};
+    std::atomic<bool> visible{false},entering{false};
     std::atomic<unsigned> request{0},pressed{0};
     std::atomic_flag drawing=ATOMIC_FLAG_INIT;
     RecordPage page;
     bool refresh=false;
     void reset() {
+        entering=false;
         visible=false;
         player=actor=timeout=0;
         transition={};
         removal={};
         prompt=Prompt::none;
         shown=Prompt::none;
-        confirmWait=0;
+        opening=guideWait=confirmWait=0;
         autoplay=outdoor::noSong;
         request=pressed=0;
         refresh=false;
@@ -48,13 +49,22 @@ bool drawRecords(const Screen& screen) {
     if (page.prompt!=Prompt::none) {
         screen.DrawSysfont("Music player",106,8,Color::White);
         if (page.prompt!=Prompt::removal) {
-            if (page.prompt==Prompt::empty)
+            if (page.prompt==Prompt::guide) {
+                screen.DrawSysfont("Tap a song to play it.",88,64,ink);
+                screen.DrawSysfont("Choose Stop to end playback",65,92,ink);
+                screen.DrawSysfont("or Shuffle to mix up the order.",57,116,ink);
+            } else if (page.prompt==Prompt::library) {
+                screen.DrawSysfont("Choose Add to register a record",57,64,ink);
+                screen.DrawSysfont("from your pockets. Choose Eject",53,92,ink);
+                screen.DrawSysfont("to take a record back.",86,116,ink);
+            } else if (page.prompt==Prompt::empty)
                 screen.DrawSysfont("No records in your pockets.",45,94,ink);
             else if (page.prompt==Prompt::duplicate)
                 screen.DrawSysfont("This song is already registered.",28,94,ink);
             else screen.DrawSysfont("Your pockets are full.",66,94,ink);
             screen.DrawRect(100,158,120,42,green);
-            screen.DrawSysfont("OK",146,169,Color::White);
+            if (page.prompt==Prompt::guide) screen.DrawSysfont("Next",138,169,Color::White);
+            else screen.DrawSysfont("OK",146,169,Color::White);
         } else {
             screen.DrawSysfont("Return this song to pockets?",35,64,ink);
             screen.DrawRect(12,97,296,34,mint);
@@ -120,6 +130,10 @@ bool recordInput(u32 reader,u32 status) {
         touching=down;
         if (key!=Button::none) panel.request=unsigned(key);
         drain=true;
+    } else if (panel.entering) {
+        // Do not turn a touch held through entry into a new row press.
+        touching=down;
+        drain=true;
     } else if (!drain) return ok;
     else if (!down && !pad->held) drain=touching=false;
     // Consume the selection press and release, including touch. A held
@@ -174,6 +188,10 @@ void stereoAction(u32 player,unsigned slot,u32 actor) {
         event=Busy;
         return;
     }
+    panel.entering=true;
+    // The first row becomes interactive 26 updates after A. The
+    // standing action has already taken six by this point.
+    panel.opening=20;
     panel.player=player;
     panel.actor=actor;
     panel.slot=slot;
@@ -200,6 +218,12 @@ void registerRecord(outdoor::Storage inv) {
 void updateRecordPrompt(outdoor::Storage inv,Button input) {
     using outdoor::Return;
     if (input==Button::cancel) {
+        if (outdoor::guidePage(panel.prompt)) {
+            panel.prompt=panel.prompt==Prompt::guide ? Prompt::library : Prompt::none;
+            panel.guideWait=panel.prompt==Prompt::library ? 38 : 28;
+            panel.refresh=true;
+            return;
+        }
         if (panel.prompt==Prompt::duplicate) {
             panel.prompt=Prompt::none;
             panel.refresh=true;
@@ -303,12 +327,22 @@ void updateRecords() {
     const bool valid=inv.bag && resident(inv)==layout.key && readyActor(slot)==actor &&
                      loans[slot].intact(inv) && menuIdle();
     if (valid) {
+        if (panel.opening) {
+            if (--panel.opening) return;
+            // Same first-use bit as house menu 62. The resident and
+            // stereo reservation have been checked again above.
+            auto& flags=*reinterpret_cast<u8*>(reinterpret_cast<u32>(inv.bag)-0x6BD0+0x5725);
+            panel.prompt=outdoor::openGuide(flags);
+            if (panel.prompt==Prompt::guide) panel.guideWait=12;
+        }
         if (panel.autoplay!=outdoor::noSong) {
             playFromPanel(panel.autoplay,false);
             panel.autoplay=outdoor::noSong;
         }
         if (panel.refresh) publishRecords(inv);
+        if (panel.entering && panel.visible) panel.entering=false;
         auto input=Button(panel.request.exchange(0));
+        if (panel.guideWait && --panel.guideWait) return;
         if (panel.prompt!=Prompt::none) {
             updateRecordPrompt(inv,input);
             return;

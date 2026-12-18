@@ -1,6 +1,31 @@
 # Registering and selecting music outdoors
 
-Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle.
+Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle and guide checks.
+
+## First use and early taps
+
+The two-page guide uses the same resident flag as house menu 62. Press A or tap Next, then OK. B leaves the guide open. The town panel explains its own controls in English. The flag belongs to the native resident data. The mod adds no new save field or recovery file.
+
+R624 compared seven resident snapshots per house run in four isolated copies. The only changing byte was at resident offset 0x5725. Bit 0x04 changed from clear to set. R625 set only that bit before opening on two copies. Both skipped the guide and played the second row. The other two showed the guide. B stayed on page one and A advanced to page two. The flag changed on update 306 with the opening press at 280. Closing and reopening in the same session went straight to the songs. R650 set the flag one update too early outdoors.
+
+The town selector waits for the standing pose and rechecks the resident and stereo before changing the bit. It consumes touches during entry so holding a tap through the opening delay cannot play a song. A tap too early on a tutorial page must be released before trying again.
+
+| House | Town | Input under test | Indoor result |
+| --- | --- | --- | --- |
+| R625 | R660 | A, B, pre-set flag and repeat visit | Reopen without guide |
+| R627 | R661 | Returning player taps song at 302–305 | Ignored |
+| R629 | R662 | Returning player taps song at 306–309 | Accepted |
+| R631 | R663 | Next at 420, OK at 456–459 | First accepted at 458 |
+| R640 | R664 | OK at 560, song at 586–589 | First accepted at 588 |
+| R641 | R665 | Next at 316–319 | All accepted. R639 rejected 315 |
+
+For each four-update range use B, A, D, C in order. Press A at 280. Use (160,187) for the guide and (160,73) for song 3. For R625 and R660 set the flag at 261 on B and D, then tap song 3 at 420. A presses B and C presses A at 420. Those two tap the guide at 560 and 660. Close at 760, reopen at 980, tap the song at 1170 and close at 1480. The shorter house runs stop at 900. For the first-page timing test send OK at 560. For the last-page test use Next at 420. Test song selection at 640 after either guide button test.
+
+Run `python tools/compare_selector.py A B C D --guide` on the private captures. Use the same 16 words as R610 with the resident flag byte in word 13. R625 has 2,100 rows, the other house runs have 900 and the town runs have 1,600. Compare the common interval starting at 260. Check item transfer, library, first-use byte, playback state, handle presence and action after entry. The game uses action 98 indoors and 196 outdoors during entry. Outside, the standing pose starts one update later. The checker excludes only action comparisons around those two opening presses. The interface artwork, wording, opening motion and sound remain separate comparisons.
+
+All 24 pairs passed these checks. R666 then opened the stereo at 360 in each 32-piece copy from generation 16, pressed A at 510 and 660, closed at 930 and used the R623 save sequence. The bit changed at 386 and survived a fresh boot. R667 opened at 360 and tapped the other song directly at 510. Both players switched at 533 and played at 549. B at 930 returned to idle at 954. The switch was in memory only. All pockets, dressers, library words, layout files and pending files stayed identical to the pre-guide copies. Both towns passed building and player checksum checks.
+
+Include `--cold Q R` with `--guide` to replay these two cases. Use the R606 format with the flag byte replacing the dresser item in word 13. R666 has 1,940 rows and R667 has 2,300. Older outdoor tests that assume immediate access to songs now require a resident who has already seen the guide.
 
 ## Registration
 
@@ -55,4 +80,4 @@ All pockets, dressers, both layout slots and the pending file stayed identical a
 
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.
 
-The outdoor selector still has its own English interface. These checks do not establish matching tutorial, artwork, audible mix, other player models or physical hardware timing.
+The outdoor selector still has its own English interface. These checks do not establish matching artwork, audible mix, other player models or physical hardware timing.

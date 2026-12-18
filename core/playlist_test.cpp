@@ -1,5 +1,6 @@
 #include "playlist.hpp"
 #include <cassert>
+#include <initializer_list>
 using namespace outdoor;
 using B=RecordButton;
 int main() {
@@ -26,6 +27,16 @@ int main() {
     assert(promptTouch(P::full,220,187)==B::none);
     assert(promptKey(P::removal,3)==B::cancel && promptKey(P::removal,1)==B::confirm);
     assert(promptKey(P::full,1)==B::cancel && promptKey(P::none,1)==B::none);
+    for (unsigned i=0;i<256;++i) {
+        uint8_t flags=i;
+        assert(openGuide(flags)==((i&4) ? P::none : P::guide));
+        assert(flags==(i|4) && openGuide(flags)==P::none);
+    }
+    for (auto page : {P::guide,P::library}) {
+        assert(promptKey(page,2)==B::none && promptKey(page,1)==B::cancel);
+        assert(promptTouch(page,160,187)==B::cancel);
+        assert(promptTouch(page,160,73)==B::none);
+    }
     RecordTransition transition;
     auto command=[&](B key,bool active,unsigned delay,B result) {
         assert(transition.poll(key,active)==B::none);

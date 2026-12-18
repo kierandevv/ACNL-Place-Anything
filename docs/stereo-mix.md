@@ -128,7 +128,7 @@ Run `python tools/compare_player_effects.py effects A584.bin B584.bin C584.bin D
 
 ## Selector timing and stopping a song
 
-R579 stalled on the indoor music tutorial. R580 and R581 confirmed that the first visit requires two touch confirmations. R586 tested repeated song rows, changing songs while playing, Play after Stop and closing via B. The outdoor panel now stays open through selection and Stop, highlights pending touches, retains the cursor and allows Play to restart that row. A close during the wait cancels the pending selection. Outdoor controls retain the D-pad, A, R, X and Y shortcuts. The custom panel, layout, registration and missing tutorial still differ from menu 62.
+R579 stalled on the indoor music tutorial. R580 and R581 confirmed that the first visit requires two touch confirmations. R586 tested repeated song rows, changing songs while playing, Play after Stop and closing via B. The outdoor panel now stays open through selection and Stop, highlights pending touches, retains the cursor and allows Play to restart that row. A close during the wait cancels the pending selection. Outdoor controls retain the D-pad, A, R, X and Y shortcuts. Later comparisons cover [registration and the first-use guide](selector.md). The panel still uses its own layout.
 
 R585 started playback 17 updates early on the first row and 23 early on the second. The panel queues these inputs and validates the actor, resident and reservation while waiting. The normal game update occurs immediately after the plugin callback. For a fresh menu load, the plugin compensates for that update only when the room player reports loading and its native 15-update wait is intact.
 

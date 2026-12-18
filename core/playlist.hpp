@@ -11,7 +11,16 @@ static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
     none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, firstRow
 };
-enum class RecordPrompt : unsigned { none, removal, full, empty, duplicate };
+enum class RecordPrompt : unsigned { none, removal, full, empty, duplicate, guide, library };
+inline bool guidePage(RecordPrompt prompt) {
+    return prompt==RecordPrompt::guide || prompt==RecordPrompt::library;
+}
+// The room and town share one music tutorial per resident.
+inline RecordPrompt openGuide(uint8_t& flags) {
+    if (flags&4) return RecordPrompt::none;
+    flags|=4;
+    return RecordPrompt::guide;
+}
 inline RecordButton promptTouch(RecordPrompt prompt,unsigned x,unsigned y) {
     using B=RecordButton;
     if (y<158 || y>=200) return B::none;
@@ -23,6 +32,7 @@ inline RecordButton promptTouch(RecordPrompt prompt,unsigned x,unsigned y) {
 inline RecordButton promptKey(RecordPrompt prompt,unsigned pressed) {
     using B=RecordButton;
     if (prompt==RecordPrompt::none) return B::none;
+    if (guidePage(prompt)) return pressed&1 ? B::cancel : B::none;
     if (pressed&2) return B::cancel;
     if (pressed&1) return prompt==RecordPrompt::removal ? B::confirm : B::cancel;
     return B::none;

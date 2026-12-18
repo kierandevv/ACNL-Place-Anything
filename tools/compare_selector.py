@@ -85,13 +85,58 @@ def restart(rows, item, song):
         raise ValueError('Reopening or closing the restored stereo failed')
 
 
+def guide(house, town):
+    # The open action differs by scene. Compare the actual point where
+    # the resident sees the guide, input acceptance, music and exit.
+    for t in range(260, len(house)):
+        a, b = house[t], town[t]
+        if a[13] != b[13]:
+            raise ValueError(f'First-use flag differs at {t}')
+        if (a[0] != b[0] or a[4:6] != b[4:6] or bool(a[7]) != bool(b[7])
+                or a[8:13] != b[8:13] or a[2] != b[2]):
+            raise ValueError(f'Guide input or inventory differs at {t}')
+        if not (280 <= t < 290 or 980 <= t < 990) and a[14] != b[14]:
+            raise ValueError(f'Guide exit differs at {t}')
+
+
+def guide_routes(folder):
+    for route, source in enumerate((625, 627, 629, 631, 640, 641)):
+        count = 2100 if route == 0 else 900
+        house = read(folder / f'Pa{source}.bin', count)
+        town = read(folder / f'Pa{660+route}.bin', 1600)
+        guide(house[:len(town)], town)
+
+
+def guide_restart(folder, song):
+    first = read(folder / 'Pa666.bin', 1940)
+    second = read(folder / 'Pa667.bin', 2300)
+    original = first[0][13]
+    if original & 4:
+        raise ValueError('Guide was already dismissed before save')
+    for run in (first, second):
+        for t, row in enumerate(run):
+            expected = original | 4 if run is second or t >= 386 else original
+            if row[13] != expected or row[2] != EMPTY or row[8:11] != (9, 0, 0):
+                raise ValueError(f'Guide flag, pocket or library changed at {t}')
+            if 350 <= t <= 1500 and row[6] != 0xffffffff:
+                raise ValueError(f'Lost an actor at {t}')
+        if run[953][14] != 15 or run[954][14] != 6:
+            raise ValueError('Failed to close the selector')
+    if (first[1500][15] != song+1 or second[510][4:6] != (song, 7)
+            or second[549][4:6] != (3-song, 7) or second[549][15] != 4-song):
+        raise ValueError('Song selection failed after first use')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
     parser.add_argument('--cold', nargs=2, type=Path, metavar=('Q', 'R'))
+    parser.add_argument('--guide', action='store_true', help='Compare first use and early taps')
     args = parser.parse_args()
     if args.cold:
         for folder, item, song in zip(args.cold, (0x2c46, 0x2cfe), (0, 3)):
+            if args.guide:
+                guide_restart(folder, song)
             repeat(read(folder / 'Pa620.bin', 1800), item, song)
             repeat(read(folder / 'Pa623.bin', 1940), item, song)
             restart(read(folder / 'Pa622.bin', 2300), item, song)
@@ -100,6 +145,8 @@ def main():
         def capture(run, count=2100):
             return read(folder / f'Pa{run}.bin', count)
 
+        if args.guide:
+            guide_routes(folder)
         shuffle(capture(611, 5800), i)
         paging(capture(617, 1900), i)
         base = capture(619)
@@ -121,6 +168,8 @@ def main():
                 raise ValueError('Flagged pocket was changed')
         elif flags[1400][2] != EMPTY or flags[1400][8] != 11 or flags[1400][4:6] != (1, 7):
             raise ValueError('Valid record with upper bits did not play')
+    if args.guide:
+        print('All 24 first-use and returning-player comparisons passed')
     print('Shuffle, last-page input, registration, cancellation and stale records passed')
 
 

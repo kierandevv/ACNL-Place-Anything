@@ -1,7 +1,7 @@
 """Playback comparisons must catch stale prompts and early registration."""
 import unittest
 
-from compare_selector import EMPTY, paging, registration, restart, shuffle
+from compare_selector import EMPTY, guide, paging, registration, restart, shuffle
 
 
 class SelectorChecks(unittest.TestCase):
@@ -20,6 +20,14 @@ class SelectorChecks(unittest.TestCase):
         shuffle(rows, 3)
         with self.assertRaises(ValueError):
             shuffle(rows, 2)
+
+    def test_guide(self):
+        rows = [(0,)*16]*900
+        for tick, col in ((305, 13), (320, 4), (455, 7), (560, 8), (784, 14)):
+            town = rows.copy()
+            town[tick] = tuple(int(i == col) for i in range(16))
+            with self.subTest(tick=tick), self.assertRaises(ValueError):
+                guide(rows, town)
 
     def test_restart_and_streaming(self):
         rows = []
