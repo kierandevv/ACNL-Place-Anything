@@ -57,6 +57,47 @@ inline bool crosses(Point a,Point b,const acnl_outdoor::Placement& p) {
     return (x1<x2?x1:x2)<=(z1>z2?z1:z2) && (z1<z2?z1:z2)<=(x1>x2?x1:x2);
 }
 
+// Four-tile strips keep one bit per floor actor. A strip intersection
+// only selects candidates. Keep the exact collision tests below it.
+struct FloorIndex {
+    uint32_t cols[20]{},rows[16]{},revision=0;
+
+    template<size_t N>
+    void refresh(uint32_t rev,const acnl_outdoor::Registry<N>& cells,uint32_t floor) {
+        static_assert(N<=32,"Floor index uses one word per strip");
+        if (revision==rev && rev) return;
+        *this={};
+        revision=rev;
+        while (floor) {
+            const unsigned i=__builtin_ctz(floor);
+            floor&=floor-1;
+            const auto p=cells.get(i);
+            if (!p || p->x<16 || p->y<16 || p->endX()>96 || p->endY()>80) continue;
+            const uint32_t bit=1u<<i;
+            for (unsigned x=(p->x-16)/4;x<=(p->endX()-17)/4;++x) cols[x]|=bit;
+            for (unsigned z=(p->y-16)/4;z<=(p->endY()-17)/4;++z) rows[z]|=bit;
+        }
+    }
+
+    // Route::steer validates endpoints. The extra cell on each side
+    // accounts for the walking margin, which is less than one tile.
+    template<size_t N>
+    static uint32_t range(const uint32_t (&strips)[N],int a,int b) {
+        int lo=(a<b?a:b)-17,hi=(a>b?a:b)-15;
+        uint32_t mask=0;
+        for (int j=lo>0?lo/4:0;j<=hi/4 && j<int(N);++j) mask|=strips[j];
+        return mask;
+    }
+    uint32_t segment(Point a,Point b) const {
+        auto bits=range(cols,a.col(),b.col());
+        return bits ? bits & range(rows,a.row(),b.row()) : 0;
+    }
+    uint32_t cell(int x,int z) const {
+        if (x<16 || x>=96 || z<16 || z>=80) return 0;
+        return cols[(x-16)/4] & rows[(z-16)/4];
+    }
+};
+
 // Most walks fit the original 15 by 15 window. A 32-piece row may
 // need a detour 17 cells to either side. Share one workspace across NPCs.
 constexpr int nearRadius=7, radius=17, width=2*radius+1, count=width*width, origin=count/2;
@@ -76,7 +117,8 @@ struct Search {
 struct Route {
     uint32_t owner,revision;
     Point goal,last;
-    int left,top;
+    // Town cell coordinates minus radius are in [-1, 78].
+    int16_t left,top;
     static constexpr int capacity=22;
     uint16_t path[capacity];
     uint8_t steps,idle;

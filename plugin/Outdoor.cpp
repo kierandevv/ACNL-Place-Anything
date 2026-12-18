@@ -2574,6 +2574,8 @@ bool walkArrival(u32 action,u32 npc) {
     const Point start{pos[0],pos[2]},goal{target[0],target[2]};
     static Search scratch{};
     static Route routes[16]{};
+    static FloorIndex floorIndex{};
+    floorIndex.refresh(walkRevision,previews.cells,liveActors.occupied & ~previews.upper);
     Route* route=nullptr;
     for (auto& entry:routes) {
         if (entry.owner==npc) { route=&entry; break; }
@@ -2584,17 +2586,21 @@ bool walkArrival(u32 action,u32 npc) {
         if ((landing.width && crosses(from,to,landing)) ||
             (walkMotion.actor && crosses(from,to,walkMotion.area)) ||
             (shrinking.area.width && crosses(from,to,shrinking.area))) return true;
-        for (auto bits=liveActors.occupied;bits;) {
+        for (auto bits=floorIndex.segment(from,to);bits;) {
             const auto p=previews.cells.get(outdoor::ActiveSet::take(bits));
             if (p && crosses(from,to,*p)) return true;
         }
         return false;
     };
     auto occupied=[](int x,int z) {
-        return (landing.width && landing.covers(x,z)) ||
-               (walkMotion.actor && walkMotion.area.covers(x,z)) ||
-               (shrinking.area.width && shrinking.area.covers(x,z)) ||
-               previews.cells.slotAt(x,z)>=0;
+        if ((landing.width && landing.covers(x,z)) ||
+            (walkMotion.actor && walkMotion.area.covers(x,z)) ||
+            (shrinking.area.width && shrinking.area.covers(x,z))) return true;
+        for (auto bits=floorIndex.cell(x,z);bits;) {
+            const auto p=previews.cells.get(outdoor::ActiveSet::take(bits));
+            if (p && p->covers(x,z)) return true;
+        }
+        return false;
     };
     void* map=nullptr;
     auto open=[&](int x,int z) {

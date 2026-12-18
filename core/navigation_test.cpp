@@ -3,8 +3,44 @@
 using namespace outdoor::nav;
 using acnl_outdoor::Placement;
 
+// Compare the strip candidates with every exact test, including long
+// diagonal walks, the last slot and rotated footprints on strip edges.
+static void checkIndex() {
+    acnl_outdoor::Registry<32> cells{};
+    acnl_outdoor::Map map{96,80,[](void*,uint16_t,uint16_t){return true;},nullptr};
+    FloorIndex index{};
+    for (unsigned i=0;i<32;++i) {
+        size_t slot=32;
+        Placement p{1,uint16_t(16+i%8*11-(i%8==7)),uint16_t(16+i/8*20),3,4,uint8_t(i%4)};
+        assert(cells.place(p,map,slot)==acnl_outdoor::Result::ok && slot==i);
+    }
+    index.refresh(1,cells,~0u);
+    for (int z=16;z<80;++z) for (int x=16;x<96;++x) {
+        int slot=cells.slotAt(x,z);
+        if (slot>=0) assert(index.cell(x,z)&(1u<<slot));
+        Point from=center(x,z);
+        for (int j=0;j<4;++j) {
+            Point to=center(16+(x*31+z*17+j*19)%80,16+(x*7+z*13+j*11)%64);
+            to.x+=j&1?15.99f:-15.99f;
+            to.z+=j&2?15.99f:-15.99f;
+            auto bits=index.segment(from,to);
+            assert(bits==index.segment(to,from));
+            for (unsigned i=0;i<32;++i)
+                if (crosses(from,to,*cells.get(i))) assert(bits&(1u<<i));
+        }
+    }
+    assert(cells.remove(31)==acnl_outdoor::Result::ok);
+    assert(cells.move(0,92,25,1,map)==acnl_outdoor::Result::ok);
+    index.refresh(2,cells,0x7fffffff);
+    assert(!(index.cell(16,16)&1) && (index.cell(95,27)&1));
+    assert(!(index.cell(95,78)&(1u<<31)));
+    index.refresh(3,cells,0);
+    assert(!index.segment(center(16,16),center(95,79)));
+}
+
 int main() {
-    static_assert(sizeof(Search)+16*sizeof(Route)<5120,"Town route memory budget");
+    checkIndex();
+    static_assert(sizeof(Search)+16*sizeof(Route)+sizeof(FloorIndex)<5120,"Town route memory budget");
     Search scratch{};
     Route route{};
     Placement p{1,38,33,1,1,0};
