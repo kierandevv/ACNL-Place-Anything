@@ -377,3 +377,7 @@ R1369 compared making a manual choice from Shuffle with 1, 2, 3, 4, 5, 6, 8 and 
 R1370 found a second Shuffle tap selected a new song in town while the house kept the existing song. R1372 kept the original song and handle through a second Shuffle tap and matched Stop in the other pair. Both controls passed on all eight library sizes. R1371 verified the previously documented controller shortcut separately. R had no playback effect in the house. It remains an outdoor convenience and now requires three registered songs too.
 
 For these trials store the initial random choice and shuffle byte in words 10 and 11 of the replay trace, counting from zero. Set the library before opening. Tap (160,20) at 400 for five updates. At 600 tap the currently shuffled song when visible or the first row in U/V, and a different song in Y/Z. In R1372 use A/B for a second Shuffle tap and C/D for Stop at 600. Close at 760 and collect at 840. Each trial is 1,000 updates.
+
+### Stereo reach regression checks
+
+After the [standing transition change](tabletop-audit.md#continuing-the-reach-into-the-selector), R1440 repeated R1362. All 26 music players matched on playback timing, mechanical cue and source fields during pickup. R1441–42 repeated the two three-song saves and restarts. The first selections were again 3 in Q and 1 in R. After the cold boot both players selected 3 on Shuffle. The verifier follows actual registered selections. Repeat choices across separate processes can vary.

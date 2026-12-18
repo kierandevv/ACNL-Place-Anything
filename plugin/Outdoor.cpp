@@ -178,7 +178,7 @@ struct Grip {
     outdoor::Drag drag{};
     outdoor::GripWait startup{};
     bool waiting=false;
-    bool simpleSwitch=false,releaseMenu=false,bin=false;
+    bool simpleSwitch=false,releaseMenu=false,stereoReach=false,bin=false;
     u16 axis=0;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
@@ -924,6 +924,12 @@ bool profile() {
         guard(0x69168C,0xE92D41F0) && guard(0x691D34,0xEBFFFE54) &&
         guard(0x692FB0,0xE92D4010) &&
         guard(0x5C43E0,0xE92D47F0) &&
+        guard(0x5C4B94,0xE92D47F0) && guard(0x5C4BE4,0xEBFD9B41) &&
+        guard(0x52B8F0,0xE3A00006) && guard(0x5C4D94,0x00AADAD4) &&
+        guard(0x5C4D98,0x00AAEF14) && guard(0x5C4638,0xEB023F5F) &&
+        guard(0x6543BC,0xE5D0C1A9) && guard(0x6543CC,0xEAFFE1FD) &&
+        guard(0x64CBC8,0xE92D5FF0) && guard(0x668FC8,0xE3110001) &&
+        guard(0x668FD0,0x15C01000) && guard(0x669004,0x00AADAD4) &&
         guard(0x5C616C,0xE92D4070) &&
         guard(0x71D6EC,0xE92D41F0) &&
         guard(0x2C02C4,0xE92D47F0) &&
@@ -1904,12 +1910,13 @@ bool usableSide(u32 player,const Arg& piece) {
 
 // Outdoor A branch. Use the actor's own state transition with the same
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
-void interact(u32 player,unsigned i,u32 actor) {
+void interact(u32 player,unsigned i,u32 actor,bool continuing=false) {
     const Arg& piece=requests[i];
     const auto param=parameters(&piece.item);
     if (!param) return;
     using outdoor::Family;
     const auto group=outdoor::family(param[17]);
+    if (continuing && group!=Family::Stereo) return;
     if (outdoor::disposal(param[17]) || outdoor::fortune(param[17]) ||
         outdoor::scripted(param[17]) || outdoor::consoleGame(param[17])) {
         startSpecial(player,i,actor,param[17]);
@@ -1926,7 +1933,7 @@ void interact(u32 player,unsigned i,u32 actor) {
         return;
     }
     if (group==Family::Stereo) {
-        stereoAction(player,i,actor);
+        stereoAction(player,i,actor,continuing);
         return;
     }
     // The instrument sounded on press. Release must not replay the note.
@@ -2156,6 +2163,10 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
                 grip.reachOnly=approach==outdoor::Approach::reach;
             }
             grip.releaseMenu=outdoor::releaseMenu(param[17]);
+            // Check native permission before the reach takes ownership. The
+            // ordinary menu request rejects an active animation, even ours.
+            grip.stereoReach=outdoor::family(param[17])==outdoor::Family::Stereo &&
+                reinterpret_cast<bool(*)(u32,bool)>(0x5C4B94)(1,true);
             grip.bin=outdoor::disposal(param[17]);
             grip.simpleSwitch=floorSwitch || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
@@ -2214,13 +2225,14 @@ unsigned surfaceShape(const u32* item) {
     return param ? param[23]&15 : 16;
 }
 
-void finishMenuReach(u32 player) {
+void finishMenuReach(u32 player,bool continuing) {
     const unsigned i=grip.index;
     const u32 floor=grip.actor,expected=grip.pendingMenu;
     grip=Grip{};
     if (facingPreview(player)!=int(i) || readyActor(i)!=floor) return;
     const int target=interactionTarget(player,i);
-    if (target>=0 && readyActor(target)==expected) interact(player,target,expected);
+    if (target<0 || readyActor(target)!=expected) return;
+    interact(player,target,expected,continuing);
 }
 
 int surfaceTarget(unsigned floor) {
@@ -3182,6 +3194,7 @@ bool input(u32 player) {
                 if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
                 // The menu replaces the hand pose on release, after
                 // at least two reach updates including the initial press.
+                else if (grip.stereoReach) *remaining=grip.hold.ticks ? 1 : 2;
                 else if (grip.releaseMenu) *remaining=grip.hold.ticks ? 0 : 1;
                 else if (*remaining==1) *remaining=0;
             }

@@ -25,7 +25,7 @@ def replay(room, town, run):
         if any(r[5] for r in room[536:]) or town[622][5] != 1 or town[638][5] != 7:
             raise ValueError(f'{item:04X} expected the old unwanted replay')
         return item
-    second = run == 1362
+    second = run in (1362, 1440)
     start = 742 if second else 731
     if (room[432][4] != (3 if second else 0) or any(r[5] for r in room[536:start])
             or room[start][5] != 1 or room[start+16][4:6] != (0, 7)
@@ -133,7 +133,7 @@ def main():
     shuffle_sizes(args.folders[4:], 1369)
     shuffle_sizes(args.folders[:4], 1372)
     models = {0x2a5e, 0x2c46}.union(*STEREO_CYCLES)
-    for run in (1360, 1361, 1362):
+    for run in (1360, 1361, 1362, 1440):
         folders = args.folders[4:] if run == 1361 else args.folders[:4]
         length = 880 if run == 1360 else 1000
         logs = [read(folder/f'Pa{run}.bin', length*13) for folder in folders]

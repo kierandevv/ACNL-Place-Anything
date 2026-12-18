@@ -453,7 +453,7 @@ void loadEffects() {
         ++soundQueue;
     } else { soundQueue=0; effectHeap=0; }
 }
-void finishMenuReach(u32 player);
+void finishMenuReach(u32 player,bool continuing=false);
 void updateRecords();
 void trackFinished(u32 mgr,const uint32_t* library);
 void finishSwitch();
@@ -618,12 +618,18 @@ bool musicUpdate() {
     finishServiceMenu();
     if (!pickingRecord) updateRecords();
     if (recordResume) resumeRecordLoop();
-    // The reach can end between input polls. Take over on the first
-    // idle update, after the selector timer has already run.
+    // Start the selector after the final reach step, before idle can
+    // replace it. Other services wait for the ordinary standing action.
     if (grip.pendingMenu && grip.releaseMenu && grip.player && inTown() &&
-        grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
-        *reinterpret_cast<const u8*>(grip.player+0x1A9)==6)
-        finishMenuReach(grip.player);
+        grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) {
+        const auto player=grip.player;
+        const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
+        if (action==6) finishMenuReach(player);
+        else if (action==196 && grip.stereoReach &&
+                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(outdoor::Motion::hold) &&
+                 !*reinterpret_cast<const u16*>(player+0x5C0))
+            finishMenuReach(player,true);
+    }
     // A cancelled reach or sustained grab never opens a picker. Request
     // the map through the normal controller, leaving other menus alone.
     if (binClosedMap && !special.actor && (!grip.bin || grip.hold.ticks>=outdoor::grabFrames-1)) {

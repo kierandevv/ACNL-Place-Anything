@@ -406,8 +406,9 @@ def main():
     args = parser.parse_args()
     if args.three_song:
         for index, folder in enumerate(args.three_song):
-            shuffle_pickup(read(folder/'Pa1416.bin', 2420), read(folder/'Pa1417.bin', 3080),
-                           index == 0, library=11)
+            for run in (1416, 1441):
+                shuffle_pickup(read(folder/f'Pa{run}.bin', 2420),
+                               read(folder/f'Pa{run+1}.bin', 3080), index == 0, library=11)
         print('Three-song Shuffle, pickup and cold restart passed')
     if args.touch:
         for run in (706, 707):

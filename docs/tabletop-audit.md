@@ -89,3 +89,30 @@ R1283 waited at update 493 only while clip 26 was still active, up to seven extr
 R1284 tested another 24 indoor/outdoor pairs. After the silent minifridge tap an ordinary stereo consumed the hold and opening storage cleared it. Using a lamp or playing a floor ukulele left it pending for the next selector. A room exit clears both temporary player references. The pose is separate from playback and is never saved.
 
 Use `python tools/compare_selector_reach.py A B C D U V Y Z` with the private trace directories in that order. R1281 and R1285 cycle through BASES indices 0–3 in groups of three. The first tap uses the ukulele on that support. The next two use the piggy bank then Wii U on the kiddie stereo. Record item, update, pocket 12, action, clip, support index, menu, upper item, input, player X and both hand XYZ positions. R1284 cycles through the four intervening items using the same fields. R1266 and R1282 use the R1128 fields.
+
+### Stereo handoff to standing
+
+R1418 repeated the first three R1285 trials on each column. The normal selector reproduced the peak hand-separation error of 0.043314 at 550. When a quiet drawer note left a held reach, the peak was 0.016251 at 547. R1419 traced the animation requests. At 546 a regular indoor tap started idle once. The town returned from action 196 through idle and then started idle again on entering action 15. A held reach used neither idle request indoors.
+
+Suppressing the first low-level idle request and removing the held correction in R1420 broke the held reach without fixing the normal case. R1421 and R1423 placed the extra request at the call from 6590F4 hex. Skipping that call in R1424 left the same error. R1422 showed the outdoor handoff repeating the preceding pose briefly. R1425 compared the player frame counter at 153C hex. It progressed from 1 through 5 on both sides, then reset to 0. The visible clip stayed on 159 through 546 in both scenes. The diagnostic hooks are absent from the plugin source.
+
+### Continuing the reach into the selector
+
+R1426–27 separated a restarted reach from a continuous one. The held pose was restarting from frame six. Suppressing both idle calls still left the outdoor controller one update behind. R1428 changed only the input-side completion path and missed the service callback. Starting at frame five in R1429 did not recover the missing step. R1430 kept one update on the reach timer. This restored the fifth hand position but opened the selector late.
+
+R1431 used the game's action 15 transition directly after the last step. The ordinary tap then matched. R1432 confirmed that the general talk request rejects action 196. Omitting the held pose in R1433 released the hands during the menu. R1434 restarted at frame six without a blend, which worked on the five-update example. R1435 used the game's own keep-pose bit instead. This lets the current reach advance naturally regardless of the press duration.
+
+The plugin checks the normal menu permission before taking over a stereo reach. Only the local offline player finishing our hold on the same live furniture may continue. The final request rechecks the room, menu, player and target. At 668FC8 hex the standing action consumes bit 0 of AADAD4 to retain the current animation. A quiet note can request that bit for one transition. The plugin clears only its own request if it goes unused. R1436 confirmed the native permission change from idle to action 196. Other menu types keep their normal entry path. No new per-frame hook or animation asset is needed.
+
+- R1437 alternates a ukulele and a piggy bank for eight cycles. Use the class 24 dresser (2C3E) in U/Y and kiddie stereo in V/Z for the ukulele. The piggy bank always sits on the kiddie stereo. Hold A for five updates on the ukulele and one through eight on the piggy bank. Both scenes entered action 15 at 541 plus the larger of two and the press duration, and returned to idle at 720. The peak difference across all 32 hand trajectories was 0.000260 units or less.
+- R1438 repeats R1285 on A/B/C/D. The 24 paired trajectories stayed within 0.000184 units. The old peak over updates 544–554 was 0.043314 units.
+
+Use the same hand checker as above. Its original tolerances remain only for the historical traces. The new checks require less than 0.001 units throughout updates 542–754 and compare both sides against the expected input, clip and standing-action windows.
+
+R1439 repeated R1284. In U/Y trial 5 the outdoor player went directly from action 6 to 15 at 541 without clip 159. This resembles the [native dialogue controls](selector.md#dispatching-a-near-a-villager). The original recording cannot establish the caller. The verifier reports this separately and requires the observed interruption signature. The other 23 pairs matched.
+
+R1443 repeats that route with the final six words replaced by previous dispatch bits, nearest listed villager squared distance capped at 65535, pending actor, stereo reach permission, player Z and yaw. Bit 1 at 541 indicates that the press reached the handler. A zero distance field is distinct from the cap, which can also mean no villager was listed.
+
+In R1443 V/Z trial 9, the nearest recorded villager was 44.83 units away at 540. The town player changed from action 6 to 15 without reaching the furniture press handler. The indoor player performed the quiet note. The following town tap therefore had the ordinary five-update reach while the indoor stereo held the pose. The next tap matched again. Both pickups succeeded. The comparison excludes the interrupted tap and its dependent follow-up, verifies the actual town response to both, and counts the other 22 pairs. Distance alone does not identify the character or input recipient.
+
+R1444 repeats the sequence on A/C and B/D, pausing the test counter before A while a listed villager is within 80 units, up to 480 updates. The gameplay code never moves a villager or forces priority for A. Logs use the R1443 format. Run `python tools/compare_selector_reach.py A B C D U V Y Z` with the eight trace directories. All 24 R1444 pairs matched. All 24 outdoor presses reached the handler.
