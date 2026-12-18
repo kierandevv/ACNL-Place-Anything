@@ -112,3 +112,18 @@ R989 found a one-update lead in the outdoor note clock. A press was calling the 
 Use `python tools/compare_world_audio.py A B C D --instruments` with the earlier recordings. R999 recorded 16 five-update presses each for 2AB7 and 2BE4 starting at 640 every 60 updates, followed by pickup at 1640. R1002–1004 each recorded six consecutive 1,040-update trials per profile. Read [the list](instruments.csv) in order, alternating B/D and A/C. Repeat 2AB7 in the final slot. Place at 483, press five times from 640 through 880, pick up at 940. Each row contains item, continuous update, pocket 12, menu, audio field 38 hex, distance gain, instrument voice, buttons, note, packed note history, note clock, secondary cue, clip, actor state, player action and final gain.
 
 R1015 repeated R999 after removing a duplicate parameter lookup. All 244 indoor/outdoor pairs including this retest across 35 instruments started on the next update with clock zero. Both gains, clip and clock matched throughout the sampled press intervals. The town uses a different player action for the same clip. The game still selects the note. The check does not assume equal pitch, voice duration or identical mixed output.
+
+## Moving effects in daylight and at night
+
+R1108 and R1109 used separate muted Azahar profiles on EUR Welcome amiibo 1.5 at about 14:24 and 22:26. U and Y ran oil lamp 2D02 then snow machine 2E77. V and Z ran sprinkler 2B35 then garden faucet 2FCE. U and V were indoors. Each 1,800-update trial displayed pocket 12 facing north, switched the faucet on at 280, held A at 640–719 and pushed north at 667–675. Switch off at 1010, back on at 1340 and pick up at 1670. Step aside between actions to see the effect.
+
+All eight pairs moved 32 units. Player clips, switch flags, power and loop presence agreed through the push and both taps. The daytime indoor snow machine held the separate stop cue 01000935 for one extra sample. No point light was active in these trials. The flame itself dimmed and returned after the push. Mean gray values over 18 frames at 880, 1200 and 1520 were as follows.
+
+| Time | Room on / off / relit | Town on / off / relit |
+|---|---|---|
+| Day | 129.1 / 114.9 / 129.6 | 238.8 / 234.8 / 237.8 |
+| Night | 121.2 / 105.0 / 121.9 | 153.3 / 132.1 / 149.1 |
+
+Snow behind the lamp limits daytime contrast. All three sprays also dimmed in the moved crop when stopped and returned on restart. This checks visibility at the new location, without measuring light cast on scenery or proving identical particles.
+
+Run `python tools/compare_moved_effects.py captures U V Y Z` with private trace directories, 400×480 out<run><profile>.mkv and stereo a<run><profile>.pcm in captures. The 16 words record item, update, pocket, action, clip, power, actor Z, two cue IDs, actor, switch flags, field 784 hex, readiness, point strength, player Z and buttons. The three loops matched indoor sound windows before movement, after movement and after restart. Both lamp clicks matched daytime indoor templates. Across 22 comparisons the lowest correlation was 0.127 and the highest stopped control was 0.064. These are presence checks within 450 ms, not sample-accurate mix measurements.
