@@ -1024,6 +1024,8 @@ bool profile() {
         guard(0x609088,0xE92D4010) && guard(0x60908C,0xEB084C3B) &&
         guard(0x609090,0xE8BD8010) && guard(0x81C180,0xE280101C) &&
         guard(0x7456DC,0xE92D47F0) && guard(0x7456E0,0xE1A05002) &&
+        guard(0x571E50,0xE92D4070) && guard(0x571E60,0xEEB08A40) &&
+        guard(0x571E7C,0xEBFDF07D) && guard(0x571EC4,0xE5C4030E) &&
         guard(0x570320,0xE92D41F0) && guard(0x570370,0xEB075682) &&
         guard(0x4E7508,0xE92D40F0) && guard(0x4E7530,0xE59CC098) &&
         guard(0x4E7574,0x0A00001B) &&
@@ -1671,6 +1673,17 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     if (changed && trigger && outdoor::reactsToTrigger(itemId))
         reactToTrigger(actor);
     if (changed && !trigger) {
+        // The house starts a stopped motor after audio but before its
+        // model advances. Supply just that first step here. Moving the
+        // entire switch earlier also advances its loop and coast-down.
+        if (outdoor::motorStart(param[17],states,before,next) &&
+            matches(method-0x84,0xED950A0E) && matches(method-0x7C,0xEBFFE7DE) &&
+            matches(method-0x58,0xEBFFE6B9)) {
+            using Rate=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,float);
+            using Advance=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,float);
+            reinterpret_cast<Rate>(0x571E50)(actor,31,*reinterpret_cast<const float*>(actor+0x838));
+            reinterpret_cast<Advance>(0x570320)(actor,31,-10.f);
+        }
         // The native routine checks the player's pose and owns the
         // animation lock. Saved power restoration returns above.
         const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
@@ -1811,7 +1824,7 @@ void interact(u32 player,unsigned i,u32 actor) {
     // The instrument sounded on press. Release must not replay the note.
     if (group==Family::Instrument) return;
     // Contact owns entry, including approach direction, height and exit.
-    if (group==Family::Seat) return;
+    if (group==Family::Seat || (param[17]==53 && piece.layer)) return;
     if (!usableSide(player,piece)) return;
     // The room visits actors in table order. When the old box comes
     // later it gets its first closing update during this same frame.
@@ -1882,7 +1895,7 @@ bool press(u32 player,u32 checkOnly) {
             return true;
         }
         const auto param=parameters(&requests[target].item);
-        if (param && outdoor::gripOnPress(param[17])) {
+        if (param && outdoor::gripOnPress(param[17],requests[target].layer!=0)) {
             // Instruments start with the reach. Other switches wait for release
             // so a drag cannot also toggle the furniture.
             const bool align=target==i && outdoor::floorReach(param[17],param[23]&15);

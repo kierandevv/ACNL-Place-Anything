@@ -32,6 +32,10 @@ int main() {
     // Campfire and fireplace use the generic two-state switch indoors.
     assert(family(2)==Family::Switch && !momentary(2));
     assert(powerStates(tv,base+0x2B764,base+0x1E434)==2);
+    assert(powerStates(tv,base+0x26E08,base+0x684C)==3);
+    assert(motorStart(7,3,0,1));
+    assert(!motorStart(7,3,1,2) && !motorStart(7,3,2,0));
+    assert(!motorStart(7,2,0,1) && !motorStart(2,3,0,1));
     assert(nextPower(2,1)==0 && nextPower(2,0)==1);
     assert(effectSwitch(tv,base+0x27DDC,base+0xA3A0,61));
     assert(!effectSwitch(tv,base+0x27DDC,base+0xA3A0,62));

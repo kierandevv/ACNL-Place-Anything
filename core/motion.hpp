@@ -65,7 +65,7 @@ struct Drag {
 };
 // A short grip starts before A is released. The service menus take over
 // one update earlier than the ordinary return to idle.
-inline bool gripOnPress(unsigned kind) {
+inline bool gripOnPress(unsigned kind,bool upper=false) {
     switch (family(kind)) {
     // Ordinary floor switches use the same reach as a grip. The high
     // switch is a separate indoor target, never inferred from a state change.
@@ -85,8 +85,9 @@ inline bool gripOnPress(unsigned kind) {
     case Family::Compass:
         return true;
     case Family::Special:
-        // Leave the contact effects alone on A.
-        return kind!=53;
+        // On the floor the player walks through a contact effect.
+        // On a table the support still gets the normal short reach.
+        return kind!=53 || upper;
     default:
         return false;
     }

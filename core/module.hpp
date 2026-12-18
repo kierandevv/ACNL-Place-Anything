@@ -183,6 +183,11 @@ inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool tri
     if (vtable==base+0x26E08 && method==base+0x684C) return 3;
     return 0;
 }
+// Only the verified three-state motor starts at rest and coasts
+// through state 2. The shutdown already receives its first update.
+inline bool motorStart(unsigned kind,unsigned states,unsigned before,int next) {
+    return kind==7 && states==3 && before==0 && next==1;
+}
 // Books, boxes and the VCR use resting poses 1 and 3. The metronome
 // has an extra coast-down state and rests at 2 or 4. Persist the
 // destination pose, never a transient animation index.
