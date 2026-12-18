@@ -405,7 +405,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Trigger the judge's bell twice and move a hamster cage before switching it.
 - [x] Switch the laptop screen off and back on without switching the nearby TV.
 - [x] Switch the TV with VCR beside a running laptop. Stop and restart the metronome after turning the table.
-- [ ] Check the metronome beat by ear and cold boot each additional interaction in a normal save.
+- [x] Verify [eight paired tabletop interactions](cold-table.md#paired-tabletop-interactions) across two game saves per town. Compare the metronome accents and ordinary beats in recorded output.
+- [ ] Listen on physical hardware and check remaining tabletop variants. Retain the R1088 bread box handle observation.
 - [x] Resolve the candle flame that remained visible after the native off request. Check festive candle and birthday cake flames and the snow machine spray.
 - [x] Save four tabletop effects on one table alongside a faucet, verify all six records after cold boot and relight just the candle.
 - [x] Compare the campfire, fireplace and candle indoors. Keep the two fires on the shared class 2 switch.

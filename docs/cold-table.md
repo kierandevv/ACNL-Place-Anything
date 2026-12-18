@@ -51,3 +51,33 @@ Run `python tools/compare_surface_slide.py A B C D --cold BEFORE AFTER Y Z`. Let
 - Use the [paired turn setup](rect-turn.md) and 1,200 updates for R1077–1078. A/B are indoors and C/D outdoors. Face north from (240,399) or (1296,1007). Start Display for 29F0 at 0, then the TV at 260. For R1077 use 2D31, with L on A/C only. For R1078 use 2F28 with L in all profiles and approach 32 units east for B/D after placing the table. Start 80-update holds at 540 and 790. Push then pull at offsets 27–35. R1078 presses Y at 1060.
 - R1081 starts as R513 with Y facing north on E and Z facing south on F. Repeat the holds with L and add another push at 1040. Press Start at 1300 and confirm at 1408. R1082 pulls at the first hold only, taps A at 810 and presses Y at 1060. Record 1,540 samples each.
 - Record item, tick, pocket 12, action, clip, player Z, table and TV model Z before curvature, TV height, TV actor pointer, TV and table actor Z, TV state, table pointer, local TV Z and held buttons as 16 little-endian words. Coordinates are floats. On the cold runs substitute active mask for item and TV switch state for local Z.
+
+## Paired tabletop interactions
+
+R1083–1091 used an indoor ranch table and four disposable 32-actor villages. Each village held two items in adjacent cells on the same rotated table. The initial pairs were prepared in copies of the generation 15 fixture. Both subsequent saves used the game's Start menu. This tests use, restoration and pickup. The outdoor placements in this comparison were seeded.
+
+| Town | Left item | Right item | After the first save | After the second save |
+|---|---|---|---|---|
+| U | Metronome 2BF4 | Laptop 2D56 | Stopped, screen on | Running, screen off |
+| V | Pop-up book 2D00 | Bread box 2D9C | Poses 3 and 1 | Poses 1 and 3 |
+| Y | Hamster cage 2B69 | TV with VCR 2C1B | Switch 0, pose 3 | Switch 1, pose 1 |
+| Z | Judge's bell 2B22 | Globe 2B7B | Both returned to idle | Both returned to idle |
+
+R1083 approached sideways. Only the metronome and VCR refused the tap, consistent with the [reach tests](reach.csv). R1087–1089 faced both items forward. Each player clip, pose and input agreed across 340 updates per interaction for all 24 comparisons with R1090. The hamster cage loop remained active through both switch states in the room and town. The bell and globe never recorded a power selection.
+
+The six stateful items wrote only their two power fields per town, plus the generation and checksum. The previous layout remained intact. The triggers left both the committed payload and pending copy unchanged. All eight game saves passed building, player, inventory, support and dresser checks. The final boot repeated both interactions and picked up the right-hand item without saving. All four pickups returned one item on update 1384 and left 31 actors. The prepared pairs were restored to the pre-test snapshots afterwards.
+
+### Beat and lid recordings
+
+R1086 tapped the metronome at 810, one update later in its beat than the village. R1090 tapped at 809, aligning the beat phase. On the aligned run even the coast to rest agreed. Use R1086 A as an audio reference. Two 1,440-sample stereo excerpts starting 160 samples before 149.7561 and 151.098 seconds identify the accent and ordinary beat. In U, test each against the other cue and a stopped interval. All 88 beat onsets in the three sampled intervals matched the intended cue. Median correlations were .684, .637 and .687. The largest stopped control was .132. Recorded beat intervals were within seven milliseconds of the sampled cue spacing. This measures the mixed output, with listening on hardware still pending.
+
+R1088 V released the lid cue 010008E3 at offset 20. The room released it at 21. Keep that observation visible in the checker. R1091 repeated nine alternating taps, and both environments held 010008E4 for 16 updates and 010008E3 for 15. All nine 7,000-sample opening or closing excerpts matched the corresponding indoor cue. Minimum correlation was .276 and maximum quiet control .063. No artificial hold or gain adjustment was added.
+
+### Replaying the paired checks
+
+Use `python tools/compare_table_pairs.py AUDIO ROOT A B C D U V Y Z`. Letter arguments are private trace folders. ROOT contains U, V, Y and Z with before and R1087–1089 snapshots named by number. AUDIO contains a1086A.pcm, a1087U.pcm through a1089U.pcm and both R1091 B/V stereo files in the [switch format](sound-banks.md#switch-recordings-and-startup-power).
+
+- A through D use the items in the table in order. Display the table and then left and right items from pocket 12 at offsets 0, 260 and 520. Face north on Z 399 at X 240 or 272. Tap left and right at 809 and 1240, then 1640 and 2070 for R1090. Use 810 for the first tap of R1086. Record 2,480 updates.
+- Start from the right-turn R511 layout, replacing only items 3 and 8 and their backing reservations in private copies. Set turn 0 and the initial states listed in the checker. Use X 1296 or 1328 on Z 1007. Tap left at 530 and right at 960. Press Start at 1420 and confirm at 1528 on the first two boots. On the third boot use Y at 1380 instead. Capture 1,660 updates per boot.
+- R1091 uses the right item of B and a restart of V after the second save. Tap every 241 updates starting at 810 for nine taps. Record 3,060 updates.
+- The 16 words are active mask, update, pocket 12, player action, player clip, two poses, two primary cue IDs, two saved powers, two secondary cue IDs, save tick, player X and input mask. In the indoor and R1091 rows substitute actor readiness for saved power. Compare cue IDs across both handles because the pocket throw can occupy the first handle.
