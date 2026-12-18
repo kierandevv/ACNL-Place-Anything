@@ -27,6 +27,12 @@ int main() {
         assert(curved.m[i]==expected.m[i]);
         assert(unchanged.m[i]==flat.m[i]);
     }
+    float detached[]={0,0,7};
+    detachedRecord(detached,0.f);
+    const auto depth=detached[1];
+    assert(detached[0]==-240 && std::abs(depth-221.1659f)<.0001f && detached[2]==7);
+    detachedRecord(detached);
+    assert(detached[1]+50.f==depth);
     const float listener[]={1000,112,975};
     float source[]={1064,112,944},relative[]={0,0,7};
     furnitureListener(relative,source,listener);

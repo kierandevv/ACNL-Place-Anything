@@ -96,6 +96,12 @@ inline void furnitureListener(float* relative,const float* world,const float* li
     const float depth=10.679245f+0.5735331f*dz+0.8191824f*dy;
     relative[1]=(depth<0 ? depth/1.7f : depth)-depthOffset;
 }
+// Once detached the record loop follows the room origin. The village
+// has no room origin, so use the same fixed reference for every tile.
+inline void detachedRecord(float* relative,float depthOffset=50.f) {
+    constexpr float origin[3]={},roomListener[3]={240,0,367};
+    furnitureListener(relative,origin,roomListener,depthOffset);
+}
 inline int fixed(float f) {
     return f>=-10000 && f<=10000 ? int(f*100) : -2147483647;
 }

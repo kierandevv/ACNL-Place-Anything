@@ -385,6 +385,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [near and far interactions on all 13 tabletop players](selector.md#tabletop-music-players). Match repeated selection and pickup with two players in both scenes.
 - [x] Measure [indoor stop differences in PCM](stereo-mix.md#record-sound-after-closing-the-selector) and match mechanical loop gain when closing the selector.
 - [x] Compare [held touches and canceled drags](selector.md#touch-duration-and-drag-cancellation) for songs, Stop, Play and Back.
+- [x] Match [stopped-row taps, Play, Stop and pickup](selector.md#tapping-a-stopped-song) on 26 players, including 44 timing checks on the phonograph.
+- [x] Compare [Shuffle eligibility and manual selection](selector.md#shuffle-with-a-small-library) across eight library sizes.
 - [x] Check [full-scale samples during repeated starts](stereo-mix.md#repeated-stops-and-full-scale-samples) and compare a sustained lower theme level with ordinary fades.
 - [ ] Isolate the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the outdoor mix.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.

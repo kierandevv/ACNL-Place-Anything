@@ -994,6 +994,9 @@ bool profile() {
         guard(0x58CD78,0xE59F0018) &&
         guard(0x58CD50,0xE59F0018) &&
         guard(0x58CDA0,0xE59F1008) &&
+        guard(0x3314C0,0xEBFB67D0) && guard(0x20B428,0xE5802008) &&
+        guard(0x20B438,0xAD800A03) && guard(0x331544,0xE5960040) &&
+        guard(0x331548,0xE2800001) && guard(0x33154C,0xE5860040) &&
         guard(0x331414,0xE2800008) &&
         guard(0x331430,0xE5802794) &&
         guard(0x20B2AC,0xE5C01037) &&
@@ -1660,8 +1663,7 @@ void stereoAudio(float* relative,const float* world) {
         relative[0]=source[0];
         relative[1]=(source[1]<0 ? source[1]/1.7f : source[1])-50.f;
     } else {
-        constexpr float origin[3]={},roomListener[3]={240,0,367};
-        outdoor::furnitureListener(relative,origin,roomListener);
+        outdoor::detachedRecord(relative);
     }
     --recordTail;
 }

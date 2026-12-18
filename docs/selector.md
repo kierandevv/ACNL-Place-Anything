@@ -333,3 +333,31 @@ All 33 trace pairings passed on A through D (132 comparisons including repeats).
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.
 
 The outdoor selector still draws its own interface. These checks do not establish matching artwork, audible mix or physical hardware timing.
+
+## Tapping a stopped song
+
+R1360 tested every floor player. On all 26, tapping the selected row after Stop left the music off in the house but restarted the song in town. The row stays highlighted when stopped. A new row and the centre Play button still need to work.
+
+R1361 suppressed the unwanted restart. It tested all 26 with song 0 and the centre Play button. R1362 selected song 3, stopped it, tapped its row again, then chose song 0. All 52 pairs agreed on the selected track, music state and record cue throughout, including pickup. The 15 mixer samples from pickup through the last update of the fade matched within 0.001 on both position axes, distance gain, surround pan, volume and pan.
+
+Use `python tools/compare_record_replay.py A B C D U V Y Z` with the private trace directories. R1360 and R1362 use A/B and C/D, R1361 uses U/V and Y/Z. The first profile in each pair is indoors. Alternate the floor players in ascending ID order across the two pairs. Use 16 little-endian words per update. Log item, sample, pocket 12, menu, song, music state, source, playback handle, the six mixer fields above, player action and record cue.
+
+Open at 280. Use four-update presses. Select at 400, Stop at 520 and tap the same row at 600. Use (160,46) for song 0, (160,73) for song 3 and (160,170) for Stop or Play. In R1360 close at 720 and collect at 800 in a trial of 880 updates. In R1361–62 send the next request at 720, close at 840 and collect at 920 of 1,000. Play began loading at 731, while switching rows began loading at 742.
+
+### Fast Play and Stop after tapping the selected row
+
+The first correction still queued a row transition before discarding the duplicate. R1363 left the phonograph stopped and followed the same-row tap with Play at intervals of 0–31 updates after release. Indoors a continuous drag did nothing, while even one update of separation allowed Play. Outdoors the input was lost for gaps 1–22. R1364 rejected the duplicate before the transition. All 32 pairs then matched.
+
+R1365 left the song playing and followed the tap with Stop. Eight of twelve gap tests differed. R1366 filtered a tap on the current row during normal playback as well. All twelve pairs matched. The control gaps were 0, 1, 2, 5, 10, 15, 20, 21, 22, 23, 24 and 31 updates.
+
+Use the same checker and the R1361 inputs with phonograph 2C46. For the Stop test omit the first Stop at 520. Send the next four-update button touch at 604 plus the gap. Close at 760 and collect at 840. R1363 and R1365 alternate U/V and Y/Z pairs, R1364 and R1366 alternate A/B and C/D.
+
+### Shuffle with a small library
+
+R1367–68 found that the house ignores a Shuffle tap with one or two registered songs. Town previously shuffled either library. The selector now checks for three registrations before starting a new shuffle and dims its label while unavailable. This replaces the two-song setup for starting a shuffle in the historical R696–98 instructions. Register a third song before repeating them. The change does not erase existing songs or stored selections.
+
+R1369 compared making a manual choice from Shuffle with 1, 2, 3, 4, 5, 6, 8 and 91 registered songs. The house fades before starting a manual track even if it is the song that Shuffle selected. Town now follows the same six-update fade before starting it. All 16 comparisons matched the playback state, shuffle flag and mechanical cue. The harness checks the actual choice against each scene's own random track.
+
+R1370 found a second Shuffle tap selected a new song in town while the house kept the existing song. R1372 kept the original song and handle through a second Shuffle tap and matched Stop in the other pair. Both controls passed on all eight library sizes. R1371 verified the previously documented controller shortcut separately. R had no playback effect in the house. It remains an outdoor convenience and now requires three registered songs too.
+
+For these trials store the initial random choice and shuffle byte in words 10 and 11 of the replay trace, counting from zero. Set the library before opening. Tap (160,20) at 400 for five updates. At 600 tap the currently shuffled song when visible or the first row in U/V, and a different song in Y/Z. In R1372 use A/B for a second Shuffle tap and C/D for Stop at 600. Close at 760 and collect at 840. Each trial is 1,000 updates.

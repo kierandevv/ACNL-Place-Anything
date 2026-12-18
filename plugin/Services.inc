@@ -530,7 +530,7 @@ void resumeRecordLoop() {
     if (!matches(obj+0x40,0) || (matches(obj+0x44,0) && matches(obj+0x48,0))) return;
     *reinterpret_cast<float*>(obj+0x1C)*=float(step)*0.125f;
 }
-void stopStereo(u32 actor,int fadeFrames=0);
+void stopStereo(u32 actor,int fadeFrames=0,bool pickup=false);
 bool musicUpdate() {
     // Only follow a shrinking source while it still owns its native slot.
     if (pickupFade) {
@@ -538,7 +538,7 @@ bool musicUpdate() {
             reinterpret_cast<const u32*>(table)[shrinking.slot]==musicSource;
         if (--pickupFade==0 || !attached) {
             pickupFade=0;
-            if (musicSource) stopStereo(musicSource,6);
+            if (musicSource) stopStereo(musicSource,6,true);
         }
     }
     if ((stereoFadeChanged || tailHeightChanged) && !musicSource && !recordTail && musicActive())
@@ -689,7 +689,7 @@ bool startMusicService() {
 // The room player shares one SoundObjFurnitureAudio across stereo sources.
 // Town camera fades would attenuate its already indoor-relative depth again.
 // Keep the native distance curve, master volume, filters and track fades.
-void stopStereo(u32 actor,int fadeFrames) {
+void stopStereo(u32 actor,int fadeFrames,bool pickup) {
     if (actor!=musicSource || !musicActive()) return;
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (mgr) {
@@ -703,6 +703,16 @@ void stopStereo(u32 actor,int fadeFrames) {
             if (height==1) { height=0; tailHeightChanged=true; }
         }
         reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,fadeFrames);
+        // Pickup loses the actor before the first fade update. Stop
+        // from the selector still uses the previous position twice.
+        if (tail && pickup) {
+            const u32 obj=mgr+0x724;
+            outdoor::detachedRecord(reinterpret_cast<float*>(obj+8),0.f);
+            // A zero counter reuses gain and pan calculated before the
+            // pickup detached the sound. Mark the new position dirty.
+            auto& counter=*reinterpret_cast<int*>(obj+0x40);
+            if (!counter) counter=1;
+        }
         recordTail=tail ? 8 : 0;
         *reinterpret_cast<int*>(mgr+0x850)=-1;
         *reinterpret_cast<int*>(mgr+0x854)=-1;

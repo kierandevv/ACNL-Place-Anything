@@ -116,7 +116,7 @@ struct RecordPage {
     std::string& title(unsigned row) { return titles[(first+row)%outdoor::rowsPerPage]; }
     const std::string& title(unsigned row) const { return titles[(first+row)%outdoor::rowsPerPage]; }
     unsigned selected=0,playing=outdoor::noSong;
-    bool active=false,canReplay=false,shuffle=false,canScrollUp=false,canScrollDown=false;
+    bool active=false,canReplay=false,canShuffle=false,shuffle=false,canScrollUp=false,canScrollDown=false;
 };
 struct MusicPanel {
     outdoor::Playlist list;
@@ -192,7 +192,7 @@ bool drawRecords(const Screen& screen) {
     }
     panel.shown=Prompt::none;
     const Color teal(28,135,138),dark(20,88,91),muted(148,161,144);
-    screen.DrawRect(48,6,224,27,pressed==Button::random ? touch : page.shuffle ? mint : dark);
+    screen.DrawRect(48,6,224,27,!page.canShuffle ? muted : pressed==Button::random ? touch : page.shuffle ? mint : dark);
     const Color shuffleInk=page.shuffle || pressed==Button::random ? ink : Color::White;
     screen.DrawSysfont("R",57,9,shuffleInk);
     screen.DrawSysfont(page.labels.shuffle.text,76,9,shuffleInk);
@@ -319,6 +319,7 @@ void publishRecords(outdoor::Storage inv) {
     page.canScrollDown=list.start()<list.limit();
     page.top=list.thumbTop();
     page.height=list.thumbHeight();
+    page.canShuffle=list.canShuffle();
     page.shuffle=shuffling() && musicSource;
     page.selected=panel.transition.selected || panel.navigation.browsing ?
         list.cursor-list.start() : outdoor::noSong;
@@ -551,9 +552,15 @@ void updateRecords() {
                 }
             }
         } else panel.navigation={};
-        if (input==Button::random && !panel.list.count) return;
-        // Tapping unused space must not lock out a subsequent valid row.
-        if (input>=Button::firstRow && panel.list.rowSong(input)==outdoor::noSong)
+        // The house requires three songs and keeps the current track
+        // on a second Shuffle tap while shuffle is already playing.
+        if (input==Button::random && (!panel.list.canShuffle() || (musicSource && shuffling())))
+            input=Button::none;
+        // Tapping the highlighted song does not reserve the next input.
+        // Play still restarts a stopped song. An explicit row selection
+        // during shuffle can switch playback back to sequential mode.
+        if (input>=Button::firstRow && (panel.list.rowSong(input)==outdoor::noSong ||
+            (panel.transition.selected && panel.list.selectedRow(input) && (!musicSource || !shuffling()))))
             input=Button::none;
         const auto previous=panel.transition.highlight();
         const bool touchShuffle=panel.transition.pending==Button::random;
@@ -568,7 +575,8 @@ void updateRecords() {
                 panel.skip=currentSong;
             } else {
                 const auto next=panel.list.rowSong(panel.transition.pending);
-                if (next==currentSong || !outdoor::registeredSong(songLibrary(inv),next)) return;
+                // Leaving shuffle fades even when selecting the current track.
+                if ((next==currentSong && !shuffling()) || !outdoor::registeredSong(songLibrary(inv),next)) return;
             }
             change=true;
         }

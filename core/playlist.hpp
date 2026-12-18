@@ -177,6 +177,7 @@ struct RecordTransition {
 struct Playlist {
     uint8_t ids[songCount]{};
     unsigned count=0,cursor=0,first=0;
+    bool canShuffle() const { return count>=3; }
     unsigned start() const { return first; }
     unsigned limit() const { return count>rowsPerPage ? count-rowsPerPage : 0; }
     void reveal() {
@@ -231,6 +232,9 @@ struct Playlist {
     unsigned rowSong(RecordButton key) const {
         const unsigned row=unsigned(key)-unsigned(RecordButton::firstRow);
         return row<rowsPerPage && start()+row<count ? ids[start()+row] : noSong;
+    }
+    bool selectedRow(RecordButton key) const {
+        return key>=RecordButton::firstRow && cursor<count && rowSong(key)==ids[cursor];
     }
     unsigned choose(RecordButton key,unsigned current,unsigned seed) {
         using B=RecordButton;

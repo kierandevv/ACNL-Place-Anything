@@ -157,6 +157,7 @@ int main() {
         for (unsigned j=0;j<n;++j) bits[j/32]|=1u<<(j%32);
         panel.open(bits,noSong);
         assert(panel.count==n);
+        assert(panel.canShuffle()==(n>=3));
         assert(panel.choose(B::play,noSong,0)==(n ? 0 : noSong));
         if (!n) {
             assert(panel.choose(B::random,0,0)==noSong);
@@ -200,6 +201,12 @@ int main() {
     uint32_t sparse[]={9,0,1u<<26};
     panel.open(sparse,3);
     assert(panel.rowSong(B::firstRow)==0 && panel.cursor==1);
+    assert(panel.selectedRow(recordTouch(160,73)));
+    assert(!panel.selectedRow(B::firstRow) && !panel.selectedRow(B::play));
+    assert(!panel.selectedRow(recordTouch(160,130)));
+    panel.first=1;
+    assert(panel.selectedRow(B::firstRow) && !panel.selectedRow(recordTouch(160,73)));
+    panel.first=0;
     assert(panel.rowSong(recordTouch(160,130))==noSong && panel.cursor==1);
     assert(panel.count==3 && panel.cursor==1 && panel.choose(B::play,3,0)==3);
     assert(panel.choose(recordTouch(160,100),3,0)==90);
