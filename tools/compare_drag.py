@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 import sys
 
+import catalog
 from compare_display import blocks
 
 # Direction held, initial animation, furniture state, final furniture yaw.
@@ -20,7 +21,7 @@ def value(word):
     return number
 
 
-def capture(path):
+def capture(path, end=None, shapes=None):
     result = {}
     for rows in blocks(path.read_bytes()):
         item = rows[0][0]
@@ -30,12 +31,23 @@ def capture(path):
         actor = rows[272][9]
         x, z = map(value, rows[272][6:8])
         offset = value(rows[272][10])-x
+        moves, depth = MOVES, 31
+        if end:
+            shape = shapes.get(item)
+            if shape not in (1, 2):
+                raise ValueError(f'Expected a two- or four-cell model {item:04X}')
+            half = 16 if shape == 2 else 0
+            depth += half
+            if offset != (10+half)*(-1 if end == 'west' else 1):
+                raise ValueError(f'Unexpected approach end {item:04X}')
+            if end == 'west':
+                moves = MOVES[:2] + ((0x10000000, 164, 3, 0x4000), (0x20000000, 165, 3, 0))
         windows = []
-        for i, (stick, clip, state, yaw) in enumerate(MOVES):
+        for i, (stick, clip, state, yaw) in enumerate(moves):
             start = 272 + i*240
             w = rows[start:start+215]
-            if (abs(offset) != 10 or value(w[0][10])-x != offset or
-                    value(w[0][11])-z != (-1 if i == 1 else 31)):
+            if ((not end and abs(offset) != 10) or value(w[0][10])-x != offset or
+                    value(w[0][11])-z != (depth-32 if i == 1 else depth)):
                 raise ValueError(f'Obstructed approach for {item:04X} movement {i}')
             for j, r in enumerate(w):
                 held = int(j < 74 or (i >= 2 and 100 <= j < 105))
@@ -79,5 +91,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('house', type=Path)
     parser.add_argument('town', type=Path)
+    parser.add_argument('--end', choices=('west', 'east'))
+    parser.add_argument('--catalog', type=Path)
     args = parser.parse_args()
-    sys.exit(report(capture(args.house), capture(args.town), sys.stdout))
+    shapes = {}
+    if args.end:
+        if not args.catalog:
+            parser.error('--end requires --catalog')
+        data = args.catalog.read_bytes()
+        shapes = {int(r[0], 16): r[4] for r in catalog.checklist(data, catalog.audit(data))}
+    sys.exit(report(capture(args.house, args.end, shapes),
+                    capture(args.town, args.end, shapes), sys.stdout))

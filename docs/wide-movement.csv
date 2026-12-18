@@ -1,0 +1,9 @@
+end,item,clip differences,player yaw differences,actor phase differences,switch differences,actor yaw differences,max player error,max actor error
+west,2A5F,0,0,0,0,0,0.000061,0.000031
+west,2B08,0,0,0,0,0,0.000061,0.000031
+west,2C1A,0,0,0,0,0,0.000061,0.000031
+west,2C44,0,0,0,0,0,0.000061,0.000031
+east,2A5F,0,0,0,0,0,0.000061,0.000031
+east,2B08,0,0,0,0,0,0.000061,0.000031
+east,2C1A,0,0,0,0,0,0.000061,0.000031
+east,2C44,0,0,0,0,0,0.000061,0.000031

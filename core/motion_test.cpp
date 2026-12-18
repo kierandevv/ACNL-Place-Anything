@@ -71,10 +71,34 @@ int main() {
     }
     for (unsigned kind:{1,2,3,4,6,7,8,9,10,41,42,45,46,48,57,58,59,60,61,63}) {
         assert(floorReach(kind,0));
-        for (unsigned shape=1;shape<5;++shape) assert(!floorReach(kind,shape));
+        for (unsigned shape=1;shape<6;++shape) assert(floorReach(kind,shape)==(shape<=4));
     }
     for (unsigned kind:{5,16,23,35,39,47,49,51,56,75,79})
         assert(!floorReach(kind,0));
+    // A wide model can change its actor pivot without changing tiles.
+    // Every position between the end centres is a valid straight reach.
+    for (uint8_t rot=0;rot<4;++rot) {
+        const acnl_outdoor::Placement area{0x2A5F,7,11,2,1,rot};
+        const float cx=area.centerX(),cz=area.centerZ();
+        const float halfX=rot&1 ? 0 : 16;
+        const float halfZ=rot&1 ? 16 : 0;
+        for (int sign:{-1,1}) {
+            for (int off:{-30,-16,-10,0,10,16,30}) {
+                auto ns=reachDelta(area,cx+off,cz+sign*(31+halfZ),sign==1 ? 0x8000 : 0);
+                auto ew=reachDelta(area,cx+sign*(31+halfX),cz+off,sign==1 ? 0xC000 : 0x4000);
+                assert(ns.depth==31 && ew.depth==31);
+                assert(ns.side==(std::abs(off)<=halfX ? 0 : (off<0 ? -halfX : halfX)-off));
+                assert(ew.side==(std::abs(off)<=halfZ ? 0 : (off<0 ? -halfZ : halfZ)-off));
+            }
+        }
+        const acnl_outdoor::Placement large{0x2F48,7,10,3,2,rot};
+        auto edge=reachDelta(large,large.endX()*32-10.f,large.endY()*32+15.f,0x8000);
+        assert(edge.depth==31 && edge.side==-6);
+        const acnl_outdoor::Placement square{0x2C1A,7,10,2,2,rot};
+        auto near=reachDelta(square,246,399,0x8000);
+        auto corner=reachDelta(square,278,399,0x8000);
+        assert(near.depth==31 && !near.side && corner.side==-6 && corner.depth==31);
+    }
     assert(approachAt(14,31)==Approach::use);
     assert(approachAt(-14,31)==Approach::use);
     assert(approachAt(14.01f,31)==Approach::outside);

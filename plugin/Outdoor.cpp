@@ -1402,10 +1402,12 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     const auto& piece=requests[i];
     const auto param=parameters(&piece.item);
     actionState=0xffff;
-    // Static decorations share a native switch method with lamps.
-    // A successful call on those objects has no effect except a dirty save.
-    if (!param || outdoor::passiveDecoration(param[17],param[27],param[8]|(param[9]<<8),
-                                             (param[25]>>4)==1)) return;
+    if (!param) return;
+    // The house dispatches even static decorations. Keep their transient
+    // actor state local and never create a saved power change for it.
+    const bool passive=outdoor::passiveDecoration(param[17],param[27],param[8]|(param[9]<<8),
+                                                  (param[25]>>4)==1);
+    if (passive && desired) return;
     const bool trigger=outdoor::momentary(param[17]);
     if (desired && trigger) return;
     const u32 vt=*reinterpret_cast<const u32*>(actor);
@@ -1450,6 +1452,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
         if (!changed) event=Declined;
         return;
     }
+    if (passive) return;
     if (changed && trigger && outdoor::reactsToTrigger(itemId))
         reactToTrigger(actor);
     if (changed && !trigger) {
@@ -1638,7 +1641,7 @@ bool press(u32 player,u32 checkOnly) {
             // so a drag cannot also toggle the furniture.
             const bool align=target==i && outdoor::floorReach(param[17],param[23]&15);
             if (align) {
-                const auto approach=approachAtPress(player,actor);
+                const auto approach=approachAtPress(player);
                 if (approach==outdoor::Approach::outside) {
                     grip=Grip{};
                     return false;
@@ -1653,7 +1656,7 @@ bool press(u32 player,u32 checkOnly) {
             const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
             if (playMotion(player,Motion::hold,frames) && align) {
                 grip.alignReach=true;
-                alignReach(player,actor,0);
+                alignReach(player,0);
             }
         }
     }
@@ -2318,7 +2321,7 @@ bool input(u32 player) {
         if (ok && inTown() && traces[i].actor.load()==gripActor && readyActor(i)==gripActor &&
             *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
             *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
-            alignReach(player,gripActor,grip.hold.ticks+2,true);
+            alignReach(player,grip.hold.ticks+2,true);
         grip=Grip{};
         return ok;
     }
@@ -2434,7 +2437,7 @@ bool input(u32 player) {
     if (grip.alignReach && !grip.hold.done && grip.hold.ticks<12 &&
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
-        alignReach(player,gripActor,grip.hold.ticks+1,
+        alignReach(player,grip.hold.ticks+1,
                    !held && outdoor::warmsHands(requests[i].item&0xffff));
     // Keep the two-poll minimum reach even on a one-poll tap.
     if (!held && grip.simpleSwitch && !grip.hold.ticks) {

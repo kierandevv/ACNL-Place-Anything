@@ -1,5 +1,6 @@
 #pragma once
 #include "interaction.hpp"
+#include "placement.hpp"
 #include <stdint.h>
 
 namespace outdoor {
@@ -113,7 +114,7 @@ struct ReactionEnd {
 // Action 98 slides sideways toward the centre of the contact cell.
 // A multi-cell actor or tabletop child need not share that pivot.
 inline bool floorReach(unsigned kind,unsigned shape) {
-    if (shape) return false;
+    if (shape>4) return false;
     switch (family(kind)) {
     case Family::Trigger: return kind==3 || kind==4;
     case Family::Switch: case Family::Motor: case Family::Opening:
@@ -121,6 +122,23 @@ inline bool floorReach(unsigned kind,unsigned shape) {
     case Family::Clock: case Family::Compass: case Family::Decor: return true;
     default: return false;
     }
+}
+// The actor pivot can swap ends on a two-tile model. Reach the
+// nearest point between the outer tile centres of the rotated footprint.
+inline float contactDelta(float pos,unsigned first,unsigned end) {
+    const float low=first*32+16,high=end*32-16;
+    if (pos<low) return low-pos;
+    if (pos>high) return high-pos;
+    return 0;
+}
+struct ReachDelta {
+    float side,depth;
+};
+inline ReachDelta reachDelta(const acnl_outdoor::Placement& area,float x,float z,uint16_t axis) {
+    const float dx=contactDelta(x,area.x,area.endX());
+    const float dz=contactDelta(z,area.y,area.endY());
+    const bool across=(axis&0x4000)!=0;
+    return {across ? dz : dx,(across ? dx : dz)*(axis&0x8000 ? -1.f : 1.f)};
 }
 // Hitting the reach envelope does not guarantee a switch. A small
 // gap can play the reach without firing the actor's tap callback.

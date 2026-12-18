@@ -639,7 +639,7 @@ Four temporary tabletop actors at a time were exchanged in an isolated, unsaved 
 
 For a stationary upper actor still starting up, check registration, the table predicate, the saved support and the native parent index before filling an empty child link. Existing links are left alone. A full list or mismatched parent blocks the repair. Keep the 30-update check. In the repeat run the table held four links, the actors reached at least 88 updates by the last startup sample and turning worked again.
 
-The garden gnome shared a native switch function with working lamps. Two taps previously reported success and marked the layout dirty without changing its appearance. With the decoration check, the same taps produced no switch event and left generation 14 clean.
+The garden gnome shared a native switch function with working lamps. Two taps previously reported success and marked the layout dirty without changing its appearance. With the decoration check, the same taps produced no switch event and left generation 14 clean. [R452](wide.md#static-decorations) later restored the native transient change while retaining the guard against saved power changes.
 
 ## R78–R79 — Appliance switch and light check
 

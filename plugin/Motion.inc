@@ -23,13 +23,13 @@ bool loadPose(u32 tableAddr,u32 stageHeap) {
 }
 
 using PlayPose=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u8,float,float,float,float,float,u8);
-outdoor::Approach approachAtPress(u32 player,u32 actor) {
+outdoor::Approach approachAtPress(u32 player) {
     const auto pos=reinterpret_cast<const float*>(player+20);
-    const auto point=reinterpret_cast<const float*>(actor+0x2E0);
+    const auto area=previews.cells.get(grip.index);
+    if (!area) return outdoor::Approach::outside;
     const u16 axis=u16((*reinterpret_cast<const u16*>(player+46)+0x2000)&0xC000);
-    const int side=(axis&0x4000) ? 2 : 0;
-    const float depth=(point[2-side]-pos[2-side])*(axis&0x8000 ? -1.f : 1.f);
-    return outdoor::approachAt(point[side]-pos[side],depth);
+    const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],axis);
+    return outdoor::approachAt(delta.side,delta.depth);
 }
 u16 playerDirection(float x,float z) {
     using Angle=s16 (__attribute__((pcs("aapcs-vfp"))) *)(float,float);
@@ -48,18 +48,20 @@ void approachStep(float* pos,float dx,float dz,float weight) {
     pos[0]+=dx*weight;
     pos[2]+=dz*weight;
 }
-void alignReach(u32 player,u32 actor,unsigned tick,bool last=false) {
+void alignReach(u32 player,unsigned tick,bool last=false) {
     auto pos=reinterpret_cast<float*>(player+20);
     auto yaw=reinterpret_cast<u16*>(player+46);
     const u16 axis=u16((*yaw+0x2000)&0xC000);
     const int turn=s16(axis-*yaw);
     if (turn < -4096 || turn > 4096) return;
-    const auto point=reinterpret_cast<const float*>(actor+0x2E0);
+    const auto area=previews.cells.get(grip.index);
+    if (!area) return;
+    const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],axis);
     const int side=(axis&0x4000) ? 2 : 0;
     const int forward=2-side;
     const float sign=(axis&0x8000) ? -1.f : 1.f;
-    const float gap=(point[forward]-pos[forward])*sign-31.f;
-    const float lateral=point[side]-pos[side];
+    const float gap=delta.depth-31.f;
+    const float lateral=delta.side;
     // Decide on press. A wide approach does not change to linear
     // interpolation when its final steps get close to the centre.
     if (!tick) grip.linearReach=gap>0 || lateral*lateral<=0.1f;

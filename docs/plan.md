@@ -34,7 +34,8 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Compare 320 paired distance trials and fix [consecutive bell presses](reach.md#consecutive-bell-presses) at the idle transition.
 - [x] Reproduce the [fractional steps](reach.md#fractional-steps) with the native angle conversion and check the result against the local game tables. The strict failure count fell from 60 to 14.
 - [x] Compare [96 walking approaches](reach.md#walking-to-the-collision-face) to distinguish ordinary collision from forced overlaps.
-- [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, wider pivots including the bonfire, independent tabletop turns, use after streaming, and the passive decoration byte on 29E5. Check the short gap between reach and activation after changing player collision.
+- [x] Compare [wide furniture](wide.md) including the bonfire, both ends of four movable models and transient decoration state on 29E5.
+- [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, six- and nine-cell movement, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [ ] Check audible playback on the twelve recovered switch effects and compare 2D66 and 2FF5 using output captures. Check camera use with both player animation banks loaded.
 - [ ] Compare active stereo background notes, record player effects, cake and fluorescent lamp sounds. Confirm remaining bank dependencies in both scenes before adding memory use.
 

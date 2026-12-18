@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 import struct
 import unittest
 from unittest.mock import patch
@@ -6,6 +7,7 @@ from unittest.mock import patch
 import compare_reach as audit
 import compare_distance as grid
 import compare_walkup as walk
+import compare_wide as wide
 import replay_reach as replay
 
 
@@ -27,6 +29,44 @@ def trial():
 
 
 class ApproachTests(unittest.TestCase):
+    def test_wide_contacts(self):
+        self.assertEqual(wide.contact(1, 0), (-10, 31))
+        self.assertEqual(wide.contact(1, 23), (47, -15))
+        self.assertEqual(wide.contact(2, 24), (30, 47))
+        self.assertEqual(wide.contact(3, 26), (-63, 30))
+        self.assertEqual(wide.contact(4, 21), (-46, -63))
+        # Pivot swap does not change the measured player coordinate.
+        r = trial()[272]
+        r[6] = 272
+        self.assertEqual(wide.relative(r, (256, 368)), (-10, 31))
+
+    def test_wide_busy_and_repeat(self):
+        item = 0x303c
+        rows = [[item, tick, 0x7ffe] + [0]*13 for tick in range(5980)]
+        rows[0][2] = rows[-1][2] = item
+        for test in range(28):
+            start = 272+200*test
+            x, z = wide.contact(4, test)
+            for t, row in enumerate(rows[start:start+155]):
+                row[3:8] = [6, 159 if t else 12, audit.ANGLES[test % 4], 240, 336]
+                row[9:13] = [123, bits(240+x), bits(336+z), 2]
+                row[15] = int(t < 5)
+        origin = (240, 368)
+        kinds = {item: (9, 4)}
+        good = wide.capture(rows, 4, origin)
+        rows[272][3:5] = [42, 28]
+        with self.assertRaisesRegex(ValueError, 'busy'):
+            wide.capture(rows, 4, origin)
+        with patch.object(Path, 'read_bytes', return_value=b''), patch('compare_wide.blocks', return_value=[rows]):
+            with self.assertRaisesRegex(ValueError, 'Missing repeat'):
+                wide.samples([Path("unused")], kinds, origin, [item])
+            with patch('compare_wide.capture', return_value=good) as capture:
+                paths = [Path("unused"), Path("unused")]
+                self.assertEqual(wide.samples(paths, kinds, origin, [item]), {item: good})
+                capture.assert_called_once()
+                with self.assertRaisesRegex(ValueError, 'Duplicate'):
+                    wide.samples(paths, kinds, origin)
+
     def test_walkup_requires_the_actual_route(self):
         rows = [[0]*16 for _ in range(480)]
         for i, row in enumerate(rows[260:]):
