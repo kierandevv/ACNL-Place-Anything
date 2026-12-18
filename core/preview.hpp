@@ -94,8 +94,11 @@ inline void topTurnOffset(int dx,int dz,int delta,unsigned arc,float& x,float& z
 
 // Both rectangular footprints can rebase to the opposite pivot as
 // the player approaches. The render centre must still match the cells.
+inline bool hasEndPivot(const acnl_outdoor::Placement& cells) {
+    return (cells.width==2 && cells.height==1) || (cells.width==3 && cells.height==2);
+}
 inline bool farEnd(const acnl_outdoor::Placement& cells,float x,float z,int cx,int cz) {
-    if (!((cells.width==2 && cells.height==1) || (cells.width==3 && cells.height==2)) ||
+    if (!hasEndPivot(cells) ||
         cx!=cells.centerX()*100 || cz!=cells.centerZ()*100) return false;
     const int dx=cells.quarterTurns&1 ? 0 : 16, dz=16-dx;
     return (x==cells.centerX()+dx && z==cells.centerZ()+dz) ||

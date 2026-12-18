@@ -940,6 +940,8 @@ bool profile() {
         guard(0x68D474,0xE5C6191C) &&
         guard(0x68D48C,0xE5C6891F) &&
         guard(0x570420,0xE92D4070) &&
+        guard(0x5738CC,0xE59035F0) && guard(0x5742BC,0xE92D41F0) &&
+        guard(0x574570,0xE92D41F0) && guard(0x5747E8,0xED840A00) &&
         guard(0x57046C,0x15C545F8) &&
         guard(0x83E61C,0x00571044) &&
         guard(0x83E684,0x0056FD70) &&
@@ -2309,10 +2311,18 @@ bool input(u32 player) {
         for (unsigned k=0;k<14;++k) stamp[k]=0;
         stamp[16]=stamp[17]=0;
     };
-    auto finishMove=[&] {
+    auto finishMove=[&](bool turned) {
         if (!held || readyActor(i)!=gripActor || facingPreview(player)!=int(i)) {
             grip=Grip{};
             return;
+        }
+        // Action 196 delays pivot selection until release. Match the
+        // indoor return to hold before accepting another stick input.
+        if (turned && !grip.upper) {
+            const auto area=previews.cells.get(i);
+            if (area && outdoor::hasEndPivot(*area) &&
+                (*reinterpret_cast<const u16*>(gripActor+0x764)&0x1000))
+                reinterpret_cast<void(*)(u32,u32,u32)>(0x5738CC)(gripActor,player+0x14,0);
         }
         grip.hold.done=false;
         playMotion(player,Motion::hold,7);
@@ -2328,7 +2338,7 @@ bool input(u32 player) {
     if (grip.turnRemaining) {
         consume();
         if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor)) grip=Grip{};
-        else if (!--grip.turnRemaining) finishMove();
+        else if (!--grip.turnRemaining) finishMove(true);
         else finishTurnPose(player,grip.turnRemaining);
         return ok;
     }
@@ -2380,7 +2390,7 @@ bool input(u32 player) {
                 reinterpret_cast<void(*)(u32)>(0x1AC034)(player);
             }
             drag={};
-            finishMove();
+            finishMove(false);
         }
         return ok;
     }
@@ -2500,7 +2510,8 @@ bool input(u32 player) {
     if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
         const bool left=gesture==Gesture::turnLeft;
         const int delta=outdoor::turnDelta(left);
-        const auto result=(grip.upper || upperModifier) ? turnTop(i,delta) :
+        grip.upper=grip.upper || upperModifier;
+        const auto result=grip.upper ? turnTop(i,delta) :
             turnPiece(i,gripActor,delta);
         if (result==Turn) {
             playMotion(player,outdoor::turnClip(left),outdoor::turnFrames);

@@ -30,6 +30,37 @@ def trial():
 
 
 class ApproachTests(unittest.TestCase):
+    def test_quarter_turn(self):
+        self.assertEqual(drag.quarter_turn(3, 'west', 1),
+                         (47, 26, 49152, (0x40000000, 164, 3, 32768)))
+        self.assertEqual(drag.quarter_turn(4, 'east', 3),
+                         (63, -42, 49152, (0x80000000, 165, 3, 0)))
+        with self.assertRaises(ValueError):
+            drag.quarter_turn(1, 'west', 1)
+
+    def test_held_turn_pivot(self):
+        item = 0x2f48
+        rows = [[item, t, 0x7ffe] + [0]*13 for t in range(1340)]
+        rows[0][2] = rows[-1][2] = item
+        for t in range(272, 1219):
+            r = rows[t]
+            turn, dt = divmod(t-272, 240)
+            r[4:8] = [164 if 27 <= dt < 51 else 159, 32768, bits(256 if t < 562 else 224), bits(352)]
+            if t < 274 or t >= 1068:
+                r[4] = 12
+            r[9:13] = [123, bits(230), bits(399), 3 if 26 <= dt < 41 else 2]
+            r[14] = ((turn + (dt >= 41)) % 4)*16384
+            r[15] = int(t < 1066) | (0x10000000 if 25 <= dt < 34 else 0)
+        def capture():
+            return drag.capture_rows([rows], 'west', {item: 3}, continuous=True)
+        self.assertEqual(len(capture()[item][0]), 947)
+        for t, k, bad in ((562, 6, bits(256)), (620, 15, 0), (779, 4, 159), (1100, 8, 518)):
+            old = rows[t][k]
+            rows[t][k] = bad
+            with self.assertRaises(ValueError):
+                capture()
+            rows[t][k] = old
+
     def test_large_movements(self):
         item = 0x3030
         for shape, offset, depth in ((3, 26, 47), (4, 42, 63)):

@@ -36,7 +36,9 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Compare [96 walking approaches](reach.md#walking-to-the-collision-face) to distinguish ordinary collision from forced overlaps.
 - [x] Compare [wide furniture](wide.md) including the bonfire, both ends of four movable models and transient decoration state on 29E5.
 - [x] Compare [208 large movements](wide.md#six-and-nine-cell-movements) from both ends of all 26 six- and nine-cell candidates. Identify the house announcement interrupting the test.
-- [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, successive large turns through all four orientations, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
+- [x] Compare [four successive turns](wide.md#consecutive-turns) from both ends of all large candidates. Restore the six-cell pivot change during a continuous grab.
+- [ ] Map Y pickup when the front tile is empty beside a rotated item. Reproduce [R470 on 2A5F](wide.md#pickup-after-the-turn) and check competing targets before changing selection.
+- [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [ ] Check audible playback on the twelve recovered switch effects and compare 2D66 and 2FF5 using output captures. Check camera use with both player animation banks loaded.
 - [ ] Compare active stereo background notes, record player effects, cake and fluorescent lamp sounds. Confirm remaining bank dependencies in both scenes before adding memory use.
 
