@@ -1,8 +1,23 @@
 #include "pocket.hpp"
 #include <cassert>
+#include <initializer_list>
 
 int main() {
     using namespace outdoor;
+    for (unsigned kind : {23u,24u,39u}) {
+        assert(surfaceUse(kind,true,45,true)==SurfaceUse::quiet);
+        assert(surfaceUse(kind,true,2,true)==SurfaceUse::lower);
+        assert(surfaceUse(kind,false,2,true)==SurfaceUse::upper);
+        assert(surfaceUse(kind,false,38,false)==SurfaceUse::quiet);
+    }
+    for (unsigned kind : {2u,7u}) {
+        assert(surfaceUse(kind,true,53,true)==SurfaceUse::lower);
+        assert(surfaceUse(kind,false,53,true)==SurfaceUse::quiet);
+        assert(surfaceUse(kind,true,45,false)==SurfaceUse::strikeLower);
+        assert(surfaceUse(kind,true,45,true)==SurfaceUse::upper);
+        assert(surfaceUse(kind,true,79,false)==SurfaceUse::lower);
+        assert(surfaceUse(kind,true,79,true)==SurfaceUse::upper);
+    }
     for (unsigned kind=0;kind<256;++kind) {
         assert(supportMenu(kind)==(chest(kind) || (kind>=38 && kind<=40)));
         assert(chest(kind)==(kind==23 || kind==24 || kind==25 || kind==26));

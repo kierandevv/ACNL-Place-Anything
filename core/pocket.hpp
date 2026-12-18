@@ -82,6 +82,21 @@ inline bool chest(unsigned kind) { return family(kind)==Family::Dresser; }
 inline bool supportMenu(unsigned kind) {
     return chest(kind) || family(kind)==Family::Stereo;
 }
+// A note is resolved on press. Other tabletop interactions resolve on
+// release, after the short reach. A menu cannot receive an instrument note.
+enum class SurfaceUse { upper, lower, quiet, strikeLower };
+inline SurfaceUse surfaceUse(unsigned base,bool baseSide,unsigned top,bool topSide) {
+    const bool menu=baseSide && supportMenu(base);
+    if (family(top)==Family::Instrument) {
+        if (menu) return SurfaceUse::quiet;
+        if (!topSide && baseSide && (base==2 || base==7)) return SurfaceUse::strikeLower;
+        return SurfaceUse::upper;
+    }
+    // Heart and Rupee react to contact only. A goes through to the support.
+    if (top==53) return baseSide ? SurfaceUse::lower : SurfaceUse::quiet;
+    if (!topSide && !baseSide) return SurfaceUse::quiet;
+    return menu || !topSide ? SurfaceUse::lower : SurfaceUse::upper;
+}
 // ModuleFtr settles opening (2) at open (3) and closing (0) at closed (1).
 // Cancel may arrive while the opening clip is still running.
 inline int drawerTarget(unsigned state,bool opening) {

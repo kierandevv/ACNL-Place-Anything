@@ -417,7 +417,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] [Exercise all 442 upper items](tabletop-audit.md) on a ranch table in the room and town. Fix the contact reach and motor start frame. Recheck menu items and music players separately.
 - [x] Check [every support](tabletop-audit.md#support-coverage) with an oil lamp for placement, height, scale and pickup order.
 - [x] Correct [A targeting on supports](tabletop-audit.md#which-object-gets-a) and check front and rear taps with an oil lamp over all 20 menu supports.
-- [ ] Check the remaining support combinations, special paths and cold saves. Test the motor and contact changes on physical hardware.
+- [x] Compare [stacked service, instrument and switch behaviour](tabletop-audit.md#mixed-interactions-and-instruments) in 219 paired trials. Check rear taps, sustained grabs and contact items.
+- [ ] Investigate the intermittent R1124 Wii U reach. Check the remaining support combinations, special paths and cold saves. Test the motor and contact changes on physical hardware.
 
 No release has been requested. Maintain the table as observations arrive.
 

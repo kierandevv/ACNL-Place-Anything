@@ -1875,13 +1875,18 @@ int surfaceTarget(unsigned floor);
 // An accessible drawer or stereo takes A before the object on its lid.
 // Y and tabletop movement still target the upper object. A missing child
 // must keep the restore gate closed even if the support has a menu.
-int interactionTarget(u32 player,unsigned floor) {
+int interactionTarget(u32 player,unsigned floor,outdoor::SurfaceUse* onPress=nullptr) {
     const int top=surfaceTarget(floor);
     if (top<0 || top==int(floor)) return top;
+    if (!readyActor(top)) return -1;
     const auto& piece=requests[floor];
-    const auto param=parameters(&piece.item);
-    if (!param || !outdoor::supportMenu(param[17]) || !usableSide(player,piece)) return top;
-    return readyActor(top) ? int(floor) : -1;
+    const auto base=parameters(&piece.item);
+    const auto upper=parameters(&requests[top].item);
+    if (!base || !upper) return -1;
+    const auto use=outdoor::surfaceUse(base[17],usableSide(player,piece),
+                                       upper[17],usableSide(player,requests[top]));
+    if (onPress) *onPress=use;
+    return use==outdoor::SurfaceUse::lower ? int(floor) : top;
 }
 
 bool press(u32 player,u32 checkOnly) {
@@ -1896,7 +1901,8 @@ bool press(u32 player,u32 checkOnly) {
         grip.actor=actor;
         grip.index=i;
         grip.hold=outdoor::Hold{};
-        const int target=interactionTarget(player,i);
+        auto use=outdoor::SurfaceUse::upper;
+        const int target=interactionTarget(player,i,&use);
         const auto hit=target<0 ? 0 : readyActor(target);
         // Never dispatch an interaction against a partial restore. The child
         // may still be initializing even when the table is fully interactive.
@@ -1923,7 +1929,11 @@ bool press(u32 player,u32 checkOnly) {
             grip.bin=outdoor::disposal(param[17]);
             grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
-            if (!grip.reachOnly && outdoor::family(param[17])==outdoor::Family::Instrument &&
+            if (use==outdoor::SurfaceUse::strikeLower && readyActor(i)==actor) {
+                switchSlot=i;
+                switchActor=actor;
+            } else if (use==outdoor::SurfaceUse::upper && !grip.reachOnly &&
+                outdoor::family(param[17])==outdoor::Family::Instrument &&
                 usableSide(player,requests[target])) {
                 // The house starts a note on press, after the instrument's
                 // update. Starting before it advances the voice by one tick.
@@ -2849,7 +2859,12 @@ bool input(u32 player) {
         if (*remaining==1) *remaining=0;
     }
     if (gesture==Gesture::tap) {
-        const int target=interactionTarget(player,i);
+        auto use=outdoor::SurfaceUse::upper;
+        const int target=interactionTarget(player,i,&use);
+        if (use==outdoor::SurfaceUse::quiet || use==outdoor::SurfaceUse::strikeLower) {
+            grip=Grip{};
+            return ok;
+        }
         const auto actor=target<0 ? 0 : readyActor(target);
         if (actor) {
             itemId=requests[target].item&0xffff;
