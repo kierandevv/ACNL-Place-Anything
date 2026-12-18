@@ -43,14 +43,14 @@ inline uint32_t hash(const uint8_t* data,unsigned size) {
 }
 
 // Keep the first sequence in place so the native group reader takes
-// the embedded path. Move files 673..756 to CPU memory. The 289 file
+// the embedded path. Move files 673..774 to CPU memory. The 289 file
 // IDs, remaining contents and group dependency list stay in order.
 constexpr unsigned extensionFile=2199,extensionBytes=0xFF060;
-constexpr unsigned prefix=0x20C0,trackBytes=0x1E180,trackCount=84;
+constexpr unsigned prefix=0x20C0,trackBytes=0x25F80,trackCount=102;
 constexpr unsigned packedBytes=extensionBytes-trackBytes;
 static_assert(prefix<=sequences[0].size,"Group header scratch exceeds first command buffer");
 inline bool extensionValid(const uint8_t* info,const uint8_t* tracks) {
-    return hash(info,prefix)==0x2201DCA7 && hash(tracks,trackBytes)==0xAFEC3D1E;
+    return hash(info,prefix)==0x2201DCA7 && hash(tracks,trackBytes)==0xCCB215EC;
 }
 inline uint32_t* entry(uint32_t* group,unsigned index) {
     return group+0x954/4+index*4;
@@ -69,29 +69,44 @@ inline void compact(uint32_t* group) {
 
 
 // Compact group 5 without changing bank indices or transcoding audio.
-// Keep waves 40 through 61 in their original slots.
+// Keep music box waves 0..14 and furniture waves 40..61 in their original slots.
 constexpr uint32_t groupFile=2198,waveFile=2245;
-constexpr unsigned waveBytes=0x2C200,bytes=waveBytes+0xAE0;
+constexpr unsigned waveBytes=0x33360,bytes=waveBytes+0x1480;
+// Standalone CSEQ files inside group 5. Verify the entire run before
+// registering any addresses. Native playback parses the data directly.
+constexpr unsigned boxOffset=0xB3520,boxBytes=0x27E60,boxFile=504,boxCount=91;
+inline bool boxDataValid(const uint32_t* data) {
+    if (hash(reinterpret_cast<const uint8_t*>(data),boxBytes)!=0xA27CE4D2) return false;
+    unsigned offset=0;
+    for (unsigned i=0;i<boxCount;++i) {
+        if (boxBytes-offset<32 || data[offset/4]!=0x51455343) return false;
+        const unsigned size=data[offset/4+3];
+        if (!size || (size&31) || size>boxBytes-offset) return false;
+        offset+=size;
+    }
+    return offset==boxBytes;
+}
 struct Slice { unsigned offset,size; };
 constexpr Slice slices[]={
-    {0x16E0,0x440},{0x363E0,0x2BDC0},
-    {0xB25A0,0x5E0},{0xB1C60,0x3C0},{0xDB380,0x140}
+    {0x16E0,0x440},{0x363E0,0x2BDC0},{0x1B20,0x7160},
+    {0xB25A0,0x5E0},{0xB1C60,0x3C0},{0xDB380,0x140},{0xB2B80,0x9A0}
 };
 struct Bank { unsigned file,offset; };
 constexpr Bank banks[]={
     {1612,0},{1615,0xA0},{1611,0x1A0},{1536,0x240},{1628,0x2E0},
-    {1629,0x440},{1616,0x540},{1529,0x5E0},{1617,0x9A0},{1618,0xA40}
+    {1629,0x440},{1616,0x540},{1529,0x5E0},{1617,0x9A0},{1618,0xA40},{1456,0xAE0}
 };
-static_assert(slices[0].size+slices[1].size==waveBytes &&
-              waveBytes+slices[2].size+slices[3].size+slices[4].size==bytes,"Sound archive layout mismatch");
+static_assert(slices[0].size+slices[1].size+slices[2].size==waveBytes &&
+              waveBytes+slices[3].size+slices[4].size+slices[5].size+slices[6].size==bytes,"Sound archive layout mismatch");
 inline bool pack(uint32_t* header) {
-    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0x7421F36C) return false;
+    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0xA5839263) return false;
     header[3]=waveBytes;
     header[10]=header[0x424/4]=waveBytes-0x420;
     header[0x48/4]=62;
     for (unsigned i=0;i<62;++i) {
         auto row=header+0x4C/4+i*3;
-        if (i<40) { row[1]=~0u; row[2]=0; }
+        if (i<15) row[1]+=0x2BDC0;
+        else if (i<40) { row[1]=~0u; row[2]=0; }
         else row[1]-=0x348C0;
     }
     return true;
@@ -128,6 +143,19 @@ inline bool effectSwitch(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind) 
 // The toilet completes its own flush. Never restore or save it as a lamp.
 inline bool flushMethod(uint32_t tv,uint32_t vt,uint32_t method) {
     return linkedTable(tv) && vt==tv-0x2ACD4+effectTable && method==tv-0x2ACD4+0xA3A0;
+}
+
+// Only the four resting phases accept a tap. Resume from pause without
+// rewinding, and leave the lid animation and wind-down to the native actor.
+inline int musicBoxNext(unsigned phase) {
+    if (phase==1) return 2;
+    if (phase==5) return 6;
+    if (phase==3 || phase==7) return 4;
+    return -1;
+}
+inline bool musicBoxMethod(uint32_t tv,uint32_t vt,uint32_t method) {
+    const uint32_t base=tv-0x2ACD4;
+    return linkedTable(tv) && vt==base+0x2A268 && method==base+0x17834;
 }
 
 // Two-state TV, Switch and the class observed on the green lamp.

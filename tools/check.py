@@ -166,7 +166,12 @@ def main():
         if players != {0x2a5e, 0x2c46}.union(*catalog.STEREO_CYCLES):
             raise ValueError('Stereo trials no longer cover the music player catalog')
         kinds = {row[3] for row in details}
-        if kinds != set(catalog.CLASSES):
+        # The 91 music boxes belong to a separate item category.
+        for item in range(0x21e4, 0x223f):
+            record = data[(item-0x2000)*30:(item-0x2000+1)*30]
+            if (record[10], record[17], record[23], record[25]) != (50, 64, 0, 0x2d):
+                raise ValueError(f'Unexpected music box {item:04X}')
+        if kinds | {64} != set(catalog.CLASSES):
             raise ValueError('Catalog and interaction class list disagree')
         if sum(group[4] for group in groups) != sum(r[1] in ('candidate', 'large trial') for r in rows):
             raise ValueError('Representative groups lost entries')

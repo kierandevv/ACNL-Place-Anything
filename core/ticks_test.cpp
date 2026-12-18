@@ -39,11 +39,11 @@ int main(int argc,char** argv) {
     assert(storage[3]==waveBytes && storage[0x48/4]==62);
     for (unsigned i=0;i<62;++i) {
         const auto row=storage+0x4C/4+i*3;
-        if (i<40) { assert(row[1]==~0u && !row[2]); continue; }
+        if (i>=15 && i<40) { assert(row[1]==~0u && !row[2]); continue; }
         const unsigned start=0x428+row[1];
         assert(start%32==0 && start<waveBytes && row[2]<=waveBytes-start);
         std::vector<char> wave(row[2]);
-        archive.seekg(0x68D420+0x363E0+start-0x440);
+        archive.seekg(0x68D420+(i<15 ? 0x1B20+start-0x2C200 : 0x363E0+start-0x440));
         assert(archive.read(wave.data(),wave.size()));
         assert(!std::memcmp(wave.data(),reinterpret_cast<char*>(storage)+start,wave.size()));
         assert(storage[start/4]==0x56415743 && storage[start/4+3]==row[2]);
@@ -54,6 +54,15 @@ int main(int argc,char** argv) {
     for (auto bank:banks)
         if (bank.file>=1616 && bank.file<=1618)
             assert(storage[(waveBytes+bank.offset+0x9C)/4]==54+bank.file-1616);
+    std::vector<uint32_t> songs(boxBytes/4);
+    archive.seekg(0x68D420+boxOffset);
+    assert(archive.read(reinterpret_cast<char*>(songs.data()),boxBytes));
+    assert(boxDataValid(songs.data()));
+    for (unsigned i : {0u,boxBytes/8,boxBytes/4-1}) {
+        songs[i]^=1;
+        assert(!boxDataValid(songs.data()));
+        songs[i]^=1;
+    }
     std::vector<uint32_t> original(extensionBytes/4);
     archive.seekg(0x76A060);
     assert(archive.read(reinterpret_cast<char*>(original.data()),extensionBytes));

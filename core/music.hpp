@@ -34,6 +34,13 @@ inline bool registeredSong(const uint32_t* library,unsigned song) {
     return library && song<songCount && (library[song/32] & (1u<<(song%32)));
 }
 constexpr unsigned firstSong=0x212B;
+constexpr unsigned firstBox=0x21E4;
+inline bool musicBox(unsigned id) {
+    return id>=firstBox && id<firstBox+songCount;
+}
+inline bool placeableId(unsigned id) {
+    return (id>=0x29DF && id<=0x30CB) || musicBox(id);
+}
 // The name in the confirmation prompt identifies a specific record.
 // Recheck ownership and free space at the moment of transfer.
 struct RecordRemoval {

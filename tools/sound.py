@@ -34,6 +34,15 @@ def verify(data):
         return {word(entry(table, i)) for i in range(word(table))}
 
     village, house, extension = map(group_files, (1, 5, 6))
+    pos = offset(504)
+    for song in range(91):
+        entry_id = word(info(0, 0x32a + song))
+        if (entry_id != 504 + song or entry_id not in house or offset(entry_id) != pos
+                or data[pos:pos+4] != b'CSEQ' or word(pos+12) != word(info(6, entry_id)+20)):
+            raise ValueError(f'Unexpected music box sequence {song}')
+        pos += word(pos+12)
+    if word(info(2, 0x67)) != 1456 or 1456 not in house or pos-offset(504) != 0x27e60:
+        raise ValueError('Unexpected music box bank or command size')
     sequences = set()
     for sound, expected in ((0x886, 626), (0x945, 627), (0x966, 629)):
         file_id = word(info(0, sound))

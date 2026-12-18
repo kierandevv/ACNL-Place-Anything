@@ -15,6 +15,18 @@ def make(version=3, index=23, flags=2, pocket=14):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_music_boxes(self):
+        for item, flags in ((0x21e4, 2), (0x223e, 2), (0x21e3, 2), (0x223f, 2),
+                            (0x21e4, 4), (0x223e, 16)):
+            body = make(5, 0, flags)[:-4]
+            struct.pack_into('<I', body, 12, item)
+            data = body + struct.pack('<I', fingerprint(body))
+            if 0x21e4 <= item <= 0x223e and flags == 2:
+                self.assertEqual(decode(data, 7, 0)[1][179][0], item)
+            else:
+                with self.assertRaises(ValueError):
+                    decode(data, 7, 0)
+
     def test_building_crc(self):
         garden = bytearray(0x89b00)
         start = 0x4be80

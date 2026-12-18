@@ -34,6 +34,8 @@ The loader prioritises nearby furniture around the player and camera and looks a
 
 **Before upgrading**, back up the town and all matching `sdmc/Vapecord/Outdoor-*.bin` and `Outdoor-*.pending` files together. See [save recovery](docs/recovery.md) for interrupted saves and uninstall steps. Existing layouts load automatically. A normal save after changing the layout writes version 5. Older builds cannot read it. See [streaming and save compatibility](docs/streaming.md) and [memory measurements](docs/optimisation.md).
 
+**Music boxes in the EUR WA trial.** Choose Display, then face the box and tap **A** to open it. Close it to pause and reopen it to resume. Letting the song finish closes the lid. [Music box tests and limitations](docs/music-boxes.md) cover memory costs and outstanding save tests. Back up the save and layouts before testing. Pick up all music boxes before reverting to an older build.
+
 **Trash and dialogue in the EUR WA trial.** Face the furniture and tap **A**. A bin opens the usual pocket picker. Press **B** to cancel or confirm to discard the selected items. **Disposal really removes items.** Test with expendable items and a backup. The Lovely Phone and bamboo grass use the game's own dialogue. Advance the text normally and wait for the interaction to finish before picking up the furniture with **Y**.
 
 **Bellpoint.** Face the machine and tap **A**. Advance the greeting, choose Deposit or Withdrawal on the touch screen, enter the amount and select Confirm. Quit cancels amount entry. The game uses your actual wallet and savings.

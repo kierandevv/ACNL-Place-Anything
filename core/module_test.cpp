@@ -15,6 +15,12 @@ int main() {
         assert(modelBudget(cap,true)+(2-count)*bytes<=total);
         assert(modelBudget(cap,false)+2*bytes<=total);
     }
+    assert(musicBoxMethod(tv,base+0x2A268,base+0x17834));
+    assert(!musicBoxMethod(tv,base+0x2A268,base+0x17838));
+    assert(!musicBoxMethod(tv,base+0x2A264,base+0x17834));
+    assert(!musicBoxMethod(0,base+0x2A268,base+0x17834));
+    for (unsigned i=0;i<256;++i)
+        assert(musicBoxNext(i)==(i==1 ? 2 : i==3 || i==7 ? 4 : i==5 ? 6 : -1));
     // Campfire and fireplace use the generic two-state switch indoors.
     assert(family(2)==Family::Switch && !momentary(2));
     assert(powerStates(tv,base+0x2B764,base+0x1E434)==2);

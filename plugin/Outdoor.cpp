@@ -22,7 +22,7 @@ namespace {
 u32 walkRevision=1;
 float listener[3]{};
 bool listenerReady=false;
-u32 switchActor=0;
+u32 switchActor=0, openBoxes=0;
 u32 reachPlayer=0;
 u16 reachYaw=0;
 outdoor::ReactionEnd reactionEnd;
@@ -359,6 +359,7 @@ const StageInfo* moduleInfo(u32 stage) {
     actorLookup=outdoor::ActorLookup{};
     ++walkRevision;
     curveCache.valid=0;
+    openBoxes=0;
     liveActors=outdoor::ActiveSet{};
     linearLookup=false;
     previews=outdoor::Previews{};
@@ -430,6 +431,33 @@ bool loadCommands(u32 loader,u32 heap,u32 chunk,const effectsData::Sequence& seq
     return true;
 }
 
+// The music box parser assumes the sequence is present. Publish the
+// loader only after all commands, the wave archive and the bank are live.
+static_assert(outdoor::songCount==effectsData::boxCount,"Music box song count");
+std::atomic<u32> boxLoader{0};
+alignas(32) uint8_t tracks[effectsData::trackBytes+effectsData::boxBytes]{};
+void loadBoxes(u32 loader,u32 heap,u32 chunk) {
+    using namespace outdoor::effectsData;
+    const auto methods=*reinterpret_cast<const u32* const*>(loader);
+    const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
+    const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
+    // The group 6 disposal token owns the full CPU buffer.
+    if (get(loader,673)!=reinterpret_cast<u32>(tracks) ||
+        !get(loader,waveFile) || !get(loader,1456)) return;
+    for (unsigned i=0;i<boxCount;++i) if (get(loader,boxFile+i)) return;
+    const auto read=reinterpret_cast<int(*)(u32,u32,void*,int,u32,u32)>(0x1413E8);
+    auto song=tracks+trackBytes;
+    if (read(loader,groupFile,song,boxBytes,boxOffset,chunk)!=int(boxBytes) ||
+        !boxDataValid(reinterpret_cast<const u32*>(song)) || effectHeap.load()!=heap) return;
+    for (unsigned i=0;i<boxCount;++i) {
+        const auto address=reinterpret_cast<u32>(song);
+        set(loader,boxFile+i,address);
+        if (get(loader,boxFile+i)!=address) return;
+        song+=reinterpret_cast<const u32*>(song)[3];
+    }
+    boxLoader=loader;
+}
+
 void loadSamples(u32 loader,u32 heap,u32 chunk) {
     const auto methods=*reinterpret_cast<const u32* const*>(loader);
     const auto allocator=*reinterpret_cast<const u32* const*>(heap);
@@ -450,8 +478,8 @@ void loadSamples(u32 loader,u32 heap,u32 chunk) {
     set(loader,effectsData::waveFile,block);
     for (auto bank:effectsData::banks)
         set(loader,bank.file,block+effectsData::waveBytes+bank.offset);
+    loadBoxes(loader,heap,chunk);
 }
-alignas(32) uint8_t tracks[effectsData::trackBytes]{};
 void disposeTracks(u32,u32,void*) {
     reinterpret_cast<void(*)(void*,u32,u32)>(0x4D3F30)(tracks,sizeof(tracks),0);
 }
@@ -518,6 +546,7 @@ u32 soundStage=0;
 unsigned soundQueue=0;
 bool soundSetup(u32 mask,u32 stage) {
     const bool original=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    boxLoader=0;
     effectHeap=0;
     soundStage=0;
     soundQueue=0;
@@ -1123,7 +1152,7 @@ bool inTown() {
     return !Game::IsRoomLoading() && offlineTown();
 }
 Event eligible(const u32* item,u8* shape=nullptr) {
-    if (!item || (*item&0xffff)<0x29DF || (*item&0xffff)>0x30CB) return Invalid;
+    if (!item || !outdoor::placeableId(*item&0xffff)) return Invalid;
     if (!reinterpret_cast<u32(*)(const u32*)>(0x30B798)(item)) return Invalid;
     if (reinterpret_cast<u32(*)(const u32*)>(0x303C5C)(item)) return Wall;
     auto param=reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
@@ -1493,6 +1522,27 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     const u32 tv=tvTable.load();
     if (linked && (outdoor::passiveClock(param[17],method) ||
                    outdoor::passiveCompass(tv,vt,method,param[17]))) return;
+    const unsigned id=piece.item&0xffff;
+    if (outdoor::musicBox(id)) {
+        if (desired) return;
+        const auto loader=boxLoader.load();
+        if (!linked || param[17]!=64 || !outdoor::musicBoxMethod(tv,vt,method) ||
+            !matches(method,0xE92D4070) || !matches(method+0x10,0xE3540008) ||
+            !matches(method+0x54,0xE5C54834) || !loader || !soundStage ||
+            !matches(0x952CA4,soundStage)) { event=MusicBusy; return; }
+        const auto get=reinterpret_cast<u32(*)(u32,u32)>((*reinterpret_cast<const u32* const*>(loader))[4]);
+        if (!get(loader,1456) || !get(loader,effectsData::waveFile) ||
+            !get(loader,effectsData::boxFile+id-outdoor::firstBox)) { event=MusicBusy; return; }
+        const int phase=outdoor::musicBoxNext(*reinterpret_cast<const u8*>(actor+0x834));
+        if (phase<0) return;
+        if (!reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,phase,0,0)) {
+            event=Declined;
+            return;
+        }
+        if (phase==4) openBoxes&=~(1u<<i);
+        else openBoxes|=1u<<i;
+        return;
+    }
     const unsigned pose=linked ? outdoor::poseOffset(tv,vt,method,param[17]) : 0;
     unsigned states=0;
     if (linked) {
@@ -1679,6 +1729,26 @@ void interact(u32 player,unsigned i,u32 actor) {
     // in the input hook advances the animation and loop cutoff one tick.
     switchSlot=i;
     switchActor=actor;
+}
+
+// In town the native voice winds down but the room does not tell the
+// actor to close. Follow the voice, including pause and resume, without
+// a second song timer. Only an open, stationary box can enter phase 0.
+void finishMusicBoxes() {
+    for (auto bits=openBoxes;bits;) {
+        const unsigned i=outdoor::ActiveSet::take(bits);
+        const u32 actor=readyActor(i);
+        if (!actor) continue;
+        const auto phase=*reinterpret_cast<const u8*>(actor+0x834);
+        if (phase!=3 && phase!=7) continue;
+        const u32 audio=*reinterpret_cast<const u32*>(actor+0x300);
+        if (!audio || *reinterpret_cast<const u32*>(audio+0x98)) continue;
+        const auto vt=*reinterpret_cast<const u32*>(actor);
+        const auto method=*reinterpret_cast<const u32*>(vt+0x98);
+        if (outdoor::musicBoxMethod(tvTable.load(),vt,method) &&
+            reinterpret_cast<bool(*)(u32,u32,int,int)>(method)(actor,0,0,0))
+            openBoxes&=~(1u<<i);
+    }
 }
 
 void finishSwitch() {
@@ -2258,6 +2328,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     if (walkMotion.actor==actor) walkMotion={};
     if (switchActor==actor) switchActor=0;
     ++walkRevision;
+    openBoxes&=~(1u<<i);
     liveActors.remove(i,recordIndex[i]);
     visuals[i]=outdoor::Visual::None;
     pendingPower[i]=0;

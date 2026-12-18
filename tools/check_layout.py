@@ -44,7 +44,10 @@ def decode(data, key, slot):
             raise ValueError("Invalid state")
         if not item:
             continue
-        if not (0x29df <= item & 65535 <= 0x30cb and 16 <= x < 96 and 16 <= z < 80 and
+        box = 0x21e4 <= (item & 65535) <= 0x223e
+        if box and (song or power):
+            raise ValueError("Unexpected saved music box state")
+        if not ((box or 0x29df <= (item & 65535) <= 0x30cb) and 16 <= x < 96 and 16 <= z < 80 and
                 shelf < 180 and height <= 248 and shelf not in records) or (song and music):
             raise ValueError("Invalid placement or duplicate reservation")
         music = music or bool(song)

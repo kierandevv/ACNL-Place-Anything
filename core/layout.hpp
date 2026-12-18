@@ -135,7 +135,7 @@ struct Layout {
                 continue;
             }
             const unsigned id=p.item&65535;
-            if (id<0x29DF || id>0x30CB || p.x<16 || p.x>=96 || p.z<16 ||
+            if (!placeableId(id) || (musicBox(id) && (p.song || p.power)) || p.x<16 || p.x>=96 || p.z<16 ||
                 p.z>=80 || p.rotation>3 || p.pocket>=16 || p.shelf>=180 || p.height>248) return false;
             if (p.support) {
                 if (p.support>layoutSlots) return false;

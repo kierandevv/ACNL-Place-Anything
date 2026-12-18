@@ -13,6 +13,25 @@ int main() {
     town.pieces[1]={0x12342F28,65,68,2,14,179,112,0,0,0};
     LayoutFile file{};
     {
+        Layout boxes=town;
+        for (unsigned i=0;i<songCount;++i) {
+            boxes.pieces[1].item=firstBox+i;
+            assert(boxes.valid());
+            file.encode(boxes,2);
+            assert(file.decode(key,loaded) && loaded.pieces[1].item==firstBox+i);
+        }
+        for (unsigned id : {0x21E3u,0x223Fu,0x212Bu}) {
+            boxes.pieces[1].item=id;
+            assert(!boxes.valid());
+        }
+        boxes.pieces[1].item=firstBox;
+        boxes.pieces[1].power=2;
+        assert(!boxes.valid());
+        boxes.pieces[1].power=0;
+        boxes.pieces[1].song=1;
+        assert(!boxes.valid());
+    }
+    {
         PendingLayout pending{};
         const SaveStamp target{11,22};
         pending.encode(town,target);
