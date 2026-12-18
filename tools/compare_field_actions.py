@@ -6,13 +6,13 @@ from compare_ground_restore import ALL, BLOCKED, EMPTY
 from compare_turn_pickup import read
 
 
-def state(rows, start, stop, mask):
+def state(rows, start, stop, mask, *, native_index=True):
     for t in range(start, stop):
         row = rows[t]
         if row[6] != mask or row[0] != mask.bit_count():
             raise ValueError(f'Unexpected active set at {t}')
         if mask == ALL:
-            if row[9] != 9 or not row[10] or row[11] != 7 or row[12] >= 38:
+            if row[9] != 9 or not row[10] or row[11] != 7 or (native_index and row[12] >= 38):
                 raise ValueError(f'Stereo failed to play at {t}')
         elif row[9:12] != (0, 0, 0):
             raise ValueError(f'Playback while blocked at {t}')
@@ -25,9 +25,39 @@ def transitions(rows, column, expected):
         raise ValueError(f'Unexpected changes in column {column}: {observed}')
 
 
+def check_swap(rows, trial, second):
+    # The pocket changes before the replacement lands. During this gap the
+    # original tile still belongs to the game's pending exchange.
+    if rows[1130][15] != 2048 or rows[1131][3] != (65 if second else 61):
+        raise ValueError('Missing native pickup before swap')
+    start = 1479 if second else 1370
+    land = start+162
+    tv = 0x2f28
+    ground = [(0, EMPTY), (730, 0xc9 if second else 0x2001), (1138, EMPTY), (land, tv)]
+    dropped = [(0, 0), (land, 41 << 16 | 30)]
+    transitions(rows, 7, [(0, 0), (start, 0x49), (start+150, 0)])
+    transitions(rows, 2, [(0, EMPTY), (1020, tv), (start+143, 0x2959 if second else 0x2001)])
+    state(rows, 340, 490, ALL, native_index=trial != 554)
+    state(rows, 650, 790, 0)
+    if trial == 554:
+        ground.append((1968, EMPTY))
+        dropped.append((1968, 0))
+        transitions(rows, 12, [(0, tv), (1920, EMPTY), (1968, tv)])
+        if rows[1960][15] != 2048 or rows[1961][3] != 61:
+            raise ValueError('Missing pickup of the exchanged TV')
+        state(rows, 990, 2121, BLOCKED)
+        state(rows, 2140, 2400, ALL, native_index=False)
+    else:
+        state(rows, 990, 2400, BLOCKED)
+    transitions(rows, 5, ground)
+    transitions(rows, 8, dropped)
+
+
 def check(rows, trial, second):
     if any(row[13:15] != (0, 1) or (row[6] & 0x108 and not row[6] & 4) for row in rows):
         raise ValueError('Lost song selection or unsupported child')
+    if trial in (552, 554):
+        return check_swap(rows, trial, second)
     ground, pocket = [(0, EMPTY)], [(0, EMPTY)]
     if trial == 551:
         for i, item in enumerate((0x7e, 0x7f, 0x2001) if second else (0x7c, 0x7d, 0xcc)):
@@ -102,7 +132,7 @@ if __name__ == '__main__':
     parser.add_argument('first', type=Path)
     parser.add_argument('second', type=Path)
     args = parser.parse_args()
-    for trial in (546, 547, 548, 550, 551):
+    for trial in (546, 547, 548, 550, 551, 552, 554):
         for second, directory in enumerate((args.first, args.second)):
             rows = read(directory / f'Pa{trial}.bin', 3000 if trial == 551 else 2400)
             check(rows, trial, second)

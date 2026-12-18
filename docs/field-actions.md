@@ -29,7 +29,7 @@ Both muted profiles used the [32-piece layout](wardrobe.md#stereo-transfer-on-re
 | R550 | Declined lucky clover with full pockets. Clover returned at 1429. Successful retry gave 2959 at 1951 | Pulled weed with full pockets. Existing pocket item unchanged |
 | R551 | Weeds 007C, 007D and clover 00CC | Weeds 007E, 007F and control fruit 2001 |
 
-R551 restored all 32 within three samples of stepping clear on all six passes. Playback state 7 returned at +19. The previous R549 driver accidentally returned early at 350 and injected the first weed under an active table. Its results were discarded. The checker rejects R549 and both pre-fix R545 traces. Both profiles retained their original on-disk pocket, dresser and layout contents and passed player and building checksum checks. The trials used in-memory obstacles without saving. They do not cover arbitrary external map edits, swapping a full pocket or interacting with a new public works project.
+R551 restored all 32 within three samples of stepping clear on all six passes. Playback state 7 returned at +19. The previous R549 driver accidentally returned early at 350 and injected the first weed under an active table. Its results were discarded. The checker rejects R549 and both pre-fix R545 traces. Both profiles retained their original on-disk pocket, dresser and layout contents and passed player and building checksum checks. The trials used in-memory obstacles without saving. See [full-pocket swaps](baskets.md) for the exchange path. Arbitrary external map edits and new public works projects remain separate checks.
 
 ## Replay
 
@@ -39,4 +39,4 @@ Start with the [R532 setup and sample format](ground-restore.md#reproduction). U
 - R547 and R550 return at Z 1007. Fill pocket 12 in memory with 2F28 at 1020 except in the second R547 profile. Move to Z 1002 at 1090 and press Y at 1130. Tap B every 45 updates from 1200 through 1639 to decline or advance. In the first profile free slot 12 at 1710 and retry at 1740. Step clear at 1920 for R547. For R550 step clear at 1450, approach again at 1690 on the first profile, advance dialogue from 1830 every 45 updates until 2200 and step clear at 2250. Words 7 and 8 record the words at +0x8CC and +0x8D0.
 - R551 starts three 900-update cycles at 300, 1200 and 2100. Move away at +0, insert at +195, return at +250, approach Z 1002 or 976 at +460, press Y at +510 and step to Z 1007 at +660. Record player XZ in words 7 and 8.
 
-Run `python tools/compare_field_actions.py FIRST_DIRECTORY SECOND_DIRECTORY` with Pa546.bin, Pa547.bin, Pa548.bin, Pa550.bin and Pa551.bin. Use 2,400 samples each and 3,000 for R551.
+Run `python tools/compare_field_actions.py FIRST_DIRECTORY SECOND_DIRECTORY` with Pa546.bin, Pa547.bin, Pa548.bin, Pa550.bin, Pa551.bin, Pa552.bin and Pa554.bin. Use 2,400 samples each and 3,000 for R551.

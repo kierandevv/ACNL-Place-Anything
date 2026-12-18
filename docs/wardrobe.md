@@ -2,6 +2,8 @@
 
 These offline EUR Welcome amiibo 1.5 tests used isolated copies of a developed town with 32 active pieces in Azahar. They exercised the regular wardrobe interface with scripted touch drags. The initial fixtures changed test dresser entries in disposable saves and arranged the matching display records before boot. The wardrobe performed the transfers and the game wrote the saves.
 
+See [apple baskets](baskets.md#apple-baskets) for stack transfers, splitting and overflow.
+
 ## Table and TV
 
 A displayed item belongs to a specific dresser slot. Taking a supporting table out of storage also ends the displays that relied on it. Their items remain in storage. Taking only the TV leaves the table and paper tiger displayed. Returning an item to its original slot **before closing storage** preserves its display. Putting it back after closing storage and saving does not recreate the display. Use pocket Display to place it again.

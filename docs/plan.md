@@ -238,7 +238,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Move a chair into an empty pocket from native storage, swap with an occupied slot and reverse both operations.
 - [x] Move and turn a ranch bed, reject a turn into the player and a push into the TV, turn a four-cell bed four times and recover both with Y.
 - [x] Withdraw a displayed wardrobe from itself and verify the saved copy, cleared slot and removed actor.
-- [ ] Exercise stack splitting and bundling in the storage UI.
+- [x] Compare [wardrobe basket splitting, bundling and overflow](baskets.md#apple-baskets) inside and outside. Check a swap with a playing stereo.
 - [x] Verify playback handles on two registered tracks, track change, explicit stop, pickup and restored selection after saving.
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
@@ -247,7 +247,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [blocked table and stereo restoration](ground-restore.md) after ground pickup and stepping away.
 - [x] Prevent [player displacement during restoration](ground-restore.md#player-clearance-on-return) at edges and corners. Verify the first eligible update and two dense routes.
 - [x] Restore after [weed pulling, hole filling, design removal and special pickups](field-actions.md). Check full-pocket cancellations and repeat with a free slot.
-- [ ] Check full-pocket swaps and other map changes while a saved display is blocked.
+- [x] Check [full-pocket swaps](baskets.md#full-pockets-on-a-blocked-display) and collect the exchanged TV from a blocked table.
+- [ ] Check other map changes while a saved display is blocked.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
 - [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.
 - [ ] Verify physical SD removal and reinstall with the console powered off, and follow a complete public works construction sequence. Keep native backups for console trials.
