@@ -2357,6 +2357,10 @@ bool input(u32 player) {
         if (!outdoor::sittingAction(action)) sittingActor=0;
         if (!loading && !grip.actor && used.load() && action==13) walkToSeat(player);
         else contactSeat={};
+        if (stream.edgeCount) {
+            const auto pos=reinterpret_cast<const float*>(player+0x14);
+            if (stream.playerMoved({pos[0],pos[2]})) untilPoll=1;
+        }
         // Check a tile crossing promptly while walking. Standing still
         // keeps the 12-update poll, including for camera-only motion.
         if (untilPoll>streamPoll && !loading && stream.view.x) {
@@ -2902,7 +2906,7 @@ u32 spawn(size_t index,Arg request) {
     if (!actor) previews.release(index);
     return actor;
 }
-Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz,bool probe=false) {
+Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=false) {
     auto& p=layout.pieces[n];
     u8 shape=0;
     acnl_outdoor::Placement bounds{};
@@ -2910,7 +2914,16 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,int px,int pz,bool probe=
         !outdoor::footprint(p.item,shape,p.x,p.z,p.rotation,-1,-1,bounds)) {
         return Stored;
     }
-    if (bounds.covers(px,pz) || !npcFree(bounds)) return Waiting;
+    // Top items attach to existing collision. Only a floor restore can
+    // push the player. Apply the same test before evicting a distant actor.
+    const auto pos=reinterpret_cast<const float*>(player+0x14);
+    if (p.support) {
+        if (bounds.covers(stream.view.x,stream.view.z)) return Waiting;
+    } else if (!outdoor::clearOfPlayer(bounds,{pos[0],pos[2]})) {
+        stream.waitForPlayer(n,bounds);
+        return Waiting;
+    }
+    if (!npcFree(bounds)) return Waiting;
     const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
     size_t index;
     if (p.support) {
@@ -3042,7 +3055,7 @@ void restoreVillage(u32 player,bool entering) {
         const bool pressure=status==LowMemory || status==ModelFull || status==GraphicsFull || status==Full;
         if (pressure && victim!=previewSlots) {
             // Never sacrifice a live piece for an occupied or blocked tile.
-            const Event eligibleNow=restoreOne(candidate,inventory,px,pz,true);
+            const Event eligibleNow=restoreOne(candidate,inventory,player,true);
             if (eligibleNow==Listed) {
                 retire(victim,traces[victim].actor.load());
                 untilPoll=1;
@@ -3055,7 +3068,7 @@ void restoreVillage(u32 player,bool entering) {
         loading=false;
         return;
     }
-    const Event result=restoreOne(candidate,inventory,px,pz);
+    const Event result=restoreOne(candidate,inventory,player);
     if (result==Waiting) {
         stream.deferred.set(candidate);
         untilPoll=entering ? 1 : streamPoll;

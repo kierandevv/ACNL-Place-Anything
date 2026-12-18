@@ -9,9 +9,11 @@ BLOCKED = ALL & ~((1 << 2) | (1 << 3) | (1 << 8))
 EMPTY = 0x7ffe
 
 
-def verify(rows, standing=False, double=False):
+def verify(rows, standing=False, double=False, clearance=False):
     final = 1380 if double else 1130
     clear = 1350 if standing else final+28
+    if clearance:
+        clear = 1460 if double else 1350
     if standing and double:
         raise ValueError('Use separate trials for standing and two pickups')
     for t, row in enumerate(rows):
@@ -27,7 +29,14 @@ def verify(rows, standing=False, double=False):
             expected = (0x2002, EMPTY) if t < 1138 else (EMPTY, 0x2002)
             if row[7:9] != expected:
                 raise ValueError(f'Wrong secondary item at {t}')
-        if standing and 990 <= t < clear and row[7:9] != (1328, 976):
+        if clearance and not double:
+            if 1090 <= t < clear and row[7:9] != (1328, 976 if standing else 1002):
+                raise ValueError(f'Player displaced during pickup at {t}')
+            if (clear <= t < 1700 or t >= 2180) and row[7:9] != (1328, 1007):
+                raise ValueError(f'Player displaced on return at {t}')
+            if 2100 <= t <= 2180 and (row[6] != BLOCKED or row[9:12] != (0, 0, 0)):
+                raise ValueError(f'Premature return at {t}')
+        elif standing and 990 <= t < clear and row[7:9] != (1328, 976):
             raise ValueError('Player must stand on the blocked tile')
         if 650 <= t < 790 or (not double and 1860 <= t < 2000):
             if row[6] or row[9:12] != (0, 0, 0):
@@ -35,7 +44,7 @@ def verify(rows, standing=False, double=False):
         if 950 <= t <= clear and (row[6] != BLOCKED or row[9:12] != (0, 0, 0)):
             raise ValueError(f'Premature restoration at {t}')
         if (340 <= t < 490 or clear+45 <= t < (2000 if double else 1700)
-                or t >= 2150):
+                or t >= (2225 if clearance else 2150)):
             if row[6] != ALL or row[9] != 9 or not row[10] or row[11] != 7 or row[12] >= 38:
                 raise ValueError(f'Table or stereo failed to resume at {t}')
     for start in ((1130, 1380) if double else (1130,)):
@@ -43,6 +52,10 @@ def verify(rows, standing=False, double=False):
             raise ValueError('Missing native field pickup')
     table = next(t for t in range(clear, clear+46) if rows[t][6] & 4)
     music = next(t for t in range(clear, clear+46) if rows[t][11] == 7)
+    if clearance:
+        for step in ([clear] if double else [clear, 2180]):
+            if not rows[step+1][6] & 4 or rows[step+3][6] != ALL:
+                raise ValueError(f'Delayed table restoration at {step}')
     return table, music
 
 
@@ -50,8 +63,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--standing', action='store_true')
+    parser.add_argument('--clearance', action='store_true', help='Use R540–541 with player clearance')
     args = parser.parse_args()
-    for trial, count in ((532, 2400), (533, 2000)):
+    first = 540 if args.clearance else 532
+    for trial, count in ((first, 2400), (first+1, 2000)):
         data = read(args.directory / f'Pa{trial}.bin', count)
-        table, music = verify(data, args.standing and trial == 532, trial == 533)
+        table, music = verify(data, args.standing and trial == first, trial != first, args.clearance)
         print(f'R{trial} table at {table}, music at {music}')

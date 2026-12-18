@@ -187,6 +187,38 @@ int main() {
         assert(players.valid() && !players.pieces[8].item && players.pieces[4].song==1);
         assert(slots[8]==0x2C4C);
     }
+    {
+        // Four floor records at a shared corner. Moving 15 units east
+        // releases only the west pair, even without crossing a tile.
+        Layout town{key,1,{}};
+        Stream stream{};
+        const unsigned ids[]={0,31,32,layoutSlots-1};
+        for (unsigned i=0;i<4;++i)
+            town.pieces[ids[i]]={0x2A28,uint8_t(39+i%2),uint8_t(29+i/2),0,0,uint8_t(i),112,0,0,0};
+        stream.refresh(town,40,30,40,30);
+        for (auto n:ids) {
+            const auto& p=town.pieces[n];
+            stream.waitForPlayer(n,{p.item,p.x,p.z,1,1,0});
+            stream.waitForPlayer(n,{p.item,p.x,p.z,1,1,0});
+            stream.deferred.set(n);
+        }
+        assert(stream.edgeCount==4 && !stream.nearby.any());
+        assert(!stream.playerMoved({1294,960}));
+        assert(stream.playerMoved({1295,960}) && stream.edgeCount==2);
+        for (unsigned i=0;i<4;++i) {
+            assert(stream.nearby.has(ids[i])==(i%2==0));
+            assert(stream.deferred.has(ids[i])==(i%2!=0));
+        }
+        assert(!stream.playerMoved({1295,960}));
+        assert(stream.playerMoved({1327,960}) && !stream.edgeCount);
+        stream.waitForPlayer(0,{1,39,29,2,1,1});
+        assert(!stream.playerMoved({1266,1006}));
+        assert(stream.playerMoved({1265,1007}));
+        stream.waitForPlayer(0,{1,39,29,2,1,1});
+        stream.invalidate();
+        stream.refresh(town,40,30,40,30);
+        assert(!stream.edgeCount && stream.nearby.has(0));
+    }
     // Retry only the exact dormant floor footprint after ground pickup,
     // including rotated anchors and the last partial record word.
     {

@@ -53,6 +53,24 @@ int main(int argc,char** argv) {
         tops.release(previewSlots-1);
         assert(tops.reserveTop(index) && index==previewSlots-1);
     }
+    // The player is a circle, including at corners of rotated pieces.
+    for (unsigned shape=0;shape<5;++shape) for (unsigned turn=0;turn<4;++turn) {
+        acnl_outdoor::Placement p{};
+        assert(footprint(1,shape,40,29,turn,-1,-1,p));
+        const float cx=p.centerX(),cz=p.centerZ();
+        assert(!clearOfPlayer(p,{cx,cz}));
+        for (int sx:{-1,1}) for (int sz:{-1,1}) {
+            const float x=32*(sx<0 ? p.x : p.endX());
+            const float z=32*(sz<0 ? p.y : p.endY());
+            assert(!clearOfPlayer(p,{x+sx*14.99f,cz}));
+            assert(!clearOfPlayer(p,{cx,z+sz*14.99f}));
+            assert(clearOfPlayer(p,{x+sx*15.f,cz}));
+            assert(clearOfPlayer(p,{cx,z+sz*15.f}));
+            assert(!clearOfPlayer(p,{x+sx*10.f,z+sz*10.f}));
+            assert(clearOfPlayer(p,{x+sx*11.f,z+sz*11.f}));
+            assert(clearOfPlayer(p,{x+sx*9.f,z+sz*12.f}));
+        }
+    }
     Structure buildings[56]{};
     for (auto& b:buildings) b={0xFC,65,65};
     assert(!houseAccess(buildings,56,65,65));

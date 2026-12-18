@@ -282,10 +282,36 @@ struct Stream {
     bool rebuild=true;
     uint8_t pickupX=0,pickupZ=0;
 
+    // A 30-unit diameter overlaps at most four distinct floor tiles.
+    // Suppress blocked candidates until the player clears their edge or
+    // the view is rebuilt. Keep no pointers across updates.
+    struct Edge { uint8_t record,x,z,width,height; };
+    uint8_t edgeCount=0;
+    Edge edges[4]{};
+
+    void waitForPlayer(unsigned n,const acnl_outdoor::Placement& area) {
+        if (edgeCount==4 || n>=layoutSlots || !nearby.has(n)) return;
+        edges[edgeCount++]={uint8_t(n),uint8_t(area.x),uint8_t(area.y),
+                            uint8_t(area.endX()-area.x),uint8_t(area.endY()-area.y)};
+        nearby.clear(n);
+    }
+    bool playerMoved(nav::Point player) {
+        bool ready=false;
+        for (unsigned j=edgeCount;j;) {
+            const auto& e=edges[--j];
+            if (!clearOfPlayer({0,e.x,e.z,e.width,e.height,0},player)) continue;
+            nearby.set(e.record);
+            deferred.clear(e.record);
+            edges[j]=edges[--edgeCount];
+            ready=true;
+        }
+        return ready;
+    }
     void invalidate() { rebuild=true; }
     void refresh(const Layout& layout,int x,int z,int cx,int cz) {
         if (!view.update(x,z,cx,cz) && !rebuild) return;
         rebuild=false;
+        edgeCount=0;
         deferred={};
         nearby={};
         retained={};

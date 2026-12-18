@@ -18,6 +18,17 @@ inline bool houseAccess(const Structure* entries,unsigned count,int x,int z) {
     }
     return false;
 }
+// The player's collision circle can overlap a returning floor piece
+// even when the player stands on a different tile. Exact contact is safe.
+inline bool clearOfPlayer(const acnl_outdoor::Placement& area,nav::Point player) {
+    const auto gap=[](float pos,float low,float high) {
+        return pos<low ? low-pos : pos>high ? pos-high : 0.f;
+    };
+    const float dx=gap(player.x,area.x*32,area.endX()*32);
+    const float dz=gap(player.z,area.y*32,area.endY()*32);
+    return dx*dx+dz*dz>=15.f*15.f;
+}
+
 // Read only the active entries. Never cache a villager across updates.
 template<class ReadPosition>
 bool clearOfVillagers(const acnl_outdoor::Placement& area,unsigned count,ReadPosition read) {
