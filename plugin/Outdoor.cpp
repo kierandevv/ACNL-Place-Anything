@@ -193,7 +193,7 @@ Hook bedInHook, bedOutHook, digHook;
 Hook drawPlayerHook, drawExchangeHook;
 u32 furniturePlayer=0;
 u16 furnitureClip=0;
-Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
+Hook frontClearHook, leftClearHook, rightClearHook, chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
 Hook indoorParamsHook;
@@ -875,7 +875,8 @@ bool profile() {
         guard(0x630A00,0xEBFD06D2) && guard(0x630A2C,0x3F800000) &&
         guard(0x18D000,0xEB0F9552) && guard(0x18D020,0x3F800000) &&
         guard(0x4E4BC4,0xEB09B398) && guard(0x751A38,0x13500012) &&
-        guard(0x4E4C24,0xEBFFF321) &&
+        guard(0x4E4C24,0xEBFFF321) && guard(0x4E18B0,0xE92D41F0) &&
+        guard(0x4E4B4C,0xEBFFF357) &&
         guard(0x535110,0xE92D4070) && guard(0x535118,0xEB01FA35) &&
         guard(0x751AC0,0xE2855E61) && guard(0x751B08,0xE1D800BE) &&
         guard(0x75123C,0xE92D4010) && guard(0x751260,0xEBFFDC4F) && guard(0x751264,0xE3500001) &&
@@ -1900,6 +1901,23 @@ bool useBedSoundTable(const u32* item,u32 id) {
     return reinterpret_cast<bool(*)(const u32*,u32)>(0x2FCC70)(item,id);
 }
 
+// The room clearance test can accept a landing occupied by a villager.
+// Keep native refusals and only check the local outdoor seat's exit cell.
+u32 __attribute__((pcs("aapcs-vfp"))) seatBlocked(const float* pos,u32 yaw,u32 side,u32 flags,float distance) {
+    using Clear=u32 (__attribute__((pcs("aapcs-vfp"))) *)(const float*,u32,u32,u32,float);
+    const u32 blocked=reinterpret_cast<Clear>(0x4E18B0)(pos,yaw,side,flags,distance);
+    if (blocked) return blocked;
+    if (!used.load() || !inTown()) return 0;
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    if (!player || *reinterpret_cast<const u8*>(player+0x1A9)!=124) return 0;
+    int x,z;
+    reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&x,&z,player+0x14);
+    const int i=previews.cells.slotAt(x,z);
+    if (i<0) return 0;
+    const auto tile=outdoor::front(x,z,u16(yaw));
+    return !npcFree({requests[i].item,u16(tile.x),u16(tile.z),1,1,0});
+}
+
 // The class 18 special exit returns 3 before checking the floor. The
 // village stick handler cannot act on 3. Continue to the native clearance
 // check at 0x4E4C24 for this one outdoor item, including walking entry.
@@ -2889,7 +2907,8 @@ void walkToSeat(u32 player) {
     const int height=reinterpret_cast<int(*)(const u32*)>(gameSite(0x768CE4))(&piece.item);
     outdoor::SeatEntry entry;
     if (!outdoor::seatHeightAllowed(param[17],param[23]&15,height) ||
-        !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535)) return;
+        !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535) ||
+        !npcFree({piece.item,u16(target.x),u16(target.z),1,1,0})) return;
     using Sit=bool(*)(const float*,u32,u32,u32);
     itemId=piece.item&0xffff;
     event=reinterpret_cast<Sit>(0x5C4E40)(pos,entry.angle,entry.side,0) ? Seat : SeatBusy;
@@ -4087,6 +4106,9 @@ void AddOutdoor(PluginMenu* menu) {
     benchLoopHook.Initialize(0x630A00,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
     chairInitHook.Initialize(0x18D108,reinterpret_cast<u32>(&chairAnimations)).SetFlags(USE_LR_TO_RETURN);
     chairLoopHook.Initialize(0x18D000,reinterpret_cast<u32>(&furnitureLoop)).SetFlags(USE_LR_TO_RETURN);
+    frontClearHook.Initialize(0x4E4C24,reinterpret_cast<u32>(&seatBlocked)).SetFlags(USE_LR_TO_RETURN);
+    leftClearHook.Initialize(0x4E4B4C,reinterpret_cast<u32>(&seatBlocked)).SetFlags(USE_LR_TO_RETURN);
+    rightClearHook.Initialize(0x4E4EB4,reinterpret_cast<u32>(&seatBlocked)).SetFlags(USE_LR_TO_RETURN);
     chairExitHook.Initialize(0x4E4BC4,reinterpret_cast<u32>(&chairSpecialExit)).SetFlags(USE_LR_TO_RETURN);
     indoorParamsHook.Initialize(0x610F98,reinterpret_cast<u32>(&needIndoorParams)).SetFlags(USE_LR_TO_RETURN);
     seatOffsetHook.Initialize(gameSite(0x6E5218),reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
@@ -4153,7 +4175,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
-                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedInHook,&bedOutHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedInHook,&bedOutHook,&seatEffectHook,&frontClearHook,&leftClearHook,&rightClearHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &drawPlayerHook,&drawExchangeHook,&effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;

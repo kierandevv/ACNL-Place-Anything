@@ -258,7 +258,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the seat lookup against registered outdoor footprints. Verify a clear sideways exit, a blocked direction beside the zodiac rat and forward escape. Retest the captain’s seat while another piece occupies the first slot.
 - [x] Compare rendered massage motion and the rotated recliner footrest in the house and town. See [R216](engine.md#r216-verification).
 - [x] Verify [all four recliner headings](engine.md#r217-rotated-recliner), forward exits and pickup after the fourth turn.
-- [ ] Repeat occupied seat and blocked exit comparisons.
+- [x] Repeat [occupied seat and blocked exit comparisons](floor-sweep.md#occupied-seats-and-blocked-exits) and verify clear retries after a villager moves away.
+- [ ] Check a villager entering the landing tile during the stand animation and adjacent seating with another resident.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [ ] Validate public buildings, villager doors and new construction on other town layouts. Check moving NPCs during the throw and slide animations.

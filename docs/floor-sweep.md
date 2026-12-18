@@ -103,3 +103,21 @@ R1404 located the hammock in two isolated EUR WA towns. On disposable copies W a
 The sixteen words per sample are trial, update, side (1 or 2), input, clip, selector calls, two audio handles' cue IDs, actor item, requested item, dispatch branch, player XYZ, yaw and action. Read the audio handles from the player before the selector and the hammock afterwards. Run `python tools/compare_beds.py U V Y Z --turns A B C D --hammock W X` with private trace directories.
 
 All 16 entries used the original comparison of 206B with 206C (branch 2). Both 100095A at update 84 and 100095B at 213 played every time. The player entered with 185 or 186, rested with 187 and exited with 194 to Z 975 or 195 to Z 913. Final X was 1328. The original saves, settings, test commands and plugin binaries were restored and compared byte for byte. Physical playback still needs confirmation.
+
+## Occupied seats and blocked exits
+
+R1634–R1637 compared 44 indoor and outdoor pairs on EUR Welcome amiibo 1.5 in isolated Azahar profiles. The 11 models include the exotic bench, massage recliner, ranch chair, polka-dot stool, box corner sofa and space captain's seat. R1636 approached both ends of 2A0F and 2F2A. R1637 tried east on the corner sofa and approached the captain's seat from the east.
+
+Press Y while seated at updates 610–613. Try a side exit at 650–677, either clear or with 2A6C on the landing tile. If still seated, leave through the open face at 740–767. Turn back at 835, collect the seat at 855 and collect any blocker at 950. All 44 pairs retained the seat on the first Y. Eleven side exits succeeded, eleven triggered refusal action 127 and 22 stayed seated without a side attempt. The largest player coordinate difference after subtracting the scene offset was 0.000427 game units. Compare input, facing, clip, actor presence, pocket item and action through the exit. At pickup compare the clip and transfer, since the outdoor action number differs.
+
+### Villagers in the way
+
+R1638 held a walking villager at the centre of the chosen seat or landing tile. The stool could skip the normal approach check and start action 123 directly. All four tested seats allowed the player to stand through the villager. On the ranch chair, the player reached Z 1007 against the villager at 1008 and was then displaced sideways by over 20 units. These are forced overlaps to test collision handling. They do not measure how often villagers take these routes.
+
+Check only the selected tile before the fallback sit request. On exit keep the game's nonzero obstruction codes at 4E18B0 and check the proposed landing cell only after a clear result for a seated player on an outdoor display. R1641–R1642 showed that the captain's seat and the ranch chair's east side still allowed contact after guarding 4E4C24 and 4E4EB4. The third call at 4E4B4C handles that side. Each check uses the existing villager list without copying it or allocating memory.
+
+R1644 held the villager on the seat at 490–583 or in front at 610–703 for 29EF, 2A6A, 2F8D and 2E51. Retry the approach at 616 and leave at 740. R1645 blocked west and east for 29EF and 2A6A, then tried the same direction or south. All four occupied approaches stayed standing. All twelve occupied exits triggered 127. All sixteen clear retries and subsequent pickups passed. A villager arriving during the stand animation and a second resident sitting alongside the player remain separate cases.
+
+R1643 repeated the 32 pairs from R1636 with all three checks installed. All passed, bringing the combined total to 76 pairs with 19 side exits, 19 refusals and 38 unchanged seated states. Maximum axis error stayed at 0.000427. The trace checker also rejected the original stool entry in R1638 C and the missed exits in R1641 Z and R1642 V.
+
+Run `python tools/compare_seat_exits.py A B C D U V Y Z` with the eight private trace directories. Each trial has 1,040 little-endian rows of 16 unsigned words. Read item, sample, pocket 12, input, clip, phase, two diagnostics, blocker, seat, another diagnostic, player XYZ as float bits, yaw and action. For villager trials word 6 (zero based) is the truncated squared distance to the test target and word 8 identifies the villager. For house and town comparisons pair adjacent directories in that order.
