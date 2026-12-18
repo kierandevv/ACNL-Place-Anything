@@ -272,7 +272,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the native eligibility result for all 1,773 IDs with the catalog. Test four orientations of all floor footprints and all 442 tabletop candidates on the host.
 - [x] Find the [invisible wall shelf](wall.md) below terrain and test a visible mount on the simple panel from all four directions in isolation.
 - [x] Check [119 mounted models](wall.md), both panel sizes, four orientations and four placement, switch, pickup and cold restart sequences in an isolated Azahar build.
-- [ ] Compare wall interactions to indoor use. Verify blocked placements, rotated restores, streaming, interrupted saves and hardware before enabling wall items by default.
+- [x] Compare [wall reach and pickup clips](wall.md#indoor-interaction-baseline) for all 119 models. Verify the four dual-use items across restarts, test long grabs and check four refusal cases.
+- [x] Verify [rotated restores and streaming](wall.md#rotation-and-streaming) with the four dual-use items. Recover eight interrupted publications and restart again.
+- [ ] Compare mounted effects and audio, test hardware and check more orientations before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 

@@ -6,7 +6,7 @@
 namespace outdoor {
 enum class Motion : uint16_t {
     reaction=619, pickup=37, hold=159, pullBegin=160, pull=161, pushBegin=162, push=163, left=164, right=165,
-    pickupTop=166, pickupFar=167
+    pickupTop=166, pickupFar=167, wallUse=168, pickupWall=169, pickupLowWall=170
 };
 // EUR WA action 100/102 lasts six updates before entering 101/103.
 constexpr unsigned windupFrames=6, slideFrames=25;
@@ -262,13 +262,22 @@ inline Motion pickupClip(bool top,bool far=false) {
     return !top ? Motion::pickup : far ? Motion::pickupFar : Motion::pickupTop;
 }
 
+inline bool lowMount(Motion clip) {
+#ifdef OUTDOOR_WALL_TRIAL
+    return clip==Motion::pickupLowWall;
+#else
+    (void)clip;
+    return false;
+#endif
+}
+
 inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,Motion expected=Motion::pickup) {
     if (age>18) return Cue::cancel;
     if (action!=196 || clip!=uint16_t(expected))
         return age<=2 ? Cue::wait : Cue::cancel;
     if (frame>6) return Cue::cancel;
     // The first live tabletop shrink handle coincides with player frame 4.
-    return expected!=Motion::pickup && frame<4 ? Cue::wait : Cue::take;
+    return expected!=Motion::pickup && !lowMount(expected) && frame<4 ? Cue::wait : Cue::take;
 }
 // ModuleIndoor tests animation frame 20 for the floor and 22 for a
 // tabletop. Arm only after the actual inventory transfer succeeds.

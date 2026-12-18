@@ -49,19 +49,41 @@ def native(log, item, wide):
             raise ValueError(f'{item:04X} mounted pivot at {t}')
 
 
-def movement(profiles):
-    for run, names, items in ((1176, 'ABCD', (0x29e9, 0x2f81, 0x2a0a, 0x2e6b)),
-                              (1177, 'UVYZ', (0x2f81, 0x2f81, 0x2e6b, 0x2e6b)),
-                              (1187, 'ABCD', (0x2f81, 0x2f81, 0x2e6b, 0x2e6b))):
+def blocked(profiles):
+    for name, kept, count in zip('UVYZ', (0x29e9, 0x2f81, 0x2a0a, 0x2f81), (999, 0, 0, 1)):
+        log = read(profiles[name]/'Pa1204.bin', 2400)
+        for r in log[520 if name == 'Z' else 260:]:
+            if r[2] != kept or r[15] != count or bool(r[9]) != (name == 'Z'):
+                raise ValueError(f'Invalid mount consumed a pocket or changed the support in {name}')
+    print('Bare ground, wrong width, wrong face and occupied panel refused')
+
+
+def movement(profiles, interactions):
+    runs = [(1176, 'ABCD', (0x29e9, 0x2f81, 0x2a0a, 0x2e6b)),
+            (1177, 'UVYZ', (0x2f81, 0x2f81, 0x2e6b, 0x2e6b)),
+            (1187, 'ABCD', (0x2f81, 0x2f81, 0x2e6b, 0x2e6b))]
+    if interactions:
+        runs.append((1203, 'ABCD', runs[0][2]))
+        blocked(profiles)
+    for run, names, items in runs:
         for col, (n, item) in enumerate(zip(names, items)):
             rows = read(profiles[n]/f'Pa{run}.bin', 2400)
             wide = item in (0x2f81, 0x2e6b)
             pivot = (1312, 144, 982) if wide else (1296, 148, 979)
             poses = [pivot, (pivot[0], pivot[1], pivot[2]-32), pivot]
-            if not wide:
+            if run == 1203:
+                state = rows[640][6] & 255
+                if any((r[6]&255) != state for r in rows[640:1940]):
+                    raise ValueError('Grab changed the mounted switch')
+                if (rows[2050][6]&255 != state) != (item in (0x2a0a, 0x2f81)):
+                    raise ValueError('Second tap failed after rotation')
+            if not wide and run == 1203:
+                poses.extend(((1299, 148, 976), (1296, 148, 973),
+                              (1293, 148, 976), pivot))
+            elif not wide:
                 poses.extend(((1293, 148, 976), (1296, 148, 973),
                               (1299, 148, 976), pivot))
-            elif run == 1187:
+            elif run in (1187, 1203):
                 poses.extend(((1302, 144, 960), (1280, 144, 970),
                               (1258, 144, 960), (1248, 144, 982)))
             elif run == 1177 and not col % 2:
@@ -77,18 +99,22 @@ def movement(profiles):
             if (rows[2154][2] != item or rows[2281][2] != (0x2f3c if wide else 0x2fe3)
                     or rows[-1][9:11] != (0, 0)):
                 raise ValueError(f'R{run} {n} failed pickup')
-    print('Twelve push and pull sequences, two pickup transfers each')
+    print(f'{4*len(runs)} push and pull sequences, two pickup transfers each')
 
 
-def restarts(root, profiles):
-    for col, (item, profile) in enumerate(zip((0x29e9, 0x2f81, 0x2a0a, 0x2e6b), profiles)):
-        wide = col % 2
+def restarts(root, profiles, first=1182):
+    dual = first != 1182
+    rotated = first == 1205
+    save_at = 2040 if rotated else 1300
+    items = (0x3057, 0x3064, 0x305a, 0x3067) if dual else (0x29e9, 0x2f81, 0x2a0a, 0x2e6b)
+    for col, (item, profile) in enumerate(zip(items, profiles)):
+        wide = col == 1 if dual else col % 2
         panel = 0x2f3c if wide else 0x2fe3
         pivot = (1312, 144, 982) if wide else (1296, 148, 979)
         initial = None
         for phase in range(4):
-            run = 1182 + phase
-            rows = read(profile/f'Pa{run}.bin', 1540)
+            run = first + phase
+            rows = read(profile/f'Pa{run}.bin', save_at+240)
             path = root/str(col)/str(run)
             town = (path/'garden_plus.dat').read_bytes()
             check_layout.check_buildings(town)
@@ -100,33 +126,110 @@ def restarts(root, profiles):
                 copies.append((*check_layout.decode(raw, key, slot), check_layout.supports(raw)))
             _, records, links = max(copies)
             power = ((0, 2, 1, 0), (0, 1, 2, 0))[min(phase, 1)][col]
-            want = {159: (panel, 40, 30, 0, 0, 0), 158: (item, 40, 30, 0, power, 0)}
+            if dual and not wide:
+                power = 0
+            want = {159: (panel, 40, 30, int(rotated), 0, 0), 158: (item, 40, 30, int(rotated), power, 0)}
             if records != (want if phase < 2 else {}) or links != ({158: 159} if phase < 2 else {}):
                 raise ValueError(f'R{run} {item:04X} placement or power')
             if initial is None:
                 initial = inventory
             if phase >= 2:
-                if inventory != check_layout.inventories((root/str(col)/'1180'/'garden_plus.dat').read_bytes()):
+                baseline = check_layout.inventories((root/str(col)/'1180'/'garden_plus.dat').read_bytes())
+                if dual:
+                    bag = bytearray(baseline['Player 1 pockets'])
+                    struct.pack_into('<II', bag, 48, panel, item)
+                    baseline['Player 1 pockets'] = bytes(bag)
+                if inventory != baseline:
                     raise ValueError(f'R{run} {item:04X} inventory not restored')
             elif inventory != initial:
                 raise ValueError(f'R{run} {item:04X} unexpected inventory change')
             pockets = (0x7ffe, 0x7ffe) if phase < 2 else (panel, item)
             if (struct.unpack_from('<II', inventory['Player 1 pockets'], 48) != pockets
-                    or rows[-1][2:4] != pockets or rows[-1][5] != (1300 if phase < 3 else 0)):
+                    or rows[-1][2:4] != pockets or rows[-1][5] != (save_at if phase < 3 else 0)):
                 raise ValueError(f'R{run} {item:04X} pocket transfer')
             for slot, record in records.items():
                 if struct.unpack_from('<I', inventory['Player 1 dresser'], 4*slot)[0] != record[0]:
                     raise ValueError(f'R{run} {item:04X} reservation')
-            for t, r in enumerate(rows[:1300]):
+            for t, r in enumerate(rows[:save_at]):
                 if r[0] != item:
                     raise ValueError('Unexpected trace item')
-                if phase < 3 and 540 <= t < (650 if phase == 2 else 1300):
+                target = pivot
+                if rotated and (phase or t >= 700):
+                    target = (1302, 144, 960) if wide else (1299, 148, 976)
+                    if phase == 0 and t < 900:
+                        continue
+                    if phase < 2 and 1100 <= t < 1700:
+                        if 1200 <= t < 1600 and any(r[9:11]):
+                            raise ValueError(f'R{run} {item:04X} failed to stream out')
+                        continue
+                if phase < 3 and 540 <= t < (650 if phase == 2 else save_at):
                     if (not r[9] or not r[10] or r[15] != 1 or (r[8]&65535) >= 38
-                            or tuple(map(value, r[12:15])) != pivot):
+                            or tuple(map(value, r[12:15])) != target):
                         raise ValueError(f'R{run} {item:04X} attachment at {t}')
                 if (phase == 3 or (phase == 2 and t >= 1100)) and any(r[9:11]):
                     raise ValueError(f'R{run} {item:04X} stale actor')
-    print('Four placement, switch, pickup and empty reload sequences')
+    print(f'R{first}–{first+3} four placement, switch, pickup and empty reload sequences')
+
+
+def recovery(root, profiles):
+    for col, profile in enumerate(profiles):
+        for run in range(1209, 1213):
+            mounted = run < 1211
+            expected = root/str(col)/('1205' if mounted else '1207')
+            actual = root/str(col)/str(run)
+            town = (actual/'garden_plus.dat').read_bytes()
+            check_layout.check_buildings(town)
+            if check_layout.inventories(town) != check_layout.inventories((expected/'garden_plus.dat').read_bytes()):
+                raise ValueError(f'R{run} inventory mismatch')
+            files = list(expected.glob('Outdoor-*'))
+            if len(files) != 3 or any(f.read_bytes() != (actual/f.name).read_bytes() for f in files):
+                raise ValueError(f'R{run} repair failed')
+            log = read(profile/f'Pa{run}.bin', 860)
+            pivot = (1302, 144, 960) if col == 1 else (1299, 148, 976)
+            for row in log[540:]:
+                if mounted:
+                    if (not all(row[9:11]) or row[15] != 1 or row[4] != 16384
+                            or tuple(map(value, row[12:15])) != pivot
+                            or (col == 1 and row[6]&255 != 1)):
+                        raise ValueError(f'R{run} incorrect repaired mount')
+                elif any(row[9:11]):
+                    raise ValueError(f'R{run} removed actor reappeared')
+    print('Eight truncated layouts recovered and checked again on restart')
+
+
+def compare_taps(ids, data, rooms, profiles):
+    switches = low = 0
+    for phase, names in enumerate(('ABCD', 'UVYZ')):
+        for col, name in enumerate(names):
+            house = read(rooms[col]/f'Pa{1192+phase}.bin', 13500)
+            town = read(profiles[name]/f'Pa{1201+phase}.bin', 13500)
+            for i in range(15):
+                k = (phase*60+i*4+col) % len(ids)
+                model = ids[k]
+                item = model-1 if model in (0x3058, 0x305b, 0x3065, 0x3068) else model
+                offset = (model-0x2000)*30
+                kind = data[offset+17]
+                lower = data[offset+25] >> 4 == 5
+                a, b = (log[900*i:900*i+900] for log in (house, town))
+                using = a[567][4] == 168
+                switches += using
+                low += lower
+                if b[260][2] != item or a[260][2] != model:
+                    raise ValueError(f'{model:04X} fixture mismatch')
+                for t in range(530, 758):
+                    clip = 168 if using and 562 <= t < 594 else (
+                        169+lower if 677 <= t < 707 else 12)
+                    pocket = 0x7ffe if t < (676 if lower else 679) else item
+                    live = t < (683 if lower else 686)
+                    for r in (a[t], b[t]):
+                        if r[0] != model or r[4] != clip or r[2] != pocket or bool(r[9]) != live:
+                            raise ValueError(f'{model:04X} pose or transfer at {t}')
+                    # Clock fields can contain scene-specific addresses.
+                    if using and (a[t][6]&255) != (b[t][6]&255):
+                        raise ValueError(f'{model:04X} switch state at {t}')
+                if b[796][2] != (0x2fe3 if k < 89 else 0x2f3c) or b[-1][10]:
+                    raise ValueError(f'{model:04X} panel pickup')
+    print(f'120 paired trials, {switches} switches, {low} low mounts')
 
 
 def main():
@@ -135,14 +238,24 @@ def main():
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
     parser.add_argument('--saves', type=Path, help='Snapshot root with profile/run subdirectories')
     parser.add_argument('--cold', type=Path, nargs=4, help='Cold-start trace directories 0 through 3')
+    parser.add_argument('--interactions', action='store_true',
+                        help='Include dual-use cold saves and room comparisons from profiles 0 through 3')
     args = parser.parse_args()
+    if args.interactions and not args.cold:
+        parser.error('--interactions needs the cold profiles')
     if bool(args.saves) != bool(args.cold):
         parser.error('Specify --saves and --cold together')
     if args.saves:
         restarts(args.saves, args.cold)
     profiles = dict(zip('ABCDUVYZ', args.profiles))
-    movement(profiles)
-    ids = wall_ids(args.item.read_bytes())
+    movement(profiles, args.interactions)
+    data = args.item.read_bytes()
+    ids = wall_ids(data)
+    if args.interactions:
+        restarts(args.saves, args.cold, 1197)
+        restarts(args.saves, args.cold, 1205)
+        recovery(args.saves, args.cold)
+        compare_taps(ids, data, args.cold, profiles)
     seen = set()
     for run, names in ((1169, 'ABCD'), (1170, 'UVYZ')):
         for col, n in enumerate(names):

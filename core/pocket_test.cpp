@@ -4,6 +4,19 @@
 
 int main() {
     using namespace outdoor;
+    for (unsigned kind=0;kind<=85;++kind) {
+        const bool active=kind==3 || kind==4 || kind==7 || kind==10 ||
+                          kind==41 || kind==61 || kind==63;
+        assert(wallSwitch(kind,0)==active);
+        for (auto flag : {16u,32u,48u})
+            assert(wallSwitch(kind,flag)==(active || kind==1));
+    }
+    for (unsigned id=0x29df;id<=0x30cb;++id) {
+        const auto item=0x12340000u|id;
+        assert(panelModel(item,0x2fe3)==item+(id==0x3057 || id==0x305a || id==0x3067));
+        assert(panelModel(item,0x2f3c)==item+(id==0x3064));
+        assert(panelModel(item,0)==item);
+    }
     for (unsigned kind=0;kind<16;++kind) for (unsigned shape=0;shape<16;++shape) {
         const auto mount=wallMount(kind,shape);
         const bool allowed=(kind==4 || kind==5) && shape<2;

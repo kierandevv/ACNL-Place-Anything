@@ -165,6 +165,10 @@ constexpr u8 powerBudget=120;
 u8 pendingPower[previewSlots]{};
 outdoor::Visual visuals[previewSlots]{};
 struct Grip {
+#ifdef OUTDOOR_WALL_TRIAL
+    u32 wallActor=0;
+    bool wallUse=false;
+#endif
     u32 player=0, actor=0;
     unsigned index=0;
     u32 pendingMenu=0;
@@ -1993,6 +1997,15 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             return true;
         }
         const auto param=parameters(&requests[target].item);
+#ifdef OUTDOOR_WALL_TRIAL
+        if (param && target!=i && outdoor::wallMount(param[25]>>4,param[23]&15).panel) {
+            grip.wallActor=hit;
+            grip.wallUse=outdoor::wallSwitch(param[17],param[27]) &&
+                         usableSide(player,requests[target]);
+            if (grip.wallUse && !playMotion(player,Motion::wallUse)) grip=Grip{};
+            return true;
+        }
+#endif
         if (param && outdoor::gripOnPress(param[17],requests[target].layer!=0)) {
             // Instruments start with the reach. Other switches wait for release
             // so a drag cannot also toggle the furniture.
@@ -2549,7 +2562,9 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         shrinking.parent=linked ? parent : 0;
         // The tabletop cue arrives after the support has updated its
         // children. Run the first shrink step on the transfer tick.
-        if (linked && *reinterpret_cast<const u8*>(actor+0x5F8)==6 &&
+        // Low mounts transfer before this update, like floor pickups.
+        if (linked && !outdoor::lowMount(pocketSound.expected) &&
+            *reinterpret_cast<const u8*>(actor+0x5F8)==6 &&
             *reinterpret_cast<const float*>(actor+0x2EC)==1.f)
             reinterpret_cast<void(*)(u32)>(0x571A18)(actor);
     } else {
@@ -2930,6 +2945,32 @@ bool input(u32 player) {
         grip=Grip{};
         return ok;
     }
+#ifdef OUTDOOR_WALL_TRIAL
+    // Indoor wall switches make contact on update ten. A sustained press
+    // instead grabs the support, without switching its mounted item.
+    if (grip.wallActor) {
+        const auto target=surfaceTarget(i);
+        if (target<0 || readyActor(target)!=grip.wallActor ||
+            (grip.wallUse && (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+              *reinterpret_cast<const u16*>(player+0x8CA)!=u16(Motion::wallUse)))) {
+            grip=Grip{};
+            return ok;
+        }
+        if (++grip.hold.ticks<9) {
+            if (held) consume();
+            return ok;
+        }
+        if (!held) {
+            if (grip.wallUse) interact(player,target,grip.wallActor);
+            grip=Grip{};
+            return ok;
+        }
+        grip.wallActor=0;
+        if (!playMotion(player,Motion::hold,7)) grip=Grip{};
+        consume();
+        return ok;
+    }
+#endif
     using outdoor::Gesture;
     // Keep our reach at its last pose while waiting for a direction.
     // Never extend a menu, a replacement clip or a released button.
@@ -3156,7 +3197,14 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         event=Changed;
         return true;
     }
-    const auto clip=outdoor::pickupClip(requests[i].layer!=0,far);
+    auto clip=outdoor::pickupClip(requests[i].layer!=0,far);
+#ifdef OUTDOOR_WALL_TRIAL
+    if (requests[i].layer) {
+        const auto param=parameters(&requests[i].item);
+        if (param && outdoor::wallMount(param[25]>>4,param[23]&15).panel)
+            clip=(param[25]>>4)==4 ? Motion::pickupWall : Motion::pickupLowWall;
+    }
+#endif
     if (playMotion(player,clip)) {
         // Capture the model centre before removing the actor. Its pivot
         // can be a different tile after turning a rectangular piece.
@@ -3170,7 +3218,7 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         pickupCue.index=i;
         // StartAnimation installs action 196 synchronously. Sample floor
         // contact now so the actor starts shrinking on its first update.
-        if (!requests[i].layer) finishPickup();
+        if (!requests[i].layer || outdoor::lowMount(clip)) finishPickup();
     } else event=Busy;
     return true;
 }
@@ -3385,12 +3433,17 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         return Stored;
     }
 #ifdef OUTDOOR_WALL_TRIAL
-    const auto mount=mountFor(&p.item);
+    const u32 model=p.support && p.support<=layoutSlots ?
+        outdoor::panelModel(p.item,u16(layout.pieces[p.support-1].item)) : p.item;
+    if (model!=p.item && eligible(&model)!=Listed) return Stored;
+    const auto mount=mountFor(&model);
     if (mount.panel) {
         if (!p.support || p.support>layoutSlots) return Stored;
         const auto& panel=layout.pieces[p.support-1];
         if (!mount.fits(u16(panel.item),panel.rotation,p.rotation)) return Stored;
     }
+#else
+    const auto& model=p.item;
 #endif
     // Top items attach to existing collision. Only a floor restore can
     // push the player. Apply the same test before evicting a distant actor.
@@ -3409,7 +3462,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         if (base<0) return Waiting;
         const auto parent=readyActor(base,ActorUse::Restore);
         if (!parent) return Waiting;
-        if (!supportsItem(base,parent,&p.item) ||
+        if (!supportsItem(base,parent,&model) ||
             !layout.fitsOn(p.support-1,*previews.cells.get(base),bounds,surfaceShape,n)) return Stored;
         if (probe) return Listed;
         if (!previews.reserveTop(index)) return Stored;
@@ -3424,7 +3477,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         if (!previews.reserve(p.pocket,bounds,field,index)) return Stored;
     }
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
-    const u32 actor=spawn(index,player,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}},p.power);
+    const u32 actor=spawn(index,player,{model,p.x,p.z,p.rotation,u8(p.support!=0),0,{}},p.power);
     if (!actor) return Refused;
     auto& loan=loans[index];
     loan.owner=inventory.bag;
@@ -3604,6 +3657,12 @@ Event preview(u32 owner) {
     const int base=previews.cells.slotAt(pos.x,pos.z);
     u8 support=0;
 #ifdef OUTDOOR_WALL_TRIAL
+    // Only the request uses the wall model. The loan still owns selected.
+    const u32 model=base<0 ? selected : outdoor::panelModel(selected,u16(requests[base].item));
+    if (model!=selected) {
+        if (eligible(&model,&shape)!=Listed) return Invalid;
+        item=&model;
+    }
     const auto mount=mountFor(item);
     if (mount.panel && (base<0 || !mount.fits(u16(requests[base].item),
             requests[base].rotation,pos.rotation))) return Blocked;

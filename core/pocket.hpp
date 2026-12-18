@@ -3,6 +3,22 @@
 #include <stdint.h>
 
 namespace outdoor {
+// Wall decorations and clocks ignore a short A press in the house.
+inline bool wallSwitch(unsigned kind,unsigned flags) {
+    return (kind==1 && (flags&0x30)) || kind==3 || kind==4 || kind==7 ||
+           kind==10 || kind==41 || kind==61 || kind==63;
+}
+// Four dual-use pieces have separate model IDs on a wall. Preserve the
+// pocket ID and customization in storage and in the saved layout.
+inline uint32_t panelModel(uint32_t item,uint16_t panel) {
+    switch (uint16_t(item)) {
+    case 0x3057: case 0x305a: case 0x3067:
+        return panel==0x2fe3 ? item+1 : item;
+    case 0x3064:
+        return panel==0x2f3c ? item+1 : item;
+    default: return item;
+    }
+}
 // Native mounting classes use different origins, both sixteen units
 // ahead of the actor. Only a matching flat panel can own a mount.
 struct WallMount {

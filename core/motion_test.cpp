@@ -1,3 +1,4 @@
+#define OUTDOOR_WALL_TRIAL 1
 #include "motion.hpp"
 #include <cassert>
 #include <cmath>
@@ -216,6 +217,10 @@ int main() {
         }
         assert(d.finished());
     }
+    assert(pickupStep(1,196,170,0,Motion::pickupLowWall)==Cue::take);
+    assert(pickupStep(4,196,169,3,Motion::pickupWall)==Cue::wait);
+    assert(pickupStep(5,196,169,4,Motion::pickupWall)==Cue::take);
+    assert(pickupStep(5,196,170,4,Motion::pickupWall)==Cue::cancel);
     assert(pickupClip(false,true)==Motion::pickup);
     assert(pickupClip(true,true)==Motion::pickupFar);
     assert(pickupStep(4,196,167,3,Motion::pickupFar)==Cue::wait);

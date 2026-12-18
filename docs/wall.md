@@ -46,3 +46,32 @@ R1182–85 repeated placement and three cold starts per town with the fix. Durin
 R1186–87 varied the approach for the third wide turn. With both a TV and a map, face north at (1296, 1007) for the first two right turns. Move to (1264, 1007) for the other two. All four turns worked, ending two cells west of the original anchor as the pivot changed. Both items returned in order. This verifies a route through all orientations, without establishing indoor parity for every approach.
 
 Run `python tools/compare_wall_mounts.py Item.bin A B C D U V Y Z --cold 0 1 2 3 --saves snapshots` with the actual private trace directories in place of the profile names. Snapshots contain the town and both layout slots under profile/run, including R1180 as the inventory baseline. Omit both optional arguments for the no-save probes alone.
+
+## Indoor interaction baseline
+
+R1188–89 opened a dresser directly below the back wall. Discard these runs. For R1192–93 remove the dresser with Y at update 16 from X 240 Z 239 facing north, then place the wall item in the house. Use 900 updates per item, repeating the first model at the end. Display from pocket index 12 at 260 with confirmation at 380. Face the item at 520, hold A from 560 through 563, press Y at 675. For outdoor pairs place the panel first and pick it up at 795.
+
+Of 120 trials, 28 played the wall reach (clip 168 at 562–593) and changed state at 570. The rest stayed idle on A, including clocks and ordinary decorations. The generic tabletop reach in R1190–91 gave these passive pieces a spurious interaction. Use the item's behavior class and light flags to distinguish the two paths. Never send the indoor player action to the village.
+
+| Mount group | Pickup clip at 677–706 | Pocket transfer | Actor gone |
+|---|---|---|---|
+| 4 | 169 | 679 | 686 |
+| 5 | 170 | 676 | 683 |
+
+R1194 caught an extra shrink step on low mounts. The early transfer precedes the parent's update, so let that update run the first step. Only later transfers need the tabletop advance. R1195–96 also exposed four model IDs that the house changes on pickup. The simple panel uses models 3058, 305B and 3068 for pocket items 3057, 305A and 3067. The glass partition uses 3065 for 3064. Convert only the actor request when the appropriate support is present. Keep the original item word in the layout and dresser for pickup, withdrawal and recovery.
+
+R1197–1200 exercised all four dual-use items across placement, restart, second save, restart, pickup, save and final restart. After restoring, the TV alternated from saved power 2 to 1. The three clocks stayed at 0. The original pocket IDs returned, the dresser matched the baseline and the final restart showed no stale actors or records.
+
+R1201–02 compared 120 trials covering all 119 models, including the four original pocket IDs. Between updates 530 and 757 the player clip, pocket contents and presence of a mounted actor matched on each sample. All 28 switches matched the indoor state byte at +834 throughout the window. Clock fields at this offset can be pointers, so the comparison does not use them as switch states. This does not compare individual joints, sound output, lighting or clock hands.
+
+R1203 repeated the two taps with a push, pull and four right turns between them. The lamp and TV changed state only on the taps. The shelf and map stayed passive. R1204 refused a shelf on bare ground, a wide TV on a simple panel, a lamp approached from the rear and a TV on an occupied glass partition. All four attempts kept the selected item. Add `--interactions` to the cold-start command above to include the additional paired, movement, refusal and dual-use checks.
+
+## Rotation and streaming
+
+R1205–08 used the four dual-use items. Rotate each panel right once, move across town at 1100, return at 1600 and start a normal save at 2040. The actors left the live list by 1104. The mounts were back at 1602. Simple panel models returned at (1299, 148, 976) and the TV at (1302, 144, 960). A cold load, second switch attempt, second distance cycle and another save preserved orientation 1 on both records. Two more starts covered pickup and the empty layout. All checksums, pocket transfers and layout checks passed.
+
+## Interrupted layout publication
+
+R1209–12 used disposable copies of the four R1205 saves with rotated mounts and the four R1207 saves after pickup. For each, confirm that both resident checksums match the pending file and that its 1,816-byte payload equals the newest layout. Keep the older layout and pending file intact. In the disposable copy only, shorten the newest layout to 80 bytes before launching. Run two separate cold starts with no placement or save input.
+
+In all eight cases the game restored the damaged slot byte for byte. Both normal slots, pending copy, inventories and building checksum passed again on the second boot. The four rotated mounts returned with the correct panel yaw and pivot, including a powered TV. The four pickup cases kept both items in pockets and had no live actors. This simulates interruption during publication of the layout. It does not simulate damage to the native save or a physical SD card failure. The `--interactions` checks include these snapshots.
