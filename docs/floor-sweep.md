@@ -18,7 +18,7 @@ Run `python tools/compare_floor_sweep.py A B C D U V Y Z 0 1 2 3 --output result
 
 R1320 exposed a regression on both shovel profiles. With A forwarded to the shovel on a passive decoration, the player dug on the occupied tile. Y then filled the hole (action 93) and the item stayed outside. The end of the tool handler now consumes an axe or shovel press on that reachable actor without starting a reach or a ground action. The target check still runs after the game's higher-priority checks.
 
-R1321 tested the twelve decorations with the regular shovel and axe. In all 24 trials the player stayed idle, the actor state stayed unchanged and Y put the item back after stowing the tool. Four judge’s bell controls reached clip 619 and triggered again after stowing. Use [the equipped tool procedure](engine.md#reproducing-the-tool-checks), one tool per seven trials in town, shovel on U and V, axe on Y and Z. The checker also reads the initial R1320 shovel failures from A and B. These checks do not cover digging beside an actor or diagonally across its corner.
+R1321 tested the twelve decorations with the regular shovel and axe. In all 24 trials the player stayed idle, the actor state stayed unchanged and Y put the item back after stowing the tool. Four judge’s bell controls reached clip 619 and triggered again after stowing. Use [the equipped tool procedure](engine.md#reproducing-the-tool-checks), one tool per seven trials in town, shovel on U and V, axe on Y and Z. The checker also reads the initial R1320 shovel failures from A and B. The diagonal tests below cover the later ground decision separately.
 
 ### Repeating short sounds
 

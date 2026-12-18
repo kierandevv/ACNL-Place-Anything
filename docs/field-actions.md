@@ -40,3 +40,15 @@ Start with the [R532 setup and sample format](ground-restore.md#reproduction). U
 - R551 starts three 900-update cycles at 300, 1200 and 2100. Move away at +0, insert at +195, return at +250, approach Z 1002 or 976 at +460, press Y at +510 and step to Z 1007 at +660. Record player XZ in words 7 and 8.
 
 Run `python tools/compare_field_actions.py FIRST_DIRECTORY SECOND_DIRECTORY` with Pa546.bin, Pa547.bin, Pa548.bin, Pa550.bin, Pa551.bin, Pa552.bin and Pa554.bin. Use 2,400 samples each and 3,000 for R551.
+
+## Digging near a live display
+
+The [initial A check](floor-sweep.md#equipped-tools) can miss an occupied tile. When the player aims across a corner, the game resolves the shovel target after the reach probe. In R1334, 22 approaches to the passive 2B14 left a hole directly underneath. The judge’s bell control already rejected the same shovel action.
+
+At EUR WA 66389C hex, the request for action 74 has the final ground coordinates in bytes 14 and 15 of its data. For the local player in offline town, a hit on the live footprint now requests the game's miss action 75 with no dig data. The check uses the existing active placements, runs only on this call and allocates no memory. A stored display without a live footprint must still permit clearing blocked ground.
+
+Use `python tools/compare_shovel.py U V Y Z` on private Azahar traces. U and V keep their actors. Y and Z pick them up before equipping the shovel. After 400 setup updates perform 60 trials of 240 updates each. Reset position at 0 and 120, then tap A for five updates at 20 and 140. A clear tile should be dug and filled at the same coordinate. Record item, sample, centre tile, player action, clip, yaw, XZ, action data at 8CA hex, actor, index, the two side tiles, data at 8CE, arm flags and held input as 16 little-endian words. R1336 replaces side tiles with the original footprint and current holes on that footprint, as 3×3 bit masks.
+
+- R1333 checked straight and outward approaches with offsets of 0, 12, 17, 24 and 32 units at depths of 31, 39 and 47. For both 2B14 and 2B22 the occupied tile was clear of holes in all 12 direct attempts. Four diagonal inputs reached the actor before a tool action. The other 44 dug and filled clear ground.
+- R1334 and R1335 faced inward at yaw A000 and 9000 from the east and 7000 and 6000 from the west. Use offsets 12, 16, 17, 24 and 32. The final build protected all 31 occupied targets on each item. The 29 open targets per item still allowed digging and filling. Action 58 interrupted R1335 Y at index 55. The checker uses the matching empty Z control for indices 55–59 and verifies position and yaw.
+- R1336 repeated the inward test on the two-cell 2B23 and four-cell 30C8. Both protected 37 occupied targets and allowed 23 clear targets. No hole appeared anywhere on either footprint. These approaches cover the two front tiles. Test the far row and other tools independently.

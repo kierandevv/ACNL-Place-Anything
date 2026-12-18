@@ -184,7 +184,7 @@ struct Grip {
     bool upper=false;
 } grip;
 Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
-Hook bedInHook, bedOutHook;
+Hook bedInHook, bedOutHook, digHook;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
@@ -1196,6 +1196,9 @@ bool profile() {
         guard(0x690F64,0x0A000003) &&
         guard(0x690310,0xE2078001) &&
         guard(0x6904D0,0xE1C12008) &&
+        guard(0x66389C,0xEBFFA4C9) && guard(0x64CBC8,0xE92D5FF0) &&
+        guard(0x663884,0xE1A02000) && guard(0x663888,0xE5E0500E) &&
+        guard(0x663890,0xE5C06001) && guard(0x663894,0xE3A0104A) &&
         guard(0x690E5C,0xEBF1AF83) && guard(0x6911B0,0xEBF1AEAE) &&
         guard(0x690E68,0x0A000005) && guard(0x6911BC,0x0A000005) &&
         guard(0x690E80,0xEAFB82D3) && guard(0x6911D4,0xEAFB8390) &&
@@ -2054,6 +2057,19 @@ bool press(u32 player,u32 checkOnly) {
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
     if (!actor || decorationOnly(i)) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     return pressTarget(player,checkOnly,i,axis,actor);
+}
+
+// The shovel chooses its ground tile after the initial A probe. At
+// corners it can differ from both the facing cell and the reach target.
+// Use the native miss action before a hole can replace occupied ground.
+u32 digRequest(u32 player,u32 action,const u8* data,u32 flags) {
+    if (action==74 && data && used.load() && (progress.load()&15)==15 && inTown() &&
+        player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
+        previews.cells.slotAt(data[14],data[15])>=0) {
+        action=75;
+        data=nullptr;
+    }
+    return reinterpret_cast<u32(*)(u32,u32,const u8*,u32)>(0x64CBC8)(player,action,data,flags);
 }
 
 // Left-arm tools bypass the usual structure probe. Let a live furniture
@@ -3986,6 +4002,7 @@ void AddOutdoor(PluginMenu* menu) {
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pickupYawHook.Initialize(0x678438,reinterpret_cast<u32>(&turnOnPickup)).SetFlags(USE_LR_TO_RETURN);
+    digHook.Initialize(0x66389C,reinterpret_cast<u32>(&digRequest)).SetFlags(USE_LR_TO_RETURN);
     toolHook.Initialize(0x67BB9C,reinterpret_cast<u32>(&toolPress)).SetFlags(USE_LR_TO_RETURN);
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
@@ -4024,7 +4041,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedInHook,&bedOutHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
-                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {

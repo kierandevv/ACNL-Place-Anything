@@ -29,7 +29,8 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Prevent [digging through passive decorations](floor-sweep.md#equipped-tools) and measure sound endings for 2D7C, 2D7D and 2E7B over 480 activations.
 - [x] Compare [167 additional seats and 62 beds](floor-sweep.md#sitting-and-lying-down) against the house. Restore model-specific bed sounds.
 - [ ] Check placement, growth, inventory transfer and pickup across the combined 1,654 floor candidates. Compare pocket close timing.
-- [ ] Check digging beside furniture and across corners. Retest bed rolls, side exits and the native village hammock.
+- [x] Check [digging beside furniture and across corners](field-actions.md#digging-near-a-live-display). Protect the resolved shovel target on one-, two- and four-cell pieces.
+- [ ] Retest bed rolls, side exits and the native village hammock.
 
 ## Receiver and timepiece tests
 
