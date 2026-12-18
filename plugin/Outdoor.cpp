@@ -2106,7 +2106,11 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             }
             const auto id=requests[target].item&0xffff;
             const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
-            if (playMotion(player,Motion::hold,frames)) {
+            // Start the reach at frame zero so the hands meet on update four.
+            const bool note=use==outdoor::SurfaceUse::quiet &&
+                            outdoor::family(param[17])==outdoor::Family::Instrument;
+            const unsigned blend=note || outdoor::supportMenu(param[17]) ? 4 : 0;
+            if (playMotion(player,Motion::hold,frames,nullptr,blend)) {
                 if (align) {
                     grip.alignReach=true;
                     alignReach(player,0);
@@ -3074,6 +3078,15 @@ bool input(u32 player) {
     if (gesture==Gesture::tap) {
         auto use=outdoor::SurfaceUse::upper;
         const int target=interactionTarget(player,i,&use);
+        if (use==outdoor::SurfaceUse::quiet && target>=0) {
+            const auto base=parameters(&requests[i].item);
+            const auto top=parameters(&requests[target].item);
+            if (base && top && outdoor::supportMenu(base[17]) &&
+                outdoor::family(top[17])==outdoor::Family::Instrument) {
+                quietReturn=player;
+                if (outdoor::chest(base[17])) selectorReach=player;
+            }
+        }
         if (use==outdoor::SurfaceUse::quiet || use==outdoor::SurfaceUse::strikeLower) {
             grip=Grip{};
             return ok;

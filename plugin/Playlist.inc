@@ -350,6 +350,8 @@ void stereoAction(u32 player,unsigned slot,u32 actor) {
         event=Busy;
         return;
     }
+    if (selectorReach==player) drawerClip(player,159,false,false);
+    selectorReach=0;
     panel.entering=true;
     // The first row becomes interactive 26 updates after A. The
     // standing action has already taken six by this point.

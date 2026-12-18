@@ -44,7 +44,8 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Verify [ground pickup priority and blocked corners](pickup-priority.md) and native full-pocket refusal on the floor and across a table.
 - [x] Compare [loaded table turns and pickup after streaming](pickup-priority.md#turning-a-loaded-table) and synchronize the attached actors when the parent settles.
 - [x] Verify [two cold starts with 32 pieces](cold-table.md), independent TV slides and turns after rotating the table, and near pickup after reload.
-- [ ] Check the audible mix during a far reach. Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
+- [x] Compare [near and far pickup sound](table-pickup.md#near-and-far-pickup-sound) with 16 paired-scene pickups and earlier control windows.
+- [ ] Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
 - [x] Allow [walking and pickup during the bell reaction](reach.md#interrupting-the-judges-bell) while preserving the repeat boundary. Verify 96 paired inputs.
 - [x] Check [600 angled approaches](reach.md#diagonal-approaches) to the cradle and judge's bell across four faces. Restore the final turning step.
 - [x] Check [96 loaded furniture approaches](reach.md#finishing-the-lateral-step) from centre and 6, 10 and 14 units to either side. Correct the short drawer rebound and the stereo turn.
@@ -432,7 +433,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [every support](tabletop-audit.md#support-coverage) with an oil lamp for placement, height, scale and pickup order.
 - [x] Correct [A targeting on supports](tabletop-audit.md#which-object-gets-a) and check front and rear taps with an oil lamp over all 20 menu supports.
 - [x] Compare [stacked service, instrument and switch behaviour](tabletop-audit.md#mixed-interactions-and-instruments) in 219 paired trials. Check rear taps, sustained grabs and contact items.
-- [ ] Investigate the intermittent R1124 Wii U reach. Check the remaining support combinations, special paths and cold saves. Test the motor and contact changes on physical hardware.
+- [x] Reproduce the [R1124 stereo reach](tabletop-audit.md#a-reach-that-lasts-through-the-music-menu), restore the held pose after a silent note and test intervening services, button duration and hand trajectories.
+- [ ] Check the 0.04332-unit menu transition difference and remaining support combinations, special paths and cold saves. Test the motor and contact changes on physical hardware.
 
 No release has been requested. Maintain the table as observations arrive.
 
