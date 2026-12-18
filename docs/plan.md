@@ -274,6 +274,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check all 91 titles, guides and removal prompts in [all five European game languages](selector.md#european-language-checks). Compare playback and last-disc removal on two models.
 - [x] Verify [two distant stereo groups, interrupted track changes and house visits during theme fades](selector.md#streaming-and-interrupted-changes). Check playback, shuffle, saved ownership, explicit Stop and the theme volume ramp.
 - [x] Compare the [close window and first visible row](selector.md#rapid-track-changes-and-close-timing) on both tested stereo models.
+- [x] Compare [127 unobstructed A presses](selector.md#dispatching-a-near-a-villager) with the room action timeline and trace entry to the outdoor handler.
+- [x] Reproduce direct standing with native dialogue and verify playback after the path clears on both stereo models.
 - [ ] Investigate [three missed reaches](selector.md#replaying-the-fade-checks) during repeated reopening. Keep the failures visible until the intercepted input can be identified and accounted for.
 
 ## Priority 5 • Furniture interactions and animation parity

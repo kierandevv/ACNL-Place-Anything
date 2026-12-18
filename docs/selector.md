@@ -181,7 +181,26 @@ Run `python tools/compare_fades.py A B C D` on the four private Vapecord folders
 
 Three original outdoor trials entered action 15 directly from idle where the reference started a reach. R846 D diverged at 3186, R847 A at 3436 and R848 C at 2736. These remain failures in the default checker. Use `--repeat-only` to separate the later diagnostic runs. R850–851 and R854–856 reuse the respective input schedules and log facing and position in place of the menu number. The diagnostic driver has no changes to movement or input priority. The original traces do not identify what intercepted A.
 
-The full comparison matched 53 of 56 paired runs, including 20 additional long diagnostic comparisons that all passed. In the repeat traces, word 3 packs X and Z displacement from the approach point as two signed bytes, then the high byte of yaw and the facing slot. R854–856 also requested a screen capture if a new press skipped directly to action 15. No such transition recurred. Do not infer that an NPC caused it or that it is fixed. Reproduce with a pre-input history of native target and dialogue state before changing interaction priority.
+The full comparison matched 53 of 56 paired runs, including 20 additional long diagnostic comparisons that all passed. In the repeat traces, word 3 packs X and Z displacement from the approach point as two signed bytes, then the high byte of yaw and the facing slot. R854–856 also requested a screen capture if a new press skipped directly to action 15. No such transition recurred in those repeats. The controls below isolate native dialogue separately.
+
+### Dispatching A near a villager
+
+R857–859 repeated R826–828 in town with a trace at the entrance to the furniture handler. All 127 presses across 12 runs reached the handler and matched the indoor action transitions through the end of the recording. The nearest recorded villager at any of those presses was 95 world units away. This covers an unobstructed approach.
+
+Run `python tools/compare_fades.py A B C D --reaches` with the private Vapecord folders. Compare from 281, including the first five-update press. The R857–859 captures have 4,140 rows each. Use the R854 position format in word 3. Word 8 reports the previous update’s handler calls. Bit 0 records a target query, bit 1 a press and bit 2 a press with a ready actor. Word 9 is the current squared horizontal distance to the nearest listed villager, truncated and capped at 65,535. Words 10 and 11 hold the menu and injected buttons. These replace the library and free pocket fields, so this check scores dispatch and action timing separately from playback.
+
+R860 closed at 400 and pressed A at 485. The test driver put the first listed villager 17 units ahead and 18, 21, 26 or 36 units to the right at 478–485. Only the last press reached the furniture handler. The first three stayed idle. The villager was already out of range on the next sample. This shows the game can intercept A before the furniture hook. It does not reproduce the direct transition to action 15.
+
+R861 used the most recent walking villager, retained the test position through 535 and repeated A at 880. The first inputs had the same outcome as R860. All four retries reached the handler and produced two reach updates followed by standing.
+
+R863 and R864 sampled a walking villager each update from 450 through 485 and put them ahead of the player. These are forced positions, including overlaps. The test checks input priority, not the routes a villager can walk. Press A at 485 for five updates. Capture the upper screen during the response. R860, R861, R863 and R864 use 1,000 rows each.
+
+- R863 put the villager 31 units ahead and 0, 8, 16 or 24 units to the right in B, A, D, C order. All four players went directly from 6 to 15 at 486. The upper screens showed Joan or Rory speaking. None entered the furniture handler.
+- R864 placed them 32 units to the right and 10, 20, 30 or 40 ahead. B and C opened the selector, A stayed idle and D spoke with Joan. Distance alone cannot identify a conversation.
+- R865 repeated R863 with a one-update tap. All four entered dialogue again. Send B every 20 updates starting at 622 until idle. Return to the approach point after 70 idle updates and press A after another 50. A, B and D still had a nearby character and went directly to standing again. C had clear space, reached the stereo and closed it with B. This trial uses 2,600 rows.
+- R867 repeated R865, moving any villager within 80 units aside for the retry only. Tap the first song 45 updates after the retry, hold for five and press B at 90. All four reached for two updates, loaded song 0 at 62, reached playback state 7 at 78 and returned to idle at 114. Playback remained active through the last sample at 2599.
+
+The original R846–848 traces lack the dispatch and screen evidence needed to classify those failures. The controls reproduce the same action transition with native dialogue. Preserve native input priority. Forcing the stereo to open from the raw A button could start it during a conversation.
 
 ## Shuffle, pickup and a second player
 

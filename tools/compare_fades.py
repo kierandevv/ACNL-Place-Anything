@@ -145,12 +145,115 @@ def compare(house, town, run, profile):
             raise ValueError('Reopened on wrong row')
 
 
+def check_reaches(house, town):
+    """Compare action timing while checking which handler received each A edge."""
+    if len(house) != len(town) or len(town) <= 281:
+        raise ValueError('Incomplete reach capture')
+    presses = 0
+    for tick in range(281, len(town)):
+        previous, row = town[tick-1:tick+1]
+        edge = previous[11] & 1 and not town[tick-2][11] & 1
+        expected = house[tick][14] == 98 and house[tick-1][14] == 6
+        if bool(edge) != expected:
+            raise ValueError(f'Input mismatch at {tick-1}')
+        if edge:
+            if previous[3] != 0x00800000 or previous[14] != 6:
+                raise ValueError(f'Wrong approach at {tick-1}')
+            if row[8] & 6 != 6:
+                raise ValueError(f'Missed press at {tick}, hook bits {row[8]}, '
+                                 f'nearest squared distance {previous[9]}')
+            presses += 1
+        elif row[8] & 2:
+            raise ValueError(f'Unexpected press at {tick}')
+        action = house[tick][14]
+        if row[14] != (196 if action == 98 else action):
+            raise ValueError(f'Action at {tick}')
+    if not presses:
+        raise ValueError('No presses')
+    return presses
+
+
+def nearby(rows, profile, retry):
+    """Verify both sides of the R860/R861 proximity control."""
+    lateral = {'B': 18, 'A': 21, 'D': 26, 'C': 36}[profile]
+    before = rows[485]
+    if (before[3] != 0x00800000 or before[9] != lateral*lateral + 17*17
+            or before[11] != 1 or before[14] != 6):
+        raise ValueError('Wrong villager or player position')
+    if lateral == 36:
+        start = 486
+    else:
+        if any(r[8] & 2 or r[14] != 6 for r in rows[486:881]):
+            raise ValueError('Furniture took the blocked press')
+        start = None
+    if retry and (rows[880][9] <= 36*36 or rows[880][11] != 1 or rows[880][14] != 6):
+        raise ValueError('Missing clear retry')
+    for tick in (start, 881 if retry else None):
+        if tick is None:
+            continue
+        if rows[tick][8] & 6 != 6 or [r[14] for r in rows[tick:tick+3]] != [196, 196, 15]:
+            raise ValueError(f'Failed reach at {tick}')
+
+
+def conversation(rows):
+    """R863, R865 and R867 have separate screen evidence of native dialogue."""
+    if (rows[485][11] != 1 or rows[485][14] != 6 or rows[485][3] >> 24 != 0
+            or rows[485][9] > 48**2):
+        raise ValueError('Missing conversation setup')
+    for row in rows[486:576]:
+        if row[14] != 15 or row[8] & 2 or row[4] != NONE or row[7]:
+            raise ValueError(f'Furniture interference during dialogue at {row[1]}')
+
+
+def after_conversation(rows):
+    idle = next((r[1] for r in rows[590:] if r[14] == 6), None)
+    if idle is None or idle+234 >= len(rows):
+        raise ValueError('No time for retry after dialogue')
+    tap = idle+120
+    if (rows[tap][9] < 80**2 or rows[tap][11] != 1 or rows[tap][14] != 6
+            or rows[tap+1][8] & 6 != 6
+            or [r[14] for r in rows[tap+1:tap+4]] != [196, 196, 15]):
+        raise ValueError('Missing reach after dialogue')
+    if any(r[8] & 2 or r[7] for r in rows[486:tap+1]):
+        raise ValueError('Early stereo response')
+    if (rows[tap+90][11] != 2 or rows[tap+113][14] != 15 or rows[tap+114][14] != 6
+            or any(tuple(r[4:6]) != (0, 7) or not r[7] for r in rows[tap+78:])):
+        raise ValueError('Playback or close failed after dialogue')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=4, help='A B C D Vapecord folders')
     parser.add_argument('--repeat-only', action='store_true',
                         help='Exclude the first three long trials to diagnose repeatability')
+    parser.add_argument('--reaches', action='store_true',
+                        help='Check A presses, nearby villagers and dialogue recovery separately')
     args = parser.parse_args()
+    if args.reaches:
+        for profile, folder in zip('ABCD', args.profiles):
+            for run in range(857, 860):
+                house, town = (read(folder/f'Pa{v}.bin', 4140) for v in (run-31, run))
+                try:
+                    count = check_reaches(house, town)
+                except ValueError as exc:
+                    raise ValueError(f'R{run} {profile} {exc}') from exc
+                print(f'R{run} {profile} matched {count} presses and action timing')
+            for run in (860, 861):
+                rows = read(folder/f'Pa{run}.bin', 1000)
+                try:
+                    nearby(rows, profile, run == 861)
+                except ValueError as exc:
+                    raise ValueError(f'R{run} {profile} {exc}') from exc
+            for run, length in ((863, 1000), (865, 2600), (867, 2600)):
+                try:
+                    rows = read(folder/f'Pa{run}.bin', length)
+                    conversation(rows)
+                    if run == 867:
+                        after_conversation(rows)
+                except ValueError as exc:
+                    raise ValueError(f'R{run} {profile} {exc}') from exc
+            print(f'{profile} passed proximity, retry and conversation controls')
+        return
     for profile, folder in zip('ABCD', args.profiles):
         for number in (843, 844, 845):
             rows = read(folder/f'Pa{number}.bin', 3200)
