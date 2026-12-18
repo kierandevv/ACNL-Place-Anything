@@ -910,6 +910,23 @@ bool profile() {
         guard(0x74FDCC,0xE5D01014) &&
         guard(0x571564,0xE5940300) &&
         guard(0x2C5420,0xE2840008) &&
+        guard(0x2D1AC0,0xE3500034) &&
+        guard(0x2D1AC4,0xE284C010) &&
+        guard(0x2D1AC8,0x308CC200) &&
+        guard(0x2D1ACC,0xE5DCC00C) &&
+        guard(0x2D1AE4,0xE59CC004) &&
+        guard(0x2D2A48,0xEB153702) &&
+        guard(0x2D2A80,0x0094CFEC) &&
+        guard(0x2D2A84,0x0094D080) &&
+        guard(0x2D1A30,0xE2841E35) &&
+        guard(0x820658,0xE92D43F0) &&
+        guard(0x820678,0xE5941044) &&
+        guard(0x820688,0x159110B0) &&
+        guard(0x8206A0,0xE5900004) &&
+        guard(0x6B40F0,0xE5954010) &&
+        guard(0x6B4100,0xE2441F42) &&
+        guard(0x6B4104,0xE5944000) &&
+        guard(0x6B4090,0xE5951030) &&
         guard(0x2D257C,0xE5D4108D) && guard(0x2D2588,0x05C45078) &&
         guard(0x324380,0xE2840008) &&
         guard(0x32D1A4,0xE2840008) &&
@@ -1477,6 +1494,54 @@ bool resetAnimation(u32 actor,u32 next,u32 a,u32 b,u32 c,u32 d,u32 e) {
         actor,next,a,b,c,d,e);
 }
 
+// Only called after SoundFurnitureMgr grants a loop. A mole cricket
+// can take one of the same three player slots as two identical fans.
+// Let a redundant hold lapse naturally. Never change the player limit,
+// manager entries, priorities or sound handles.
+bool redundantLoop(u32 obj,u32 id) {
+    if (!listenerReady) return false;
+    const u32 mgr=*reinterpret_cast<const u32*>(0x94CFEC);
+    if (!mgr) return false;
+    const auto groups=reinterpret_cast<const u32*>(mgr+0x350);
+    unsigned copies=0,total=0;
+    for (unsigned i=0;i<6;i+=2) {
+        total+=groups[i+1];
+        if (groups[i]==id) copies=groups[i+1];
+    }
+    if (copies!=2 || total!=3) return false;
+    const u32 sound=*reinterpret_cast<const u32*>(0x94D080);
+    if (!sound) return false;
+    const u32 player=*reinterpret_cast<const u32*>(sound+0xC14+8*4);
+    if (!player || *reinterpret_cast<const u32*>(player+0x30)!=3) return false;
+    outdoor::LoopMix mix;
+    const u32 head=player+0x10;
+    u32 node=*reinterpret_cast<const u32*>(head);
+    for (unsigned i=0;i<3 && node!=head;++i) {
+        if (!node) return false;
+        const auto voice=node-0x108;
+        mix.voice(voice,*reinterpret_cast<const u32*>(voice+0xB0),id);
+        node=*reinterpret_cast<const u32*>(node);
+    }
+    const auto handles=reinterpret_cast<const u32*>(obj+0x44);
+    if (node!=head || !mix.yieldDuplicate(handles[0],handles[1])) return false;
+    if (!handles[0] && !handles[1]) return true;
+    // A voice can still be audible for one update after the manager
+    // muted its owner. Only release a live duplicate if the other copy
+    // still has a grant. No entry scan for paused or absent copies.
+    const auto entries=reinterpret_cast<const u32*>(mgr+0x10);
+    for (unsigned i=0;i<52*4;i+=4) {
+        const auto other=entries[i];
+        if (entries[i+1]!=id || (entries[i+3]&255)!=1 || !other || other==obj) continue;
+        const auto kept=reinterpret_cast<const u32*>(other+0x44);
+        return kept[0]==mix.last || kept[1]==mix.last;
+    }
+    return false;
+}
+Hook loopHook;
+u32 holdLoop(u32 obj,u32 id) {
+    if (redundantLoop(obj,id)) return 0;
+    return reinterpret_cast<u32(*)(u32,u32)>(gameSite(0x820658))(obj,id);
+}
 Hook ftrStartHook,ftrUpdateHook,instStartHook,instUpdateHook,stereoStartHook,stereoUpdateHook,orgelStartHook,orgelUpdateHook;
 void startFurnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
@@ -3508,6 +3573,7 @@ void AddOutdoor(PluginMenu* menu) {
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
     mapExitHook.Initialize(0x2B2AFC,reinterpret_cast<u32>(&mapFinished)).SetFlags(USE_LR_TO_RETURN);
+    loopHook.Initialize(0x2D2A48,reinterpret_cast<u32>(&holdLoop)).SetFlags(USE_LR_TO_RETURN);
     ftrStartHook.Initialize(0x2C5410,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     ftrUpdateHook.Initialize(0x2C54FC,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
@@ -3516,7 +3582,7 @@ void AddOutdoor(PluginMenu* menu) {
     stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&stereoAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&mapExitHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
+    Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};

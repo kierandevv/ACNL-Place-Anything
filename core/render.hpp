@@ -66,6 +66,22 @@ inline bool projectileTile(const Transform& joint,const Transform& frame,float p
     return true;
 }
 
+// The native loop player is shared with town ambience. Read its voices
+// from lowest to highest priority. Keep the highest existing copy when
+// two granted duplicates would crowd out a distinct third request.
+struct LoopMix {
+    unsigned last=0;
+    bool ambient=false;
+    void voice(unsigned handle,unsigned id,unsigned requested) {
+        if (id==requested) last=handle;
+        if ((id>=0x0100079F && id<=0x010007D0) ||
+            id==0x01001033 || id==0x01001034) ambient=true;
+    }
+    bool yieldDuplicate(unsigned a,unsigned b) const {
+        return ambient && last && last!=a && last!=b;
+    }
+};
+
 // SoundObjBase uses camera X and Y for panning and distance. Match the
 // house listener on a level floor, retaining height and stereo separation.
 inline void furnitureListener(float* relative,const float* world,const float* listener,

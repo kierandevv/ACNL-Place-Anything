@@ -11,6 +11,9 @@ constexpr uint64_t eurWelcome=0x0004000000198F00ULL;
 struct Edition {
     unsigned audio=0,stats=0,late=0;
     uint32_t site(uint32_t a) const {
+        // Provisional original HoldSound mapping. Validate both the call
+        // displacement and the method before installing the hook.
+        if (a>=0x820658 && a<=0x8208F4) return a+late;
         if (a>=0x6B9690 && a<=0x81E9B0) return a+late;
         if (a>=0x6B1FFC && a<=0x6B2048) return a+audio;
         if (a>=0x6B8478 && a<=0x6B848C) return a+stats;

@@ -15,6 +15,7 @@ int main() {
         assert(e.select(eurOriginal,matches));
         assert(e.site(0x6B1FFC)==0x6B1FFC+a && e.site(0x6B8478)==0x6B8478+s);
         assert(e.site(0x6E5218)==0x6E5240 && e.site(0x906028)==0x906028);
+        assert(e.expected(0x2D2A48,0xEB153702)==0xEB15370C);
         assert(e.expected(0x611E84,0xEB034ACF)==0xEB034AD9);
         assert(e.expected(0x6E5218,0xEBF04869)==0xEBF0485F);
         assert(e.expected(0x6B1FFC,0xEBF114F0)==0xEBF114F0-a/4);

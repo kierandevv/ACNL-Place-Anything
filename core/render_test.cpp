@@ -3,6 +3,20 @@
 #include <cmath>
 using namespace outdoor;
 int main() {
+    LoopMix mix;
+    constexpr unsigned fan=0x100082A;
+    mix.voice(11,fan,fan);
+    mix.voice(12,fan,fan);
+    assert(!mix.yieldDuplicate(11,0));
+    mix.voice(13,0x10007AE,fan);
+    assert(mix.yieldDuplicate(11,0) && mix.yieldDuplicate(0,0));
+    assert(!mix.yieldDuplicate(12,0) && !mix.yieldDuplicate(11,12));
+    LoopMix single;
+    single.voice(1,0x10007AE,fan);
+    single.voice(2,0x10009BD,fan);
+    assert(!single.yieldDuplicate(0,0));
+    single.voice(3,fan,fan);
+    assert(!single.yieldDuplicate(0,3) && single.yieldDuplicate(0,0));
     const Transform flat={{0,0,-1,2480,0,1,0,112,1,0,0,1776}};
     const Transform tilt={{1,0,0,2480,0,0,-1,-469,0,1,0,-213}};
     const Transform expected={{0,0,-1,2480,-1,0,0,-469,0,1,0,-213}};

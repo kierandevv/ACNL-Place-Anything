@@ -46,7 +46,8 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Verify [two cold starts with 32 pieces](cold-table.md), independent TV slides and turns after rotating the table, and near pickup after reload.
 - [ ] Check the audible mix during a far reach. Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
 - [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
-- [ ] Check audible playback on the twelve recovered switch effects and compare 2D66 and 2FF5 using output captures. Check camera use with both player animation banks loaded.
+- [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
+- [ ] Check camera use with both player animation banks loaded.
 - [x] Compare [all 26 player sound types, 11 record loops, cake and fluorescent light cues](stereo-mix.md#model-specific-music-and-record-noise). Verify sample dependencies, stage disposal and 32 ready actors over six returns on each profile.
 - [ ] Compare music note particles and short effect levels. Check the additional CPU buffer on hardware.
 
@@ -382,7 +383,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Identify the alarm clock 2C58 and round clock 2C51. Compare tapping, ticking and hand positions with the indoor models.
 - [x] Save an open automatic washer, verify player checksums, cold boot and return through a house. Confirm both motor handles are clear after settling and retest with empty hands.
 - [x] Compare all 13 electronic switches with a candle control. Restore untouched, on and off devices and verify [switch recordings and cold saves](sound-banks.md#switch-recordings-and-startup-power).
-- [ ] Resolve intermittent EKG loop onset in the 31-piece town. Compare actual playback with sound manager decisions.
+- [x] Reproduce the missing EKG under [fan and mole cricket contention](sound-banks.md#shared-loop-channels-in-town). Preserve a continuous fan and verify EKG audio in the mixed output.
+- [x] Measure two concurrent insect voices and the extra update when an insect wins a channel on the same tick.
+- [ ] Investigate the R1075 delay under two simultaneous ambient loops. Preserve environmental audio and the native channel limit. Check other seasons and physical playback.
 - [ ] Compare equipped-tool priority, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 
 ## Tabletop progress

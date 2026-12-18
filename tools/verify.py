@@ -149,6 +149,23 @@ def profile_words():
         0x74FDCC: 0xE5D01014,
         0x571564: 0xE5940300,
         0x2C5420: 0xE2840008,
+        0x2D1AC0: 0xE3500034,
+        0x2D1AC4: 0xE284C010,
+        0x2D1AC8: 0x308CC200,
+        0x2D1ACC: 0xE5DCC00C,
+        0x2D1AE4: 0xE59CC004,
+        0x2D2A48: 0xEB153702,
+        0x2D2A80: 0x0094CFEC,
+        0x2D2A84: 0x0094D080,
+        0x2D1A30: 0xE2841E35,
+        0x820658: 0xE92D43F0,
+        0x820678: 0xE5941044,
+        0x820688: 0x159110B0,
+        0x8206A0: 0xE5900004,
+        0x6B40F0: 0xE5954010,
+        0x6B4100: 0xE2441F42,
+        0x6B4104: 0xE5944000,
+        0x6B4090: 0xE5951030,
         0x2D257C: 0xE5D4108D, 0x2D2588: 0x05C45078,
         0x324380: 0xE2840008,
         0x32D1A4: 0xE2840008,
@@ -391,6 +408,8 @@ def translate(address, value, audio, stats):
     # Keep in sync with core/profile.hpp. Text moves, ordinary data and
     # CRO-relative offsets do not. Only listed pointer words need rebasing.
     def site(a):
+        if 0x820658 <= a <= 0x8208F4:
+            return a + 40
         if 0x6B9690 <= a <= 0x81E9B0:
             return a + 40
         if 0x6B1FFC <= a <= 0x6B2048:

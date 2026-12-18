@@ -33,6 +33,11 @@ def verify(data):
         table = group + word(group + 24) + 8
         return {word(entry(table, i)) for i in range(word(table))}
 
+    player = 0x04000008
+    loops = (0x7ae, 0x82a, 0x9bd)
+    if word(info(5, 8)) != 3 or any(word(info(0, cue)+4) != player for cue in loops):
+        raise ValueError('Unexpected shared furniture loop player')
+
     village, house, extension = map(group_files, (1, 5, 6))
     pos = offset(504)
     for song in range(91):
