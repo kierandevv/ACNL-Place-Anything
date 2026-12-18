@@ -206,7 +206,9 @@ void configureActorAudio(u32 actor) {
     if (faded==1) faded=0;
 }
 void publishActor(unsigned i,u32 actor) {
-    configureActorAudio(actor);
+    // Display creates its audio before returning. Stationary actors
+    // attach theirs after the first matrix on the next update.
+    if (requests[i].type) configureActorAudio(actor);
     const auto buffer=poolPtr.load();
     if (!actorLookup.base) actorLookup.base=buffer;
     if (actorLookup.base!=buffer || actorLookup.block(actor)==nativeSlots) linearLookup=true;
@@ -310,9 +312,11 @@ void modelMatrix(u32 node,const Transform* source) {
     trace.z.store(outdoor::fixed(pivot[2]),std::memory_order_relaxed);
     // Readiness only needs the first 30 updates. Keep timing probes and
     // the heap walk out of the normal model callback.
+    const unsigned count=trace.matrices.load(std::memory_order_relaxed);
+    if (count==1 && !requests[tracked-traces].type) configureActorAudio(actor);
     if (!renderDiagnostics) {
-        if (trace.matrices.load(std::memory_order_relaxed)<30) ++trace.matrices;
-    } else if (trace.matrices.load()<180) {
+        if (count<30) ++trace.matrices;
+    } else if (count<180) {
         trace.y=outdoor::fixed(pivot[1]);
         trace.cx=outdoor::fixed(model.m[3]);
         trace.cy=outdoor::fixed(model.m[7]);

@@ -320,7 +320,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the [account limit](variants.md#bellpoint-comparisons-and-limits), a partial deposit, coupon exchange, withdrawal and no-transfer outcomes indoors and outdoors.
 - [x] [Save the coupon exchange](variants.md#bellpoint-persistence-after-the-timing-fix), withdraw the proceeds after restarting, pick up the Bellpoint and verify the final wallet, coupons and layout after a cold boot.
 - [x] Measure [Bellpoint and handheld output after idle](timing.md#first-sound-after-standing-still), correct attenuation and compare late Bellpoint samples against the room.
-- [ ] Check camera fade removal during ordinary walking, dense restore, music box and instrument playback. Repeat on physical hardware.
+- [x] Check [walking, dense restoration and instrument voices](timing.md#restored-actors-and-walking). Correct the stationary audio setup order.
+- [ ] Verify the remaining instrument output, music boxes and audio on physical hardware.
 - [ ] Check further resident and loan states for payments. Neither tested furniture menu offered a payment choice with 98,000 Bells of debt.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
 - [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.
