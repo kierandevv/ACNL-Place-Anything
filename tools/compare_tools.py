@@ -278,6 +278,34 @@ def resisted_moves(folders, run, profiles, durations, turn=False):
     print(f'R{run} matched eight blocked moves through release')
 
 
+def early_release(folders, run, profiles, durations):
+    import numpy as np
+
+    for rotating, (ref, town) in enumerate(zip(profiles[:2], profiles[2:])):
+        a, b = [np.array(read(folders[n]/f'Pa{run}.bin', 5600), dtype='<u4') for n in (ref, town)]
+        x, y = [np.fromfile(folders[n]/f'Frames{run}.bin', dtype='<f4').reshape(5600, 16)
+                for n in (ref, town)]
+        for i in range(32):
+            start = 480+150*i
+            cut = durations[i//2]
+            clip = (165, 164) if rotating else (162, 160)
+            finish = 26 if rotating else 33
+            idle = max(finish+1, cut+2)
+            check = slice(start-5, start+idle+1)
+            if (a[start+2, 4] != clip[i % 2] or a[start+finish, 4] != 159
+                    or a[start+idle, 4] != 12 or a[start+cut, 15] or not a[start+cut-1, 15]
+                    or np.any(a[check, [4, 5, 12, 15]] != b[check, [4, 5, 12, 15]])
+                    or np.any(x[check, 2] != y[check, 2])
+                    or np.any(b[check, 9] != b[455, 9]) or not b[455, 9]):
+                raise ValueError(f'R{run} {town} release {i} after {cut} updates')
+            pos = b[check, 10:12].copy().view('<f4') - a[check, 10:12].copy().view('<f4')
+            if not np.allclose(pos, (1056, 704), rtol=0, atol=.001):
+                raise ValueError(f'R{run} {town} actor position at {i}')
+        if b[-1, 8] != 1 or b[-1, 9] or b[-1, 7] != 1:
+            raise ValueError('Missing pickup or tool stow')
+    print(f'R{run} matched 64 releases through idle')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
@@ -286,10 +314,13 @@ def main():
     passive(folders)
     after_furniture(folders)
     loaded_table(folders)
+    early_release(folders, 1490, 'ABCD', (1, 2, 3, 4, 5, 6, 7, 8, 12, 18, 22, 23, 24, 25, 30, 31))
+    early_release(folders, 1491, 'UVYZ', (9, 10, 11, 13, 14, 15, 16, 17, 19, 20, 21, 26, 27, 28, 29, 32))
     resisted_moves(folders, 1484, "ABCD", ((14, 14), (8, 8), (7, 520), (32, 520)))
     resisted_moves(folders, 1485, "UVYZ", ((25, 520), (9, 520), (4, 9), (5, 5)))
     resisted_moves(folders, 1487, "UVYZ", [(t, 520) for t in (25, 9, 7, 32)], turn=True)
     step_paths(folders, 1486, "ABCD", TOOLS[:3])
+    step_paths(folders, 1492, "ABCD", TOOLS[:3])
     step_paths(folders, 1473, "ABCD", TOOLS)
     step_paths(folders, 1474, "UVYZ", VARIANTS)
     held_moves(folders, 1460, "CD", TOOLS)

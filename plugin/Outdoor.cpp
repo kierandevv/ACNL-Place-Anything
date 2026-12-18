@@ -2988,7 +2988,7 @@ bool input(u32 player) {
         grip.holdBlend=0;
     }
     auto finishMove=[&](bool turned) {
-        if (!held || readyActor(i)!=gripActor || facingPreview(player)!=int(i)) {
+        if (readyActor(i)!=gripActor || facingPreview(player)!=int(i)) {
             grip=Grip{};
             return;
         }
@@ -3000,8 +3000,10 @@ bool input(u32 player) {
                 (*reinterpret_cast<const u16*>(gripActor+0x764)&0x1000))
                 reinterpret_cast<void(*)(u32,u32,u32)>(0x5738CC)(gripActor,player+0x14,0);
         }
+        // A completed move passes through one grip frame even on an
+        // early release. Only the ongoing A check may extend that pose.
         grip.hold.done=false;
-        if (playMotion(player,Motion::hold,7)) {
+        if (playMotion(player,Motion::hold,2)) {
             gripPose(player,Motion::hold,entryBlend,false);
             grip.holdBlend=turned ? 2 : 4;
         }
