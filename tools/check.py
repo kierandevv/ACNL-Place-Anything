@@ -198,6 +198,11 @@ def main():
                 inputs = [args.sound]
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
+            if source.stem == 'stage_test':
+                subprocess.run([*flags, '-DOUTDOOR_HARDWARE32', '-DOUTDOOR_POOL_TRIAL',
+                                source, '-o', exe], check=True)
+                subprocess.run([exe], check=True)
+                print('stage_test passed with OUTDOOR_POOL_TRIAL')
             if source.stem in ('layout_test', 'stage_test', 'preview_test', 'module_test'):
                 for profile in ('OUTDOOR_CAPACITY_TRIAL', 'OUTDOOR_HARDWARE32'):
                     subprocess.run([*flags, f'-D{profile}=1', source, '-o', exe], check=True)

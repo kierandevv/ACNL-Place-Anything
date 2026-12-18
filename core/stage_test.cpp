@@ -188,6 +188,13 @@ int main() {
         assert(!roomForGraphics(n,required,required-1));
     }
     assert(!roomForGraphics(previewSlots,~0u,~0u));
+    constexpr auto minimum=denseGraphics+graphicsReserve+4096;
+    for (unsigned channel:{0u,1u}) {
+        assert(trialGraphics(24,channel,minimum)==graphicsBytes[channel]);
+        assert(trialGraphics(32,channel,minimum-1)==graphicsBytes[channel]);
+        assert(trialGraphics(32,channel,minimum)==denseGraphics);
+        assert(trialGraphics(33,channel,minimum)==graphicsBytes[channel]);
+    }
     // Native banks alternate their parents. Each heap may only be
     // destroyed by the first bank, including after incomplete setup.
     for (unsigned size=1;size<=nativeSlots;++size) {

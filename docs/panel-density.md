@@ -46,3 +46,17 @@ R1264 adds 12 KiB to the secondary pool while keeping the 128 KiB stage reserve 
 All 192 R1264 replacements passed. Each pickup left 16 panels and 15 lit attachments. Each Display emptied the test pocket and restored the sixteenth light. The mixed layout had a smallest observed secondary opening of 105,632 bytes at the replacement checkpoints. All four profiles saved. Each advanced exactly one generation relative to the last committed layout. The read-only audit matched every item, position, support, turn, power field and dresser reservation against the original layout.
 
 R1265 restarted those saves in fresh processes. All 12 subsequent house exits restored 32 ready actors with all lights on. The last admission at each checkpoint reported 139,424 bytes contiguous on the stage. This is a narrow margin over 128 KiB. Check effects, navigation, other towns, fallback and physical hardware before considering promotion.
+
+## Graphics pressure
+
+R1268–69 started with a desktop TV and green lamp. They added 20, 24, 28 or 30 fans and filled remaining cells with cushions. The two 168 KiB graphics heaps ran out before models in all eight profiles. The 20-fan layouts accepted 26 pieces. The other layouts stopped after the 21st fan with 23 pieces. The refused Display actions retained the pocket item.
+
+R1272–73 tested 256 KiB per physical graphics area in the isolated emulator. The combined 524,288 bytes remain below the 624,000-byte reservation of the old 24-bank trial. Every actor keeps its own graphics data. The per-request checks still require 22,420 contiguous bytes on both sides. See [graphics ownership](graphics.md).
+
+The 20-, 24- and 28-fan layouts reached 32 after placement. One 20-fan house checkpoint showed 31, then the next returned to 32. The layout requesting 30 fans stopped at 31 pieces including the TV, lamp and 29 running fans. The last request reported just 76,488 contiguous model bytes, below the required 96,000. Larger graphics heaps cannot fix that model limit. The hardware profiles remain unchanged.
+
+The guarded implementation in R1276 checks both parent heaps independently at setup. A cap above 24, a matching heap signature and at least 644 KiB contiguous admit a 256 KiB graphics child. Otherwise that channel keeps 168 KiB. Host tests check the exact threshold and one byte below it. Admission still validates the actual child size.
+
+Both emulated console modes selected the larger heaps. The 20- and 24-fan layouts restored 32 ready actors at all 24 checkpoints across initial placement, two distance returns and three house exits per profile. The smallest aligned parent opening sampled after setup was 448,639 bytes. These observations only cover this town. They do not measure free device VRAM.
+
+R1277 forced only the graphics sizing input to zero. Both channels selected 168 KiB in all four profiles. All four accepted 26 pieces including 20 fans and kept each refused cushion in pockets. Distance and house return counts ranged from 23 to 26, so an accepted layout can still exceed the restore capacity after streaming. Repeat with real low-memory towns before hardware use. Run `python tools/compare_dense_graphics.py A B C D` with the four private trace directories to check the initial count, exact pocket outcomes, fan power, unloads and fallback sizes and report every return count.

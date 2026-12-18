@@ -191,6 +191,13 @@ struct ModelArena {
 // plus space for holes and the free tail, even at maximum occupancy.
 constexpr uint32_t graphicsSlot[2]={20500,5500};
 constexpr uint32_t graphicsBytes[2]={168*1024,168*1024};
+// Only the emulator pool trial may take a larger child. Check each
+// physical area separately and leave space for later town resources.
+constexpr uint32_t denseGraphics=256*1024, graphicsReserve=384*1024;
+constexpr uint32_t trialGraphics(unsigned limit,unsigned area,uint32_t block) {
+    return limit>24 && limit<=32 && block>=denseGraphics+graphicsReserve+4096
+        ? denseGraphics : graphicsBytes[area];
+}
 // A 1,000-byte native descriptor heap budgets 15 blocks. Under arbitrary
 // pickup order, each live block can have a gap before it plus one tail.
 constexpr uint32_t graphicsBlocks=(1000-0x280)/24;
@@ -258,6 +265,9 @@ constexpr unsigned graphicsArea(unsigned bank,unsigned channel) {
     return (bank&1)^channel;
 }
 struct GraphicsArena {
+#ifdef OUTDOOR_POOL_TRIAL
+    uint32_t bytes=0;
+#endif
     uint32_t heap=0,parent=0;
     unsigned bound=0;
     bool expects(unsigned bank,uint32_t source) const {

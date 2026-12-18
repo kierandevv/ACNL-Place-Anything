@@ -697,15 +697,30 @@ u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
     const u32 meta=outdoor::useOffline(actorLimit,area) ? arena.descriptorParent : stage;
     if (!bank && meta!=stage && !matches(0x952CA8,meta))
         return 0;
-    const u32 heap=bank ? g.heap : create(outdoor::graphicsBytes[area],name,parent,
+    auto bytes=outdoor::graphicsBytes[area];
+#ifdef OUTDOOR_POOL_TRIAL
+    if (!bank) {
+        if (actorLimit>24 && matches(parent,0x906014)) {
+            const auto largest=reinterpret_cast<u32(*)(u32,int)>(gameSite(0x74FB2C));
+            bytes=outdoor::trialGraphics(actorLimit,area,largest(parent,outdoor::graphicsAlignment));
+        }
+        g.bytes=bytes;
+    }
+#endif
+    const u32 heap=bank ? g.heap : create(bytes,name,parent,
                                          outdoor::descriptorBytes(actorLimit),meta);
     if (heap) g.attach(parent,heap);
     return heap;
 }
 bool graphicsSpace(unsigned channel,u32& bytes) {
     const auto& g=graphics[channel];
+#ifdef OUTDOOR_POOL_TRIAL
+    const auto bytesExpected=g.bytes;
+#else
+    const auto bytesExpected=outdoor::graphicsBytes[channel];
+#endif
     if (g.bound!=nativeSlots || !matches(g.heap,0x906014) ||
-        !matches(g.heap+40,g.parent) || !matches(g.heap+44,outdoor::graphicsBytes[channel]))
+        !matches(g.heap+40,g.parent) || !matches(g.heap+44,bytesExpected))
         return false;
     bytes=reinterpret_cast<u32(*)(u32,int)>(gameSite(0x74FB2C))(g.heap,outdoor::graphicsAlignment);
     return true;
