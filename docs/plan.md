@@ -385,7 +385,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [near and far interactions on all 13 tabletop players](selector.md#tabletop-music-players). Match repeated selection and pickup with two players in both scenes.
 - [x] Measure [indoor stop differences in PCM](stereo-mix.md#record-sound-after-closing-the-selector) and match mechanical loop gain when closing the selector.
 - [x] Compare [held touches and canceled drags](selector.md#touch-duration-and-drag-cancellation) for songs, Stop, Play and Back.
-- [ ] Isolate the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the outdoor mix and check the full-scale samples during repeated starts.
+- [x] Check [full-scale samples during repeated starts](stereo-mix.md#repeated-stops-and-full-scale-samples) and compare a sustained lower theme level with ordinary fades.
+- [ ] Isolate the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the outdoor mix.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
 - [x] Verify [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for short taps, long holds, drag cancellation and re-entry.
 - [x] Compare [D-pad release, Shuffle, scrolling and drag selection](selector.md#scrolling-and-shuffle) on two players. Include libraries of 5, 8, 18, 32 and 91 songs and all arrow holds from 1 to 32 updates.
