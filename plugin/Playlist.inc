@@ -20,6 +20,7 @@ struct MusicPanel {
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false},entering{false};
     std::atomic<unsigned> request{0},pressed{0};
+    std::atomic<Button> contact{Button::none};
     std::atomic_flag drawing=ATOMIC_FLAG_INIT;
     RecordPage page;
     bool refresh=false;
@@ -33,6 +34,7 @@ struct MusicPanel {
         shown=Prompt::none;
         opening=guideWait=confirmWait=0;
         autoplay=outdoor::noSong;
+        contact=Button::none;
         request=pressed=0;
         refresh=false;
     }
@@ -123,10 +125,12 @@ bool recordInput(u32 reader,u32 status) {
         const auto prompt=panel.shown.load();
         Button key=prompt==Prompt::none ? outdoor::recordKey(pad->pressed) :
                                         outdoor::promptKey(prompt,pad->pressed);
-        if (down && !touching) {
+        if (down) {
             const auto x=*reinterpret_cast<u16*>(status),y=*reinterpret_cast<u16*>(status+2);
-            key=prompt==Prompt::none ? outdoor::recordTouch(x,y) : outdoor::promptTouch(prompt,x,y);
-        }
+            const auto hit=prompt==Prompt::none ? outdoor::recordTouch(x,y) : outdoor::promptTouch(prompt,x,y);
+            panel.contact=hit==Button::none ? Button::cancel : hit;
+            if (!touching) key=hit;
+        } else if (touching) panel.contact=Button::none;
         touching=down;
         if (key!=Button::none) panel.request=unsigned(key);
         drain=true;
@@ -351,9 +355,10 @@ void updateRecords() {
         // Tapping unused space must not lock out a subsequent valid row.
         if (input>=Button::firstRow && panel.list.rowSong(input)==outdoor::noSong)
             input=Button::none;
-        const auto key=panel.transition.poll(input,musicSource!=0);
-        if (input!=Button::none || key!=Button::none)
-            panel.pressed=unsigned(panel.transition.pending);
+        const auto previous=panel.transition.highlight();
+        const auto key=panel.transition.poll(input,musicSource!=0,panel.contact.load());
+        if (previous!=panel.transition.highlight())
+            panel.pressed=unsigned(panel.transition.highlight());
         bool change=false;
         if (key==Button::none) {
             if (!musicSource || !panel.transition.fadingRow()) return;
@@ -392,6 +397,7 @@ void updateRecords() {
         // The room selector stays open while listening and after Stop.
         // Retain the cursor so Play can restart the highlighted song.
         if (key!=Button::back) { panel.refresh=true; return; }
+        if (musicSource) recordResume=9;
     }
     panel.reset();
     reinterpret_cast<void(*)(bool)>(0x5C616C)(false);

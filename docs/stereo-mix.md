@@ -150,3 +150,21 @@ R596 documents the old outdoor pickup behavior. [Paired indoor selector tests](s
 python tools/compare_player_effects.py switch A597.bin B597.bin C597.bin D597.bin
 python tools/compare_player_effects.py transfer A596.bin B596.bin C596.bin D596.bin
 ```
+
+## Record sound after closing the selector
+
+R699 compared ten alternating starts and stops of phonograph 2C46 in four isolated EUR Welcome amiibo 1.5 profiles. A and C used the town. B and D used the house, with the player at (304,367) and (240,367) respectively. Tap A at 280 with the first-use guide already dismissed. From 400 alternate songs 0 and 3 every 200 updates. Stop each 120 updates after touching its row. Use four-update touches. Restart song 0 at 2400, close with B at 2520 and pick up at 2670.
+
+### What was in the recording
+
+The native record loop detached earlier at the more distant indoor position. Its calculated gain was zero there, compared with about 0.01253 at the reference position and outdoors. The latter gain is about 38 dB below unity. This is the mechanical loop, separate from the song fade.
+
+Use the [PCM capture procedure](#running-the-checks) and run `python tools/compare_pcm.py --tails A.pcm B.pcm C.pcm D.pcm`. For each of ten song starts in B, align D using a one-second mono excerpt. Subtract the two indoor stereo recordings without gain compensation. Require two seconds of identical PCM before the interval and two after, with differences confined to the left channel for at most a quarter second. The native source pans fully left at detach.
+
+Three stops met these checks. Six windows had other differences outside the interval and one also differed on the right. Each clean difference was identical across 5,711 sample frames at 32,728 Hz, about 175 ms. Left RMS was −79.15 dBFS and the largest absolute sample difference was 38 in signed 16-bit units. The right channel matched exactly. This identifies a small repeatable signal in the two house mixes. It does not measure a hearing threshold or isolate the outdoor cue from town ambience. The town captures contained 10 and 4 full-scale channel samples and the house captures had none. These counts alone cannot identify audible clipping.
+
+### Closing while music plays
+
+R703 exposed a separate difference on closing the selector during playback. Menu 62 restores the mechanical loop from silence to normal level over eight updates. R704 checked the input to the native position update. It uses the previous gain. R705 missed the second zero. The final code applies two zeros then 0.125 through 0.875 in eighths before returning to the regular game calculation. The nine-update adjustment runs only for a live attached source with an active sound handle and a current calculation. Stopping or leaving clears it. It changes the record object's final volume without changing the distance curve used by the song, the town theme or master volume.
+
+[R706 and R707](selector.md#touch-duration-and-drag-cancellation) matched the live record cue, pre-position volume, distance gain and pan at the indoor reference position. There is still a one-update difference in the internal detached position on Stop. Hardware output, off-reference release and audibility in the town mix remain open.

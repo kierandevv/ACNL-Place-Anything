@@ -143,6 +143,18 @@ Use `--cold Q R` to check the traces. R696 ends at 2,420 buffered rows, R697 at 
 
 R698 started with the saved 31 pieces and full pockets. Shuffle the remaining stereo at 510 and press Y at 930. Both towns entered action 41 at 931. B at 1100 returned to idle at 1112. The record, source index and playing handle stayed unchanged. Use Display from pocket 12 on the empty tile at 1800. The slot emptied at 1938 and all 32 actors became active. Return to the playing stereo and press Y at 2250. Pocket 12 received 2CFE at 2251, the fade began at 2258 and the player was silent at 2264. Travel away at 2480 and return at 2770. All 31 actors returned without restarting music. Use 3,080 rows in the R697 format. This retry did not save.
 
+## Touch duration and drag cancellation
+
+R699 exposed a one-update difference with four-update taps. R700 swept touch lengths on the phonograph. Indoor playback waited for release and outdoor playback used a fixed delay based on earlier five-update tests. R701 also found that dragging off a row could start it outdoors. R702 and R703 corrected both behaviors.
+
+Pressing a song row, Play, Stop or Back now highlights it. Lifting outside the original target cancels. Returning before release restores the selection. A touch that began on a blank row cannot select a song. An automatic shuffle transition cannot move the cursor during a pending touch. The physical button shortcuts keep their existing timing. Registration, removal prompts, paging and Shuffle have separate input paths.
+
+R706 opened the stereo at 280 after setting the guide bit at 261. Starting at 400, tap alternating song rows every 300 updates. Tap Stop 150 updates after each song press. Use the same duration for both touches, in order 1, 2, 3, 4, 5, 6, 10, 15, 25, 45, 70 and 110. Close at 4000 with a one-update or 45-update touch. The initial load starts 12 updates after release, later ones 18 after release and Stop begins fading six updates after release.
+
+R707 dragged between rows, out to blank space and from blank space to a song. None started playback. A normal touch at 1100 started song 0. From 1340 drag off the second row and back, then release at 1400. Song 3 was selected at 1418. Dragging off Stop kept it playing. Release Stop at 1900 and Play at 2140. The fade began at 1906 and reload at 2147. Drag off Back at 2860. The menu remained open until a valid release at 3180 returned the player to idle at 3204.
+
+Run `python tools/compare_selector.py A B C D --touch` on the local captures. Both runs contain 4,280 rows per profile. B and D are indoors at the reference position. Use the R610 format with words 8–13 replaced by relative X, depth, distance gain, calculated volume, volume before the position update and pan. Compare from update 360 through the end. Check music selection, playback state, handle presence, player action and live record cue throughout. Compare distance gain, pre-update volume and pan within 0.0001 while the record cue is live. See [sound results](stereo-mix.md#record-sound-after-closing-the-selector).
+
 ## Replay the checks
 
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.

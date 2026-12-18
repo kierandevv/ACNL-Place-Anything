@@ -45,19 +45,44 @@ int main() {
         assert(transition.poll(B::none,active)==B::none);
     };
     assert(transition.poll(B::stop,false)==B::none && !transition.remaining);
-    command(B::firstRow,false,16,B::firstRow);
+    command(B::firstRow,false,11,B::firstRow);
     transition.selected=true;
     command(B::stop,true,10,B::stop);
     command(B::stop,false,11,B::play);
     assert(transition.poll(B::firstRow,true)==B::none);
-    for (unsigned i=1;i<22;++i) {
+    for (unsigned i=1;i<17;++i) {
         assert(transition.poll(B::none,true)==B::none);
-        assert(transition.fadingRow()==(i==15));
+        assert(transition.fadingRow()==(i==10));
     }
     assert(transition.poll(B::none,false)==B::firstRow);
     assert(transition.poll(B::firstRow,true)==B::none);
-    command(B::close,true,28,B::back);
+    command(B::close,true,23,B::back);
     command(B::back,false,23,B::back);
+    for (B key : {B::firstRow, B::stop, B::close}) {
+        for (bool playing : {false, true}) {
+            RecordTransition tap;
+            tap.selected=true;
+            for (int i=0;i<110;++i) {
+                assert(tap.poll(i ? B::none : key,playing,key)==B::none);
+                assert(tap.highlight()==key && !tap.remaining);
+            }
+            assert(tap.poll(B::none,playing,B::cancel)==B::none);
+            assert(tap.highlight()==B::none);
+            assert(tap.poll(B::none,playing,key)==B::none);
+            assert(tap.highlight()==key);
+            assert(tap.poll(B::none,playing)==B::none);
+            assert(tap.remaining==(key==B::firstRow ? 17u : key==B::close ? 23u : playing ? 5u : 6u));
+        }
+        RecordTransition drag;
+        drag.selected=true;
+        drag.poll(key,true,key);
+        drag.poll(B::none,true,B(unsigned(B::firstRow)+1));
+        assert(drag.poll(B::none,true)==B::none);
+        assert(drag.touch==B::none && !drag.remaining && drag.highlight()==B::none);
+        drag.poll(key,true,key);
+        drag.poll(B::back,true,key);
+        assert(drag.touch==B::none && drag.pending==B::back);
+    }
     for (unsigned n=0;n<=songCount;++n) {
         uint32_t bits[3]={0,0,0xf8000000};
         for (unsigned j=0;j<n;++j) bits[j/32]|=1u<<(j%32);

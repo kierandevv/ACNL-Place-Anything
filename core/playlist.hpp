@@ -64,16 +64,42 @@ inline RecordButton recordTouch(unsigned x,unsigned y) {
 // when the previous row must fade out first. A close cancels queued work.
 struct RecordTransition {
     RecordButton pending=RecordButton::none;
+    RecordButton touch=RecordButton::none;
+    bool inside=false;
+    RecordButton highlight() const { return inside ? touch : pending; }
     unsigned remaining=0;
     bool selected=false;
     bool fadingRow() const {
         return selected && pending>=RecordButton::firstRow && remaining==7;
     }
-    RecordButton poll(RecordButton key,bool playing) {
+    // Contact is none on release, cancel in blank space and the hit
+    // button otherwise. A drag can return to its original target.
+    RecordButton poll(RecordButton key,bool playing,RecordButton contact=RecordButton::none) {
         using B=RecordButton;
+        bool released=false;
+        if (key==B::back) {
+            touch=B::none;
+            inside=false;
+        } else if (touch!=B::none) {
+            if (contact!=B::none) {
+                inside=contact==touch;
+                return B::none;
+            }
+            key=inside ? touch : B::none;
+            inside=false;
+            touch=B::none;
+            released=true;
+        } else if (!remaining && key==contact &&
+                   (key==B::close || key==B::stop || key>=B::firstRow)) {
+            if (key!=B::stop || playing || selected) {
+                touch=key;
+                inside=true;
+            }
+            return B::none;
+        }
         if (pending!=B::back && (key==B::back || key==B::close)) {
             pending=B::back;
-            remaining=key==B::close ? 28 : 23;
+            remaining=23;
             return B::none;
         }
         if (remaining) {
@@ -85,10 +111,10 @@ struct RecordTransition {
         if (key==B::stop) {
             if (!playing && !selected) return B::none;
             pending=playing ? B::stop : B::play;
-            remaining=playing ? 10 : 11;
+            remaining=playing ? (released ? 5 : 10) : (released ? 6 : 11);
         } else if (key>=B::firstRow) {
             pending=key;
-            remaining=selected ? 22 : 16;
+            remaining=selected ? 17 : 11;
         } else return key;
         return B::none;
     }

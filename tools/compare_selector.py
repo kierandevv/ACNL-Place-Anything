@@ -364,13 +364,48 @@ def full_shuffle(rows, right):
             raise ValueError(f'Unexpected active count at {t}')
 
 
+def touch_timing(house, town, drag):
+    if drag:
+        if any(row[5] for row in house[400:1117]):
+            raise ValueError('A drag to another row or blank space started a song')
+        if (house[1418][4] != 3 or house[1700][5] != 7
+                or house[1906][5] != 8 or house[2147][5] != 1
+                or house[3203][14] != 15 or house[3204][14] != 6):
+            raise ValueError('Missing drag, replay or close control')
+    else:
+        for i, width in enumerate((1, 2, 3, 4, 5, 6, 10, 15, 25, 45, 70, 110)):
+            start = 400 + i * 300
+            load = start + width + (18 if i else 12)
+            stop = start + 150 + width + 6
+            if (house[load-1][5] or house[load][5] != 1 or house[load+16][5] != 7
+                    or house[stop-1][5] != 7 or house[stop][5] != 8):
+                raise ValueError(f'Unexpected room timing for {width}-update touch')
+    for t in range(360, len(house)):
+        a, b = house[t], town[t]
+        if (a[4:6] != b[4:6] or bool(a[7]) != bool(b[7]) or a[14:] != b[14:]):
+            raise ValueError(f'Selector state or record sound at {t}')
+        if a[15]:
+            for col in (10, 12, 13):
+                x, y = struct.unpack('<ff', struct.pack('<II', a[col], b[col]))
+                if not abs(x - y) < .0001:
+                    raise ValueError(f'Record mix field {col} at {t}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
     parser.add_argument('--cold', nargs=2, type=Path, metavar=('Q', 'R'))
     parser.add_argument('--guide', action='store_true', help='Compare first use and early taps')
     parser.add_argument('--table', action='store_true', help='Compare near and far tabletop players')
+    parser.add_argument('--touch', action='store_true', help='Check stylus release and cancellation')
     args = parser.parse_args()
+    if args.touch:
+        for run in (706, 707):
+            for inside, outside in ((1, 0), (3, 2)):
+                name = f'Pa{run}.bin'
+                touch_timing(read(args.profiles[inside] / name, 4280),
+                             read(args.profiles[outside] / name, 4280), run == 707)
+        print('Touch durations, drag cancellation and record gain passed')
     if args.table:
         tabletop_models(args.profiles, 685, False)
         tabletop_models(args.profiles, 686, True)

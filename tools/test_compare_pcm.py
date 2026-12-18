@@ -27,6 +27,18 @@ class PcmTests(unittest.TestCase):
         self.assertEqual(lag, 345)
         np.testing.assert_allclose(scores, 1)
 
+    def test_isolated_stop(self):
+        song = (self.songs[0] * 1000).astype(np.int16)
+        room = np.pad(song, ((23, 0), (0, 0)))
+        room[353:363, 0] += 10
+        delay, tail = compare_pcm.tail_difference(song, room, 2, rate=100)
+        self.assertEqual(delay, 23)
+        np.testing.assert_array_equal(tail[:, 0], 10)
+        np.testing.assert_array_equal(tail[:, 1], 0)
+        room[514, 1] += 1
+        with self.assertRaises(ValueError):
+            compare_pcm.tail_difference(song, room, 2, rate=100)
+
     def test_wrong_song(self):
         self.rooms.reverse()
         with self.assertRaises(ValueError):

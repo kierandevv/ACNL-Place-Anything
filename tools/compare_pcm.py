@@ -85,17 +85,63 @@ def variants(town, house, other, start):
             raise ValueError('short excerpt inconclusive')
 
 
+def tail_difference(first, second, start, rate=RATE):
+    """Align on an active song, then isolate a difference bracketed by identical PCM."""
+    i = int(start * rate)
+    if i < rate or i + 5 * rate > min(len(first), len(second)):
+        raise ValueError('Incomplete stop window')
+    shift = align(first[i:i+rate], second[i:i+2*rate])
+    a = first[i-rate:i+4*rate].astype(np.int32)
+    b = second[i-rate+shift:i+4*rate+shift].astype(np.int32)
+    delta = b - a
+    edges = np.flatnonzero(delta.any(axis=1))
+    if not len(edges) or edges[0] < 2*rate or edges[-1] >= 3*rate:
+        raise ValueError('No isolated tail or unrelated background differences')
+    return shift, delta[edges[0]:edges[-1]+1]
+
+
+def record_tails(first, second):
+    # R699 indoor B/D. These ten anchors locate the two alternating
+    # song intros in B. The detached sound is panned fully left.
+    starts = (107.161, 114.275, 120.732, 127.651, 134.103, 141.022,
+              147.473, 154.392, 160.849, 167.763)
+    windows = []
+    for start in starts:
+        try:
+            shift, delta = tail_difference(first, second, start)
+        except ValueError as error:
+            print(f'{start}: excluded ({error})')
+            continue
+        if delta[:, 1].any() or len(delta) > RATE // 4:
+            print(f'{start}: excluded (right channel changed or long difference)')
+            continue
+        windows.append((shift, delta))
+    if len(windows) < 3:
+        raise ValueError('Fewer than three isolated stop differences')
+    shift, difference = windows[0]
+    if any(offset != shift or not np.array_equal(difference, other)
+           for offset, other in windows[1:]):
+        raise ValueError('Stop differences were not repeatable')
+    rms = np.sqrt(np.mean(difference[:, 0].astype(float)**2))
+    print(f'{len(windows)} isolated stops, offset {shift}, {len(difference)} frames, peak {abs(difference).max()}, '
+          f'left RMS {20*np.log10(rms / 32768):.2f} dBFS, right unchanged')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', type=Path, nargs=4, help='town1 house1 town2 house2, s16le stereo')
     parser.add_argument('--start', type=int, help='town excerpt start in seconds')
-    parser.add_argument('--variants', action='store_true', help='12 short cycles per pair')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--tails', action='store_true', help='R699 repeated stops in indoor B/D')
+    group.add_argument('--variants', action='store_true', help='12 short cycles per pair')
     args = parser.parse_args()
     a, b, c, d = map(read, args.files)
     for path, samples in zip(args.files, (a, b, c, d)):
         peaks = np.count_nonzero((samples == -32768) | (samples == 32767))
         print(f'{path.name}: {peaks} full-scale channel samples')
-    if args.variants:
+    if args.tails:
+        record_tails(b, d)
+    elif args.variants:
         for x, y, other in ((a, b, d), (c, d, b)):
             variants(x, y, other, 74 if args.start is None else args.start)
     else:

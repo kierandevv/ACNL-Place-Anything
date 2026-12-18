@@ -465,7 +465,24 @@ void bindTrack(u32 mgr,unsigned song) {
     }
 }
 
-unsigned pickupFade=0,reloadWait=0;
+unsigned pickupFade=0,reloadWait=0,recordResume=0;
+// Menu 62 brings the record loop back over eight updates. Scale
+// only its final gain, leaving the song and master faders alone.
+void resumeRecordLoop() {
+    const auto mgr=*reinterpret_cast<const u32*>(manager);
+    if (!mgr || !musicSource || !musicActive() || !matches(musicInstance+0x794,mgr+0x724)
+        || *reinterpret_cast<const u8*>(musicInstance+0x19)!=7) {
+        recordResume=0;
+        return;
+    }
+    const u32 obj=mgr+0x724;
+    // SetPosition consumes the previous gain before the mixer computes
+    // the next one. The first two handle updates both see zero.
+    const unsigned step=recordResume>8 ? 0 : 8-recordResume;
+    --recordResume;
+    if (!matches(obj+0x40,0) || (matches(obj+0x44,0) && matches(obj+0x48,0))) return;
+    *reinterpret_cast<float*>(obj+0x1C)*=float(step)*0.125f;
+}
 void stopStereo(u32 actor,int fadeFrames=0);
 bool musicUpdate() {
     // Only follow a shrinking source while it still owns its native slot.
@@ -517,6 +534,7 @@ bool musicUpdate() {
     const bool pickingRecord=selectingSong;
     finishServiceMenu();
     if (!pickingRecord) updateRecords();
+    if (recordResume) resumeRecordLoop();
     // The reach can end between input polls. Take over on the first
     // idle update, after the selector timer has already run.
     if (grip.pendingMenu && grip.stereo && grip.player && inTown() &&
@@ -538,7 +556,7 @@ bool musicUpdate() {
     return musicActive() || reinterpret_cast<bool(*)()>(0x692FB0)();
 }
 bool musicExit() {
-    pickupFade=reloadWait=0;
+    pickupFade=reloadWait=recordResume=0;
     mixStereo(false);
     recordTail=0;
     tailHeightChanged=false;
@@ -593,7 +611,7 @@ void stopStereo(u32 actor,int fadeFrames) {
         *reinterpret_cast<int*>(mgr+0x854)=-1;
         *reinterpret_cast<u8*>(mgr+0x860)=0;
     }
-    pickupFade=reloadWait=0;
+    pickupFade=reloadWait=recordResume=0;
     musicSource=0;
     currentSong=outdoor::noSong;
 }
@@ -667,7 +685,7 @@ void trackFinished(u32 mgr,const uint32_t* library) {
             if (panel.player) {
                 // An open confirmation owns its own record ID. Moving the
                 // cursor behind it cannot change which record is removed.
-                if (!panel.transition.remaining && !panel.request.load())
+                if (!panel.transition.remaining && panel.transition.touch==Button::none && !panel.request.load())
                     panel.list.follow(currentSong,next);
                 panel.refresh=true;
             }

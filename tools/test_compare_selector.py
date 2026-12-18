@@ -2,7 +2,7 @@
 import unittest
 
 from compare_selector import (EMPTY, check_reach, full_shuffle, guide, paging, registration, restart,
-                              shuffle, two_players)
+                              shuffle, touch_timing, two_players)
 
 
 class SelectorChecks(unittest.TestCase):
@@ -21,6 +21,22 @@ class SelectorChecks(unittest.TestCase):
         shuffle(rows, 3)
         with self.assertRaises(ValueError):
             shuffle(rows, 2)
+
+    def test_touch_drag_and_gain(self):
+        rows = [[0]*16 for _ in range(4280)]
+        rows[1418][4] = 3
+        rows[1700][5] = 7
+        rows[1906][5] = 8
+        rows[2147][5] = 1
+        rows[3203][14], rows[3204][14] = 15, 6
+        rows[3204][15] = 0x1000867
+        touch_timing(rows, rows, True)
+        for tick, field in ((440, 5), (1418, 4), (1906, 7), (3204, 12), (3204, 15)):
+            other = rows.copy()
+            other[tick] = rows[tick].copy()
+            other[tick][field] = 0x3f800000
+            with self.subTest(tick=tick, field=field), self.assertRaises(ValueError):
+                touch_timing(rows, other, True)
 
     def test_full_shuffle(self):
         rows = [[0]*16 for _ in range(3080)]
