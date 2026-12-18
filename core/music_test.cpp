@@ -3,6 +3,23 @@
 
 int main() {
     using namespace outdoor;
+    ThemeFade mix;
+    using Fade=ThemeFade;
+    assert(mix.update(1,true,0,true,0.f,0)==Fade::None);
+    assert(mix.update(1,true,0,true,1.f,4)==Fade::None);
+    assert(mix.update(1,true,0,false,1.f,0)==Fade::None);
+    assert(mix.update(1,true,96*96,true,1.f,0)==Fade::None);
+    assert(mix.update(1,true,95*95,true,1.f,0)==Fade::Lower);
+    assert(mix.update(1,true,127*127,true,Fade::quiet,0)==Fade::None);
+    assert(mix.update(1,true,128*128,true,Fade::quiet,0)==Fade::Restore);
+    assert(mix.update(1,false,0,true,Fade::quiet,0)==Fade::None);
+    assert(mix.update(1,true,0,true,1.f,0)==Fade::Lower);
+    assert(mix.update(1,false,0,true,0.f,0)==Fade::None && !mix.owner);
+    assert(mix.update(1,true,0,true,1.f,0)==Fade::Lower);
+    assert(mix.update(2,false,0,true,Fade::quiet,0)==Fade::None && !mix.owner);
+    assert(mix.update(2,true,0,true,1.f,0)==Fade::Lower);
+    assert(mix.update(2,false,0,true,Fade::quiet,0)==Fade::Restore);
+
     assert(stereo(38) && stereo(39) && stereo(40));
     assert(!stereo(37) && !stereo(41));
     assert(nextSong(nullptr,noSong)==noSong);

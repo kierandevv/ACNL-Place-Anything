@@ -162,6 +162,9 @@ def main():
             check_seats(data, args.indoor.read_bytes())
         details = list(catalog.checklist(data, rows))
         groups = list(catalog.representatives(details))
+        players = {int(r[0], 16) for r in details if r[5] == 'music player'}
+        if players != {0x2a5e, 0x2c46}.union(*catalog.STEREO_CYCLES):
+            raise ValueError('Stereo trials no longer cover the music player catalog')
         kinds = {row[3] for row in details}
         if kinds != set(catalog.CLASSES):
             raise ValueError('Catalog and interaction class list disagree')

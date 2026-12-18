@@ -4,7 +4,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 | Target | Azahar | Physical 3DS |
 |---|---|---|
-| EUR Welcome amiibo 1.5 | 17 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Audible output pending | Pending |
+| EUR Welcome amiibo 1.5 | 17 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Music identified in Azahar output for all 26 music players | Pending |
 | EUR original 1.5 | Provisional map, actual update needed | Awaiting first console log |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
@@ -244,7 +244,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
 - [x] Test two robo stereos, a full English playlist, empty last-page rows, source changes, pickup during shuffle, a natural track change after pickup and the last stereo leaving the scene.
 - [x] Compare [source position, distance gain and stereo balance](stereo-mix.md) with one and two players. Check withdrawal, transfer and stop.
-- [ ] Verify music playback in output captures and on physical speakers. Check elevation and other stereo models.
+- [x] Verify [recorded playback for all 26 music players](stereo-mix.md#recorded-music-player-output) against indoor audio and wrong-song controls.
+- [x] Reduce [town theme overlap](stereo-mix.md#town-theme-overlap) during nearby playback. Test distance thresholds, stop and a simulated native fade.
+- [ ] Check speakers on hardware, elevation, low-volume passages and model-specific sound effects.
 - [x] Check [blocked table and stereo restoration](ground-restore.md) after ground pickup and stepping away.
 - [x] Prevent [player displacement during restoration](ground-restore.md#player-clearance-on-return) at edges and corners. Verify the first eligible update and two dense routes.
 - [x] Restore after [weed pulling, hole filling, design removal and special pickups](field-actions.md). Check full-pocket cancellations and repeat with a free slot.

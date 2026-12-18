@@ -3,6 +3,30 @@
 #include "loan.hpp"
 
 namespace outdoor {
+// Only borrow an idle town-theme fade. Another native target or a delayed
+// return (e.g. a jingle) takes precedence. Separate radii prevent chatter.
+struct ThemeFade {
+    enum Action { None, Lower, Restore };
+    static constexpr float quiet=0.1875f;
+    uint32_t owner=0;
+
+    Action update(uint32_t sound,bool playing,float distanceSquared,
+                  bool themePlaying,float target,int delay) {
+        if (!sound || delay || owner!=sound || target!=quiet) owner=0;
+        if (!sound || delay) return None;
+        if (owner) {
+            if (playing && distanceSquared<128.f*128.f) return None;
+            owner=0;
+            return Restore;
+        }
+        if (playing && themePlaying && target==1.f && distanceSquared<96.f*96.f) {
+            owner=sound;
+            return Lower;
+        }
+        return None;
+    }
+};
+
 constexpr unsigned songCount=91;
 constexpr unsigned noSong=songCount;
 inline bool stereo(unsigned kind) { return family(kind)==Family::Stereo; }

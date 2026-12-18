@@ -411,7 +411,38 @@ void updateRecords();
 void resetRecords();
 void trackFinished(u32 mgr,const uint32_t* library);
 void finishSwitch();
+// Use the game's town theme fader. Leave the stereo and the shared sound
+// players alone. The existing music update runs on the game thread.
+void mixStereo(bool active) {
+    static outdoor::ThemeFade fade;
+    if (!active && !fade.owner) return;
+    const u32 sound=*reinterpret_cast<const u32*>(0x94D080);
+    if (!sound) { fade.owner=0; return; }
+    const u32 bgm=sound+0x754, fader=bgm+0xF4;
+    float distanceSquared=0;
+    bool playing=false;
+    if (active && *reinterpret_cast<const u8*>(musicInstance+0x19)==7) {
+        const u32 object=*reinterpret_cast<const u32*>(musicInstance+0x794);
+        const u32 mgr=*reinterpret_cast<const u32*>(manager);
+        if (mgr && object==mgr+0x724) {
+            const float x=*reinterpret_cast<const float*>(object+8);
+            const float z=*reinterpret_cast<const float*>(object+12);
+            distanceSquared=x*x+z*z;
+            playing=true;
+        }
+    }
+    const auto action=fade.update(sound,playing,distanceSquared,
+        *reinterpret_cast<const u8*>(bgm+0x14)==4,
+        *reinterpret_cast<const float*>(fader+8),
+        *reinterpret_cast<const int*>(bgm+0x108));
+    if (action==outdoor::ThemeFade::None) return;
+    const bool lower=action==outdoor::ThemeFade::Lower;
+    using SetTarget=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,float,int);
+    reinterpret_cast<SetTarget>(0x1B0B20)(fader,lower ? outdoor::ThemeFade::quiet : 1.f,lower ? 12 : 30);
+}
+
 bool musicUpdate() {
+    mixStereo(musicSource && musicActive());
     if (reachPlayer) {
         const auto player=reachPlayer;
         reachPlayer=0;
@@ -458,6 +489,7 @@ bool musicUpdate() {
     return musicActive() || reinterpret_cast<bool(*)()>(0x692FB0)();
 }
 bool musicExit() {
+    mixStereo(false);
     effectHeap=0;
     soundQueue=0;
     const bool active=musicActive();

@@ -37,3 +37,55 @@ For R564 place the listener at these offsets from the first stereo, starting at 
 For R568 face north 40 units south of the first stereo at 520. Repeat at 1080, using the second stereo if present. Hold the stick left at 640–652 and 1250–1262, right at 760–785 and 1370–1395 (1370–1388 in the two-stereo case). The checker compares 596–1739 without a time shift. It skips the forced repositioning update and the next update only.
 
 Use 1,800 rows of 16 little-endian words for each run. Record item ID, update, camera fade flag, player XZ, playback state, native source index, handle, sound object, relative X and depth, volume scale, distance gain, final gain, pan and surround. Store coordinates and gains as floats. For R566 use 1,600 rows of the R527 format with words 7–8 replaced by the fade flag and sound object pointer. Run `python tools/compare_stereo.py HOUSE_ONE TOWN_ONE HOUSE_TWO TOWN_TWO TABLE_TRACE CHILD_TRACE`. Supply directories containing Pa564.bin and Pa568.bin and the two Pa566.bin files. Keep raw traces local.
+
+## Recorded music player output
+
+On EUR Welcome amiibo 1.5, all 26 entries classified as music players in the local Item.bin checklist produced recognizable music in Azahar. We placed each on the floor via Display. The test driver supplied the registered song directly to the indoor manager or outdoor playback function. These checks cover the audio path after selection. The outdoor selector, handheld speakers, elevated terrain and model-specific effects still need separate comparisons.
+
+### Long recordings
+
+R569 used the robo stereo. R570 and R572 used the phonograph. Use the R564 offsets with only one player. Record song 0 in A (town) and B (house), then song 3 in C (town) and D (house). For each song, align the first eight seconds beginning at town second 88 to the house mix. Keep that sample offset for the next twelve two-second windows. The table shows median Pearson correlation for each channel in those held-out windows.
+
+| Run | Song 0 L / R | Song 3 L / R |
+|---|---|---|
+| R569 | .7385 / .6825 | .8265 / .7751 |
+| R570 | .5861 / .4962 | .7663 / .8087 |
+| R572 | .7158 / .5930 | .7363 / .6831 |
+
+The long test requires each median to reach .50 and exceed the separately aligned wrong-song control by .40. R570 fell short on one channel. R572 repeated the same route and passed. Every wrong-song median was within .007 of zero. Background sounds remain in both recordings. Correlation identifies common music but cannot establish equal loudness.
+
+### Short cycles
+
+R571 used the two ordered lists in `tools/catalog.py` (STEREO_CYCLES), one list per song, with the same four profile roles. Begin each 680-update cycle facing north 31 units south of the target. Open pockets at 15, touch slot 12 at 65 and press A at 120. The slot emptied at 138. Reposition at 260, start playback at 280, stop at 540, return to the pickup position at 548 and press Y at 560. Slot 12 was empty before the test driver cleared it again at 550. The original item returned at 561. Use the R564 trace format with the slot word in place of the camera flag and a cycle-relative update number.
+
+All 24 pairs matched through these transitions. The seven position and mixer fields matched bit for bit across all 5,856 playing updates (296–539). Before playback, the unpositioned sound object had scene-specific coordinates at 280 and the first cycle had a gain difference at 281.
+
+For each cycle align two seconds starting at town second 74 plus 22.75 per cycle, searching 24–34 seconds later in the house. Score the following three seconds independently per channel. Matching songs scored .2811–.9945 and the other song stayed within .030 of zero. The short check requires a .20 advantage over the control. These thresholds are regression checks for this fixture.
+
+### Running the checks
+
+Use muted, separate portable Azahar profiles with OpenGL and `--dump-video` to a private Matroska file per profile. Select mpeg4 video and pcm_s16le audio. Extract the original 32,728 Hz stereo stream without resampling, for example with `ffmpeg -i A.mkv -map 0:a:0 -c:a copy -f s16le A.pcm`. Keep the recordings local. The PCM checker uses NumPy.
+
+```
+python tools/compare_pcm.py A.pcm B.pcm C.pcm D.pcm
+python tools/compare_pcm.py --variants A571.pcm B571.pcm C571.pcm D571.pcm
+python tools/compare_music_players.py A571.bin B571.bin C571.bin D571.bin
+```
+
+## Town theme overlap
+
+Town music and the stereo can play together at full volume. R571 had 59 and 32 full-scale channel samples outdoors and none indoors. R573 repeated the short cycles outdoors with and without music. The playing runs reached full scale 67 and 47 times, the silent controls zero. A single full-scale value does not establish audible distortion. Some original peaks extended across several consecutive samples.
+
+The plugin now lowers only the town theme to 0.1875 over 12 native updates within 96 listener units. It restores the theme over 30 updates at 128 units or when the track stops. The gap avoids repeated fades at a boundary. These are design choices for outdoors. The [native theme manager](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Sound/dSoundBgmMgr.cpp#L432-L438) continues to apply the volume. The existing music update checks the target and any delayed return before using the game's fader. A new native target takes priority. This adds one four-byte owner, no new hook, allocation or audio bank. The stereo, ambient sounds and effects keep their own volume.
+
+| Trial | Playing routes | Full-scale samples per route |
+|---|---|---|
+| R575 same build, original mix | B, D | 64, 57 |
+| R575 experimental fade | A, C | 0, 0 |
+| R576 integrated fade | A, B, C, D | 1, 0, 0, 0 |
+
+R576 A had one isolated right-channel peak at 289.157 seconds. All 48 placements, playback intervals, theme changes and pickups matched the test schedule. Compared with the same R571 indoor excerpts, median correlations across the 12 models on each route improved from .571/.461 and .520/.419 in the R575 controls to .959/.940, .930/.918, .792/.745 and .770/.730 in R576. Repeat on physical hardware, across an hour change and during actual event music.
+
+To reproduce R576, run the R571 cycles in town for all four profiles, with A and B on song 0 and C and D on song 3. Replace the final seven trace words with theme value, target, remaining frames, return delay, theme state, source X and depth. Use `python tools/compare_music_players.py --fade A576.bin B576.bin C576.bin D576.bin`. For the PCM checker pair A and C with B571 and D571, then repeat using B and D as the town recordings.
+
+R577 used the R569 pairings, Z offset 31 and X offsets 0, 110, 144, 110 and 0 at updates 520, 750, 920, 1100 and 1320. Both town targets lowered at 597, returned at 922 and lowered again at 1322. The test driver requested a native fade to zero at 1430 and a 30-update delayed return at 1500. Both targets stayed at zero until 1530, lowered again at 1531 and returned at 1741 after stop. Both indoor targets stayed at 1. Both song checks passed and no channel reached full scale.

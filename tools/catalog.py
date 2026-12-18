@@ -113,6 +113,18 @@ OBSERVED = {
 }
 
 
+# R571, in capture order. See docs/stereo-mix.md for the two longer trials.
+STEREO_CYCLES = (
+    (0x2ADB, 0x2B82, 0x2C47, 0x2C48, 0x2C4E, 0x2C4F, 0x2C50, 0x2CFE,
+     0x2D8A, 0x2DAE, 0x2DEF, 0x2E94),
+    (0x2A4B, 0x2A95, 0x2C49, 0x2C4A, 0x2C4B, 0x2C4C, 0x2C4D, 0x2D61,
+     0x2E18, 0x2E96, 0x30A0, 0x30C5),
+)
+for cycle in STEREO_CYCLES:
+    for stereo in cycle:
+        OBSERVED.setdefault(stereo, 'music player | floor Display, direct playback, stop and Y pickup')
+
+
 def gate(kind, mounting, shape, item=0):
     # EUR .code 748374 and 7481CC, followed by Outdoor.cpp eligible().
     if not 0 < kind < 0x56:
