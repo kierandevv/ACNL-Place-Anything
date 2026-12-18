@@ -2,7 +2,7 @@
 
 **Tested configuration** — Azahar 2127.1, European Welcome amiibo 1.5, offline, with the pinned VapeCord checkout. [Move Furniture trials](#optional-move-furniture-on-azahar) cover both emulated console models. Physical hardware and other optional cheats remain unverified.
 
-The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 57 outdoor hooks against both editions of the Move Furniture address table.
+The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 58 outdoor hooks against both editions of the Move Furniture address table.
 
 ## Identify the executable first
 
@@ -40,7 +40,7 @@ For simultaneous use, keep stock VapeCord as the only plugin and use a separate 
 | Light switch function | 0x326B3C | 0x326B3C |
 | Move button | 0x325EEC | 0x325EEC |
 
-The 57 outdoor hooks share no patch addresses with these eight sites. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to compare both EUR columns and check callback assignments, activation and rollback. Add `--game path/to/update.app` for an instruction check against the supported EUR WA update. The five placement and handling calls must share one destination because the pinned callback caches the first target.
+The 58 outdoor hooks share no patch addresses with these eight sites. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to compare both EUR columns and check callback assignments, activation and rollback. Add `--game path/to/update.app` for an instruction check against the supported EUR WA update. The five placement and handling calls must share one destination because the pinned callback caches the first target.
 
 ## Optional Move Furniture on Azahar
 

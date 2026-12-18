@@ -726,6 +726,16 @@ bool profile() {
         guard(0x20E9B8,0x0094FD3B) &&
         guard(0x5719D4,0xE2801C07) &&
         guard(0x57201C,0xE2801C07) &&
+        guard(0x2B2AE8,0xE2807A0B) &&
+        guard(0x2B2AF0,0xE2877EDA) &&
+        guard(0x2B2AFC,0xEB1274B2) &&
+        guard(0x2B2B00,0xE2845B2F) &&
+        guard(0x2B2B0C,0xE2855F9A) &&
+        guard(0x2B2B5C,0xEB0AD944) &&
+        guard(0x2B2B60,0xE28500D4) &&
+        guard(0x2B2B68,0xEB0AD941) &&
+        guard(0x569074,0xE5D01014) &&
+        guard(0x74FDCC,0xE5D01014) &&
         guard(0x2C5410,0xEBFC8296) &&
         guard(0x2C54FC,0xEBFC825B) &&
         guard(0x324370,0xEBFB06BE) &&
@@ -2249,6 +2259,10 @@ bool input(u32 player) {
         if (actor) {
             itemId=requests[target].item&0xffff;
             const auto param=parameters(&requests[target].item);
+            if (param && binBusy(param[17],actor)) {
+                grip=Grip{};
+                return ok;
+            }
             // A side or rear tap ends with the ordinary short reach.
             // Queuing storage here would extend that clip for the drawer.
             if (param && outdoor::chest(param[17]) &&
@@ -2267,6 +2281,7 @@ bool input(u32 player) {
                     auto remaining=reinterpret_cast<u16*>(player+0x5C0);
                     if (*remaining==1) *remaining=0;
                 }
+                if (outdoor::disposal(param[17]) && menuIdle()) closeIdleMap();
                 grip.pendingMenu=actor;
                 return ok;
             }
@@ -2877,6 +2892,7 @@ void AddOutdoor(PluginMenu* menu) {
     actionHook.InitializeForMitm(0x19ADE0,reinterpret_cast<u32>(&putDown));
     labelHook.Initialize(0x19C490,reinterpret_cast<u32>(&setChoice)).SetFlags(USE_LR_TO_RETURN);
     choiceHook.Initialize(0x19C07C,reinterpret_cast<u32>(&offer)).SetFlags(USE_LR_TO_RETURN);
+    mapExitHook.Initialize(0x2B2AFC,reinterpret_cast<u32>(&mapFinished)).SetFlags(USE_LR_TO_RETURN);
     ftrStartHook.Initialize(0x2C5410,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     ftrUpdateHook.Initialize(0x2C54FC,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     instStartHook.Initialize(0x324370,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
@@ -2885,7 +2901,7 @@ void AddOutdoor(PluginMenu* menu) {
     stereoUpdateHook.Initialize(0x32D088,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
-    Hook* hooks[]={&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
+    Hook* hooks[]={&mapExitHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};

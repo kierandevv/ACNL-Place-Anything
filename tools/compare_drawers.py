@@ -9,16 +9,19 @@ from compare_display import blocks, edges
 ITEMS = {0x29E0, 0x29E1, 0x29EB, 0x29F6, 0x2A38, 0x2C3E, 0x2C6E}
 
 
-def read(path):
+def read(path, variants=False):
     result = {}
+    lengths = (520,) if variants else (1060, 1100)
     for rows in blocks(path.read_bytes()):
         item = rows[0][0]
-        if item not in ITEMS or item in result or len(rows) not in (1060, 1100):
+        if item in result or len(rows) not in lengths:
             raise ValueError(f'Unexpected storage trial {item:04X}')
         if rows[0][2] != item or rows[272][2] != 0x7FFE or rows[-1][2] != item:
             raise ValueError(f'Pocket transfer failed for {item:04X}')
         result[item] = rows
-    if result.keys() != ITEMS:
+    if variants and len(result) != 107:
+        raise ValueError('Expected 107 different storage models')
+    if not variants and result.keys() != ITEMS:
         raise ValueError('Expected seven dressers')
     return result
 
@@ -29,15 +32,19 @@ def compare(house, town, output):
                      'clip errors', 'state errors', 'menu errors', 'cue errors',
                      'gain errors', 'handle differences'))
     failed = False
-    for item in sorted(ITEMS):
+    if house.keys() != town.keys():
+        raise ValueError('Different sets of storage models')
+    for item in sorted(house):
         a, b = house[item], town[item]
         if len(a) != len(b):
             raise ValueError('Different test sequences')
         repeat = len(a) == 1100
         labels = ('early', 'long', 'normal') if repeat else ('front', 'rear', 'left', 'right')
+        if len(a) == 520:
+            labels = ('front',)
         for i, label in enumerate(labels):
             start = 272 + i * (240 if repeat else 170)
-            end = start + (215 if repeat else 155)
+            end = start + (123 if len(a) == 520 else 215 if repeat else 155)
             r, s = a[start:end], b[start:end]
             opens = repeat or i == 0
             for window in (r, s):
@@ -61,5 +68,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('house', type=Path)
     parser.add_argument('town', type=Path)
+    parser.add_argument('--variants', action='store_true', help='107 front-only captures')
     args = parser.parse_args()
-    sys.exit(compare(read(args.house), read(args.town), sys.stdout))
+    sys.exit(compare(read(args.house, args.variants), read(args.town, args.variants), sys.stdout))

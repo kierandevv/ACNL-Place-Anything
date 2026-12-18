@@ -75,7 +75,9 @@ inline bool gripOnPress(unsigned kind) {
 inline bool disposal(unsigned kind) { return kind==75 || kind==76; }
 inline bool fortune(unsigned kind) { return kind==49 || kind==54; }
 inline bool consoleGame(unsigned kind) { return kind==79 || kind==80; }
-// Disposal plays its lid cue immediately. Console and bamboo scripts
+// The two motorised bins ignore new taps until their own clip resets.
+inline bool compacting(unsigned kind,unsigned state) { return kind==76 && state==2; }
+// The open cue follows the lid. Console and bamboo scripts
 // start their own sound on the following actor update.
 inline unsigned serviceCueDelay(unsigned kind) {
     if (disposal(kind)) return 2;
@@ -112,6 +114,13 @@ inline DrawerMotion drawerMotion(unsigned kind) {
     case 26: return {159,21};
     default: return {};
     }
+}
+// Keep the timeout if the model never sends its open state.
+inline unsigned settledFrames(unsigned frames,unsigned age) {
+    return age<frames ? age+1 : frames;
+}
+inline unsigned storageRequestAge(DrawerMotion motion) {
+    return motion.frames+(motion.clip==183);
 }
 enum class Cue { wait, take, cancel };
 inline Motion pickupClip(bool top) { return top ? Motion::pickupTop : Motion::pickup; }

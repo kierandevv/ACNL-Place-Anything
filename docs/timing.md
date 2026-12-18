@@ -4,6 +4,8 @@ Azahar, EUR Welcome amiibo 1.5, isolated copies of a 32-piece town. Count the fi
 
 ## Storage
 
+The [full variant sweep](variants.md) extends these seven examples and supersedes the single class 26 timing for other models.
+
 Before this change every outdoor dresser opened menu 0x3D on update 21. The outdoor map fade was part of the delay. The house uses different opening times for each type of drawer.
 
 | Class | Items (hex) | House first menu | Town first menu | Both clear |

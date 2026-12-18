@@ -2,6 +2,8 @@
 
 ## Interactions through Display
 
+Check [dialogue and variant tests](variants.md) for repeated taps, full pockets and different door lengths.
+
 Repeat the [storage, launcher and audio checks](timing.md) at the same player offsets and record scenery and menu fades separately.
 
 Follow the [paired Display protocol](display.md#repeat-the-audit). Check the short reach on a rear tap separately from a long grab. Compare the same pocket item, starting state, approach, tap duration and angle. Record menu and sound timing separately from the player animation.

@@ -30,6 +30,15 @@ bool requestStorage() {
     return reinterpret_cast<bool(*)()>(gameSite(0x6D201C))();
 }
 
+void closeIdleMap() {
+    auto request=reinterpret_cast<volatile u8*>(0x94FD25);
+    if (*request==2) *request=0;
+}
+
+bool binBusy(unsigned kind,u32 actor) {
+    return kind==76 && outdoor::compacting(kind,*reinterpret_cast<const u8*>(actor+0x834));
+}
+
 // The four-state dresser method is specific to this ModuleFtr build.
 bool drawerPose(unsigned slot,u32 actor,bool opening) {
     if (!actor || slot>=previewSlots || readyActor(slot)!=actor || !furnitureLinked()) return false;
@@ -68,8 +77,7 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
     }
     // Start the normal map close with the short drawer. UpdateMap
     // consumes request 0. Leave pending transitions and map flags alone.
-    auto request=reinterpret_cast<volatile u8*>(0x94FD25);
-    if (kind==23 && *request==2) *request=0;
+    if (kind==23 || kind==26) closeIdleMap();
     chestSlot=slot;
     chestActor=actor;
     drawerAge=0;
@@ -93,10 +101,10 @@ struct SpecialService {
     unsigned slot=0,kind=0;
     outdoor::Disposal selection{};
     unsigned startDelay=0;
+    bool ending=false;
 
     void beginEffect() const {
         if (outdoor::disposal(kind)) {
-            phase(1);
             reinterpret_cast<void(*)(u32)>(0x5719D4)(actor);
         } else {
             signal(4);
@@ -190,8 +198,25 @@ bool serviceAnimation(u32 actor,u32 next) {
     return special.valid() && special.phase(next);
 }
 
+// The town map and its list share an exit animation. Advance the
+// paired controllers only during these short services. Native code
+// still unbinds the layout and releases the menu request.
+Hook mapExitHook;
+bool mapFinished(u32 map) {
+    const auto done=reinterpret_cast<bool(*)(u32)>(gameSite(0x74FDCC));
+    const auto step=reinterpret_cast<void(*)(u32)>(0x569074);
+    unsigned extra=0;
+    if (chestPlayer && special.actor && outdoor::disposal(special.kind)) extra=4;
+    else if (chestPlayer && chestActor && drawer.clip==159 && drawerPending && drawerAge==2) extra=3;
+    for (unsigned i=0;i<extra && !done(map);++i) {
+        step(map);
+        step(map+0x19C);
+    }
+    return done(map);
+}
+
 void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
-    if (chestPlayer || !menuIdle() || !inTown()) { event=Busy; return; }
+    if (chestPlayer || !menuIdle() || !inTown() || binBusy(kind,actor)) { event=Busy; return; }
     special={};
     special.actor=actor;
     special.slot=slot;
@@ -219,6 +244,7 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
     }
     // The room starts these actor cues one tick after the reach ends.
     // Keep menu ownership and the disposal snapshot on the original tick.
+    if (outdoor::disposal(kind)) special.phase(1);
     special.startDelay=outdoor::serviceCueDelay(kind);
     if (!special.startDelay) special.beginEffect();
 }
@@ -239,6 +265,10 @@ bool finishSpecial() {
             !registered(special.actor)) return true;
         if (outdoor::consoleGame(special.kind)) {
             if (consoleState()>=2) return false;
+            if (special.kind==80 && !special.ending) {
+                special.ending=true;
+                return false;
+            }
             special.detach();
             if (special.valid()) special.signal(14);
             return true;
@@ -252,6 +282,11 @@ bool finishSpecial() {
         // Unlike a pocket menu, dialogue can be active while menuIdle is true.
         if (*reinterpret_cast<const u8*>(special.actor+0x839)!=5 ||
             *reinterpret_cast<const u32*>(special.actor+0x834)!=0) return false;
+        // The game consumes the final zero countdown on the next poll.
+        if (!special.ending) {
+            special.ending=true;
+            return false;
+        }
         if (!special.valid()) return true;
         special.signal(14);
         special.phase(3);
@@ -273,7 +308,9 @@ bool finishSpecial() {
     const bool confirmed=special.selection.confirmed(*storage().bag,result,mask);
     const bool removed=confirmed && reinterpret_cast<bool(*)()>(0x20E8DC)();
     if (removed && special.kind==75) reinterpret_cast<void(*)(u32)>(0x57201C)(special.actor);
-    special.phase(removed && special.kind==76 ? 2 : 0);
+    const bool compact=removed && special.kind==76;
+    if (special.phase(compact ? 2 : 0) && compact)
+        reinterpret_cast<bool(*)(u32,u32,float)>(gameSite(0x570320))(special.actor,0x1F,-10.f);
     if (!removed && result==1) event=Changed;
     return true;
 }
@@ -299,7 +336,12 @@ void finishServiceMenu() {
                readyActor(chestSlot)==chestActor) {
         // Keep the normal storage menu and standing action. The indoor
         // player action handlers live in an unloaded module in town.
-        if (drawerPending && (!menuIdle() || drawerAge>=drawer.frames)) {
+        // Class 26 uses the generic reach. The model determines when
+        // the door stops. Reuse its measured duration on the way back.
+        if (drawerPending && drawer.clip==159 && drawerAge>=2 &&
+            *reinterpret_cast<const u8*>(chestActor+0x834)==3)
+            drawer.frames=outdoor::settledFrames(drawer.frames,drawerAge);
+        if (drawerPending && (!menuIdle() || drawerAge>=outdoor::storageRequestAge(drawer))) {
             drawerPending=false;
             if (!menuIdle() || !requestStorage()) event=Declined;
         }

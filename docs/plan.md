@@ -234,7 +234,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match the theremin state changes on two taps. Compare seven switch models using both live audio handles.
 - [x] Align menu onset for four drawer classes, restore launcher travel and compare furniture distance gain and stereo pan. See [R359–372](timing.md).
 - [x] Match [drawer settling and cue gain](timing.md#matching-the-drawer-and-its-sound) on all seven dressers, including repeated opens. Track handle release separately.
-- [ ] Check full dialogue paths, physical audio output and untested individual variants. Check hardware separately.
+- [x] Sweep all 107 dresser IDs and compare the distinct class 26 door lengths. See [variant checks](variants.md).
+- [x] Dismiss all eight handheld variants, the Wii U, both banking machines, the manual, the stone, bamboo grass and the phone, then recover each from the ground.
+- [ ] Verify manual reader entry with the system applet present. Check remaining choices, physical audio output and other families separately.
 
 ## Automated comparisons
 
@@ -251,7 +253,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Repeat the dresser control with a fresh indoor placement.
 - [x] Confirm cancellation on all eight trash containers in the EUR WA lab. Discard one item with the trash can and two with the trash bin. Check cancellation after confirmation.
 - [x] Check two Lovely Phone calls, bamboo grass and the instruction manual outdoors. Confirm dialogue closes and furniture can be picked up.
-- [ ] Check the remaining trash models with confirmed disposal, including special lid effects. Test restricted items, full pockets, different residents and persistence across a save.
+- [x] Confirm disposal on [all eight trash models](variants.md#disposal), including full pockets, interrupted compaction and pickup.
+- [ ] Check restricted items, different residents, saved disposal and the three-update outdoor picker delay.
 - [x] Dismiss both Bellpoint variants and verify the Gossip Stone gives a tip and can be picked up.
 - [x] Deposit and withdraw 123 Bells with the town Bellpoint using touch controls. Compare both balances after each transfer and recover the machine.
 - [x] Test a one-Bell deposit and withdrawal, cancellation after amount entry and an empty-account withdrawal on the in-store model.

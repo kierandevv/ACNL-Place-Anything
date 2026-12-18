@@ -47,6 +47,13 @@ int main() {
             assert(!consolePhase(84,script,next));
         }
     for (unsigned kind:{49,54,56,75,76,83,84}) assert(gripFrames(kind)==5 && menuGrip(kind));
+    assert(storageRequestAge(drawerMotion(23))==10);
+    assert(storageRequestAge(drawerMotion(25))==12);
+    for (unsigned age : {6u,10u,13u,20u,21u}) {
+        const auto length=settledFrames(21,age);
+        assert(length==(age==21 ? 21 : age+1));
+        assert(settledFrames(length,age+1)==length);
+    }
     assert(drawerMotion(23).clip==179 && drawerMotion(23).frames==10);
     assert(drawerMotion(24).clip==181 && drawerMotion(24).frames==16);
     assert(drawerMotion(25).clip==183 && drawerMotion(25).frames==11);
@@ -58,6 +65,8 @@ int main() {
         assert(consoleGame(k)==(k==79 || k==80));
         assert(scripted(k)==(k==56 || k==83 || k==84));
         assert(fortune(k)==(k==49 || k==54));
+        for (unsigned phase=0;phase<4;++phase)
+            assert(compacting(k,phase)==(k==76 && phase==2));
         assert(disposal(k)==(k==75 || k==76));
     }
     assert(gripFrames(38)==5 && gripFrames(23)==6 && gripFrames(45)==6);
