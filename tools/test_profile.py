@@ -29,6 +29,15 @@ class ProfileTests(unittest.TestCase):
         for addr in re.findall(r'(?:reinterpret_cast<[^;\n]*?>|Hook.Initialize)\((0x[0-9A-Fa-f]{6})[),]', source):
             self.assertFalse(0x6b09f0 < int(addr, 16) < 0x83a000, addr)
 
+    def test_stereo_pose_checks(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / 'plugin/Services.inc').read_text()
+        pose = source.split('void stereoPose(', 1)[1].split('void stopStereo(', 1)[0]
+        checks = re.findall(r'matches\((0x\w+),(0x\w+)\)', pose)
+        self.assertEqual(len(checks), 10)
+        for addr, value in checks:
+            self.assertEqual(verify.profile_words().get(int(addr, 16)), int(value, 16), addr)
+
     def test_unique_mappings(self):
         words = verify.profile_words()
         for audio, stats in ((0, 0), (0, 40), (40, 40)):

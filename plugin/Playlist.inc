@@ -528,10 +528,10 @@ void finishRegistration(u32 player) {
         panel.transition.selected=true;
         event=Registered;
     } else if (result==1) event=Invalid;
-    else {
-        // After cancel, the room accepts B 38 polls after the first B.
-        // The native picker owns 21 of those. Drain the remaining 17
-        // exactly like entry so a held touch cannot select a song.
+    // Both cancellation and a successful registration have 17 updates
+    // left after the picker hands back control. Duplicate warnings and
+    // rejected transfers have their own paths.
+    if (panel.prompt==Prompt::none && (result!=1 || panel.autoplay!=outdoor::noSong)) {
         panel.entering=true;
         panel.opening=17;
     }
@@ -563,6 +563,12 @@ void updateRecords() {
     const bool valid=inv.bag && resident(inv)==layout.key && readyActor(slot)==actor &&
                      loans[slot].intact(inv) && menuIdle();
     if (valid) {
+        // The new record starts loading on the first update after
+        // transfer, while the list is still returning from the picker.
+        if (panel.autoplay!=outdoor::noSong) {
+            playFromPanel(panel.autoplay,false);
+            panel.autoplay=outdoor::noSong;
+        }
         if (panel.opening) {
             if (--panel.opening) {
                 // Prepare the returning player's list while input is still
@@ -581,10 +587,6 @@ void updateRecords() {
             auto& flags=*reinterpret_cast<u8*>(reinterpret_cast<u32>(inv.bag)-0x6BD0+0x5725);
             panel.prompt=outdoor::openGuide(flags);
             if (panel.prompt==Prompt::guide) panel.promptWait=12;
-        }
-        if (panel.autoplay!=outdoor::noSong) {
-            playFromPanel(panel.autoplay,false);
-            panel.autoplay=outdoor::noSong;
         }
         if (panel.refresh) publishRecords(inv);
         if (panel.entering && panel.visible) panel.entering=false;

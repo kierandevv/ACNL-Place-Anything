@@ -19,7 +19,9 @@ def header(pixels, town):
         pixels = np.roll(pixels, 240-int(black[0]), axis=1)
     rgb = pixels[:, :240].T[::-1]
     if town:
-        mask = rgb == ((18 << 11) | (40 << 5) | 18)
+        # Disabled Shuffle for two tracks, then enabled after registration.
+        mask = ((rgb == ((18 << 11) | (40 << 5) | 18))
+                | (rgb == ((2 << 11) | (22 << 5) | 11)))
     else:
         mask = ((rgb >> 11) < 10) & ((rgb & 31) >= 9) & (((rgb >> 5) & 63) < 35)
     lines = np.flatnonzero(mask.sum(axis=1) > 125)
