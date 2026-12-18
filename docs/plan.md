@@ -265,7 +265,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Check adjacent seating with another resident and scripted movement during stand-up.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
-- [ ] Validate public buildings, villager doors and new construction on other town layouts.
+- [ ] Protect the [observed building approaches](engine.md#r168788--building-approaches), verify Re-Tail from a grounded start and validate public buildings, villager doors and new construction on other town layouts.
 - [x] Check [moving villagers during throws and northward pushes](navigation.md#throw-and-push) and verify passage after moving the player clear.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [x] Verify [all 26 large models after pushing and turning](wide.md#large-furniture-across-cold-restarts), including cold restarts, a player occupying the footprint, full pockets, a successful retry and a second cold boot. Verify open and closed 303A separately.

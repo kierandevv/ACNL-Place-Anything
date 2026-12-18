@@ -1334,3 +1334,11 @@ Run `python tools/compare_camera.py A B C D` with Pillow installed and each lett
 R1411 held both buttons for 1, 3, 5, 6, 8, 10, 12, 16, 20 and 30 updates from update 360 at intervals of 240. Each profile saved seven images. R1412 and R1413 repeated ten fixed holds per profile and exchanged the durations. A and C used six updates first, B and D used five first. A/B loaded both extra animation banks. C/D kept only bank 0. The five-update holds produced 0 images in 40 attempts and the six-update holds produced 40 in 40. Both conditions behaved alike, so no change to the game's input handling was needed.
 
 These three runs used 2,900 samples each. The checker uses original trace and JPEG modification times to assign files 33–49 to the three runs. Preserve timestamps when copying these private captures. It checks that all 68 additional photos decode and that the heap and bank readings match the cold trials.
+
+## R1687–88 — Building approaches
+
+EUR Welcome amiibo 1.5 on isolated Azahar. In build a2a15af leave the two centre tiles south of entrances clear. The placement predicate allowed both on the nine villager houses (IDs 08 through 10 hex), town hall 50 and station 54. The player house 00 correctly blocked both. These probes test placement eligibility, not a claim that a door was irreversibly blocked.
+
+Read the regular structure list. For each anchor sample five columns centred on X and rows Z through Z+4 before approaching. Start 48 world units south of the centre facing north, walk and press A. R1687 A, V and Y entered rooms 3, 38 and 2 respectively. Walk south out of each room. All three returned through action 72 and settled 48 units south of centre within 0.1 units on both axes. R1687 B, C, D, U and R1688 A, B, C, D, U reached action 15 in front of the villager houses. They did not change rooms. Exclude R1687 Z and R1688 V, Y, Z from Re-Tail evidence. The player position reverted to the player house before A. Repeat with a grounded approach and verify the room ID.
+
+The 16 trace words are building ID, sample, room, input, clip, anchor X and Z, wall mask, permitted cell mask, house access mask, indoor count, player XYZ float bits, yaw and action. Read the centre bit (4) at samples 26 and 27 for the two entrance cells. R1687 has 2,400 samples per profile and R1688 has 960.
