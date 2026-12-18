@@ -24,6 +24,7 @@ bool listenerReady=false;
 u32 switchActor=0;
 u32 reachPlayer=0;
 u16 reachYaw=0;
+outdoor::ReactionEnd reactionEnd;
 unsigned switchSlot=0;
 // A single local grip can move one floor piece. A pickup may outlive
 // its slot during the shrink, so retain its bounds separately.
@@ -155,7 +156,7 @@ struct Grip {
     outdoor::GripWait startup{};
     bool waiting=false;
     bool simpleSwitch=false;
-    bool alignReach=false;
+    bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
 Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
@@ -354,6 +355,7 @@ const StageInfo* moduleInfo(u32 stage) {
     for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
     reachPlayer=0;
+    reactionEnd={};
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
     progress.store(0);
@@ -1548,6 +1550,14 @@ bool cornerExit(const u32* item) {
     return reinterpret_cast<bool(*)(const u32*)>(gameSite(0x768D5C))(item);
 }
 
+// ItemIndoor byte 4 selects front-only use. Check the tapped actor,
+// including its own rotation when it sits on top of a table.
+bool usableSide(u32 player,const Arg& piece) {
+    const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&piece.item);
+    return indoor && outdoor::interactionSide(indoor[4],piece.rotation,
+        *reinterpret_cast<const u16*>(player+0x2E));
+}
+
 // Outdoor A branch. Use the actor's own state transition with the same
 // sentinel arguments as its initializer. No ModuleIndoor action dispatch.
 void interact(u32 player,unsigned i,u32 actor) {
@@ -1579,6 +1589,7 @@ void interact(u32 player,unsigned i,u32 actor) {
     if (group==Family::Instrument) return;
     // Contact owns entry, including approach direction, height and exit.
     if (group==Family::Seat) return;
+    if (!usableSide(player,piece)) return;
     // Dispatch after the native actor update, as in the house. Starting
     // in the input hook advances the animation and loop cutoff one tick.
     switchSlot=i;
@@ -1599,6 +1610,7 @@ bool press(u32 player,u32 checkOnly) {
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (checkOnly) return true;
+    if (reactionEnd.busy()) return true;
     if (topMotion.actor || pickupCue.actor) return true;
     if (!grip.player) {
         grip.player=player;
@@ -1619,14 +1631,24 @@ bool press(u32 player,u32 checkOnly) {
         if (param && outdoor::gripOnPress(param[17])) {
             // Instruments start with the reach. Other switches wait for release
             // so a drag cannot also toggle the furniture.
-            grip.simpleSwitch=outdoor::family(param[17])==outdoor::Family::Switch ||
+            const bool align=target==i && outdoor::floorReach(param[17],param[23]&15);
+            if (align) {
+                const auto approach=approachAtPress(player,actor);
+                if (approach==outdoor::Approach::outside) {
+                    grip=Grip{};
+                    return false;
+                }
+                grip.reachOnly=approach==outdoor::Approach::reach;
+            }
+            grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
-            if (outdoor::family(param[17])==outdoor::Family::Instrument) playNote(hit);
+            if (!grip.reachOnly && outdoor::family(param[17])==outdoor::Family::Instrument &&
+                usableSide(player,requests[target])) playNote(hit);
             const auto id=requests[target].item&0xffff;
-            if (playMotion(player,Motion::hold,outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17])) &&
-                target==i && outdoor::reactsToTrigger(id)) {
+            const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
+            if (playMotion(player,Motion::hold,frames) && align) {
                 grip.alignReach=true;
-                alignReaction(player,actor,0);
+                alignReach(player,actor,0);
             }
         }
     }
@@ -2253,6 +2275,8 @@ bool input(u32 player) {
         entryFade=false;
         if (!loading) reconcile(player);
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
+        if (reactionEnd.busy() || action==196)
+            reactionEnd.update(action,*reinterpret_cast<const u16*>(player+0x8CA));
         if (!outdoor::sittingAction(action)) sittingActor=0;
         if (!loading && !grip.actor && used.load() && action==13) walkToSeat(player);
         else contactSeat={};
@@ -2285,6 +2309,14 @@ bool input(u32 player) {
         grip.hold.done=false;
         playMotion(player,Motion::hold,7);
     };
+    if (grip.finishReach) {
+        if (ok && inTown() && traces[i].actor.load()==gripActor && readyActor(i)==gripActor &&
+            *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+            *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
+            alignReach(player,gripActor,grip.hold.ticks+2,true);
+        grip=Grip{};
+        return ok;
+    }
     if (grip.turnRemaining) {
         consume();
         if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor)) grip=Grip{};
@@ -2397,7 +2429,8 @@ bool input(u32 player) {
     if (grip.alignReach && !grip.hold.done && grip.hold.ticks<11 &&
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
-        alignReaction(player,gripActor,grip.hold.ticks+1);
+        alignReach(player,gripActor,grip.hold.ticks+1,
+                   !held && outdoor::warmsHands(requests[i].item&0xffff));
     // Keep the two-poll minimum reach even on a one-poll tap.
     if (!held && grip.simpleSwitch && !grip.hold.ticks) {
         ++grip.hold.ticks;
@@ -2435,7 +2468,7 @@ bool input(u32 player) {
                 !outdoor::chest(param[17]) &&
                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
                 auto remaining=reinterpret_cast<u16*>(player+0x5C0);
-                if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,outdoor::warmsHands(itemId));
+                if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
                 else if (*remaining==1) *remaining=0;
             }
             if (service && reaching) {
@@ -2443,7 +2476,7 @@ bool input(u32 player) {
                 grip.pendingMenu=actor;
                 return ok;
             }
-            interact(player,target,actor);
+            if (!grip.reachOnly) interact(player,target,actor);
         } else event=WaitForActor;
     }
     // A contact-only target can still transition to a long grab.
@@ -2488,6 +2521,9 @@ bool input(u32 player) {
         }
     }
     if (held || drag.active()) consume();
+    else if (gesture==Gesture::tap && grip.alignReach && grip.hold.ticks<10 &&
+             (grip.reachOnly || (!outdoor::warmsHands(itemId) && !outdoor::reactsToTrigger(itemId))))
+        grip.finishReach=true;
     else grip=Grip{};
     return ok;
 }

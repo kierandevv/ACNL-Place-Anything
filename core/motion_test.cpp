@@ -69,6 +69,26 @@ int main() {
             assert(compacting(k,phase)==(k==76 && phase==2));
         assert(disposal(k)==(k==75 || k==76));
     }
+    for (unsigned kind:{1,2,3,4,6,7,8,9,10,41,42,45,46,48,57,58,59,60,61,63}) {
+        assert(floorReach(kind,0));
+        for (unsigned shape=1;shape<5;++shape) assert(!floorReach(kind,shape));
+    }
+    for (unsigned kind:{5,16,23,35,39,47,49,51,56,75,79})
+        assert(!floorReach(kind,0));
+    assert(approachAt(14,31)==Approach::use);
+    assert(approachAt(-14,31)==Approach::use);
+    assert(approachAt(14.01f,31)==Approach::outside);
+    assert(approachAt(-14.01f,31)==Approach::outside);
+    assert(approachAt(0,32)==Approach::reach);
+    assert(approachAt(0,32.01f)==Approach::outside);
+    assert(approachAt(0.25f,31.18f)==Approach::use);
+    assert(approachAt(0.25f,31.24f)==Approach::reach);
+    assert(approachAt(0,31.31f)==Approach::use);
+    assert(approachAt(0,31.35f)==Approach::reach);
+    assert(approachAt(0,0)==Approach::outside);
+    assert(approachAt(NAN,31)==Approach::outside);
+    assert(approachAt(0,NAN)==Approach::outside);
+    assert(std::abs(reachShift(14,0)-1.22034f)<0.0001f);
     for (float start:{-6.f,-3.f,0.f,3.f,6.f}) {
         float x=start;
         for (unsigned i=0;i<12;++i) {
@@ -78,7 +98,19 @@ int main() {
         }
         assert(x==0);
     }
-    assert(!reachShift(9,1) && !reachShift(-9,0) && !reachShift(2,12));
+    assert(!reachShift(16,1) && !reachShift(-16,0) && !reachShift(2,12));
+    ReactionEnd end{};
+    end.update(196,159);
+    assert(!end.busy());
+    end.update(196,619);
+    assert(end.busy());
+    for (unsigned i=1;i<=3;++i) {
+        end.update(6,12);
+        assert(end.busy()==(i<=2));
+    }
+    end.update(196,619);
+    end.update(13,14);
+    assert(!end.busy());
     assert(reactsToTrigger(0x2B22) && !reactsToTrigger(0x2B23));
     assert(warmsHands(0x2B36) && warmsHands(0x2C19) && warmsHands(0x2C1A));
     assert(!warmsHands(0x2C44) && !warmsHands(0x2B35) && !warmsHands(0x2C1B));

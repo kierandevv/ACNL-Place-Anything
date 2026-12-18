@@ -23,7 +23,15 @@ bool loadPose(u32 tableAddr,u32 stageHeap) {
 }
 
 using PlayPose=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u8,float,float,float,float,float,u8);
-void alignReaction(u32 player,u32 actor,unsigned tick) {
+outdoor::Approach approachAtPress(u32 player,u32 actor) {
+    const auto pos=reinterpret_cast<const float*>(player+20);
+    const auto point=reinterpret_cast<const float*>(actor+0x2E0);
+    const u16 axis=u16((*reinterpret_cast<const u16*>(player+46)+0x2000)&0xC000);
+    const int side=(axis&0x4000) ? 2 : 0;
+    const float depth=(point[2-side]-pos[2-side])*(axis&0x8000 ? -1.f : 1.f);
+    return outdoor::approachAt(point[side]-pos[side],depth);
+}
+void alignReach(u32 player,u32 actor,unsigned tick,bool last=false) {
     auto pos=reinterpret_cast<float*>(player+20);
     auto yaw=reinterpret_cast<u16*>(player+46);
     const u16 axis=u16((*yaw+0x2000)&0xC000);
@@ -31,7 +39,20 @@ void alignReaction(u32 player,u32 actor,unsigned tick) {
     if (turn < -4096 || turn > 4096) return;
     const auto point=reinterpret_cast<const float*>(actor+0x2E0);
     const int side=(axis&0x4000) ? 2 : 0;
-    pos[side]+=outdoor::reachShift(point[side]-pos[side],tick);
+    const int forward=2-side;
+    const float sign=(axis&0x8000) ? -1.f : 1.f;
+    const float gap=(point[forward]-pos[forward])*sign-31.f;
+    const float lateral=point[side]-pos[side];
+    // Decide on press. A wide approach does not change to linear
+    // interpolation when its final steps get close to the centre.
+    if (!tick) grip.linearReach=gap>0 || lateral*lateral<=0.1f;
+    if (grip.linearReach && gap>=0 && gap<=1.f && lateral>=-14.f && lateral<=14.f) {
+        const float weight=1.f/float(tick<10 ? 10-tick : 1);
+        pos[side]+=lateral*weight;
+        pos[forward]+=sign*gap*weight;
+        if (last) pos[forward+3]=pos[forward];
+    } else pos[side]+=outdoor::reachShift(lateral,tick);
+    if (last && lateral) pos[side+3]=pos[side];
     // Action 196 quantizes its own target in steps of 256. Finish
     // the smaller indoor approach step after that action updates.
     if (turn) {
@@ -59,7 +80,9 @@ void reactToTrigger(u32 actor) {
     using Angle=u16 (__attribute__((pcs("aapcs-vfp"))) *)(float,float);
     const u16 yaw=reinterpret_cast<Angle>(0x5657F0)(delta[0],delta[2]);
     using Start=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u16,u8,const u16*,float,u8,s16,int);
-    reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,1,0,-1);
+    // Outdoor action 196 otherwise lets the next A press cancel the
+    // reaction and ring the bell again before the indoor clip ends.
+    reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,0,0,-1);
 }
 
 bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr) {

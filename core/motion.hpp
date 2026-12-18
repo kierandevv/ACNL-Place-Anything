@@ -99,13 +99,43 @@ inline bool warmsHands(uint16_t item) {
     return item==0x2B36 || item==0x2C19 || item==0x2C1A;
 }
 inline bool reactsToTrigger(uint16_t item) { return item==0x2B22; }
-// Approximate action 98's lateral approach over the first twelve
-// updates. Only the single-cell reaction uses this until other pivot
-// types have matching approach traces. Never step toward the object.
+// Indoor furniture cannot start a new reach on the first two idle
+// updates after the bell. Other interactions keep their normal input.
+struct ReactionEnd {
+    unsigned remaining=0;
+    bool busy() const { return remaining!=0; }
+    void update(unsigned action,uint16_t clip) {
+        if (action==196 && clip==uint16_t(Motion::reaction)) remaining=3;
+        else if (action==6 && remaining) --remaining;
+        else remaining=0;
+    }
+};
+// Action 98 slides sideways toward the centre of the contact cell.
+// A multi-cell actor or tabletop child need not share that pivot.
+inline bool floorReach(unsigned kind,unsigned shape) {
+    if (shape) return false;
+    switch (family(kind)) {
+    case Family::Trigger: return kind==3 || kind==4;
+    case Family::Switch: case Family::Motor: case Family::Opening:
+    case Family::Effect: case Family::Metronome: case Family::Instrument:
+    case Family::Clock: case Family::Compass: case Family::Decor: return true;
+    default: return false;
+    }
+}
+// Hitting the reach envelope does not guarantee a switch. A small
+// gap can play the reach without firing the actor's tap callback.
+enum class Approach { outside, reach, use };
+inline Approach approachAt(float side,float depth) {
+    if (!(side>=-14.f && side<=14.f && depth>0 && depth<=32.f)) return Approach::outside;
+    const float gap=depth-31.f;
+    if (gap<=0 || side*side+gap*gap<=0.1f) return Approach::use;
+    return Approach::reach;
+}
 inline float reachShift(float lateral,unsigned tick) {
-    if (tick>=12 || !(lateral>=-8.f && lateral<=8.f)) return 0;
+    if (!lateral || tick>=12 || !(lateral>-16.f && lateral<16.f)) return 0;
     if (tick==11) return lateral;
-    return lateral*0.875f/float(tick<10 ? 10-tick : 1);
+    const float span=16.f*float(tick<10 ? 10-tick : 1);
+    return 14.f*lateral/__builtin_sqrtf(span*span+lateral*lateral);
 }
 inline int gripFrames(unsigned kind) {
     // Dialogue and playlist entry finish the reach one update before

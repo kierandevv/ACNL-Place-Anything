@@ -1,0 +1,83 @@
+"""Check the four off-centre drag sequences of paired movement captures."""
+import argparse
+import csv
+import math
+from pathlib import Path
+import struct
+import sys
+
+from compare_display import blocks
+
+# Direction held, initial animation, furniture state, final furniture yaw.
+MOVES = ((0x40000000, 162, 4, 0), (0x80000000, 160, 5, 0),
+         (0x20000000, 165, 3, 0xc000), (0x10000000, 164, 3, 0))
+
+
+def value(word):
+    number = struct.unpack('<f', struct.pack('<I', word))[0]
+    if not math.isfinite(number):
+        raise ValueError('Invalid coordinate')
+    return number
+
+
+def capture(path):
+    result = {}
+    for rows in blocks(path.read_bytes()):
+        item = rows[0][0]
+        if (item in result or len(rows) != 1340 or rows[0][2] != item or
+                rows[-1][2] != item or rows[-1][9]):
+            raise ValueError(f'Duplicate, partial or failed pickup for {item:04X}')
+        actor = rows[272][9]
+        x, z = map(value, rows[272][6:8])
+        offset = value(rows[272][10])-x
+        windows = []
+        for i, (stick, clip, state, yaw) in enumerate(MOVES):
+            start = 272 + i*240
+            w = rows[start:start+215]
+            if (abs(offset) != 10 or value(w[0][10])-x != offset or
+                    value(w[0][11])-z != (-1 if i == 1 else 31)):
+                raise ValueError(f'Obstructed approach for {item:04X} movement {i}')
+            for j, r in enumerate(w):
+                held = int(j < 74 or (i >= 2 and 100 <= j < 105))
+                if 25 <= j < 34:
+                    held |= stick
+                if not actor or r[9] != actor or r[2] != 0x7ffe or r[8] or r[15] != held:
+                    raise ValueError(f'Invalid input or actor at {item:04X} movement {i} +{j}')
+            if (w[27][4] != clip or w[32][12] != state or w[-1][14] != yaw or
+                    value(w[-1][6]) != x or value(w[-1][7]) != z-(32 if i == 0 else 0)):
+                raise ValueError(f'Failed movement {i} for {item:04X}')
+            windows.append(w)
+        result[item] = windows
+    return result
+
+
+def report(house, town, output):
+    if not house or house.keys() != town.keys():
+        raise ValueError('Missing paired model')
+    writer = csv.writer(output, lineterminator='\n')
+    writer.writerow(('item', 'clip differences', 'player yaw differences', 'actor phase differences',
+                     'switch differences', 'actor yaw differences', 'max player error', 'max actor error'))
+    failed = False
+    for item in sorted(house):
+        a, b = house[item], town[item]
+        pairs = [(x, y) for left, right in zip(a, b) for x, y in zip(left, right)]
+        diffs = [sum(x[k] != y[k] for x, y in pairs) for k in (4, 5, 12, 13, 14)]
+        errors = []
+        for base in (10, 6):
+            error = 0
+            for axis in range(2):
+                delta = value(a[0][0][6+axis])-value(b[0][0][6+axis])
+                error = max(error, max(abs(value(x[base+axis])-value(y[base+axis])-delta)
+                                       for x, y in pairs))
+            errors.append(error)
+        writer.writerow((f'{item:04X}', *diffs, *(f'{e:.6f}' for e in errors)))
+        failed |= any(diffs) or max(errors) > .001
+    return int(failed)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('house', type=Path)
+    parser.add_argument('town', type=Path)
+    args = parser.parse_args()
+    sys.exit(report(capture(args.house), capture(args.town), sys.stdout))

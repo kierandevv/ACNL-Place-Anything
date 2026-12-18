@@ -1,0 +1,47 @@
+# Reaching furniture from four sides
+
+Tests use separate copies of the EUR Welcome amiibo 1.5 save in Azahar. Place a single-cell model from pocket 12 at X 240, Z 368 in the house and X 1296, Z 944 in the town. R424 also tried Z 400. Existing furniture there shifted the western approach from +6 to +1. Exclude blocked approaches rather than measuring the displacement as a plugin error.
+
+## Findings
+
+R425 measured the judge's bell (2B22) from four sides. The earlier eight-unit limit left larger offsets untouched outside. At fourteen units the player turned far enough away that the second tap missed. The house moved the player toward the centre on every approach. At the normal contact distance of 31 the measured lateral step fits `14*d/sqrt(d*d+(16*n)^2)` for remaining displacement d and remaining interpolation updates n, initially ten. The earlier linear approximation omitted the curvature. Preserve the collision origin on the last step when returning to idle. The special reaction takes over one update sooner than an ordinary switch.
+
+The R426 automatic washer and several TVs responded even from the rear in town. Item.bin alone did not explain the difference. ItemIndoor.bin has a five-byte record per item. Bit 3 of byte 4 distinguishes the front-only controls in this sample. Read the target's indoor record at use time. Keep the reach animation on every side and gate the actual switch or instrument note. The desktop TV (2F28) is an important exception to a blanket TV rule. In R427 both scenes accepted it on all four sides. The automatic washer (2C40), 2A6C and the toy piano (2ED6) responded only at the front.
+
+## Results
+
+[Four-side measurements](reach.csv) cover 61 models and 488 taps per scene. The 60-model R431 sweep included every one of the 39 front-only single-cell floor models in the reader's classes, with examples of unrestricted furniture and passive clocks. R435 added the campfire and repeated 2B36, 2B22, 2A6C and 2ED6 after fixing the final approach step. All 61 matched player clip, facing, switch changes and note starts. The peak position difference was 0.000153 game units. One instrument (2BE3) had a live handle on four different samples. Audible mixing is still open.
+
+The left-side activity on 301C was a delayed reset to idle at update 218 in both scenes. Its original front activation was still running when the left test started. The long effect masks the results of some subsequent taps. R437 put the front last. Both scenes stayed idle on the rear and sides, then activated on the front. The two-cell-wide bonfire 2C1A in R435 used the wrong approach fixture and is excluded. It needs a multi-cell comparison. R426 also saw the internal byte toggle indoors on 29E5, a decoration that the plugin deliberately excludes from power persistence. Investigate visible effects and sounds before changing the passive filter.
+
+R435 also compared six models at the +14 boundary on every side. Both scenes matched clips, facing, switch state and pickup on 2A6C, 2B22, 2B36, 2B39, 2C40 and 2F28. The largest position error was 0.000107. Repeat this comparison using `--offset 14`.
+
+## Capture and replay
+
+Use `python tools/compare_reach.py --catalog Item.bin --indoor ItemIndoor.bin --house house.bin --town town.bin`. Add `--require-front` to reject an incomplete set of front-only models in the selected classes. Use the 16-word [Display format](display.md#repeat-the-audit) with words 5–7 recording player yaw and integer actor X and Z. Words 10 and 11 hold the player's X and Z float bits. Record the switch byte in 13 and the presence of an instrument voice in 14. Use switch offset +0x834 except +0x83C for class 8, +0x8DC for class 42 and +0x836 for class 48. Instrument voice is at audio +0xA4.
+
+Record 2,060 updates. Approach from the front, back, left and right starting at tick 260 and every 420 ticks thereafter. Stand 31 units from the pivot with a six-unit lateral offset in positive X or Z. Press A for five polls at +12 and +202. Return to the front at 1,940 and request pickup at 1,958. The reader compares 378 samples per side, beginning on the first A poll. A response letter indicates activity on that side. A dash means no change. Sound handle lifetime and actual audible output are separate measurements.
+
+## Reach distance
+
+R427 found that moving the player 15 units to either side still activated the outdoor bell. Indoors the player stayed idle. R428 tested ten offsets at sixteen depths. R429 refined the boundaries on the judge's bell and 2B39. The last accepted sideways displacement was 14 and the last accepted depth was 32. Offsets 14.01 and depths 32.01 did not start a reach. These distances are measured from the pivot in game units. Ordinary contact is at depth 31.
+
+R430 found a separate decision between playing the reach and using the item. At depth 31.25 the player activated it on centre but missed at a lateral offset of 0.25. At depth 31.18 both worked. The measured transition fits a squared distance of 0.1 from the contact point when there is a gap. This is an empirical model. During that approach both coordinates move over ten updates. Once in contact, the game uses lateral alignment instead.
+
+For the distance grid move the indoor pivot one tile to X 240, Z 336. The earlier Z 368 setup in R432 obstructed six starting positions per profile at the largest depths. Use `python tools/compare_distance.py house.bin town.bin` for the five-poll bell grid and add `--long` for nine polls on 2B39. Start with the same placement as above. At tick 260, then every 180 ticks, move to each position in the tool's DEPTH and LATERAL lists, with lateral varying fastest. Press A at +12. Return to the front at 29,060 and press Y at 29,078. Record 29,180 rows. The 28-unit approach deliberately overlaps the collision margin. Town pushes the player back before the tap and the house corrects it on the first reach update. Compare motion after that correction and include the initial sample in the clip and state comparisons.
+
+R436 repeated [both complete distance grids](reach-distance.csv). Each had 94 idle, 47 reach and 19 use outcomes in both scenes. Across 320 pairs the player clip, facing angle and object state matched at every sampled update. The position test still returns a failure at a threshold of 0.001 game units. Four idle trials per scene pair began at depth 28 with lateral offsets ±14.01 or ±15. Outdoor collision pushed the player out to 31 before input. Indoor collision left those rejected approaches at 28. The remaining 52 flagged pairs had errors up to 0.003815, mostly while approaching from a small gap. Keep these measurements separate from normal grabs at depth 31.
+
+## Moving from an offset
+
+R433 repositioned the player before the judge's bell reaction finished. The next input interrupted the animation at different times and the outdoor character turned while the indoor character walked. R434 waited for idle and tested eight models. R437 removed the forced reposition during the reaction. A second A press 60 polls after the first still cut off the outdoor reaction and rang the bell twice. The indoor reaction completed uninterrupted.
+
+[R434](reach-movement.csv) pushed north, pulled back and turned both ways on 2A6C, 2B22, 2C40 and 2ED6 starting ten units right of centre. It repeated the sequence on 2F28, 2B39, 2C1B and 2AF9 starting ten units left. A tap after each turn checked the newly exposed side. Across 32 movements all player clips, yaw, furniture phases, switch bytes and furniture angles matched. Peak X or Z differences were 0.000061 on the player and 0.000031 on the actor. All eight returned to pockets.
+
+Run `python tools/compare_drag.py house.bin town.bin` per offset. Record 1,340 updates per item. Use the reach format except words 6 and 7 now contain the actor float bits and 14 contains the actor yaw. At tick 260 and every 240 ticks through 980, face north 31 units south of the current pivot and apply the lateral offset. Hold A at +12 through +85, applying the stick from +37 through +45. In order use up, down, left and right. Tap again at +112 through +116 after turns only. Return to the original centred front at tick 1,220 and press Y at 1,238. The reader compares the 215 updates beginning with A in each movement.
+
+## Consecutive bell presses
+
+R438 tested the native action 196 cancellation argument. Setting it to zero let clip 619 run to completion while A was pressed again. The second tap used to break the pose after as few as ten polls. At forty polls it could replay the bell as well. R439 checked the transition back to idle. A gap of 91 or 92 polls still triggered a second outdoor reach. Indoors the first successful repeat in this sequence was at 93. The plugin now ignores a new outdoor furniture press through the first two idle updates after clip 619. It clears the counter on other actions and scene teardown. This does not add a timer to ordinary switches.
+
+R440 used three placements on each side of centre (±6 units). After Display, repeat the four approach windows in back, left, right, front order. The first press starts at +12. For each placement use the next four repeat delays, in order, from 10, 40, 60, 80, 88, 89, 90, 91, 92, 93, 94 and 95 polls. Each press lasts five polls. Compare 378 updates per window. Across 24 pairs the player clip, facing and actor state matched, and the maximum position error was 0.000153. All six pairs returned the bell to pockets. Test movement input and pickup during the reaction separately.

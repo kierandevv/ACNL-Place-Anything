@@ -167,10 +167,13 @@ inline Target front(int x, int z, uint16_t angle) {
     const unsigned dir = angle >> 12;
     return {x+dx[dir], z+dz[dir], uint8_t((((dir+2)&15)/4+2)&3)};
 }
-// The native drawer interaction starts only from the front. Use the
-// placement yaw convention so both cells of a wide front remain usable.
+// Bit 3 in ItemIndoor byte 4 restricts use to the furniture's front.
+// Use the placement yaw convention so both cells of a wide front work.
+inline bool interactionSide(uint8_t flags,uint8_t rotation,uint16_t yaw) {
+    return !(flags&8) || front(0,0,yaw).rotation==rotation;
+}
 inline bool drawerApproach(uint8_t rotation,uint16_t yaw) {
-    return front(0,0,yaw).rotation==rotation;
+    return interactionSide(8,rotation,yaw);
 }
 
 }
