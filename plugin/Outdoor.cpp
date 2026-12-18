@@ -22,6 +22,8 @@ u32 walkRevision=1;
 float listener[3]{};
 bool listenerReady=false;
 u32 switchActor=0;
+u32 reachPlayer=0;
+u16 reachYaw=0;
 unsigned switchSlot=0;
 // A single local grip can move one floor piece. A pickup may outlive
 // its slot during the shrink, so retain its bounds separately.
@@ -152,6 +154,8 @@ struct Grip {
     outdoor::Drag drag{};
     outdoor::GripWait startup{};
     bool waiting=false;
+    bool simpleSwitch=false;
+    bool alignReach=false;
     bool upper=false;
 } grip;
 Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
@@ -349,6 +353,7 @@ const StageInfo* moduleInfo(u32 stage) {
     untilPoll=1;
     for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
+    reachPlayer=0;
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
     progress.store(0);
@@ -419,15 +424,62 @@ void loadSamples(u32 loader,u32 heap,u32 chunk) {
     for (auto bank:effectsData::banks)
         set(loader,bank.file,block+effectsData::waveBytes+bank.offset);
 }
+alignas(32) uint8_t tracks[effectsData::trackBytes]{};
+void disposeTracks(u32,u32,void*) {
+    reinterpret_cast<void(*)(void*,u32,u32)>(0x4D3F30)(tracks,sizeof(tracks),0);
+}
+
+// Called only from the village group request on the sound worker.
+// Read and validate the directory before reserving device memory.
+// The first shared command buffer is unused until this job completes.
+void prepareExtension(u32 loader,u32 heap,u32 chunk) {
+    using namespace outdoor::effectsData;
+    const auto methods=*reinterpret_cast<const u32* const*>(loader);
+    const auto allocator=*reinterpret_cast<const u32* const*>(heap);
+    const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
+    const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
+    if (get(loader,extensionFile) || get(loader,sequences[0].file)) return;
+    for (unsigned i=1;i<=trackCount;++i)
+        if (get(loader,672+i)) return;
+    const auto read=reinterpret_cast<int(*)(u32,u32,void*,int,u32,u32)>(0x1413E8);
+    if (read(loader,extensionFile,commands,prefix,0,chunk)!=int(prefix) ||
+        read(loader,extensionFile,tracks,trackBytes,prefix,chunk)!=int(trackBytes) ||
+        !extensionValid(commands,tracks)) return;
+
+    using Alloc=u32(*)(u32,u32,decltype(&disposeTracks),void*);
+    if (!reinterpret_cast<Alloc>(0x4D3FD8)(heap,32,disposeTracks,nullptr)) return;
+    const auto block=reinterpret_cast<u32(*)(u32,u32)>(allocator[2])(heap,packedBytes);
+    if (!block || (block&31)) return;
+    const int rest=packedBytes-prefix;
+    if (read(loader,extensionFile,reinterpret_cast<void*>(block+prefix),rest,
+             prefix+trackBytes,chunk)!=rest || effectHeap.load()!=heap) return;
+    auto group=reinterpret_cast<uint32_t*>(block);
+    __builtin_memcpy(group,commands,prefix);
+    u32 offsets[trackCount];
+    for (unsigned i=1;i<=trackCount;++i) offsets[i-1]=entry(group,i)[2]-0x538;
+    compact(group);
+    reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,packedBytes);
+    // Native group processing skips external references after entry 0.
+    // Publish the CPU commands first, then let the original loader
+    // register the remaining sequences, banks and waves normally.
+    for (unsigned i=1;i<=trackCount;++i) {
+        const auto row=entry(group,i);
+        set(loader,row[0],reinterpret_cast<u32>(tracks)+offsets[i-1]);
+    }
+    set(loader,extensionFile,block);
+}
+
+
 bool loadSequence(u32 data,u32 id,u32 flags,u32 chunk,u32 heap) {
     if (heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000 &&
-        outdoor::sharedEffect(id)) {
-        flags=1;
+        (id==0x06000006 || outdoor::sharedEffect(id))) {
+        if (id!=0x06000006) flags=1;
         const u32 loader=data+12;
         const auto methods=*reinterpret_cast<const u32* const*>(loader);
         if (methods[4]==gameSite(0x773574) && methods[2]==gameSite(0x773314) &&
             (*reinterpret_cast<const u32* const*>(heap))[2]==0x4D3F74) {
-            for (const auto& seq:effectsData::sequences) {
+            if (id==0x06000006) prepareExtension(loader,heap,chunk);
+            else for (const auto& seq:effectsData::sequences) {
                 if (seq.id!=id || !loadCommands(loader,heap,chunk,seq)) continue;
                 if (id==outdoor::effects[2]) loadSamples(loader,heap,chunk);
                 return true;
@@ -457,8 +509,10 @@ bool stageAudioGroup(u32 mask,u32 stage) {
     if (!regular && mask==0x200016 && !stage && soundStage &&
         matches(0x952CA4,soundStage) && Game::GetGameMode()==Game::OFFLINE) {
         const u32 loader=*reinterpret_cast<const u32*>(0x94CD20);
+        if (loader) effectHeap=*reinterpret_cast<const u32*>(loader+0x24);
         if (loader && reinterpret_cast<int(*)(u32,u32,u32)>(0x2BCF14)(loader,0x06000006,4)>=0)
             soundQueue=1;
+        else effectHeap=0;
     }
     return regular;
 }
@@ -833,6 +887,13 @@ bool profile() {
         guard(0x4D3F44,0xE3A01006) &&
         guard(0x4D3FD8,0xE92D41F0) &&
         guard(0x4D4008,0xEBFFFEDD) &&
+        guard(0x5657F0,0xEEB01AC0) &&
+        guard(0x5657F4,0xED9F2A69) &&
+        guard(0x569EA8,0xED902A00) &&
+        guard(0x5C1BE0,0xE52DE004) &&
+        guard(0x5C1BF0,0xEB000BE7) &&
+        guard(0x5C1C28,0xE3A01E26) &&
+        guard(0x5C1C2C,0xEB0317AF) &&
         guard(0x12CB98,0xE92D43F8) &&
         guard(0x12CBA8,0xE59D4020) &&
         guard(0x11C7EC,0xE59F134C) &&
@@ -1382,7 +1443,15 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
         if (!changed) event=Declined;
         return;
     }
+    if (changed && trigger && outdoor::reactsToTrigger(itemId))
+        reactToTrigger(actor);
     if (changed && !trigger) {
+        // The native routine checks the player's pose and owns the
+        // animation lock. Saved power restoration returns above.
+        const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
+        if (outdoor::warmsHands(piece.item&0xffff) && clips[4*608] && clips[4*609] &&
+            clips[4*608]!=clips[4*12] && clips[4*609]!=clips[4*12])
+            reinterpret_cast<bool(*)()>(0x5C1BE0)();
         layout.pieces[recordIndex[i]].power=next==(pose ? int(states-2) : 1) ? 2 : 1;
         dirty=true;
     }
@@ -1550,8 +1619,15 @@ bool press(u32 player,u32 checkOnly) {
         if (param && outdoor::gripOnPress(param[17])) {
             // Instruments start with the reach. Other switches wait for release
             // so a drag cannot also toggle the furniture.
+            grip.simpleSwitch=outdoor::family(param[17])==outdoor::Family::Switch ||
+                              outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (outdoor::family(param[17])==outdoor::Family::Instrument) playNote(hit);
-            playMotion(player,Motion::hold,outdoor::gripFrames(param[17]));
+            const auto id=requests[target].item&0xffff;
+            if (playMotion(player,Motion::hold,outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17])) &&
+                target==i && outdoor::reactsToTrigger(id)) {
+                grip.alignReach=true;
+                alignReaction(player,actor,0);
+            }
         }
     }
     return true;
@@ -2318,8 +2394,23 @@ bool input(u32 player) {
         auto remaining=reinterpret_cast<u16*>(player+0x5C0);
         if (*remaining<2) *remaining=2;
     }
-    const auto gesture=grip.hold.update(held,stamp[16]);
+    if (grip.alignReach && !grip.hold.done && grip.hold.ticks<11 &&
+        *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+        *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
+        alignReaction(player,gripActor,grip.hold.ticks+1);
+    // Keep the two-poll minimum reach even on a one-poll tap.
+    if (!held && grip.simpleSwitch && !grip.hold.ticks) {
+        ++grip.hold.ticks;
+        return ok;
+    }
+    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch);
     itemId=requests[i].item&0xffff;
+    if (gesture==Gesture::cancel && grip.simpleSwitch && grip.hold.ticks>=outdoor::grabFrames &&
+        *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+        *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+        auto remaining=reinterpret_cast<u16*>(player+0x5C0);
+        if (*remaining==1) *remaining=0;
+    }
     if (gesture==Gesture::tap) {
         const int target=surfaceTarget(i);
         const auto actor=target<0 ? 0 : readyActor(target);
@@ -2338,16 +2429,16 @@ bool input(u32 player) {
                 grip=Grip{};
                 return ok;
             }
-            if (param && outdoor::menuGrip(param[17]) &&
-                *reinterpret_cast<const u8*>(player+0x1A9)==196) {
-                // A sustained grip keeps two frames in reserve. On release
-                // let the native player update finish the final frame before
-                // dialogue. Drawers continue the reach into their own clip.
-                if (!outdoor::chest(param[17]) &&
-                    *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
-                    auto remaining=reinterpret_cast<u16*>(player+0x5C0);
-                    if (*remaining==1) *remaining=0;
-                }
+            const bool reaching=*reinterpret_cast<const u8*>(player+0x1A9)==196;
+            const bool service=param && outdoor::menuGrip(param[17]);
+            if (reaching && (service || grip.simpleSwitch) && param &&
+                !outdoor::chest(param[17]) &&
+                *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+                auto remaining=reinterpret_cast<u16*>(player+0x5C0);
+                if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,outdoor::warmsHands(itemId));
+                else if (*remaining==1) *remaining=0;
+            }
+            if (service && reaching) {
                 if (outdoor::disposal(param[17]) && menuIdle()) closeIdleMap();
                 grip.pendingMenu=actor;
                 return ok;

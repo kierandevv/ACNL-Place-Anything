@@ -42,28 +42,54 @@ inline uint32_t hash(const uint8_t* data,unsigned size) {
     return h;
 }
 
+// Keep the first sequence in place so the native group reader takes
+// the embedded path. Move files 673..699 to CPU memory. The 289 file
+// IDs, remaining contents and group dependency list stay in order.
+constexpr unsigned extensionFile=2199,extensionBytes=0xFF060;
+constexpr unsigned prefix=0x20C0,trackBytes=0xA2A0,trackCount=27;
+constexpr unsigned packedBytes=extensionBytes-trackBytes;
+static_assert(prefix<=sequences[0].size,"Group header scratch exceeds first command buffer");
+inline bool extensionValid(const uint8_t* info,const uint8_t* tracks) {
+    return hash(info,prefix)==0x2201DCA7 && hash(tracks,trackBytes)==0xA1B22AF5;
+}
+inline uint32_t* entry(uint32_t* group,unsigned index) {
+    return group+0x954/4+index*4;
+}
+inline void compact(uint32_t* group) {
+    group[3]=packedBytes;
+    group[10]-=trackBytes; // FILE length
+    group[12]-=trackBytes; // INFX offset
+    group[0x1B84/4]-=trackBytes;
+    for (unsigned i=1;i<289;++i) {
+        auto row=entry(group,i);
+        if (i<=trackCount) row[2]=~0u;
+        else row[2]-=trackBytes;
+    }
+}
+
+
 // Compact group 5 without changing bank indices or transcoding audio.
-// Wave 49 is unrelated to these banks and stays absent.
+// Keep waves 40 through 53 and 57 through 61 in their original slots.
 constexpr uint32_t groupFile=2198,waveFile=2245;
-constexpr unsigned waveBytes=0xFC00,bytes=waveBytes+0x600;
+constexpr unsigned waveBytes=0x189A0,bytes=waveBytes+0x900;
 struct Slice { unsigned offset,size; };
 constexpr Slice slices[]={
-    {0x16E0,0x440},{0x363E0,0xD060},{0x455C0,0x2760},
-    {0xB25A0,0x240},{0xB1C60,0x3C0}
+    {0x16E0,0x440},{0x363E0,0x11940},{0x5B580,0x6C20},
+    {0xB25A0,0x540},{0xB1C60,0x3C0}
 };
 struct Bank { unsigned file,offset; };
-constexpr Bank banks[]={{1611,0x1A0},{1612,0},{1615,0xA0},{1529,0x240}};
+constexpr Bank banks[]={{1611,0x1A0},{1612,0},{1615,0xA0},{1529,0x540},{1536,0x240},{1628,0x2E0},{1629,0x440}};
 static_assert(slices[0].size+slices[1].size+slices[2].size==waveBytes &&
               waveBytes+slices[3].size+slices[4].size==bytes,"Sound archive layout mismatch");
 inline bool pack(uint32_t* header) {
-    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0xB7F485FE) return false;
+    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0x559F5E8D) return false;
     header[3]=waveBytes;
     header[10]=header[0x424/4]=waveBytes-0x420;
-    header[0x48/4]=54;
-    for (unsigned i=0;i<54;++i) {
+    header[0x48/4]=62;
+    for (unsigned i=0;i<62;++i) {
         auto row=header+0x4C/4+i*3;
-        if (i<40 || i==49) { row[1]=~0u; row[2]=0; }
-        else row[1]-=i<49 ? 0x348C0 : 0x36A40;
+        if (i<40 || (i>=54 && i<57)) { row[1]=~0u; row[2]=0; }
+        else row[1]-=i<54 ? 0x348C0 : 0x48120;
     }
     return true;
 }

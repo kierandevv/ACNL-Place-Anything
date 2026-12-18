@@ -20,7 +20,8 @@ inline void remap(Choice& c) {
 
 enum class Gesture { wait, tap, grab, cancel, turnLeft, turnRight, push, pull };
 // The indoor MOVE_FTR reach runs for 18 updates before HOLD_WAIT.
-// Keep a shorter tap cutoff so releasing a partial drag cannot toggle a TV.
+// The press hook consumes the first poll. An ordinary switch accepts
+// release up to poll 17. Keep the shorter cutoff for menu services.
 constexpr unsigned tapLimit=8, grabFrames=18;
 // A restored actor can be visible before it can safely be moved.
 // Count the reach while waiting, but never queue a direction or a tap.
@@ -32,6 +33,12 @@ struct GripWait {
         return ready ? GripGate::ready : GripGate::wait;
     }
 };
+// Poll 17 still switches, but the normal reach runs through the
+// change to HOLD_WAIT. A warming action replaces it immediately.
+inline unsigned reachTail(unsigned ticks,bool warming) {
+    if (warming || ticks>=grabFrames) return 0;
+    return ticks==grabFrames-2 ? 2 : 1;
+}
 struct Hold {
     unsigned ticks=0;
     bool done=false;
@@ -40,11 +47,11 @@ struct Hold {
         done=false;
         blocked=direction;
     }
-    Gesture update(bool held,unsigned relative) {
+    Gesture update(bool held,unsigned relative,bool simpleSwitch=false) {
         if (done) return Gesture::wait;
         if (!held) {
             done=true;
-            return ticks<tapLimit ? Gesture::tap : Gesture::cancel;
+            return ticks<(simpleSwitch ? grabFrames-1 : tapLimit) ? Gesture::tap : Gesture::cancel;
         }
         if (ticks<grabFrames) return ++ticks==grabFrames ? Gesture::grab : Gesture::wait;
         // Keep the grip on a blocked move. Require a new stick input

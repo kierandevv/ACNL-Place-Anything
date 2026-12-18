@@ -69,6 +69,19 @@ int main() {
             assert(compacting(k,phase)==(k==76 && phase==2));
         assert(disposal(k)==(k==75 || k==76));
     }
+    for (float start:{-6.f,-3.f,0.f,3.f,6.f}) {
+        float x=start;
+        for (unsigned i=0;i<12;++i) {
+            x+=reachShift(-x,i);
+            assert(std::abs(x)<=std::abs(start));
+            if (i==5) assert(std::abs(x-start*0.4526f)<0.004f);
+        }
+        assert(x==0);
+    }
+    assert(!reachShift(9,1) && !reachShift(-9,0) && !reachShift(2,12));
+    assert(reactsToTrigger(0x2B22) && !reactsToTrigger(0x2B23));
+    assert(warmsHands(0x2B36) && warmsHands(0x2C19) && warmsHands(0x2C1A));
+    assert(!warmsHands(0x2C44) && !warmsHands(0x2B35) && !warmsHands(0x2C1B));
     assert(gripFrames(38)==5 && gripFrames(23)==6 && gripFrames(45)==6);
     assert(slideYaw(0,-1,false)==0x8000 && slideYaw(0,1,true)==0x8000);
     assert(slideYaw(1,0,false)==0x4000 && slideYaw(-1,0,true)==0x4000);

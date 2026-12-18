@@ -4,7 +4,7 @@
 
 namespace outdoor {
 enum class Motion : uint16_t {
-    pickup=37, hold=159, pullBegin=160, pull=161, pushBegin=162, push=163, left=164, right=165, pickupTop=166
+    reaction=619, pickup=37, hold=159, pullBegin=160, pull=161, pushBegin=162, push=163, left=164, right=165, pickupTop=166
 };
 // EUR WA action 100/102 lasts six updates before entering 101/103.
 constexpr unsigned windupFrames=6, slideFrames=25;
@@ -92,6 +92,20 @@ inline bool scripted(unsigned kind) { return kind==56 || kind==83 || kind==84; }
 inline bool menuGrip(unsigned kind) {
     return disposal(kind) || fortune(kind) || scripted(kind) || consoleGame(kind) ||
            family(kind)==Family::Dresser || family(kind)==Family::Stereo;
+}
+// ModuleFtr's two switch callbacks warm the player's hands only
+// at the tiki torch, campfire and bonfire. The fireplace is separate.
+inline bool warmsHands(uint16_t item) {
+    return item==0x2B36 || item==0x2C19 || item==0x2C1A;
+}
+inline bool reactsToTrigger(uint16_t item) { return item==0x2B22; }
+// Approximate action 98's lateral approach over the first twelve
+// updates. Only the single-cell reaction uses this until other pivot
+// types have matching approach traces. Never step toward the object.
+inline float reachShift(float lateral,unsigned tick) {
+    if (tick>=12 || !(lateral>=-8.f && lateral<=8.f)) return 0;
+    if (tick==11) return lateral;
+    return lateral*0.875f/float(tick<10 ? 10-tick : 1);
 }
 inline int gripFrames(unsigned kind) {
     // Dialogue and playlist entry finish the reach one update before

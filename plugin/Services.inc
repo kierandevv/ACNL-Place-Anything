@@ -411,6 +411,14 @@ void resetRecords();
 void trackFinished(u32 mgr,const uint32_t* library);
 void finishSwitch();
 bool musicUpdate() {
+    if (reachPlayer) {
+        const auto player=reachPlayer;
+        reachPlayer=0;
+        if (inTown() && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
+            *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+            *reinterpret_cast<const u16*>(player+0x8CA)==u16(outdoor::Motion::hold))
+            *reinterpret_cast<u16*>(player+46)=reachYaw;
+    }
     if (switchActor) finishSwitch();
     if (soundQueue) loadEffects();
     finishPickup();

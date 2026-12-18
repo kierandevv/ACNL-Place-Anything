@@ -109,6 +109,15 @@ int main() {
         for (unsigned i=0;i<duration;++i) assert(release.update(true,1)==Gesture::wait);
         assert(release.update(false,1)==(duration<8 ? Gesture::tap : Gesture::cancel));
     }
+    assert(reachTail(1,false)==1 && reachTail(1,true)==0);
+    assert(reachTail(16,false)==2 && reachTail(16,true)==0);
+    assert(reachTail(18,false)==0);
+    for (unsigned duration=2;duration<=24;++duration) {
+        Hold reached{};
+        for (unsigned tick=1;tick<duration;++tick) reached.update(true,0,true);
+        assert(reached.update(false,0,true)==(duration<18 ? Gesture::tap : Gesture::cancel));
+        assert(reached.update(false,0,true)==Gesture::wait);
+    }
     for(unsigned dir=0;dir<=4;++dir) {
         Hold hold{};
         for(int n=0;n<17;++n) assert(hold.update(true,dir)==Gesture::wait);

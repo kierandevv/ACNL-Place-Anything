@@ -8,16 +8,60 @@ bool loadPose(u32 tableAddr,u32 stageHeap) {
     if (tableAddr!=humanTable || reinterpret_cast<u32(*)()>(0x2F73AC)()!=0 ||
         Game::GetGameMode()!=Game::OFFLINE) return regular;
 
-    // The native asynchronous loader consumes 0x42000 aligned bytes.
+    // Bank 1 consumes 0x42000 aligned bytes. Bank 9 adds a 29,211-byte file.
     // Continue a pending request even after its allocation reduces headroom.
     static bool pending=false;
     const auto heap=*reinterpret_cast<const u32*>(0x952C98);
     if (!heap || (!pending && largestBlock(heap)<0x80000)) return regular;
-    pending=!reinterpret_cast<bool(*)(u32,u32,u32)>(gameSite(0x6E5070))(tableAddr,heap,1);
+    // Indoors the loader also requests the shared campsite bank.
+    // Without it warming IDs resolve to the idle fallback.
+    const auto load=reinterpret_cast<bool(*)(u32,u32,u32)>(gameSite(0x6E5070));
+    const bool furniture=load(tableAddr,heap,1);
+    const bool warming=load(tableAddr,heap,9);
+    pending=!furniture || !warming;
     return regular && !pending;
 }
 
 using PlayPose=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u8,float,float,float,float,float,u8);
+void alignReaction(u32 player,u32 actor,unsigned tick) {
+    auto pos=reinterpret_cast<float*>(player+20);
+    auto yaw=reinterpret_cast<u16*>(player+46);
+    const u16 axis=u16((*yaw+0x2000)&0xC000);
+    const int turn=s16(axis-*yaw);
+    if (turn < -4096 || turn > 4096) return;
+    const auto point=reinterpret_cast<const float*>(actor+0x2E0);
+    const int side=(axis&0x4000) ? 2 : 0;
+    pos[side]+=outdoor::reachShift(point[side]-pos[side],tick);
+    // Action 196 quantizes its own target in steps of 256. Finish
+    // the smaller indoor approach step after that action updates.
+    if (turn) {
+        reachPlayer=player;
+        reachYaw=*yaw+turn/int(tick<8 ? 8-tick : 1);
+    }
+}
+
+// ModuleFtr +0x6E5C faces the player toward the interaction point.
+// The room action can enter this reaction directly. Our outdoor reach
+// already owns action 196, so start its replacement using the same pose.
+void reactToTrigger(u32 actor) {
+    // finishSwitch runs after the input hook releases its grip.
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    constexpr u16 id=static_cast<u16>(Motion::reaction);
+    const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
+    const auto banks=*reinterpret_cast<const u16*>(humanTable+0x35E2);
+    if (!player || !outdoor::motionReady(Motion::reaction,banks,clips[4*id],clips[4*12]) ||
+        *reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+        *reinterpret_cast<const u16*>(player+0x8CA)!=u16(Motion::hold)) return;
+    const auto point=reinterpret_cast<const float*>(actor+0x2E0);
+    const auto pos=reinterpret_cast<const float*>(player+20);
+    float delta[]={point[0]-pos[0],point[1]-pos[1],point[2]-pos[2]};
+    reinterpret_cast<void(*)(float*)>(0x569EA8)(delta);
+    using Angle=u16 (__attribute__((pcs("aapcs-vfp"))) *)(float,float);
+    const u16 yaw=reinterpret_cast<Angle>(0x5657F0)(delta[0],delta[2]);
+    using Start=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u16,u8,const u16*,float,u8,s16,int);
+    reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,1,0,-1);
+}
+
 bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr) {
     if (!player || !inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) return false;
     const u16 id=static_cast<u16>(motion);

@@ -12,8 +12,10 @@ GROUPS = {
     'receivers': (41, 42, 46, 48, 57, 58, 59, 60),
     'appliances': (8, 9, 10),
     'instruments': (45,),
+    'triggers': (3, 4),
+    'switches': (2, 6, 7, 61, 63),
 }
-SWITCHES = (8, 9, 10, 41, 42, 48)
+SWITCHES = GROUPS['appliances'] + GROUPS['switches'] + (41, 42, 48)
 
 
 def samples(paths):
@@ -61,11 +63,17 @@ def report(house, town, kinds, output):
         a, b = house[item], town[item]
         clips = sum(x[4] != y[4] for x, y in zip(a, b))
         # Passive clocks have no switch field. Some reuse the byte for other data.
-        states = [edges(s, 13) if kind in SWITCHES else '' for s in (a, b)]
+        states = [edges(s, 13) if kind in SWITCHES + GROUPS['triggers'] else '' for s in (a, b)]
         if kind in SWITCHES:
             for window in (a, b):
                 if window[0][13] == window[189][13] or window[0][13] != window[-1][13]:
                     raise ValueError(f'Incomplete switch cycle {item:04X}')
+        if kind in GROUPS['triggers']:
+            # Long effects can still be playing at the second press.
+            # Accept the indoor response, but require a real first activation.
+            for window in (a, b):
+                if window[0][13] or not any(row[13] for row in window[:190]):
+                    raise ValueError(f'Missing trigger activation {item:04X}')
         cues = [edges(s, 14, hex_id=True) for s in (a, b)]
         if kind == 45:
             if any(starts(s) != [2, 192] for s in (a, b)):
@@ -73,7 +81,9 @@ def report(house, town, kinds, output):
             cues = ['', '']
         live = [activity(s, kind) for s in (a, b)]
         writer.writerow((f'{item:04X}', kind, clips, *states, *cues, *live))
-        failed |= bool(clips or states[0] != states[1] or (live[0] and not live[1]))
+        # A missing bank can still produce a short-lived handle. Flag
+        # large losses for inspection, retaining exact counts in the CSV.
+        failed |= bool(clips or states[0] != states[1] or live[1]*2 < live[0])
     return int(failed)
 
 
