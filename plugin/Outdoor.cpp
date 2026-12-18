@@ -1756,6 +1756,17 @@ bool validPivot(unsigned i,const acnl_outdoor::Placement& bounds,const float* po
         outdoor::farEnd(bounds,pos[0],pos[2],traces[i].x.load(),traces[i].z.load());
 }
 
+// The attachment matrix moves the model independently of the actor.
+// Sync both position samples at rest without changing the surface height.
+void commitTopPose(unsigned i,u32 child) {
+    acnl_outdoor::Placement area{};
+    if (!layout.upperBounds(recordIndex[i],surfaceShape,area)) return;
+    auto pos=reinterpret_cast<float*>(child+0x14);
+    pos[0]=pos[3]=area.centerX();
+    pos[2]=pos[5]=area.centerZ();
+    *reinterpret_cast<u16*>(child+0x2E)=requests[i].rotation<<14;
+}
+
 void updateTopMotion() {
     auto& t=topMotion;
     const auto actor=t.actor;
@@ -1772,7 +1783,10 @@ void updateTopMotion() {
         const float blend=f*f*(3.f-2.f*f);
         *reinterpret_cast<float*>(actor+0x610)=t.x+t.dx*blend;
         *reinterpret_cast<float*>(actor+0x618)=t.z+t.dz*blend;
-        if (t.frames==duration) t={};
+        if (t.frames==duration) {
+            commitTopPose(t.index,actor);
+            t={};
+        }
         return;
     }
     const auto yaw=*reinterpret_cast<const u16*>(actor+0x2E);
@@ -1784,7 +1798,10 @@ void updateTopMotion() {
     *reinterpret_cast<u16*>(actor+0x60E)=u16(t.relative+int(arc)*t.delta);
     *reinterpret_cast<float*>(actor+0x610)=x;
     *reinterpret_cast<float*>(actor+0x618)=z;
-    if (done) t={};
+    if (done) {
+        commitTopPose(t.index,actor);
+        t={};
+    }
 }
 
 // Synchronize the relative transform after the actor advances yaw and
@@ -2086,13 +2103,8 @@ void finishWalkMotion() {
                 if (!requests[i].layer ||
                     layout.pieces[recordIndex[i]].support!=recordIndex[walkMotion.index]+1) continue;
                 const auto child=readyActor(i);
-                acnl_outdoor::Placement area{};
-                if (!child || *reinterpret_cast<const u16*>(child+0x60C)!=parent ||
-                    !layout.upperBounds(recordIndex[i],surfaceShape,area)) continue;
-                auto pos=reinterpret_cast<float*>(child+0x14);
-                pos[0]=pos[3]=area.centerX();
-                pos[2]=pos[5]=area.centerZ();
-                *reinterpret_cast<u16*>(child+0x2E)=requests[i].rotation<<14;
+                if (child && *reinterpret_cast<const u16*>(child+0x60C)==parent)
+                    commitTopPose(i,child);
             }
         }
     }

@@ -26,7 +26,7 @@ R495 showed that picking up the items in the expected order was insufficient evi
 
 On the first idle update after a move, the plugin checks the parent's native child count, visits active upper items belonging to that record and verifies the native parent link. It copies the centre of the rotated footprint into current and previous XZ and updates world yaw. The parent still controls the animated model throughout the turn. This adds no per-frame search at rest, actor capacity or save fields.
 
-[Rotation results](rotated-table.csv) cover one turn in each direction with desktop TV 2F28 and paper tiger 2BA3 on 29F0. The TV's heading changed at +41 in both scenes. Its sampled matrix axes matched and peak centre error was 0.000107 units. Turning left brought the TV first, then the tiger, both on the far edge. Turning right put the tiger first, then the TV, both on the near edge. Both sequences ended with the empty table. The six pickups also matched after streaming both children out and back. This is a live streaming test. A cold reload of this particular rotated layout remains unverified.
+[Rotation results](rotated-table.csv) cover one turn in each direction with desktop TV 2F28 and paper tiger 2BA3 on 29F0. The TV's heading changed at +41 in both scenes. Its sampled matrix axes matched and peak centre error was 0.000107 units. Turning left brought the TV first, then the tiger, both on the far edge. Turning right put the tiger first, then the TV, both on the near edge. Both sequences ended with the empty table. The six pickups also matched after streaming both children out and back. This is a live streaming test. The separate [cold reload trials](cold-table.md) verify both directions after saving and restarting.
 
 ## Reproduction
 
