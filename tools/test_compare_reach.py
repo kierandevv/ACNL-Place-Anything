@@ -5,6 +5,8 @@ from unittest.mock import patch
 
 import compare_reach as audit
 import compare_distance as grid
+import compare_walkup as walk
+import replay_reach as replay
 
 
 def bits(value):
@@ -25,6 +27,33 @@ def trial():
 
 
 class ApproachTests(unittest.TestCase):
+    def test_walkup_requires_the_actual_route(self):
+        rows = [[0]*16 for _ in range(480)]
+        for i, row in enumerate(rows[260:]):
+            row[2] = 0x7ffe
+            row[4:8] = [13 if 14 <= i < 42 else 12, 32768, 240, 336]
+            row[9:13] = [123, bits(240), bits(382), 2]
+            row[15] = walk.STICK[0] if 12 <= i < 42 else int(60 <= i < 65)
+        self.assertEqual(len(walk.window(rows, 0, 0)), 208)
+        for field, bad in ((15, 0), (10, bits(241)), (5, 0), (9, 999)):
+            before = rows[272][field]
+            rows[272][field] = bad
+            with self.assertRaises(ValueError):
+                walk.window(rows, 0, 0)
+            rows[272][field] = before
+
+    def test_axis_replay(self):
+        # No archive is required on an axis. Validate a known straight
+        # approach and verify the replay catches a single displaced step.
+        rows = trial()[272:283]
+        for i, row in enumerate(rows):
+            row[10:12] = [bits(240), bits(400 - i*.1)]
+        count, err = replay.replay(b'', {(0, 32): rows}, 9)
+        self.assertEqual(count, 10)
+        self.assertLess(err, .001)
+        rows[5][11] = bits(400)
+        self.assertGreater(replay.replay(b'', {(0, 32): rows}, 9)[1], .4)
+
     def test_distance_outcomes(self):
         rows = trial()[272:412]
         self.assertEqual(grid.outcome(rows), 'use')

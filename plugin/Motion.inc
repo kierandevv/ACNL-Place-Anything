@@ -31,6 +31,23 @@ outdoor::Approach approachAtPress(u32 player,u32 actor) {
     const float depth=(point[2-side]-pos[2-side])*(axis&0x8000 ? -1.f : 1.f);
     return outdoor::approachAt(point[side]-pos[side],depth);
 }
+u16 playerDirection(float x,float z) {
+    using Angle=s16 (__attribute__((pcs("aapcs-vfp"))) *)(float,float);
+    return reinterpret_cast<Angle>(0x5657F0)(x,z);
+}
+
+// The player moves along the game's quantized heading.
+// Axis-aligned steps need no rotation.
+void approachStep(float* pos,float dx,float dz,float weight) {
+    if (dx && dz) {
+        float step[]={0.f,0.f,__builtin_sqrtf(dx*dx+dz*dz)};
+        reinterpret_cast<void(*)(float*,u16)>(0x569D54)(step,playerDirection(dx,dz));
+        dx=step[0];
+        dz=step[2];
+    }
+    pos[0]+=dx*weight;
+    pos[2]+=dz*weight;
+}
 void alignReach(u32 player,u32 actor,unsigned tick,bool last=false) {
     auto pos=reinterpret_cast<float*>(player+20);
     auto yaw=reinterpret_cast<u16*>(player+46);
@@ -48,8 +65,8 @@ void alignReach(u32 player,u32 actor,unsigned tick,bool last=false) {
     if (!tick) grip.linearReach=gap>0 || lateral*lateral<=0.1f;
     if (grip.linearReach && gap>=0 && gap<=1.f && lateral>=-14.f && lateral<=14.f) {
         const float weight=1.f/float(tick<10 ? 10-tick : 1);
-        pos[side]+=lateral*weight;
-        pos[forward]+=sign*gap*weight;
+        const float depth=sign*gap;
+        approachStep(pos,side ? depth : lateral,side ? lateral : depth,weight);
         if (last) pos[forward+3]=pos[forward];
     } else pos[side]+=outdoor::reachShift(lateral,tick);
     if (last && lateral) pos[side+3]=pos[side];
@@ -77,8 +94,7 @@ void reactToTrigger(u32 actor) {
     const auto pos=reinterpret_cast<const float*>(player+20);
     float delta[]={point[0]-pos[0],point[1]-pos[1],point[2]-pos[2]};
     reinterpret_cast<void(*)(float*)>(0x569EA8)(delta);
-    using Angle=u16 (__attribute__((pcs("aapcs-vfp"))) *)(float,float);
-    const u16 yaw=reinterpret_cast<Angle>(0x5657F0)(delta[0],delta[2]);
+    const u16 yaw=playerDirection(delta[0],delta[2]);
     using Start=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u16,u8,const u16*,float,u8,s16,int);
     // Outdoor action 196 otherwise lets the next A press cancel the
     // reaction and ring the bell again before the indoor clip ends.

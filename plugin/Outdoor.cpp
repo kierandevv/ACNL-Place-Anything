@@ -891,6 +891,11 @@ bool profile() {
         guard(0x4D4008,0xEBFFFEDD) &&
         guard(0x5657F0,0xEEB01AC0) &&
         guard(0x5657F4,0xED9F2A69) &&
+        guard(0x569D54,0xE92D4070) &&
+        guard(0x569D68,0xEBFC4E21) &&
+        guard(0x569D74,0xEBFC4E2C) &&
+        guard(0x47D5F4,0xE20010FF) &&
+        guard(0x47D62C,0xE20010FF) &&
         guard(0x569EA8,0xED902A00) &&
         guard(0x5C1BE0,0xE52DE004) &&
         guard(0x5C1BF0,0xEB000BE7) &&
@@ -2426,7 +2431,7 @@ bool input(u32 player) {
         auto remaining=reinterpret_cast<u16*>(player+0x5C0);
         if (*remaining<2) *remaining=2;
     }
-    if (grip.alignReach && !grip.hold.done && grip.hold.ticks<11 &&
+    if (grip.alignReach && !grip.hold.done && grip.hold.ticks<12 &&
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
         alignReach(player,gripActor,grip.hold.ticks+1,
@@ -2521,7 +2526,7 @@ bool input(u32 player) {
         }
     }
     if (held || drag.active()) consume();
-    else if (gesture==Gesture::tap && grip.alignReach && grip.hold.ticks<10 &&
+    else if (gesture==Gesture::tap && grip.alignReach && grip.hold.ticks<11 &&
              (grip.reachOnly || (!outdoor::warmsHands(itemId) && !outdoor::reactsToTrigger(itemId))))
         grip.finishReach=true;
     else grip=Grip{};

@@ -132,8 +132,10 @@ inline Approach approachAt(float side,float depth) {
     return Approach::reach;
 }
 inline float reachShift(float lateral,unsigned tick) {
-    if (!lateral || tick>=12 || !(lateral>-16.f && lateral<16.f)) return 0;
-    if (tick==11) return lateral;
+    if (!lateral || tick>=13 || !(lateral>-16.f && lateral<16.f)) return 0;
+    // At the end of interpolation the player settles only when the
+    // squared residual is small enough. Large offsets need a 13th step.
+    if (tick>=10 && lateral*lateral<0.001f) return lateral;
     const float span=16.f*float(tick<10 ? 10-tick : 1);
     return 14.f*lateral/__builtin_sqrtf(span*span+lateral*lateral);
 }

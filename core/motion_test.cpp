@@ -98,7 +98,14 @@ int main() {
         }
         assert(x==0);
     }
-    assert(!reachShift(16,1) && !reachShift(-16,0) && !reachShift(2,12));
+    assert(!reachShift(16,1) && !reachShift(-16,0) && !reachShift(2,13));
+    assert(reachShift(.02995f,10)==.02995f);
+    assert(reachShift(.03172f,10)<.03172f);
+    for (float x:{-14.f,14.f}) {
+        for (unsigned tick=0;tick<12;++tick) x+=reachShift(-x,tick);
+        assert(std::abs(std::abs(x)-.0041f)<.0001f);
+        assert(x+reachShift(-x,12)==0.f);
+    }
     ReactionEnd end{};
     end.update(196,159);
     assert(!end.busy());
