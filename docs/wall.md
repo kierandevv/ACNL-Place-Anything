@@ -89,3 +89,18 @@ All 16 lights matched the indoor switch flags. The village point light fell from
 R1217 found a missing visual toggle at the start of two one-shot actions. On 2EB1 the flash sequence ran one update out of phase and the flags stayed high after the first reset. On 2F26 the flags stayed off. For mounted classes 3 and 4, flip the two actor flags once on a successful trigger with the existing guarded game function at 576F40. Leave subsequent flashing and reset to the actor.
 
 R1218 tapped A at 560 and 1240 and picked up at 1900. Both scenes started at 570 and 1250. The 2EB1 flags alternated over 161 updates per activation and cleared on reset. On 2F26 the action reset after 99 updates while the flags stayed on until the second tap. The sampled flags, clip, state and inventory matched. The first 2F26 sound handle again ended one update sooner outside. Run with both `--sounds` and `--interactions` to check the two pulses.
+
+## Does 2F26 cut off early?
+
+R1219 played 2F26 eight times per scene and ran two no-tap controls. A and B used the room, C and D the town. Start a four-update tap at 560 and repeat every 170 updates through 1750 in A and C. Press Y at 1900 in all four. With identical commands the handle duration varied within each scene.
+
+| Scene | Live handle duration in updates | Ending similarity |
+|---|---|---|
+| House | 95, 97, 96, 96, 96, 97, 96, 98 | .985–.999 |
+| Town | 95, 98, 96, 97, 97, 97, 96, 97 | .978–.998 |
+| House without taps | No starts | .289–.608 |
+| Town without taps | No starts | .554–.668 |
+
+Use [muted PCM capture](stereo-mix.md#running-the-checks) and `python tools/compare_wall_audio.py captures A B C D` with the four private trace directories. The 16 words in the effect traces hold model ID, update, pocket 12, visual flags at +7A0, clip, field +784, state at +834, two cue IDs, actor and support pointers, four player cue IDs and point-light strength. Read the low byte of +834 for active switches. The test uses 32,728 Hz stereo PCM in a1219A.pcm through a1219D.pcm. Capture times are specific to this run.
+
+The ending varies in pitch. Compare the high-frequency envelope using 512-sample Hann windows every 80 samples, keeping frequencies from 4,091 Hz to about 15.6 kHz. Use 350 ms at 113.29 s in A as reference, including the first play itself. For each activation find the best normalized match in a one-second window and check its relative amplitude. All eight outdoor endings passed. Neither control had a corresponding peak. There is no evidence of a missing ending in these captures. This does not establish sample-identical audio, matching bass or hardware speaker levels. Keep native voice release.
