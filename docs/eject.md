@@ -14,7 +14,26 @@ All cases used EUR Welcome amiibo 1.5 and a separate disposable profile per rout
 | R602 / R604 | Stop at 920, eject at 1120, confirm or cancel at 1320, close at 1520 | B and D received the record at 1349 in pocket 2, the first free slot among 2, 12 and 14. A and C cancelled with no change. |
 | R607 | Start with A, eject with L, hold A or B for 70 updates | Cancellation preserved playback. Holding A returned one copy. Removing the sole track at index 90 returned 2185. Filling the last pocket ten updates after confirmation preserved the new item, library and playback. |
 
-The eight paired routes matched from 720 through 1799 on library words, record location, free count, pocket 12, pocket 15, action, selected song, playback state and live record noise. R608 repeated the four active cases after the final interface adjustments. These are focused measurements. The custom controls, tutorial, prompt artwork and opening animation still differ.
+The eight paired routes matched from 720 through 1799 on library words, record location, free count, pocket 12, pocket 15, action, selected song, playback state and live record noise. R608 repeated the four active cases after the final interface adjustments. These are focused measurements. Later [selector comparisons](selector.md) cover the tutorial and opening pose. The interface artwork and control layout still differ.
+
+## Stylus release and cancellation
+
+Add, Eject, Remove and Cancel act when the stylus lifts over the original button. Sliding out cancels that touch. Sliding back before release restores it. Crossing from Cancel to Remove cannot return a record. Physical buttons retain their own timing. A confirmed stylus removal changes pockets 24 updates after lift. Before transfer, the game thread checks the current library and available pocket again.
+
+R708–710 established the native release behavior. Touching the empty part of one interface can hit another button on the other screen, so the paired follow-ups use the corresponding controls for each layout. These are returning residents with the guide bit set, two songs in the library and the selector open at 280. Start the first song at 420. Use the R601 row format with 2,200 updates. These gesture runs did not save.
+
+| Control | House / town | Inputs |
+| --- | --- | --- |
+| Add | R711 / R714 | Hold 212C in pocket 12. Test Add at 660, select pocket 12 at 930 and register at 1140. After a canceled Add, the tap at 930 hits Stop. |
+| Cancel | R719 / R715 | Eject at 660 and test Cancel at 900. At 1200 choose the second song if the prompt closed, otherwise confirm removal. |
+| Remove | R713 / R716 | Eject at 660 and test Remove at 900. After dragging away, confirm separately at 1200. |
+| Eject | R721 / R717 | Test Eject at 660. At 900 confirm removal or select the second song if the touch was canceled. |
+
+A holds for 70 updates. B taps for one. C holds for 25, slides away for 20 and returns for 25. D holds for 25 and slides away for 20 before lifting. All four press B at 1500. Profiles A and B use 2C46 and C and D use 2CFE. Standard taps last five updates.
+
+All 16 pairs matched over 29,600 paired updates. R716 returned 212B to pocket 12 at 925 on B and 994 on A and C. D retained the song through the canceled gesture and transferred only at 1229. R714 registered 212C at 1166 in A, B and C. D kept the record and never opened the pocket picker.
+
+Run `python tools/compare_eject.py A B C D --touch` with the private Vapecord directories. The reader compares updates 350–2199 for item, pocket contents, selected song, playback state, handle presence, three library words, free count, record location, player action and live cue. It also verifies the expected inventory independently so two failed inputs cannot pass by agreeing. The game uses menu 62 throughout the indoor flow. The outdoor picker uses menu 11.
 
 ## Save and cold boot
 

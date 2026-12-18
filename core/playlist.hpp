@@ -9,7 +9,7 @@ struct PadSample {
 };
 static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
-    none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, firstRow
+    none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, outside, firstRow
 };
 enum class RecordPrompt : unsigned { none, removal, full, empty, duplicate, guide, library };
 inline bool guidePage(RecordPrompt prompt) {
@@ -72,12 +72,12 @@ struct RecordTransition {
     bool fadingRow() const {
         return selected && pending>=RecordButton::firstRow && remaining==7;
     }
-    // Contact is none on release, cancel in blank space and the hit
-    // button otherwise. A drag can return to its original target.
-    RecordButton poll(RecordButton key,bool playing,RecordButton contact=RecordButton::none) {
+    // Keep the original target until lift. Crossing onto another button
+    // cannot turn a cancelled gesture into a different command.
+    RecordButton onRelease(RecordButton key,RecordButton contact,bool track,bool& released) {
         using B=RecordButton;
-        bool released=false;
-        if (key==B::back) {
+        released=false;
+        if (key==B::back || (key==B::cancel && contact!=B::cancel)) {
             touch=B::none;
             inside=false;
         } else if (touch!=B::none) {
@@ -89,14 +89,19 @@ struct RecordTransition {
             inside=false;
             touch=B::none;
             released=true;
-        } else if (!remaining && key==contact &&
-                   (key==B::close || key==B::stop || key>=B::firstRow)) {
-            if (key!=B::stop || playing || selected) {
-                touch=key;
-                inside=true;
-            }
+        } else if (track && key!=B::none && key==contact) {
+            touch=key;
+            inside=true;
             return B::none;
         }
+        return key;
+    }
+    RecordButton poll(RecordButton key,bool playing,RecordButton contact=RecordButton::none) {
+        using B=RecordButton;
+        const bool track=!remaining && (key==B::close || key==B::eject || key==B::add ||
+                         key>=B::firstRow || (key==B::stop && (playing || selected)));
+        bool released;
+        key=onRelease(key,contact,track,released);
         if (pending!=B::back && (key==B::back || key==B::close)) {
             pending=B::back;
             remaining=23;

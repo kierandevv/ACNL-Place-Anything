@@ -77,11 +77,58 @@ def buttons(folder, profile):
             raise ValueError('Cancelled or refused removal stopped playback')
 
 
+def touch_pair(house, town, control, profile):
+    # Profiles A, B, C, D use a long hold, short tap, drag back and
+    # drag away. Only the last profile leaves the original target.
+    away = profile == 3
+    transfer = {
+        'add': None if away else 1166,
+        'cancel': 1229 if away else None,
+        'remove': (994, 925, 994, 1229)[profile],
+        'eject': None if away else 929,
+    }[control]
+    for t in range(350, 2200):
+        a, b = house[t], town[t]
+        if (a[0] != b[0] or a[2] != b[2] or a[4:6] != b[4:6]
+                or bool(a[7]) != bool(b[7]) or a[8:] != b[8:]):
+            raise ValueError(f'{control} indoor difference at {t}')
+        moved = transfer is not None and t >= transfer
+        if control == 'add':
+            item = 0x7ffe if moved else 0x212c
+            library = 11 if moved else 9
+        else:
+            item = 0x212b if moved else 0x7ffe
+            library = 8 if moved else 9
+        disc = 0 if item == 0x7ffe else (12 << 24) | item
+        if b[2] != item or b[8:13] != (library, 0, 0, int(not disc), disc):
+            raise ValueError(f'{control} wrong pocket or library at {t}')
+    if town[500][4:6] != (0, 7) or town[1524][14] != 6:
+        raise ValueError(f'{control} missing playback or close')
+    if control == 'add':
+        first = (731, 662, 731, None)[profile]
+        for t in range(660, 1166):
+            if (town[t][3] == 11) != (first is not None and t >= first):
+                raise ValueError(f'Unexpected registration picker at {t}')
+
+
+def touch_routes(folder, profile):
+    for control, inside, outside in (('add', 711, 714), ('cancel', 719, 715),
+                                     ('remove', 713, 716), ('eject', 721, 717)):
+        house = read(folder / f'Pa{inside}.bin', 2200)
+        town = read(folder / f'Pa{outside}.bin', 2200)
+        touch_pair(house, town, control, profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
     parser.add_argument('--cold', nargs=2, type=Path, help='Q R Vapecord folders')
+    parser.add_argument('--touch', action='store_true', help='Compare stylus holds, slides and release')
     args = parser.parse_args()
+    if args.touch:
+        for i, folder in enumerate(args.profiles):
+            touch_routes(folder, i)
+        print('16 paired Add, Eject, Remove and Cancel gestures matched')
     for i, folder in enumerate(args.profiles):
         buttons(folder, i)
         for stopped in (False, True):

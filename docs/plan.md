@@ -333,7 +333,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [held touches and canceled drags](selector.md#touch-duration-and-drag-cancellation) for songs, Stop, Play and Back.
 - [ ] Isolate the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the outdoor mix and check the full-scale samples during repeated starts.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
-- [ ] Compare remaining controls, presentation and localization. Verify short notes in the mix and on hardware.
+- [x] Verify [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for short taps, long holds, drag cancellation and re-entry.
+- [ ] Compare paging, shuffle and remaining prompts, presentation and localization. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

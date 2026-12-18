@@ -71,9 +71,9 @@ bool drawRecords(const Screen& screen) {
             screen.DrawSysfont("Return this song to pockets?",35,64,ink);
             screen.DrawRect(12,97,296,34,mint);
             screen.DrawSysfont(page.title[0],24,104,ink);
-            screen.DrawRect(36,158,116,42,green);
+            screen.DrawRect(36,158,116,42,pressed==Button::cancel ? touch : green);
             screen.DrawRect(168,158,116,42,pressed==Button::confirm ? touch : green);
-            screen.DrawSysfont("Cancel",62,169,Color::White);
+            screen.DrawSysfont("Cancel",62,169,pressed==Button::cancel ? ink : Color::White);
             screen.DrawSysfont("Remove",194,169,pressed==Button::confirm ? ink : Color::White);
         }
         panel.shown=page.prompt;
@@ -99,8 +99,9 @@ bool drawRecords(const Screen& screen) {
     const int inset[]={19,10,15,17,16};
     for (unsigned i=0;i<5;++i) {
         const int x=i*64;
-        const bool down=(i==3 && (pressed==Button::stop || pressed==Button::play)) ||
-                        (i==4 && pressed==Button::back);
+        const bool down=(i==0 && pressed==Button::add) || (i==2 && pressed==Button::eject) ||
+                        (i==3 && (pressed==Button::stop || pressed==Button::play)) ||
+                        (i==4 && (pressed==Button::back || pressed==Button::close));
         const bool disabled=(i==0 && !page.canRegister) || (i==1 && page.title[0].empty()) ||
                             ((i==2 || i==3) && !page.canReplay);
         screen.DrawRect(x+2,193,60,46,disabled ? Color(167,166,151) :
@@ -128,7 +129,7 @@ bool recordInput(u32 reader,u32 status) {
         if (down) {
             const auto x=*reinterpret_cast<u16*>(status),y=*reinterpret_cast<u16*>(status+2);
             const auto hit=prompt==Prompt::none ? outdoor::recordTouch(x,y) : outdoor::promptTouch(prompt,x,y);
-            panel.contact=hit==Button::none ? Button::cancel : hit;
+            panel.contact=hit==Button::none ? Button::outside : hit;
             if (!touching) key=hit;
         } else if (touching) panel.contact=Button::none;
         touching=down;
@@ -221,6 +222,14 @@ void registerRecord(outdoor::Storage inv) {
 
 void updateRecordPrompt(outdoor::Storage inv,Button input) {
     using outdoor::Return;
+    bool released=false;
+    if (panel.prompt==Prompt::removal && !panel.confirmWait) {
+        const auto previous=panel.transition.highlight();
+        input=panel.transition.onRelease(input,panel.contact.load(),
+            input==Button::confirm || input==Button::cancel,released);
+        if (previous!=panel.transition.highlight())
+            panel.pressed=unsigned(panel.transition.highlight());
+    }
     if (input==Button::cancel) {
         if (outdoor::guidePage(panel.prompt)) {
             panel.prompt=panel.prompt==Prompt::guide ? Prompt::library : Prompt::none;
@@ -262,7 +271,7 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
     } else {
         if (panel.prompt==Prompt::removal && input==Button::confirm) {
             panel.pressed=unsigned(Button::confirm);
-            panel.confirmWait=28;
+            panel.confirmWait=released ? 23 : 28;
         }
         return;
     }

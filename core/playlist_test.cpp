@@ -66,7 +66,7 @@ int main() {
                 assert(tap.poll(i ? B::none : key,playing,key)==B::none);
                 assert(tap.highlight()==key && !tap.remaining);
             }
-            assert(tap.poll(B::none,playing,B::cancel)==B::none);
+            assert(tap.poll(B::none,playing,B::outside)==B::none);
             assert(tap.highlight()==B::none);
             assert(tap.poll(B::none,playing,key)==B::none);
             assert(tap.highlight()==key);
@@ -82,6 +82,32 @@ int main() {
         drag.poll(key,true,key);
         drag.poll(B::back,true,key);
         assert(drag.touch==B::none && drag.pending==B::back);
+    }
+    for (B key : {B::add, B::eject}) {
+        RecordTransition tap;
+        assert(tap.poll(key,true,key)==B::none);
+        assert(tap.poll(B::none,true,B::outside)==B::none);
+        assert(tap.poll(B::none,true)==B::none);
+        assert(tap.poll(key,true,key)==B::none);
+        assert(tap.poll(B::none,true)==key);
+        assert(tap.poll(key,true)==key);
+    }
+    for (B key : {B::cancel, B::confirm}) {
+        RecordTransition prompt;
+        bool released=false;
+        for (B end : {B::outside, B::cancel, B::confirm}) {
+            assert(prompt.onRelease(key,key,true,released)==B::none && !released);
+            for (int i=0;i<70;++i)
+                assert(prompt.onRelease(B::none,end,false,released)==B::none && !released);
+            const auto expected=end==key ? key : B::none;
+            assert(prompt.highlight()==expected);
+            assert(prompt.onRelease(B::none,B::none,false,released)==expected && released);
+            assert(prompt.onRelease(B::none,B::none,false,released)==B::none && !released);
+        }
+        prompt.onRelease(key,key,true,released);
+        assert(prompt.onRelease(B::cancel,B::outside,true,released)==B::cancel && !released);
+        assert(prompt.onRelease(B::none,B::none,false,released)==B::none);
+        assert(prompt.onRelease(key,B::none,true,released)==key && !released);
     }
     for (unsigned n=0;n<=songCount;++n) {
         uint32_t bits[3]={0,0,0xf8000000};
