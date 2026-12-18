@@ -1,8 +1,11 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [switch]$WallTrial, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Hardware32) { $Hardware = $true }
+if ($WallTrial -and ($Hardware -or $Benchmark -or $SeatTrace -or $Comparison -or $CapacityTrial)) {
+    throw 'WallTrial is a separate Azahar test'
+}
 if ($CapacityTrial) {
     if ($Hardware -or $Comparison -or $SeatTrace) { throw 'CapacityTrial is a separate Azahar benchmark' }
     $Benchmark = $true
@@ -48,6 +51,11 @@ try {
         $source = Get-Content "$overlay/Outdoor.cpp" -Raw
         "#define OUTDOOR_BENCHMARK 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
         $artifact = 'Benchmark.3gx'
+    }
+    if ($WallTrial) {
+        $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
+        "#define OUTDOOR_WALL_TRIAL 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = 'WallTrial.3gx'
     }
     if ($CapacityTrial) {
         $source = Get-Content "$repo/src/Outdoor.cpp" -Raw

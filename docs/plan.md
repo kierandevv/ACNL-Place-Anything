@@ -270,7 +270,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Stress audio and model reuse over long sessions. Measure peak memory on hardware, test occupied seats, NPC paths and terrain edits during streaming, and measure VRAM separately before any further increase.
 - [ ] Compare the updated original EUR executable, then test on real hardware with conservative limits and recovery backups. Repeat on Old and New 3DS, with and without optional VapeCord features.
 - [x] Compare the native eligibility result for all 1,773 IDs with the catalog. Test four orientations of all floor footprints and all 442 tabletop candidates on the host.
-- [ ] Resolve mounting height, orientation and support ownership before enabling the 119 wall items. The R223 shelf was invisible.
+- [x] Find the [invisible wall shelf](wall.md) below terrain and test a visible mount on the simple panel from all four directions in isolation.
+- [x] Check [119 mounted models](wall.md), both panel sizes, four orientations and four placement, switch, pickup and cold restart sequences in an isolated Azahar build.
+- [ ] Compare wall interactions to indoor use. Verify blocked placements, rotated restores, streaming, interrupted saves and hardware before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 

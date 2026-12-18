@@ -4,6 +4,19 @@
 
 int main() {
     using namespace outdoor;
+    for (unsigned kind=0;kind<16;++kind) for (unsigned shape=0;shape<16;++shape) {
+        const auto mount=wallMount(kind,shape);
+        const bool allowed=(kind==4 || kind==5) && shape<2;
+        assert(bool(mount.panel)==allowed);
+        if (!allowed) continue;
+        assert(mount.vertical+(kind==4 ? 80 : 48)==(shape ? 32 : 36));
+        assert(mount.forward+16==(shape ? 6 : 3));
+        for (unsigned r=0;r<4;++r) {
+            assert(mount.fits(shape ? 0x2f3c : 0x2fe3,r,r));
+            assert(!mount.fits(shape ? 0x2fe3 : 0x2f3c,r,r));
+            assert(!mount.fits(mount.panel,r,(r+2)%4));
+        }
+    }
     for (unsigned i=0;i<65536;++i)
         assert(heavyTool(i)==((i>=0x334c && i<=0x334f) || (i>=0x3358 && i<=0x335b)));
     for (unsigned kind : {23u,24u,39u}) {

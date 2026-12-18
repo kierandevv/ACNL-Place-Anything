@@ -1190,10 +1190,22 @@ bool offlineTown() {
 bool inTown() {
     return !Game::IsRoomLoading() && offlineTown();
 }
+#ifdef OUTDOOR_WALL_TRIAL
+outdoor::WallMount mountFor(const u32* item) {
+    const auto param=reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
+    return param ? outdoor::wallMount(param[25]>>4,param[23]&15) : outdoor::WallMount{};
+}
+#endif
 Event eligible(const u32* item,u8* shape=nullptr) {
     if (!item || !outdoor::placeableId(*item&0xffff)) return Invalid;
     if (!reinterpret_cast<u32(*)(const u32*)>(0x30B798)(item)) return Invalid;
-    if (reinterpret_cast<u32(*)(const u32*)>(0x303C5C)(item)) return Wall;
+    if (reinterpret_cast<u32(*)(const u32*)>(0x303C5C)(item)) {
+#ifdef OUTDOOR_WALL_TRIAL
+        if (!mountFor(item).panel) return Wall;
+#else
+        return Wall;
+#endif
+    }
     auto param=reinterpret_cast<const u8*(*)(const u32*)>(0x53589C)(item);
     if (!param) return Invalid;
     if (shape) *shape=param[0x17]&15;
@@ -2065,6 +2077,10 @@ int surfaceTarget(unsigned floor) {
 }
 
 bool supportsItem(unsigned i,u32 actor,const u32* item) {
+#ifdef OUTDOOR_WALL_TRIAL
+    const auto mount=mountFor(item);
+    if (mount.panel) return actor && mount.panel==u16(requests[i].item);
+#endif
     const auto bounds=previews.cells.get(i);
     const auto param=parameters(item);
     if (!actor || !bounds || !param || (param[23]&15)>2 ||
@@ -2200,6 +2216,9 @@ Event slideTop(unsigned base,int dx,int dz,bool pull) {
     if (index<0) return MoveBlocked;
     const auto actor=readyActor(index);
     auto& piece=requests[index];
+#ifdef OUTDOOR_WALL_TRIAL
+    if (mountFor(&piece.item).panel) return MoveBlocked;
+#endif
     if (!actor || !piece.layer || !canSupport(base,&piece.item) ||
         *reinterpret_cast<const u16*>(actor+0x60C)!=actorIndex(readyActor(base))) return MoveBlocked;
     int lx=dx*32,lz=dz*32;
@@ -2219,6 +2238,9 @@ Event turnTop(unsigned base,int delta) {
     const int index=surfaceTarget(base);
     if (index<0 || index==int(base) || !canCarry(base)) return MoveBlocked;
     auto& piece=requests[index];
+#ifdef OUTDOOR_WALL_TRIAL
+    if (mountFor(&piece.item).panel) return MoveBlocked;
+#endif
     const auto actor=readyActor(index);
     if (!actor || !piece.layer || !canSupport(base,&piece.item)) return MoveBlocked;
     const u8 next=(piece.rotation+delta+4)&3;
@@ -2564,8 +2586,17 @@ void checkAttachment(unsigned i) {
     const u32 parent=readyActor(base,ActorUse::Restore);
     if (!parent || !supportsItem(base,parent,&requests[i].item)) return;
     auto links=reinterpret_cast<u32*>(parent+0x61C);
-    outdoor::linkChild(links,links[4],actorIndex(parent),actorIndex(actor),
-        *reinterpret_cast<const u16*>(actor+0x60C));
+    if (!outdoor::linkChild(links,links[4],actorIndex(parent),actorIndex(actor),
+        *reinterpret_cast<const u16*>(actor+0x60C))) return;
+#ifdef OUTDOOR_WALL_TRIAL
+    // The stationary actor rebuilds its local transform after the factory.
+    // Reconciliation may repeat, so assign panel offsets, never accumulate.
+    const auto mount=mountFor(&requests[i].item);
+    if (mount.panel) {
+        *reinterpret_cast<float*>(actor+0x614)=mount.vertical;
+        *reinterpret_cast<float*>(actor+0x618)=mount.forward;
+    }
+#endif
 }
 
 void reconcile(u32 player,bool entering=false) {
@@ -3318,6 +3349,15 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     creating=index;
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
+#ifdef OUTDOOR_WALL_TRIAL
+    if (actor && param && request.layer && request.type) {
+        const auto mount=outdoor::wallMount(param[25]>>4,param[23]&15);
+        if (mount.panel) {
+            *reinterpret_cast<float*>(actor+0x614)+=mount.vertical;
+            *reinterpret_cast<float*>(actor+0x618)+=mount.forward;
+        }
+    }
+#endif
     if (!actor) previews.release(index);
     else if (param && param[17]==63) {
         // The village factory assumes these devices are on, even during
@@ -3344,6 +3384,14 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         !outdoor::footprint(p.item,shape,p.x,p.z,p.rotation,-1,-1,bounds)) {
         return Stored;
     }
+#ifdef OUTDOOR_WALL_TRIAL
+    const auto mount=mountFor(&p.item);
+    if (mount.panel) {
+        if (!p.support || p.support>layoutSlots) return Stored;
+        const auto& panel=layout.pieces[p.support-1];
+        if (!mount.fits(u16(panel.item),panel.rotation,p.rotation)) return Stored;
+    }
+#endif
     // Top items attach to existing collision. Only a floor restore can
     // push the player. Apply the same test before evicting a distant actor.
     const auto pos=reinterpret_cast<const float*>(player+0x14);
@@ -3555,6 +3603,11 @@ Event preview(u32 owner) {
     if (!(ground>=0 && ground<=248) || ground!=u8(ground)) return Blocked;
     const int base=previews.cells.slotAt(pos.x,pos.z);
     u8 support=0;
+#ifdef OUTDOOR_WALL_TRIAL
+    const auto mount=mountFor(item);
+    if (mount.panel && (base<0 || !mount.fits(u16(requests[base].item),
+            requests[base].rotation,pos.rotation))) return Blocked;
+#endif
     if (base>=0) {
         const auto nBase=recordIndex[base];
         if (layout.pieces[nBase].height!=ground || !canSupport(base,item)) return Blocked;

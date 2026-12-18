@@ -125,7 +125,7 @@ def audit(garden, directory, player, expected=None, buildings=False):
     for shelf, (item, x, z, turn, power, song) in records.items():
         intact = struct.unpack_from("<I", dresser, 4*shelf)[0] == item
         missing += not intact
-        layer = f"on table in slot {tables[shelf]+1}, " if shelf in tables else ""
+        layer = f"on support in slot {tables[shelf]+1}, " if shelf in tables else ""
         print(f"{item:08X} at ({x}, {z}) turn {turn} power {power} song {song} "
               f"{layer}slot {shelf+1} {'OK' if intact else 'MISMATCH'}")
     if missing:

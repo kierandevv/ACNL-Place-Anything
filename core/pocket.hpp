@@ -3,6 +3,21 @@
 #include <stdint.h>
 
 namespace outdoor {
+// Native mounting classes use different origins, both sixteen units
+// ahead of the actor. Only a matching flat panel can own a mount.
+struct WallMount {
+    uint16_t panel;
+    int vertical,forward;
+    bool fits(uint16_t base,unsigned baseRotation,unsigned rotation) const {
+        return panel && panel==base && baseRotation<4 && rotation==baseRotation;
+    }
+};
+inline WallMount wallMount(unsigned mount,unsigned shape) {
+    if ((mount!=4 && mount!=5) || shape>1) return {};
+    const int origin=mount==4 ? 80 : 48;
+    if (shape==0) return {0x2fe3,36-origin,-13};
+    return {0x2f3c,32-origin,-10};
+}
 struct Choice {
     uint32_t type, word, file, label, value, sound, action, flags;
 };
