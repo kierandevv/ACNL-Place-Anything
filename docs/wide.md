@@ -74,6 +74,14 @@ Use `--continuous` instead of `--circuit` and the same end and catalogue argumen
 
 R470 also tried Y at the original X on the east approach to 2A5F after the two accepted turns. The actor pivot was 32 units east and 31 north of the player. The house accepted Y and the town missed. R472 confirmed pickup at the pivot X in both scenes. R478 reproduced the original position and passed after the search change below.
 
+### Continuous turn joint checks
+
+R1464–1466 exposed a frozen outdoor grip after the first reach. An indoor announcement (action 42) interrupted the east approach to 2FDA in R1464. Later attempts in the same room were invalid because the previous item was still present. For the final repeat, use a fresh process after each group of at most three items.
+
+Repeat the continuous route above with R1475 (2FDA, 303F, 307E), R1476 (2F48, 2FC9, 2FD9) and R1477 (2A5F, 2C44). Run `python tools/compare_turn_joints.py A B C D` with trace directories in west room, west town, east room and east town order. The Pa rows restart the update index per item. Arms and Feet use the [joint layout](engine.md#grip-cycle-and-foot-timing) with a continuous index.
+
+Across 16 approaches all 44 accepted and 20 refused turns matched the room. The player collected each piece. On updates 280–1065 the maximum measured hand difference was 0.003998 game units and the maximum foot difference was 0.117157. These cover lateral offsets from the player and separation between paired joints. They exclude the initial transition and do not measure vertical clearance.
+
 ### Near pickup search
 
 Y previously reused the single tile chosen for an A interaction. The indoor [SearchFtr implementation](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsFtrMgr.cpp#L536-L603) instead checks the tile in front, the player's tile, then the directions at yaw +45 and −45 degrees. Each probe is relative to the player tile. Compare squared XZ distance to the candidate tile centre. The floor radius is 48 units and the upper layer has 49.6. Upper items on the selected cell take priority. After the first furniture probe, [ground pickup priority](pickup-priority.md) uses the game’s projected pickup point. A diagonal floor candidate must pass the game's movement test at EUR WA 0x69168C. Both that entry and the call from the native furniture search are checked against the local game. The mod uses at most four near-cell lookups, skips the search with no active actors and allocates no additional actor or save data.

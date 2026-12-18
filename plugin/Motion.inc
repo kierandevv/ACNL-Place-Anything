@@ -131,6 +131,9 @@ void reactToTrigger(u32 actor) {
         freeHands(player,id,0.f);
 }
 
+// Suppress motion from the first interpolation step until the game
+// has sampled frame zero. Replaced on the very next movement update.
+constexpr float entryBlend=32.f;
 bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr,unsigned reachBlend=0) {
     if (!player || !inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) return false;
     const u16 id=static_cast<u16>(motion);
@@ -144,12 +147,25 @@ bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr,uns
     if (!reinterpret_cast<Start>(0x677D88)(player,id,4,yaw,6.f,0,frames,effect)) return false;
     // Action 196 defaults to six frames of blending. Set the native
     // movement duration before the first model update, retaining its lock.
-    const auto blend=motion==Motion::hold ? reachBlend : outdoor::moveBlend(motion);
+    const auto stepBlend=outdoor::moveBlend(motion);
+    const auto blend=motion==Motion::hold ? reachBlend : stepBlend;
     if (blend && *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==id)
-        reinterpret_cast<PlayPose>(0x68D62C)(player,id,0,0,0.f,1.f,float(blend),6.f,6.f,15);
+        reinterpret_cast<PlayPose>(0x68D62C)(player,id,0,0,0.f,stepBlend ? 0.f : 1.f,stepBlend ? entryBlend : float(blend),6.f,6.f,15);
     freeHands(player,id,3.f);
     return true;
+}
+
+// Indoor movement begins at frame zero. Action 196 advances the
+// animation on entry, so keep the first frame still and start playback
+// at the next input update. The movement lock and audio run unchanged.
+void gripPose(u32 player,Motion motion,float blend,bool advance=true) {
+    const auto clip=u16(motion);
+    if (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+        *reinterpret_cast<const u16*>(player+0x8CA)!=clip) return;
+    reinterpret_cast<PlayPose>(0x68D62C)(player,clip,motion==Motion::hold,0,0.f,
+        advance ? 1.f : 0.f,blend,6.f,6.f,15);
+    freeHands(player,clip,0.f);
 }
 
 // Silent notes and ordinary switches return to looping idle in three updates.

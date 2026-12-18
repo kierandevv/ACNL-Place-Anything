@@ -216,6 +216,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Reproduce early walking on a restored table and verify five held grabs at different restore timings.
 - [x] Save and quit after turning a powered two-cell TV independently, cold boot and reverse the turn. See [R206](engine.md#powered-tabletop-cold-reload-r206).
 - [x] Align independent tabletop rotation with the actor yaw and compare the TV centre at mid-turn.
+- [x] Match [blocked push and pull timing](engine.md#bracing-against-an-obstruction) over short and held inputs.
+- [x] Match [step and grip frames](engine.md#grip-cycle-and-foot-timing) across 28 tool sequences and compare [rectangular turns](wide.md#continuous-turn-joint-checks) from both ends.
 - [ ] Compare exact hand and foot contact across the remaining approaches and large footprints. Check additional tabletop footprints and input during cold restoration. Check interrupted pulls, NPC access, doorways, room transitions and sustained moves on hardware.
 - [x] Record outdoor tap clips for [all 97 groups](animation-audit.csv), using new house measurements for 82 and earlier service references for 15. Check seven dresser cycles with empty hands.
 - [x] Match the five seat A taps, verify walking entry on the space captain’s seat and match the desktop TV floor shrink on updates 1–7.

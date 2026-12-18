@@ -1274,6 +1274,29 @@ R1460 and R1461 passed 28 equipped sequences (112 moves) on the bell and washer.
 
 R1462 added a flat-screen TV on a ranch table with a net equipped outdoors. Display 29F0 and 2D31 at 0 and 260, equip at 550 and approach at 675. Hold L+A on A/C or A on B/D from 705 through 1169, pulse left and right at 730 and 950 for nine updates, then Y at 1260 and 1420. Replace Pa columns 7 and 8 with support actor and yaw. L+A turns the support indoors and only the TV outdoors. Compare the moving actor against indoor support yaw. A alone turns the loaded support in both scenes. Both player clips and yaw matched throughout. Peak hand differences were 0.057373 over each 48-update turn window and below 0.000564 during settled pickups 166 and 37. The first four pickup updates and return to equipped idle differ and are outside these pickup measurements. R1463 repeated the four profiles with counts across all pockets in columns 2, 6 and 13. Each recovered one TV at 1264 and one table at 1421. The net stayed in pockets indoors and returned at 1531 in town.
 
+### Grip cycle and foot timing
+
+Matching player coordinates and clip numbers missed a frozen hold and early footsteps. R1464–1466 compared hands and feet on rectangular pieces. The indoor hold kept moving after the initial reach. The outdoor player stayed at the last frame. R1467 recorded the body frame controller. The indoor reach reaches 18, waits one update and cycles. Windup and step both start at zero, including after a turn. Action 196 advanced on entry. During a pull the resulting difference peaked at 3.585 game units in the measured foot paths.
+
+R1468 tried a negative start frame and the controller still advanced. R1469 restarted playback on the second update and still missed ten frame-zero samples. R1470 resumed speed alone and worsened turn contact. R1471–1472 compared the transition durations. The selected implementation holds frame zero for one update with a slow initial blend (32), then uses the movement blend. Returning to a looping hold takes four updates from a slide and two from a turn. The initial grab uses a one-update transition. The player stays in the existing action. No new per-piece storage, per-frame joint reads or draw hooks are needed for this change.
+
+R1473 and R1474 repeated the R1460 and R1461 sequence. Run `tools/compare_tools.py` with the eight folders above. Frames contains 64 bytes from the body evaluator at offset 30 hex per update. Word 2 is the current frame as a float. Feet repeats the Arms format with the Lfoot3 and Rfoot3 indices following the hands. Use the first room trial for each item to keep the same camera. All 28 town sequences matched the room body frame over updates 456–1250 (22,260 comparisons), maintained the grip and retained movement and pickup cue starts. From 459 through 1250 hand differences peaked at 0.024421 and foot separation at 0.003452. Lateral foot offsets still differed by up to 0.429932 near the midpoint of a turn. Keep the lateral measurement separate from the separation between feet. Neither demonstrates sole contact with slopes.
+
+### Bracing against an obstruction
+
+R1478, R1479, R1481 and R1482 measured the refusal on the bell and washer. With 25 updates of stick input, the outdoor player returned to 159 at 738 while the indoor player stayed on the last frame of 160 or 162 until 757. With an early release the outdoor player could go straight to idle. R1480 placed the obstacle on the indoor exit route and did not establish a blocked pull. R1483 mixed D-pad input with consecutive room tests and rotated the indoor camera. Move the room test north and equip only in town.
+
+Keep the existing clearance decision and single refusal sound. On refusal, extend the wind-up while A and the same direction stay down. Verify the actor and the player's action and clip each update. Return through the looping grip on release, even for a one-update grip. Accepted moves still start at the six-update boundary.
+
+Use the R1473 trace format and four consecutive 1,600-update trials. In the house face north at X 240 Z 335, outdoors X 1296 Z 1007. First display 2A4B one tile beyond the intended target for a push or behind the player for a pull. Display the bell (push) or washer (pull) at 260. Equip the net outdoors, grab at 705 and tilt at 730. End the trial with Y at 1340 and stow at 1470. Durations below count from the first stick update.
+
+| Run | Room/town push | Room/town pull | Stick duration / remaining A duration |
+| --- | --- | --- | --- |
+| R1484 | A/C | B/D | 14/14, 8/8, 7/520, 32/520 |
+| R1485 | U/Y | V/Z | 25/520, 9/520, 4/9, 5/5 |
+
+All 16 paired attempts matched indoor body frames through release, including the 7-update minimum refusal. The actor stayed in place and each trial recovered its target. R1484 used a trial implementation. R1485 additionally checks registration before retaining the wind-up. R1486 repeated six successful movement sequences after the refusal fix. All 24 moves retained the player and actor paths, body frames and cue starts. Directly changing stick direction during refusal and a villager interrupting the contact still need separate checks.
+
 ### Judge's bell decay
 
 R1452 had one 19-update outdoor cue handle against 34 indoors with shovel 335A. Both actors changed state at the same time. No recording exists for that particular strike. Keep this as an unexplained observation.

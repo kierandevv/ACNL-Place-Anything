@@ -217,6 +217,61 @@ def loaded_table(folders):
             print(f'R1462 {town} at {lo}: {error:.6f}')
 
 
+def step_paths(folders, run, profiles, tools):
+    import numpy as np
+    from compare_pickup_pose import joints
+
+    held_moves(folders, run, profiles[2:], tools)
+    peaks = np.zeros((2, 3))
+    active = slice(459, 1251)
+    for ref, town in zip(profiles[:2], profiles[2:]):
+        for name in ('Frames', 'Arms', 'Feet'):
+            # Frames contains the native frame controller without a row counter.
+            room, outdoor = [np.fromfile(folders[n]/f'{name}{run}.bin', dtype='<u4')
+                             .reshape(len(tools), 1600, 16) for n in (ref, town)]
+            # Indoor camera can change between trials. Compare to the
+            # first uninterrupted north-facing reference for each model.
+            baseline = room[0]
+            if name == 'Frames':
+                frames = baseline[:, 2].copy().view('<f4')
+                if (frames[481] or frames[511] != 24 or frames[512]
+                        or frames[530] or frames[531] != 1):
+                    raise ValueError('Missing room step or idle cycle')
+                if np.any(outdoor[:, 456:1251, 2] != baseline[456:1251, 2]):
+                    raise ValueError(f'{town} body frame differs from room')
+                continue
+            for i, trial in enumerate(outdoor):
+                delta = np.abs(joints(baseline)[active]-joints(trial)[active])
+                index = int(name == 'Feet')
+                peaks[index] = np.maximum(peaks[index], delta.max(axis=0))
+    print(f'R{run} hand and foot peak differences {peaks.tolist()}')
+    if not np.all(peaks < [[.05, .05, .05], [.5, .5, .01]]):
+        raise ValueError('Unexpected joint difference during movement')
+
+
+def resisted_moves(folders, run, profiles, durations):
+    import numpy as np
+
+    for index, (ref, town) in enumerate(zip(profiles[:2], profiles[2:])):
+        left, right = [np.array(read(folders[n]/f'Pa{run}.bin', 6400), dtype='<u4')
+                       .reshape(4, 1600, 16) for n in (ref, town)]
+        x, y = [np.fromfile(folders[n]/f'Frames{run}.bin', dtype='<f4').reshape(4, 1600, 16)
+                for n in (ref, town)]
+        for j, (stick, button) in enumerate(durations):
+            a, b = left[j], right[j]
+            back = 732 + max(7, stick)
+            idle = max(back+1, 732+button)
+            windup = 160 if index else 162
+            if (not a[705, 9] or not b[705, 9] or a[-1, 9] or b[-1, 9]
+                    or a[-1, 8] != 1 or b[-1, 8] != 1
+                    or np.any(a[732:back, 4] != windup) or np.any(a[back:idle, 4] != 159)
+                    or a[idle, 4] != 12 or np.any(a[705:idle+1, [4, 5, 15]] != b[705:idle+1, [4, 5, 15]])
+                    or np.any(x[j, 706:idle, 2] != y[j, 706:idle, 2])
+                    or np.any(b[732:idle, 10:13] != b[705, 10:13])):
+                raise ValueError(f'{town} blocked move {j} with stick {stick} and A {button}')
+    print(f'R{run} matched eight blocked moves through release')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
@@ -225,6 +280,11 @@ def main():
     passive(folders)
     after_furniture(folders)
     loaded_table(folders)
+    resisted_moves(folders, 1484, "ABCD", ((14, 14), (8, 8), (7, 520), (32, 520)))
+    resisted_moves(folders, 1485, "UVYZ", ((25, 520), (9, 520), (4, 9), (5, 5)))
+    step_paths(folders, 1486, "ABCD", TOOLS[:3])
+    step_paths(folders, 1473, "ABCD", TOOLS)
+    step_paths(folders, 1474, "UVYZ", VARIANTS)
     held_moves(folders, 1460, "CD", TOOLS)
     held_moves(folders, 1461, "YZ", VARIANTS)
     for run in (1445, 1451):

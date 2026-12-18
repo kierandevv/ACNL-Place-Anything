@@ -180,6 +180,8 @@ struct Grip {
     bool waiting=false;
     bool simpleSwitch=false,releaseMenu=false,stereoReach=false,bin=false;
     u16 axis=0;
+    bool braced=false;
+    u8 holdBlend=0;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
@@ -2981,6 +2983,10 @@ bool input(u32 player) {
         for (unsigned k=0;k<14;++k) stamp[k]=0;
         stamp[16]=stamp[17]=0;
     };
+    if (grip.holdBlend) {
+        gripPose(player,Motion::hold,float(grip.holdBlend));
+        grip.holdBlend=0;
+    }
     auto finishMove=[&](bool turned) {
         if (!held || readyActor(i)!=gripActor || facingPreview(player)!=int(i)) {
             grip=Grip{};
@@ -2995,7 +3001,10 @@ bool input(u32 player) {
                 reinterpret_cast<void(*)(u32,u32,u32)>(0x5738CC)(gripActor,player+0x14,0);
         }
         grip.hold.done=false;
-        playMotion(player,Motion::hold,7);
+        if (playMotion(player,Motion::hold,7)) {
+            gripPose(player,Motion::hold,entryBlend,false);
+            grip.holdBlend=turned ? 2 : 4;
+        }
     };
     if (grip.finishReach) {
         if (ok && inTown() && traces[i].actor.load()==gripActor && readyActor(i)==gripActor &&
@@ -3003,6 +3012,30 @@ bool input(u32 player) {
             *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
             alignReach(player,grip.hold.ticks+2,true);
         grip=Grip{};
+        return ok;
+    }
+    // Indoors a rejected slide holds the last wind-up frame until A
+    // or the attempted direction is released. Keep checking ownership,
+    // without another placement request or another refusal sound.
+    if (grip.braced) {
+        const unsigned direction=grip.hold.blocked;
+        const auto clip=direction==3 ? Motion::pullBegin : Motion::pushBegin;
+        if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor) ||
+            *reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+            *reinterpret_cast<const u16*>(player+0x8CA)!=u16(clip)) {
+            grip=Grip{};
+            return ok;
+        }
+        const bool pressing=held && stamp[16]==direction;
+        consume();
+        if (pressing) *reinterpret_cast<u16*>(player+0x5C0)=2;
+        else {
+            grip.braced=false;
+            if (playMotion(player,Motion::hold,2)) {
+                gripPose(player,Motion::hold,entryBlend,false);
+                grip.holdBlend=4;
+            } else grip=Grip{};
+        }
         return ok;
     }
     if (grip.turnRemaining) {
@@ -3022,6 +3055,10 @@ bool input(u32 player) {
         const auto& step=grip.retreat;
         const int dx=drag.pull ? step.dx : -step.dx, dz=drag.pull ? step.dz : -step.dz;
         ++drag.tick;
+        if (drag.tick==2 || (drag.tick==outdoor::windupFrames+2 && !grip.upper)) {
+            const auto motion=drag.clip(grip.upper);
+            gripPose(player,motion,float(outdoor::moveBlend(motion)));
+        }
         if (drag.tick==outdoor::windupFrames+1) {
             if (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
                 *reinterpret_cast<const u16*>(player+0x8CA)!=u16(drag.pull ? Motion::pullBegin : Motion::pushBegin) ||
@@ -3036,8 +3073,9 @@ bool input(u32 player) {
                 Game::PlaySound(0x396);
                 const unsigned direction=drag.pull ? 3 : 1;
                 drag={};
-                if (held && playMotion(player,Motion::hold,7)) grip.hold.reject(direction);
-                else grip=Grip{};
+                grip.hold.reject(direction);
+                grip.braced=true;
+                *reinterpret_cast<u16*>(player+0x5C0)=2;
                 return ok;
             }
             // A tabletop slide has no player step to absorb a walking root.
@@ -3136,7 +3174,7 @@ bool input(u32 player) {
     }
 #endif
     using outdoor::Gesture;
-    // Keep our reach at its last pose while waiting for a direction.
+    // Keep the grip active while waiting for a direction.
     // Never extend a menu, a replacement clip or a released button.
     if (held && !grip.hold.done && *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
@@ -3241,6 +3279,8 @@ bool input(u32 player) {
         if (*reinterpret_cast<const u8*>(player+0x1A9)!=196)
             playMotion(player,Motion::hold,7);
     }
+    // After the one-shot reach, the room loops the 18-frame grip.
+    if (gesture==Gesture::grab) grip.holdBlend=1;
     if (gesture==Gesture::turnLeft || gesture==Gesture::turnRight) {
         const bool left=gesture==Gesture::turnLeft;
         const int delta=outdoor::turnDelta(left);
@@ -3269,7 +3309,9 @@ bool input(u32 player) {
             const auto pos=reinterpret_cast<const float*>(player+0x14);
             outdoor::Drag start{1,pull,pos[0],pos[2]};
             const u16 yaw=outdoor::slideYaw(-step.dx,-step.dz,false);
-            if (playMotion(player,start.clip(),outdoor::windupFrames,&yaw)) drag=start;
+            // Allow the refusal and return updates. An accepted slide
+            // still replaces this clip on the normal sixth update.
+            if (playMotion(player,start.clip(),outdoor::windupFrames+2,&yaw)) drag=start;
             else event=MoveBlocked;
         }
     }
