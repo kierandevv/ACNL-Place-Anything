@@ -16,7 +16,7 @@ R450 and R451 showed why an empty approach tile is important. Existing furnishin
 
 [Combined results](wide.csv) include four two-cell, four four-cell, all six six-cell and all twenty nine-cell floor candidates in this catalogue. Across 952 paired taps, 936 had the reach clip two updates after the press in each scene. The other 16 were on two-cell items. All 147,560 paired updates agreed on clips, facing and the sampled actor byte. Maximum player displacement difference was 0.000107 units. The state column cannot establish a visible effect or the final state of a sequence longer than the 155-update window.
 
-R453 and R455 supplied the large models. The original R453 house run on 303A entered player action 42 with clip 28 during the test. R455 repeated 303A cleanly. On 3032 and 303C in R455, the same action started before the first tap and lasted 451 updates. R457 recovered 3032, but house action 42 interrupted 303C again after tap 17 (zero based), changing the facing on approaches 18 and 19. R458 delayed setup by 180 updates and recovered 303C. The source of that action remains unknown. These interruptions are excluded from the idle comparisons and need a separate interruption test.
+R453 and R455 supplied the large models. The original R453 house run on 303A entered player action 42 with clip 28 during the test. R455 repeated 303A cleanly. On 3032 and 303C in R455, the same action started before the first tap and lasted 451 updates. R457 recovered 3032, but house action 42 interrupted 303C again after tap 17 (zero based), changing the facing on approaches 18 and 19. R458 delayed setup by 180 updates and recovered 303C. R461 identified the same action and clip as a [house announcement](#house-announcement) in a later trial. The earlier captures did not record the message number. These interruptions are excluded from the idle comparisons and need a separate interruption test.
 
 ### Reproduction
 
@@ -28,9 +28,23 @@ For the table, supply paired R449, R453 and R455 files followed by R457 for 3032
 
 ## Moving from either end
 
-[Movement results](wide-movement.csv) cover 2A5F, 2C44, 2C1A and 2B08. Each end had a push, pull and both turns. Across 32 paired movements the player clip and yaw, actor phase, switch byte and final orientation agreed. Peak errors were 0.000061 units for the player and 0.000031 for furniture. Six- and nine-cell drags remain untested here.
+[Movement results](wide-movement.csv) cover 2A5F, 2C44, 2C1A and 2B08. Each end had a push, pull and both turns. Across 32 paired movements the player clip and yaw, actor phase, switch byte and final orientation agreed. Peak errors were 0.000061 units for the player and 0.000031 for furniture. See the [large movement trial](#six-and-nine-cell-movements) for the remaining shapes.
 
 Use the [movement procedure](reach.md) with `--catalog Item.bin --end west` or `--end east` in compare_drag.py. Approach facing north at X minus 10 or plus 42 relative to the target tile. Reverse the two turn directions on the west end. Compare R454 house and town for west. For east, compare R454 house against R456 town at X 1296, Z 976. Both R454 and the R456 control at Z 1008 stalled on 2A5F. The control reported 65542 on the pull, meaning the player retreat failed the ground check. The driver then tried to pick up at the expected return position and could not advance. The terrain check stays enabled.
+
+## Six- and nine-cell movements
+
+[Large movement results](large-movement.csv) cover every six-cell and nine-cell floor candidate in the EUR WA catalogue. At each end of each of 26 models the player pushed north, pulled south, turned the piece a quarter turn and turned it back. Each turn included a follow-up tap. Y returned the item to the pocket. In the 208 paired movements, all 44,720 updates matched on player clip, facing, actor phase, sampled switch byte and actor angle. Peak coordinate differences were 0.000061 for the player and 0.000031 for the actor. This verifies the existing movement code on clear ground in these orientations. Full rotations, other starting angles, obstacles during movement and sound output need separate tests.
+
+Repeat the movement procedure above using target X 240, Z 368 indoors and X 1296, Z 976 outdoors. Stand 42 units either side of the target X. On a three-by-two piece the live pivot shifts 16 units toward the player, so the lateral offset from that pivot is 26 and the depth is 47. On a three-by-three piece the offset stays 42 and the depth is 63. For the pull subtract 32 from the starting Z. Use `--require-large` with each end to check catalogue coverage. Both the player and object must be idle at the start and end of every 215-update window.
+
+R459 was exploratory. R460 supplied both town runs and the west house run except 2F48. R461 supplied the west house 2F48 and the complete east house run. R460 included 303F twice. Compare the second occurrence with the first within each selected run before keeping the first. Each repeat passed. No test modified the normal Azahar profile.
+
+### House announcement
+
+R459 house 2F48 and R460 west house 2F48 entered action 42 after the first turn. In R460 east house 2FD9 and R461 west house 2FC9 the announcement interrupted the push sequence before the pull, preventing the planned pickup. Stop that sequence if the expected item does not return. Never replace a missing pickup with a new item in the same run.
+
+R461 on 2FC9 captured file 0, message 5 and animation 28 from the active player state (action data at +0x8CA, bytes 0, 2 and 3). This is the [last cockroach announcement](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Player/dPlayerApi.cpp#L4380-L4382). The [message table](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/include/script/dSysPlayerLabel.h#L16) confirms the ID. The test reader rejects action 42 during a movement. Leave the game's announcement handling intact.
 
 ## Static decorations
 

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import compare_reach as audit
 import compare_distance as grid
+import compare_drag as drag
 import compare_walkup as walk
 import compare_wide as wide
 import replay_reach as replay
@@ -29,6 +30,32 @@ def trial():
 
 
 class ApproachTests(unittest.TestCase):
+    def test_large_movements(self):
+        item = 0x3030
+        for shape, offset, depth in ((3, 26, 47), (4, 42, 63)):
+            rows = [[item, t, 0x7ffe] + [0]*13 for t in range(1340)]
+            rows[0][2] = rows[-1][2] = item
+            for move, (stick, clip, phase, yaw) in enumerate(drag.MOVES):
+                first = 272 + move*240
+                for t, row in enumerate(rows[first:first+215]):
+                    row[3:6] = [6, clip if t == 27 else 12, 32768]
+                    row[6:8] = [bits(240), bits(304 if move == 0 and t == 214 else 336)]
+                    row[9:13] = [123, bits(240+offset), bits(336+depth-32*(move == 1)),
+                                 phase if t == 32 else 2]
+                    row[14] = yaw
+                    row[15] = int(t < 74 or (move >= 2 and 100 <= t < 105))
+                    if 25 <= t < 34:
+                        row[15] |= stick
+            def capture():
+                return drag.capture_rows([rows], 'east', {item: shape})
+            self.assertEqual(len(capture()[item]), 4)
+            for tick, column, bad in ((348, 3, 42), (272, 10, bits(250)), (966, 14, 0)):
+                original = rows[tick][column]
+                rows[tick][column] = bad
+                with self.assertRaises(ValueError):
+                    capture()
+                rows[tick][column] = original
+
     def test_wide_contacts(self):
         self.assertEqual(wide.contact(1, 0), (-10, 31))
         self.assertEqual(wide.contact(1, 23), (47, -15))

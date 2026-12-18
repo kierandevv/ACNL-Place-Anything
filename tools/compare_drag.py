@@ -14,6 +14,9 @@ MOVES = ((0x40000000, 162, 4, 0), (0x80000000, 160, 5, 0),
          (0x20000000, 165, 3, 0xc000), (0x10000000, 164, 3, 0))
 
 
+END_CONTACT = {1: (10, 31), 2: (26, 47), 3: (26, 47), 4: (42, 63)}
+
+
 def value(word):
     number = struct.unpack('<f', struct.pack('<I', word))[0]
     if not math.isfinite(number):
@@ -22,8 +25,12 @@ def value(word):
 
 
 def capture(path, end=None, shapes=None):
+    return capture_rows(blocks(path.read_bytes()), end, shapes)
+
+
+def capture_rows(batches, end, shapes):
     result = {}
-    for rows in blocks(path.read_bytes()):
+    for rows in batches:
         item = rows[0][0]
         if (item in result or len(rows) != 1340 or rows[0][2] != item or
                 rows[-1][2] != item or rows[-1][9]):
@@ -34,11 +41,12 @@ def capture(path, end=None, shapes=None):
         moves, depth = MOVES, 31
         if end:
             shape = shapes.get(item)
-            if shape not in (1, 2):
-                raise ValueError(f'Expected a two- or four-cell model {item:04X}')
-            half = 16 if shape == 2 else 0
-            depth += half
-            if offset != (10+half)*(-1 if end == 'west' else 1):
+            # Distances from the live pivot. On a 3x2 model the pivot
+            # switches to the nearer end, 16 units from the centre.
+            if shape not in END_CONTACT:
+                raise ValueError(f'Expected a multi-cell model {item:04X}')
+            lateral, depth = END_CONTACT[shape]
+            if offset != lateral*(-1 if end == 'west' else 1):
                 raise ValueError(f'Unexpected approach end {item:04X}')
             if end == 'west':
                 moves = MOVES[:2] + ((0x10000000, 164, 3, 0x4000), (0x20000000, 165, 3, 0))
@@ -46,6 +54,9 @@ def capture(path, end=None, shapes=None):
         for i, (stick, clip, state, yaw) in enumerate(moves):
             start = 272 + i*240
             w = rows[start:start+215]
+            if (any((r[3], r[4]) != (6, 12) or r[12] != 2 for r in (w[0], w[-1])) or
+                    w[0][5] != 0x8000 or any(r[3] == 42 for r in w)):
+                raise ValueError(f'Busy or interrupted player at {item:04X} movement {i}')
             if ((not end and abs(offset) != 10) or value(w[0][10])-x != offset or
                     value(w[0][11])-z != (depth-32 if i == 1 else depth)):
                 raise ValueError(f'Obstructed approach for {item:04X} movement {i}')
@@ -93,12 +104,22 @@ if __name__ == '__main__':
     parser.add_argument('town', type=Path)
     parser.add_argument('--end', choices=('west', 'east'))
     parser.add_argument('--catalog', type=Path)
+    parser.add_argument('--require-large', action='store_true',
+                        help='Require every six- and nine-cell floor candidate at the chosen end')
     args = parser.parse_args()
+    if args.require_large and not args.end:
+        parser.error('--require-large requires --end')
     shapes = {}
     if args.end:
         if not args.catalog:
             parser.error('--end requires --catalog')
         data = args.catalog.read_bytes()
-        shapes = {int(r[0], 16): r[4] for r in catalog.checklist(data, catalog.audit(data))}
-    sys.exit(report(capture(args.house, args.end, shapes),
-                    capture(args.town, args.end, shapes), sys.stdout))
+        shapes = {int(r[0], 16): r[4] for r in catalog.checklist(data, catalog.audit(data))
+                  if r[1] in ('candidate', 'large trial')}
+    house = capture(args.house, args.end, shapes)
+    town = capture(args.town, args.end, shapes)
+    if args.require_large:
+        missing = {item for item, shape in shapes.items() if shape in (3, 4)} - house.keys()
+        if missing:
+            raise ValueError(f'Missing large model {min(missing):04X}')
+    sys.exit(report(house, town, sys.stdout))
