@@ -40,7 +40,7 @@ For simultaneous use, keep stock VapeCord as the only plugin and use a separate 
 | Light switch function | 0x326B3C | 0x326B3C |
 | Move button | 0x325EEC | 0x325EEC |
 
-The 70 outdoor hooks share no patch addresses with these eight sites. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to compare both EUR columns and check callback assignments, activation and rollback. Add `--game path/to/update.app` for an instruction check against the supported EUR WA update. The five placement and handling calls must share one destination because the pinned callback caches the first target.
+The 72 outdoor hooks share no patch addresses with these eight sites. Run `python tools/check.py --vapecord refs/Vapecord-ACNL-Plugin` to compare both EUR columns and check callback assignments, activation and rollback. Add `--game path/to/update.app` for an instruction check against the supported EUR WA update. The five placement and handling calls must share one destination because the pinned callback caches the first target.
 
 ## Optional Move Furniture on Azahar
 

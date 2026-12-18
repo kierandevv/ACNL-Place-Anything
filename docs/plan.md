@@ -34,7 +34,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Check [digging beside furniture and across corners](field-actions.md#digging-near-a-live-display). Protect the resolved shovel target on one-, two- and four-cell pieces.
 - [x] Compare [rolls on all 25 double beds and blocked exits on all 65 beds](floor-sweep.md#rolling-and-leaving-the-bed).
 - [x] Check [blocked exits on all four bed approaches](floor-sweep.md#rotated-bed-exits) and the [native village hammock](floor-sweep.md#public-works-hammock) on Azahar.
-- [ ] Repeat the hammock on hardware and check bed approaches with a passing villager. Investigate the isolated 2AE7 entry displacement if it recurs.
+- [x] Check [bed approaches and occupied exits](floor-sweep.md#villagers-and-bed-exits) with villagers and investigate 2AE7 displacement.
+- [ ] Repeat the public works hammock on physical hardware and check villagers crossing during the bed stand animation.
 
 ## Receiver and timepiece tests
 

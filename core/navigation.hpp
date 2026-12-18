@@ -19,7 +19,7 @@ inline Point center(int x,int z) { return {float(x*32+16),float(z*32+16)}; }
 // A villager can approach after the clearance check. Protect the landing
 // during stand-up and while the player remains idle on that same cell.
 inline bool keepLanding(const acnl_outdoor::Placement& tile,uint8_t action,Point player) {
-    return action==125 || action==126 ||
+    return action==125 || action==126 || action==134 || action==135 ||
            (action==6 && player.valid() && tile.covers(player.col(),player.row()));
 }
 

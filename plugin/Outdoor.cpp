@@ -190,7 +190,7 @@ struct Grip {
     bool upper=false;
 } grip;
 Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
-Hook bedInHook, bedOutHook, digHook;
+Hook bedLeftHook, bedRightHook, bedInHook, bedOutHook, digHook;
 Hook drawPlayerHook, drawExchangeHook;
 u32 furniturePlayer=0;
 u16 furnitureClip=0;
@@ -878,6 +878,8 @@ bool profile() {
         guard(0x18D000,0xEB0F9552) && guard(0x18D020,0x3F800000) &&
         guard(0x4E4BC4,0xEB09B398) && guard(0x751A38,0x13500012) &&
         guard(0x4E4C24,0xEBFFF321) && guard(0x4E18B0,0xE92D41F0) &&
+        guard(0x6575DC,0xEB0437D8) && guard(0x65764C,0xEB043746) &&
+        guard(0x765544,0xE92D4007) && guard(0x76536C,0xE92D4007) &&
         guard(0x4E4B4C,0xEBFFF357) &&
         guard(0x535110,0xE92D4070) && guard(0x535118,0xEB01FA35) &&
         guard(0x751AC0,0xE2855E61) && guard(0x751B08,0xE1D800BE) &&
@@ -1903,15 +1905,7 @@ bool useBedSoundTable(const u32* item,u32 id) {
     return reinterpret_cast<bool(*)(const u32*,u32)>(0x2FCC70)(item,id);
 }
 
-// The room clearance test can accept a landing occupied by a villager.
-// Keep native refusals and only check the local outdoor seat's exit cell.
-u32 __attribute__((pcs("aapcs-vfp"))) seatBlocked(const float* pos,u32 yaw,u32 side,u32 flags,float distance) {
-    using Clear=u32 (__attribute__((pcs("aapcs-vfp"))) *)(const float*,u32,u32,u32,float);
-    const u32 blocked=reinterpret_cast<Clear>(0x4E18B0)(pos,yaw,side,flags,distance);
-    if (blocked) return blocked;
-    if (!used.load() || !inTown()) return 0;
-    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
-    if (!player || *reinterpret_cast<const u8*>(player+0x1A9)!=124) return 0;
+bool landingBlocked(u32 player,u32 yaw) {
     int x,z;
     reinterpret_cast<void(*)(int*,int*,u32)>(0x316FAC)(&x,&z,player+0x14);
     const int i=previews.cells.slotAt(x,z);
@@ -1922,6 +1916,29 @@ u32 __attribute__((pcs("aapcs-vfp"))) seatBlocked(const float* pos,u32 yaw,u32 s
     landing=dest;
     ++walkRevision;
     return 0;
+}
+
+// The room clearance test can accept a landing occupied by a villager.
+// Keep native refusals and only check the local outdoor seat's exit cell.
+u32 __attribute__((pcs("aapcs-vfp"))) seatBlocked(const float* pos,u32 yaw,u32 side,u32 flags,float distance) {
+    using Clear=u32 (__attribute__((pcs("aapcs-vfp"))) *)(const float*,u32,u32,u32,float);
+    const u32 blocked=reinterpret_cast<Clear>(0x4E18B0)(pos,yaw,side,flags,distance);
+    if (blocked) return blocked;
+    if (!used.load() || !inTown()) return 0;
+    const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+    if (!player || *reinterpret_cast<const u8*>(player+0x1A9)!=124) return 0;
+    return landingBlocked(player,yaw);
+}
+
+// Bed sleep distinguishes rolling (2) from standing (3). Leave the
+// native roll intact. Zero plays the existing blocked-side animation.
+template<bool right>
+u32 bedExit(u32 player,const float* behind,u32 yaw) {
+    using Probe=u32(*)(u32,const float*,u32);
+    const auto result=reinterpret_cast<Probe>(gameSite(right?0x76536C:0x765544))(player,behind,yaw);
+    if (result!=3 || !used.load() || !inTown() ||
+        player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) return result;
+    return landingBlocked(player,yaw+(right?16384:-16384)) ? 0 : result;
 }
 
 // The class 18 special exit returns 3 before checking the floor. The
@@ -4128,6 +4145,8 @@ void AddOutdoor(PluginMenu* menu) {
     seatOffsetHook.Initialize(gameSite(0x6E5218),reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
     seatItemHook.Initialize(0x682D60,reinterpret_cast<u32>(&seatItem)).SetFlags(USE_LR_TO_RETURN);
     seatEffectHook.Initialize(0x67C71C,reinterpret_cast<u32>(&seatEffect)).SetFlags(USE_LR_TO_RETURN);
+    bedLeftHook.Initialize(0x6575DC,reinterpret_cast<u32>(&bedExit<false>)).SetFlags(USE_LR_TO_RETURN);
+    bedRightHook.Initialize(0x65764C,reinterpret_cast<u32>(&bedExit<true>)).SetFlags(USE_LR_TO_RETURN);
     bedInHook.Initialize(0x690E5C,reinterpret_cast<u32>(&useBedSoundTable)).SetFlags(USE_LR_TO_RETURN);
     bedOutHook.Initialize(0x6911B0,reinterpret_cast<u32>(&useBedSoundTable)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
@@ -4189,7 +4208,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
-                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedInHook,&bedOutHook,&seatEffectHook,&frontClearHook,&leftClearHook,&rightClearHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedLeftHook,&bedRightHook,&bedInHook,&bedOutHook,&seatEffectHook,&frontClearHook,&leftClearHook,&rightClearHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &drawPlayerHook,&drawExchangeHook,&effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
