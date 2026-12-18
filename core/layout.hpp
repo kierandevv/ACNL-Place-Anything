@@ -308,7 +308,40 @@ struct GroundRemoval {
         return false;
     }
 };
+// Visit one live floor cell per normal update. Hold on a possible
+// conflict until several consecutive samples agree. Never cache a map
+// pointer or an actor address across updates.
+struct LiveGround {
+    uint8_t slot=0,dx=0,dz=0,hits=0;
+
+    template<size_t N,class Occupied>
+    int check(const acnl_outdoor::Registry<N>& cells,uint32_t floors,Occupied occupied) {
+        if (!floors) { *this={}; return -1; }
+        const uint32_t remaining=floors&(~0u<<slot);
+        const unsigned i=__builtin_ctz(remaining ? remaining : floors);
+        const auto area=cells.get(i);
+        if (!area) { *this={}; return -1; }
+        if (i!=slot || area->x+unsigned(dx)>=area->endX() ||
+            area->y+unsigned(dz)>=area->endY()) {
+            dx=dz=hits=0;
+            slot=i;
+        }
+        const bool blocked=occupied(area->x+dx,area->y+dz);
+        if (blocked && ++hits<8) return -1;
+        hits=0;
+        if (blocked || area->x+unsigned(++dx)>=area->endX()) {
+            dx=0;
+            if (blocked || area->y+unsigned(++dz)>=area->endY()) {
+                dz=0;
+                slot=i+1==N ? 0 : i+1;
+            }
+        }
+        return blocked ? int(i) : -1;
+    }
+};
+
 struct Stream {
+    LiveGround groundScan{};
     View view{};
     RecordSet dormant{}, deferred{};
     RecordSet nearby{},retained{};

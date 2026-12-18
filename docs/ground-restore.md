@@ -68,4 +68,20 @@ R1679–R1682 used four muted Azahar profiles. U and V had a cushion at (43,29) 
 - R1681 used Y at 1130. With full pockets in U and Y the fruit was absent from 1138 through 1342. It returned after cancellation and the display stayed hidden. Free one slot at 1710 and retry at 1740. The normal and retried pickups restored the cushion one update after stepping clear and the loaded table in three.
 - R1682 also blocked (44,29) and (44,31). At 1100 clear all three obstructions in U and Y. In V and Z leave the last one. All eligible pieces were back by 1314. Only the last blocked record remained under observation in V and Z.
 
-Run `python tools/compare_ground_changes.py U V Y Z` with the private trace folders. Use the 2,400-row ground format. Word 6 is the active record mask, 7 the second ground item and 8 the dormant mask. R1680 onwards records the retry delay in word 12. R1682 adds the third ground item and watch mask in words 9 and 10. This covers clearing occupied ground while a display is already hidden. Live construction and edits under an active actor require separate checks.
+Run `python tools/compare_ground_changes.py U V Y Z` with the private trace folders. Use the 2,400-row ground format. Word 6 is the active record mask, 7 the second ground item and 8 the dormant mask. R1680 onwards records the retry delay in word 12. R1682 adds the third ground item and watch mask in words 9 and 10. This covers clearing occupied ground while a display is already hidden. Live construction remains a separate check.
+
+## Ground items beneath a visible display
+
+If a map edit puts an item beneath visible furniture, let the furniture disappear before picking up the item. A very early Y press can miss the ground item while furniture collision keeps the player outside pickup range. Approach again and press Y. The furniture returns when the tile is clear and the player steps away.
+
+The live scan reads at most one floor cell during an eligible standing or walking update. It skips attachments, cycles through rotated footprints and requires eight positive observations before hiding a group. Four bytes hold the slot, local cell and hit count. No actor or map pointer persists in this scan. Busy actions, moving furniture, pickup and occupied seating defer removal. Verify ownership and readiness for the entire group, retire children before their support and preserve the saved placement and dresser reservations. The normal blocked-ground retry handles the return. When the tile directly ahead has a ground item, give native pickup priority even before the scan reaches it.
+
+### Live edit checks on EUR Welcome amiibo
+
+R1683–R1686 used the same four isolated profiles and coordinates as the hidden-display tests. Start near the displays and keep the group active through 730. Insert fruit directly in memory. For U and Y remove it at 1250. In V and Z approach at 1080 and press Y at 1130. Step clear at 1390, leave at 1700 and return at 2000. Check the actor mask, pockets, ground item and the parent slot of each child.
+
+- R1683 reproduced the problem. Y collected cushion 2D42 or stereo 2F28 while leaving the fruit.
+- R1684 hid the obstructed group by 741. V and Z collected the fruit at 1138 and restored all pieces within three updates of stepping clear. U and Y restored the group by 1321.
+- R1685 and R1686 removed the fruit after just five updates in U and Y. No furniture disappeared. In V and Z insert the fruit at 1129. The immediate Y took neither item. The cushion cleared at 1160 and the table at 1169. In R1686 approach again at 1220 and press Y at 1260. Both profiles collected the fruit at 1268. The table and both children were back at 1393, with both links still correct after another distance return.
+
+The same checker reads R1683–R1686. Word 2 is the available pocket, 9 the actor for record 2, 10 the count of its live children and 11 the number linked to its native slot. These were in-memory field changes. This test does not cover construction, multiplayer or permanent map edits.

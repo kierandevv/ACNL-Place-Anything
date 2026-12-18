@@ -297,6 +297,31 @@ int main() {
             assert(!stream.retryGround(blocked,96,30,kind));
         }
     }
+    // At most one ground read per poll. Skip attachments and test the
+    // end of a rotated footprint before wrapping back to the first slot.
+    {
+        acnl_outdoor::Registry<32> grid{};
+        acnl_outdoor::Map map{96,80,[](void*,uint16_t,uint16_t){return true;},nullptr};
+        size_t slot;
+        assert(grid.place({1,40,30,1,1,0},map,slot)==acnl_outdoor::Result::ok && !slot);
+        assert(grid.place({2,44,31,3,2,1},map,slot,0x7fffffff)==acnl_outdoor::Result::ok && slot==31);
+        LiveGround scan{};
+        unsigned calls=0;
+        auto poll=[&](bool blocked) {
+            unsigned before=calls;
+            int hit=scan.check(grid,0x80000001u,[&](unsigned x,unsigned z) {
+                ++calls;
+                return blocked && x==45 && z==33;
+            });
+            assert(calls==before+1);
+            return hit;
+        };
+        for (int i=0;i<13;++i) assert(poll(true)==-1);
+        assert(scan.hits==7 && poll(false)==-1 && scan.hits==0);
+        for (int i=0;i<13;++i) assert(poll(true)==-1);
+        assert(poll(true)==31 && scan.slot==0);
+        assert(scan.check(grid,0,[](unsigned,unsigned){assert(false);return false;})==-1);
+    }
     // External changes need two clear observations separated by normal
     // play. A cancelled pocket prompt can make the ground look empty.
     {

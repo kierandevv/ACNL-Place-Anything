@@ -75,6 +75,49 @@ def multiple(rows, i):
         raise ValueError('Wrong remaining watches')
 
 
+def live(rows, i, run):
+    mask = MASKS[i]
+    hidden = mask & ~(0x40 if i < 2 else 0x10c)
+    manual = i%2 == 1
+    late = run >= 1685
+    start = 1129 if late and manual else 730
+    expect(rows, 660, start+1, mask)
+    if rows[start-1][5] != EMPTY or rows[start][5] != FRUIT:
+        raise ValueError('Ground injection')
+    if manual and rows[1130][15] != 2048:
+        raise ValueError('Missing Y')
+    if run == 1683:
+        # Original failure. Furniture gets picked up and fruit stays.
+        expect(rows, start, 1131, mask)
+        if manual and (rows[1240][2] != (0x2d42 if i == 1 else 0x2f28)
+                       or rows[1240][5] != FRUIT):
+            raise ValueError('Baseline did not reproduce')
+        return
+    if late and not manual:
+        if rows[735][5] != EMPTY:
+            raise ValueError('Short obstruction')
+        expect(rows, start, 1700, mask)
+    else:
+        expect(rows, start+80, 1240, hidden)
+        if any(r[2] != EMPTY or r[5] != FRUIT for r in rows[start:(1260 if late else 1131)]):
+            raise ValueError('Premature pickup')
+    if late and manual and run == 1685:
+        expect(rows, 1240, 1700, hidden)
+        if rows[1600][2] != EMPTY or rows[1600][5] != FRUIT:
+            raise ValueError('Early Y took furniture')
+        return
+    if manual:
+        press = 1260 if late else 1130
+        if rows[press][15] != 2048 or rows[press+1][3] != 61 or rows[press+8][2] != FRUIT:
+            raise ValueError('Wrong item or pickup action')
+    expect(rows, 1500, 1700, mask)
+    expect(rows, 2300, 2400, mask)
+    if any(r[5] != EMPTY or r[2] != (FRUIT if manual else EMPTY) for r in rows[1500:1700]):
+        raise ValueError('Pocket or ground mismatch')
+    if i >= 2 and any(not rows[t][9] or rows[t][10:12] != (2, 2) for t in (700, 1600, 2350)):
+        raise ValueError('Broken tabletop links')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='U V Y Z')
@@ -84,6 +127,8 @@ def main():
         delay = external(read(folder/'Pa1680.bin', 2400), i, False)
         pickup(read(folder/'Pa1681.bin', 2400), i)
         multiple(read(folder/'Pa1682.bin', 2400), i)
+        for run in range(1683, 1687):
+            live(read(folder/f'Pa{run}.bin', 2400), i, run)
         print(folder, f'{delay} updates' if delay else 'temporary gap refused')
 
 

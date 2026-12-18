@@ -2805,6 +2805,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     if (switchActor==actor) switchActor=0;
     ++walkRevision;
     if (boxOwner==i) boxOwner=~0u;
+    if (stream.groundScan.slot==i) stream.groundScan.hits=0;
     liveActors.remove(i,recordIndex[i]);
     visuals[i]=outdoor::Visual::None;
     pendingPower[i]=0;
@@ -2842,11 +2843,47 @@ void checkAttachment(unsigned i) {
 #endif
 }
 
+// An edit by another system can put a ground item beneath a live group.
+// Retire the whole group only after every actor can be released safely.
+void checkLiveGround(u32 player,const outdoor::Storage& inventory) {
+    const u8 action=*reinterpret_cast<const u8*>(player+0x1A9);
+    if ((action!=6 && action!=13) || grip.actor || topMotion.actor ||
+        walkMotion.actor || pickupCue.actor || shrinking.actor) {
+        stream.groundScan.hits=0;
+        return;
+    }
+    const int i=stream.groundScan.check(previews.cells,liveActors.occupied & ~previews.upper,
+        [](unsigned x,unsigned z) {
+            auto item=Game::GetItemAtWorldCoords(x,z,Game::GetCurrentMap());
+            return item && item->ID!=0x7FFE;
+        });
+    if (i<0) return;
+    const auto actor=readyActor(i);
+    if (!actor || actor==sittingActor || resident(inventory)!=layout.key ||
+        !loans[i].intact(inventory)) return;
+    const unsigned n=recordIndex[i];
+    u32 children=0;
+    for (auto bits=liveActors.occupied & previews.upper;bits;) {
+        const unsigned j=outdoor::ActiveSet::take(bits);
+        if (layout.pieces[recordIndex[j]].support!=n+1) continue;
+        if (!readyActor(j) || !loans[j].intact(inventory)) return;
+        children|=1u<<j;
+    }
+    while (children) {
+        const unsigned j=outdoor::ActiveSet::take(children);
+        retire(j,traces[j].actor.load());
+    }
+    retire(i,actor);
+    stream.dormant.set(n);
+    stream.watchGround(n);
+}
+
 void reconcile(u32 player,bool entering=false) {
     if (!used.load() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         !(entering ? offlineTown() : inTown()) || Game::BaseInvPointer()) return;
     const auto inventory=storage();
     if (!inventory.dresser || !layout.key) return;
+    if (!entering) checkLiveGround(player,inventory);
     // Most updates only compare owned dresser slots. Recompute the 44-byte
     // resident key before the first action that can change state this tick.
     bool verified=false;
@@ -3434,8 +3471,12 @@ int pickupTarget(u32 player,bool& far) {
         // the intervening cell lies just outside the 49.6-unit radius.
         if (!step) support=floor;
         if (floor>=0 && outdoor::pickupRange(squared,true)) {
-            // Furniture directly ahead wins. Defer the ground query
-            // until a later candidate would actually intercept Y.
+            // A ground item can appear before the live scan reaches this
+            // slot. Let native pickup handle the occupied tile first.
+            if (!step) {
+                auto item=Game::GetItemAtWorldCoords(tx,tz,Game::GetCurrentMap());
+                if (item && item->ID!=0x7FFE) return -2;
+            }
             if (step && !groundChecked) {
                 if (groundPickupFirst(player)) return -2;
                 groundChecked=true;
