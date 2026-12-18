@@ -585,8 +585,10 @@ bool musicUpdate() {
             const unsigned side=across ? 2 : 0;
             const bool opening=turn.steps && turn.age>2;
             const unsigned limit=outdoor::serviceDuration(turn.steps);
-            turn.lateral=outdoor::serviceLateral(turn.lateral,turn.target,turn.age,turn.steps);
-            if (turn.age==1 && !turn.steps) turn.target=turn.lateral;
+            if (turn.age==3) turn.linear=outdoor::linearDrawer(turn.target-turn.lateral,turn.steps);
+            turn.lateral=outdoor::serviceLateral(turn.lateral,turn.target,turn.age,turn.steps,turn.linear);
+            // A class 26 door keeps facing the contact point as the player settles.
+            if (turn.age==1 && !turn.steps && !turn.door) turn.target=turn.lateral;
             if (turn.lateral!=pos[side]) pos[side]=pos[side+3]=turn.lateral;
             if (turn.age) {
                 u16 goal=turn.axis;

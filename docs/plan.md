@@ -322,6 +322,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify long grabs, both slides and turns, pickup and re-Display with 32 actors and optional Move Furniture toggles.
 - [x] Match the theremin state changes on two taps. Compare seven switch models using both live audio handles.
 - [x] Align menu onset for four drawer classes, restore launcher travel and compare furniture distance gain and stereo pan. See [R359–372](timing.md).
+- [x] Match [384 storage approaches](timing.md#angled-storage-access) including side and rear releases, off-centre door facing and small lateral steps.
 - [x] Check [storage taps and equipped hand poses](timing.md#equipped-storage-and-tap-length) at 1–19 updates across seven models. Preserve the standing handoff for the selector.
 - [x] Match [drawer settling and cue gain](timing.md#matching-the-drawer-and-its-sound) on all seven dressers, including repeated opens. Track handle release separately.
 - [x] Compare [the longest tap](variants.md#longest-storage-tap) with equipped tools on all 107 storage IDs.

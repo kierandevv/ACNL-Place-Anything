@@ -32,7 +32,7 @@ struct ServiceTurn {
     u16 yaw=0,axis=0;
     float lateral=0,target=0,depth=0;
     u8 age=0,steps=0;
-    bool narrow=false;
+    bool narrow=false,door=false,linear=false;
 } serviceTurn;
 bool reachFinal=false;
 outdoor::ReactionEnd reactionEnd;
@@ -3192,7 +3192,7 @@ bool input(u32 player) {
         alignReach(player,grip.hold.ticks+1,
                    !held && outdoor::warmsHands(requests[i].item&0xffff));
     // Keep the two-poll minimum reach even on a one-poll tap.
-    if (!held && grip.simpleSwitch && !grip.hold.ticks) {
+    if (!held && (grip.simpleSwitch || grip.drawer) && !grip.hold.ticks) {
         ++grip.hold.ticks;
         return ok;
     }
@@ -3235,7 +3235,11 @@ bool input(u32 player) {
             if (param && outdoor::chest(param[17]) &&
                 !outdoor::drawerApproach(requests[target].rotation,
                                          *reinterpret_cast<const u16*>(player+0x2E))) {
-                grip=Grip{};
+                if (*reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+                    *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
+                    *reinterpret_cast<u16*>(player+0x5C0)=outdoor::reachTail(grip.hold.ticks,false);
+                if (grip.alignReach && grip.hold.ticks<11) grip.finishReach=true;
+                else grip=Grip{};
                 return ok;
             }
             const bool reaching=*reinterpret_cast<const u8*>(player+0x1A9)==196;
@@ -3263,13 +3267,13 @@ bool input(u32 player) {
                 if (target==int(i) && outdoor::supportMenu(param[17])) {
                     const auto area=previews.cells.get(i);
                     const auto pos=reinterpret_cast<const float*>(player+20);
-                    const unsigned steps=param[17]==23 ? 4 : param[17]==24 ? 7 : 0;
+                    const unsigned steps=outdoor::drawerSteps(param[17]);
                     if (area) {
                         const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],grip.axis);
                         const float side=pos[(grip.axis&0x4000) ? 2 : 0];
-                        if (reachPlayer==player || ((steps || outdoor::family(param[17])==outdoor::Family::Stereo) && delta.side)) {
+                        if (reachPlayer==player || delta.side) {
                             serviceTurn={player,reachPlayer==player ? reachYaw : grip.axis,
-                                grip.axis,side,side+delta.side,delta.depth,0,u8(steps),(param[23]&15)==0};
+                                grip.axis,side,side+delta.side,delta.depth,0,u8(steps),(param[23]&15)==0,param[17]==26};
                         }
                     }
                 }

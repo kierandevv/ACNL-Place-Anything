@@ -215,11 +215,23 @@ inline uint16_t serviceYaw(uint16_t yaw,uint16_t target,unsigned age,unsigned st
 // The standing action settles on a quarter-unit position. Drawers
 // take over after its first two steps and approach the contact line.
 // Keep the final lateral coordinate until the native talk step ends.
-inline unsigned serviceDuration(unsigned steps) {
-    return steps==7 ? 11 : steps ? 10 : 9;
+inline unsigned drawerSteps(unsigned kind) {
+    return kind==23 ? 4 : kind==24 ? 7 : kind==25 ? 5 : 0;
 }
-inline float serviceLateral(float current,float target,unsigned age,unsigned steps) {
+inline unsigned serviceDuration(unsigned steps) {
+    return steps==7 ? 12 : steps ? 10 : 9;
+}
+// Like the ten-step reach, the drawer chooses once at the start of
+// its own movement. Do not change interpolation near the destination.
+inline bool linearDrawer(float delta,unsigned steps) {
+    return steps && delta*delta<=.001f*float(steps*steps);
+}
+inline float serviceLateral(float current,float target,unsigned age,unsigned steps,bool linear=false) {
     if (!age || age>serviceDuration(steps)) return current;
+    if (linear && steps && age>2) {
+        if (age>=steps+2) return target;
+        return current+(target-current)/float(steps+3-age);
+    }
     if (steps && age>2)
         return current+reachShift(target-current,7-steps+age);
     const float grid=int(current*4)*0.25f;

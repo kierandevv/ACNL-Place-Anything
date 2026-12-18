@@ -17,26 +17,42 @@ int main() {
         }
     }
     for (int sign : {-1,1}) {
-        for (unsigned steps : {0u,4u,7u}) {
+        for (unsigned steps : {0u,4u,5u,7u}) {
             uint16_t yaw=uint16_t(sign*2732);
             const int chest[]={2732,2049,1537,1153,769,385,0,0,0,0};
+            const int five[]={2732,2049,1537,1230,923,616,308,0,0,0};
             const int safe[]={2732,2049,1537,1318,1099,880,660,440,220,0};
             const int music[]={2732,2049,1537,1025,513,1,0,0,0,0};
             for (unsigned age=1;age<10;++age) {
                 yaw=serviceYaw(yaw,0,age,steps);
-                assert(int16_t(yaw)==sign*(steps==4 ? chest : steps==7 ? safe : music)[age]);
+                assert(int16_t(yaw)==sign*(steps==4 ? chest : steps==5 ? five : steps==7 ? safe : music)[age]);
             }
         }
     }
     for (float start : {237.284f,242.716f}) {
-        for (unsigned steps : {0u,4u,7u}) {
+        for (unsigned steps : {0u,4u,5u,7u}) {
             float pos=start;
             for (unsigned age=0;age<=serviceDuration(steps);++age)
                 pos=serviceLateral(pos,240.f,age,steps);
             assert(pos==(steps ? 240.f : int(start*4)*0.25f));
         }
     }
-    assert(serviceDuration(4)==10 && serviceDuration(7)==11);
+    assert(serviceDuration(4)==10 && serviceDuration(7)==12);
+    assert(drawerSteps(23)==4 && drawerSteps(24)==7 && drawerSteps(25)==5 && !drawerSteps(26));
+    assert(linearDrawer(.12361f,4) && !linearDrawer(.13614f,4));
+    assert(linearDrawer(-.15312f,5) && !linearDrawer(.17014f,5));
+    assert(linearDrawer(-.19168f,7) && !linearDrawer(.25172f,7));
+    assert(!linearDrawer(0.f,0));
+    float fine=240.15312f;
+    for (unsigned age=3;age<=9;++age) {
+        fine=serviceLateral(fine,240.f,age,5,true);
+        if (age==3) assert(std::abs(fine-240.12250f)<.00003f);
+    }
+    assert(fine==240.f);
+    float edge=229.71526f;
+    for (unsigned age=0;age<=serviceDuration(7);++age)
+        edge=serviceLateral(edge,240.f,age,7);
+    assert(edge==240.f);
     for (bool pull:{false,true}) {
         assert(surfaceProgress(0,pull)==0 && surfaceProgress(2,pull)==0);
         for (unsigned f=3;f<=surfaceArrival;++f)
