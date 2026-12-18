@@ -13,6 +13,19 @@ int main() {
     assert(recordTouch(319,35)==B::next && recordTouch(27,36)==B::firstRow);
     assert(recordTouch(80,193)==B::random && recordTouch(319,239)==B::close);
     assert(recordTouch(200,192)==B::none && recordTouch(320,10)==B::none);
+    assert(recordTouch(127,210)==B::random && recordTouch(128,210)==B::eject);
+    assert(recordTouch(191,210)==B::eject && recordTouch(192,210)==B::stop);
+    assert(recordTouch(255,210)==B::stop && recordTouch(256,210)==B::close);
+    assert(recordKey(512)==B::eject);
+    using P=RecordPrompt;
+    assert(promptTouch(P::removal,90,187)==B::cancel);
+    assert(promptTouch(P::removal,220,187)==B::confirm);
+    assert(promptTouch(P::removal,160,187)==B::none);
+    assert(promptTouch(P::removal,220,203)==B::none);
+    assert(promptTouch(P::full,160,187)==B::cancel);
+    assert(promptTouch(P::full,220,187)==B::none);
+    assert(promptKey(P::removal,3)==B::cancel && promptKey(P::removal,1)==B::confirm);
+    assert(promptKey(P::full,1)==B::cancel && promptKey(P::none,1)==B::none);
     RecordTransition transition;
     auto command=[&](B key,bool active,unsigned delay,B result) {
         assert(transition.poll(key,active)==B::none);

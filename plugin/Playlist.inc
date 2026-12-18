@@ -1,15 +1,21 @@
 // The game thread owns selection and playback. The renderer reads a copy
 // of one page and never calls game functions or reads an actor pointer.
 using Button=outdoor::RecordButton;
+using Prompt=outdoor::RecordPrompt;
 Hook recordHook;
 struct RecordPage {
+    Prompt prompt=Prompt::none;
     std::string header, title[outdoor::rowsPerPage];
     unsigned selected=0,playing=outdoor::noSong;
-    bool canRegister=false,active=false,canReplay=false;
+    bool canRegister=false,active=false,canReplay=false,multiplePages=false;
 };
 struct MusicPanel {
     outdoor::Playlist list;
     outdoor::RecordTransition transition;
+    outdoor::RecordRemoval removal;
+    Prompt prompt=Prompt::none;
+    std::atomic<Prompt> shown{Prompt::none};
+    unsigned confirmWait=0;
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false};
@@ -21,6 +27,10 @@ struct MusicPanel {
         visible=false;
         player=actor=timeout=0;
         transition={};
+        removal={};
+        prompt=Prompt::none;
+        shown=Prompt::none;
+        confirmWait=0;
         request=pressed=0;
         refresh=false;
     }
@@ -34,9 +44,29 @@ bool drawRecords(const Screen& screen) {
     const Color ink(62,64,54), green(30,120,100), cream(255,249,222), mint(210,242,212);
     screen.DrawRect(0,0,320,240,cream);
     screen.DrawRect(0,0,320,35,green);
-    screen.DrawSysfont("<",18,8,Color::White);
+    if (page.prompt!=Prompt::none) {
+        screen.DrawSysfont("Music player",106,8,Color::White);
+        if (page.prompt==Prompt::full) {
+            screen.DrawSysfont("Your pockets are full.",66,94,ink);
+            screen.DrawRect(100,158,120,42,green);
+            screen.DrawSysfont("OK",146,169,Color::White);
+        } else {
+            screen.DrawSysfont("Return this song to pockets?",35,64,ink);
+            screen.DrawRect(12,97,296,34,mint);
+            screen.DrawSysfont(page.title[0],24,104,ink);
+            screen.DrawRect(36,158,116,42,green);
+            screen.DrawRect(168,158,116,42,pressed==Button::confirm ? touch : green);
+            screen.DrawSysfont("Cancel",62,169,Color::White);
+            screen.DrawSysfont("Remove",194,169,pressed==Button::confirm ? ink : Color::White);
+        }
+        panel.shown=page.prompt;
+        panel.drawing.clear();
+        return true;
+    }
+    panel.shown=Prompt::none;
+    if (page.multiplePages) screen.DrawSysfont("<",18,8,Color::White);
     screen.DrawSysfont(page.header,57,8,Color::White);
-    screen.DrawSysfont(">",291,8,Color::White);
+    if (page.multiplePages) screen.DrawSysfont(">",291,8,Color::White);
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
         const int y=36+30*row;
         if (page.title[row].empty()) continue;
@@ -47,16 +77,19 @@ bool drawRecords(const Screen& screen) {
         if (row==page.playing) screen.DrawSysfont("♪",282,y+4,green);
     }
     if (page.title[0].empty()) screen.DrawSysfont("No registered songs",68,99,ink);
-    const char* labels[]={"Register","Shuffle",page.active ? "Stop" : "Play","Back"};
-    const char* keys[]={"Y","R","X","B"};
-    for (unsigned i=0;i<4;++i) {
-        const int x=i*80;
-        const bool down=(i==2 && (pressed==Button::stop || pressed==Button::play)) ||
-                        (i==3 && pressed==Button::back);
-        screen.DrawRect(x+2,193,76,46,((i==0 && !page.canRegister) || (i==2 && !page.canReplay)) ? Color(167,166,151) :
+    const char* labels[]={"Add","Shuffle","Eject",page.active ? "Stop" : "Play","Back"};
+    const char* keys[]={"Y","R","L","X","B"};
+    const int inset[]={19,10,15,17,16};
+    for (unsigned i=0;i<5;++i) {
+        const int x=i*64;
+        const bool down=(i==3 && (pressed==Button::stop || pressed==Button::play)) ||
+                        (i==4 && pressed==Button::back);
+        const bool disabled=(i==0 && !page.canRegister) || (i==1 && page.title[0].empty()) ||
+                            ((i==2 || i==3) && !page.canReplay);
+        screen.DrawRect(x+2,193,60,46,disabled ? Color(167,166,151) :
                         down ? Color(22,82,70) : green);
-        screen.DrawSysfont(keys[i],x+34,195,cream);
-        screen.DrawSysfont(labels[i],x+7,215,Color::White);
+        screen.DrawSysfont(keys[i],x+27,195,cream);
+        screen.DrawSysfont(labels[i],x+inset[i],215,Color::White);
     }
     panel.drawing.clear();
     return true;
@@ -72,9 +105,13 @@ bool recordInput(u32 reader,u32 status) {
     upperModifier=(pad->held&512)!=0;
     const bool down=ok && *touch;
     if (panel.visible) {
-        Button key=outdoor::recordKey(pad->pressed);
-        if (down && !touching)
-            key=outdoor::recordTouch(*reinterpret_cast<u16*>(status),*reinterpret_cast<u16*>(status+2));
+        const auto prompt=panel.shown.load();
+        Button key=prompt==Prompt::none ? outdoor::recordKey(pad->pressed) :
+                                        outdoor::promptKey(prompt,pad->pressed);
+        if (down && !touching) {
+            const auto x=*reinterpret_cast<u16*>(status),y=*reinterpret_cast<u16*>(status+2);
+            key=prompt==Prompt::none ? outdoor::recordTouch(x,y) : outdoor::promptTouch(prompt,x,y);
+        }
         touching=down;
         if (key!=Button::none) panel.request=unsigned(key);
         drain=true;
@@ -91,7 +128,19 @@ bool recordInput(u32 reader,u32 status) {
 void publishRecords(outdoor::Storage inv) {
     if (panel.drawing.test_and_set()) return;
     auto& page=panel.page;
+    page.prompt=panel.prompt;
+    if (panel.prompt!=Prompt::none) {
+        if (panel.prompt==Prompt::removal) {
+            auto& title=page.title[0];
+            title=Item(outdoor::firstSong+panel.removal.song).GetName();
+            if (title.empty() || title=="???") title=Utils::Format("Track %u",panel.removal.song+1);
+        }
+        panel.refresh=false;
+        panel.drawing.clear();
+        return;
+    }
     const auto& list=panel.list;
+    page.multiplePages=list.pages()>1;
     page.header=Utils::Format(shuffling() && musicSource ? "Shuffle   %u / %u" : "Music player   %u / %u",list.start()/5+1,list.pages());
     page.selected=list.cursor-list.start();
     page.playing=outdoor::noSong;
@@ -127,6 +176,47 @@ void stereoAction(u32 player,unsigned slot,u32 actor) {
     panel.refresh=true;
 }
 
+void updateRemoval(outdoor::Storage inv,Button input) {
+    using outdoor::Return;
+    if (input==Button::cancel) {
+        panel.removal={};
+    } else if (panel.prompt==Prompt::removal && panel.confirmWait) {
+        if (--panel.confirmWait) return;
+        const unsigned song=panel.removal.song;
+        auto library=songLibrary(inv);
+        const auto result=panel.removal.confirm(*inv.bag,library);
+        if (result==Return::full) {
+            panel.prompt=Prompt::full;
+            panel.pressed=0;
+            panel.refresh=true;
+            return;
+        }
+        if (result==Return::ok) {
+            if (currentSong==song && musicSource) {
+                stopStereo(musicSource,6);
+                shuffleResident=0;
+            }
+            // A saved source may be outside the streaming radius.
+            for (auto& record:layout.pieces) if (record.song==song+1) {
+                record.song=0;
+                dirty=true;
+            }
+        } else event=Changed;
+        panel.list.open(library,currentSong);
+        panel.transition.selected=musicSource!=0;
+    } else {
+        if (panel.prompt==Prompt::removal && input==Button::confirm) {
+            panel.pressed=unsigned(Button::confirm);
+            panel.confirmWait=28;
+        }
+        return;
+    }
+    panel.confirmWait=0;
+    panel.prompt=Prompt::none;
+    panel.pressed=0;
+    panel.refresh=true;
+}
+
 void updateRecords() {
     if (!panel.player) return;
     const u32 player=panel.player,actor=panel.actor;
@@ -145,6 +235,11 @@ void updateRecords() {
     if (valid) {
         if (panel.refresh) publishRecords(inv);
         const auto input=Button(panel.request.exchange(0));
+        if (panel.prompt!=Prompt::none) {
+            updateRemoval(inv,input);
+            return;
+        }
+        if (input==Button::confirm || input==Button::cancel) return;
         const auto key=panel.transition.poll(input,musicSource!=0);
         if (input!=Button::none || key!=Button::none)
             panel.pressed=unsigned(panel.transition.pending);
@@ -156,6 +251,15 @@ void updateRecords() {
             change=true;
         }
         auto library=songLibrary(inv);
+        if (key==Button::eject) {
+            if (!panel.transition.selected || panel.list.cursor>=panel.list.count) return;
+            const auto result=panel.removal.begin(*inv.bag,library,panel.list.ids[panel.list.cursor]);
+            if (result==outdoor::Return::changed) { event=Changed; return; }
+            panel.shown=Prompt::none;
+            panel.prompt=result==outdoor::Return::full ? Prompt::full : Prompt::removal;
+            panel.refresh=true;
+            return;
+        }
         if (key==Button::add) {
             if (!songChoice.begin(*inv.bag,library)) { event=NoRecords; return; }
             panel.reset();

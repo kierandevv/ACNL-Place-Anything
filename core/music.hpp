@@ -33,9 +33,36 @@ inline bool stereo(unsigned kind) { return family(kind)==Family::Stereo; }
 inline bool registeredSong(const uint32_t* library,unsigned song) {
     return library && song<songCount && (library[song/32] & (1u<<(song%32)));
 }
+constexpr unsigned firstSong=0x212B;
+// The name in the confirmation prompt identifies a specific record.
+// Recheck ownership and free space at the moment of transfer.
+struct RecordRemoval {
+    unsigned song=noSong;
+    static unsigned freePocket(const Inventory& bag) {
+        for (unsigned i=0;i<16;++i)
+            if (bag.items[i]==emptyItem && !bag.appearance[i]) return i;
+        return 16;
+    }
+    Return begin(const Inventory& bag,const uint32_t* library,unsigned selected) {
+        song=noSong;
+        if (!registeredSong(library,selected)) return Return::changed;
+        if (freePocket(bag)==16) return Return::full;
+        song=selected;
+        return Return::ok;
+    }
+    Return confirm(Inventory& bag,uint32_t* library) {
+        const unsigned id=song;
+        song=noSong;
+        if (!registeredSong(library,id)) return Return::changed;
+        const auto slot=freePocket(bag);
+        if (slot==16) return Return::full;
+        bag.items[slot]=firstSong+id;
+        library[id/32]&=~(1u<<(id%32));
+        return Return::ok;
+    }
+};
 // Only plain, unwrapped pocket tracks can be added. The menu displays
 // a disabled bit for each other slot. Recheck the selected word on return.
-constexpr unsigned firstSong=0x212B;
 struct SongChoice {
     uint16_t disabled;
     uint16_t items[16];

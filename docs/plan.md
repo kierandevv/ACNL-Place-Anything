@@ -322,7 +322,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Test the remaining islands, island map reward, dialogue branches and handheld variants.
 - [x] Compare [selector timing, playback and record loop release](stereo-mix.md#selector-timing-and-stopping-a-song) for 2C46 and 2CFE through both menus.
 - [x] Compare [live track changes, replay, last-player pickup sound and handoffs](stereo-mix.md#live-changes-and-pickup) between different source types.
-- [ ] Compare selector entry, tutorial, registration, eject, rapid input and remaining menu controls. Verify short notes in the mix and on hardware.
+- [x] Match [record ejection](eject.md) with active and stopped music. Check full pockets, cancellation, held confirmation, changed inventory, save and quit, cold boot and registering the disc again.
+- [ ] Compare selector entry, tutorial, registration flow, rapid paging, shuffle during removal and remaining menu controls. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

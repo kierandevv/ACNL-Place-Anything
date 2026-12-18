@@ -9,8 +9,24 @@ struct PadSample {
 };
 static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
-    none, back, play, stop, add, random, up, down, previous, next, close, firstRow
+    none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, firstRow
 };
+enum class RecordPrompt : unsigned { none, removal, full };
+inline RecordButton promptTouch(RecordPrompt prompt,unsigned x,unsigned y) {
+    using B=RecordButton;
+    if (y<158 || y>=200) return B::none;
+    if (prompt==RecordPrompt::full) return x>=100 && x<220 ? B::cancel : B::none;
+    if (prompt!=RecordPrompt::removal) return B::none;
+    if (x>=36 && x<152) return B::cancel;
+    return x>=168 && x<284 ? B::confirm : B::none;
+}
+inline RecordButton promptKey(RecordPrompt prompt,unsigned pressed) {
+    using B=RecordButton;
+    if (prompt==RecordPrompt::none) return B::none;
+    if (pressed&2) return B::cancel;
+    if (pressed&1) return prompt==RecordPrompt::full ? B::cancel : B::confirm;
+    return B::none;
+}
 constexpr unsigned rowsPerPage=5;
 inline RecordButton recordKey(unsigned pressed) {
     using B=RecordButton;
@@ -23,6 +39,7 @@ inline RecordButton recordKey(unsigned pressed) {
     if (pressed&32) return B::previous;
     if (pressed&16) return B::next;
     if (pressed&256) return B::random;
+    if (pressed&512) return B::eject;
     return B::none;
 }
 inline RecordButton recordTouch(unsigned x,unsigned y) {
@@ -30,7 +47,7 @@ inline RecordButton recordTouch(unsigned x,unsigned y) {
     if (x>=320 || y>=240) return B::none;
     if (y<36) return x<48 ? B::previous : x>=272 ? B::next : B::none;
     if (y<186) return B(unsigned(B::firstRow)+(y-36)/30);
-    if (y>=193) return x<80 ? B::add : x<160 ? B::random : x<240 ? B::stop : B::close;
+    if (y>=193) return x<64 ? B::add : x<128 ? B::random : x<192 ? B::eject : x<256 ? B::stop : B::close;
     return B::none;
 }
 // Poll once per game update. Touch selection has a longer transition

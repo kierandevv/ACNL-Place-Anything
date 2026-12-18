@@ -48,6 +48,37 @@ int main() {
         assert(!choice.confirm(bag,owned,0,1) && bag.items[0]==firstSong+i);
         assert(!choice.begin(bag,owned));
     }
+    // Remove every valid record and register it again, including the
+    // final partial word. Occupied or flagged pockets are unavailable.
+    for (unsigned i=0;i<songCount;++i) {
+        uint32_t bits[3]={0xffffffff,0xffffffff,0xffffffff};
+        Inventory bag{};
+        bag.items[3]=bag.items[9]=emptyItem;
+        bag.appearance[3]=1;
+        RecordRemoval removal;
+        assert(removal.begin(bag,bits,noSong)==Return::changed);
+        assert(removal.begin(bag,nullptr,i)==Return::changed);
+        assert(removal.begin(bag,bits,i)==Return::ok);
+        bag.items[9]=0x2a28;
+        assert(removal.confirm(bag,bits)==Return::full);
+        assert(registeredSong(bits,i) && bag.items[9]==0x2a28);
+        assert(removal.begin(bag,bits,i)==Return::full);
+        bag.items[9]=emptyItem;
+        assert(removal.confirm(bag,bits)==Return::changed);
+        assert(removal.begin(bag,bits,i)==Return::ok);
+        bits[i/32]&=~(1u<<(i%32));
+        assert(removal.confirm(bag,bits)==Return::changed && bag.items[9]==emptyItem);
+        bits[i/32]=0xffffffff;
+        assert(removal.begin(bag,bits,i)==Return::ok);
+        assert(removal.confirm(bag,bits)==Return::ok);
+        assert(bag.items[9]==firstSong+i && bag.items[3]==emptyItem);
+        assert(!registeredSong(bits,i));
+        assert(removal.confirm(bag,bits)==Return::changed);
+        SongChoice choice{};
+        assert(choice.begin(bag,bits) && choice.confirm(bag,bits,9,1));
+        assert(bag.items[9]==emptyItem);
+        for (auto word:bits) assert(word==0xffffffff);
+    }
     uint32_t library[3]={0,0,0xf8000000};
     assert(nextSong(library,noSong)==noSong);
     for (unsigned a=0;a<songCount;++a) {
