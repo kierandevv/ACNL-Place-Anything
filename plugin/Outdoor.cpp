@@ -121,7 +121,7 @@ struct PickupCue {
 } pickupCue;
 struct PickupTurn {
     u32 player=0;
-    u16 target=0,yaw=0;
+    u16 target=0;
     outdoor::Motion clip=outdoor::Motion::pickup;
 } pickupTurn;
 outdoor::PocketSound pocketSound{};
@@ -183,7 +183,7 @@ struct Grip {
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
-Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
+Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
@@ -1081,6 +1081,8 @@ bool profile() {
         guard(0x570FB4,0xE5882014) &&
         guard(0x570FC4,0xE588101C) &&
         guard(0x67BA58,0xEB00378B) &&
+        guard(0x678424,0xE3A00C02) && guard(0x678438,0xEBFF6FAD) &&
+        guard(0x6542F4,0xE92D4038) &&
         guard(0x67BA40,0xE5D41370) && guard(0x67BB9C,0xEBFFB98D) &&
         guard(0x66A1D8,0xE92D40F8) &&
         guard(0x5C4E40,0xE92D40F8) &&
@@ -1960,6 +1962,19 @@ int reachSlot(u32 player,int original,u16& axis) {
     return original;
 }
 
+// Local UpdateAnimation only. Turn before the skeleton is evaluated.
+// All other StartAnimation users retain their supplied speed and bearing.
+bool turnOnPickup(u32 player,s16 target,int speed,s16 limit,s16 minimum) {
+    if (pickupTurn.player==player && player &&
+        *reinterpret_cast<const u16*>(player+0x8CA)==u16(pickupTurn.clip)) {
+        target=s16(pickupTurn.target);
+        speed=outdoor::pickupDivisor;
+        minimum=outdoor::pickupMinimum;
+    }
+    return reinterpret_cast<bool(*)(u32,s16,int,s16,s16)>(gameSite(0x6542F4))(
+        player,target,speed,limit,minimum);
+}
+
 bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor);
 
 bool press(u32 player,u32 checkOnly) {
@@ -1983,6 +1998,24 @@ bool toolPress(u32 player,const u32* item,u32 checkOnly) {
     if (actor && pressTarget(player,checkOnly,i,axis,actor)) return true;
     return use(player,item,checkOnly);
 }
+
+#ifdef OUTDOOR_WALL_TRIAL
+void alignWall(u32 player,unsigned tick) {
+    // Action 105 centres on the player's own cell, including when
+    // reaching either half of a wide item. Stay on that cell.
+    const u32 cell=origin.load();
+    auto pos=reinterpret_cast<float*>(player+20);
+    float dx=(cell>>16)*32.f+16.f-pos[0],dz=(cell&65535)*32.f+16.f-pos[2];
+    if (dx < -16 || dx > 16 || dz < -16 || dz > 16) return;
+    if (tick<9) approachStep(pos,dx,dz,1.f/float(9-tick));
+    else {
+        pos[0]+=dx;
+        pos[2]+=dz;
+        pos[3]=pos[0];
+        pos[5]=pos[2];
+    }
+}
+#endif
 
 bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
     if (reactionEnd.busy()) return !checkOnly;
@@ -2011,7 +2044,10 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             grip.wallActor=hit;
             grip.wallUse=outdoor::wallSwitch(param[17],param[27]) &&
                          usableSide(player,requests[target]);
-            if (grip.wallUse && !playMotion(player,Motion::wallUse)) grip=Grip{};
+            if (grip.wallUse) {
+                if (playMotion(player,Motion::wallUse)) alignWall(player,0);
+                else grip=Grip{};
+            }
             return true;
         }
 #endif
@@ -2965,7 +3001,9 @@ bool input(u32 player) {
             grip=Grip{};
             return ok;
         }
-        if (++grip.hold.ticks<9) {
+        ++grip.hold.ticks;
+        if (grip.wallUse) alignWall(player,grip.hold.ticks);
+        if (grip.hold.ticks<9) {
             if (held) consume();
             return ok;
         }
@@ -3218,9 +3256,20 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         // Capture the model centre before removing the actor. Its pivot
         // can be a different tile after turning a rectangular piece.
         const auto pos=reinterpret_cast<const float*>(player+0x14);
-        const float dx=*reinterpret_cast<const float*>(actor+0x554)-pos[0];
-        const float dz=*reinterpret_cast<const float*>(actor+0x574)-pos[2];
-        pickupTurn={player,playerDirection(dx,dz),*reinterpret_cast<const u16*>(player+46),clip};
+        float dx=*reinterpret_cast<const float*>(actor+0x554)-pos[0];
+        float dz=*reinterpret_cast<const float*>(actor+0x574)-pos[2];
+#ifdef OUTDOOR_WALL_TRIAL
+        if (clip==Motion::pickupWall || clip==Motion::pickupLowWall) {
+            // Use the indoor wall face, independent of the panel's visual offset.
+            acnl_outdoor::Placement bounds{};
+            if (layout.upperBounds(recordIndex[i],surfaceShape,bounds)) {
+                const auto direction=requests[i].rotation;
+                dx=bounds.centerX()+(direction==1 ? 16 : direction==3 ? -16 : 0)-pos[0];
+                dz=bounds.centerZ()+(direction==0 ? 16 : direction==2 ? -16 : 0)-pos[2];
+            }
+        }
+#endif
+        pickupTurn={player,playerDirection(dx,dz),clip};
         pickupCue.expected=clip;
         pickupCue.player=player;
         pickupCue.actor=actor;
@@ -3792,6 +3841,7 @@ void AddOutdoor(PluginMenu* menu) {
     prepareNetHook.Initialize(0x609C64,reinterpret_cast<u32>(&prepareCommit)).SetFlags(USE_LR_TO_RETURN);
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
+    pickupYawHook.Initialize(0x678438,reinterpret_cast<u32>(&turnOnPickup)).SetFlags(USE_LR_TO_RETURN);
     toolHook.Initialize(0x67BB9C,reinterpret_cast<u32>(&toolPress)).SetFlags(USE_LR_TO_RETURN);
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
@@ -3827,7 +3877,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
-                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&toolHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {

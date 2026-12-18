@@ -249,12 +249,14 @@ inline unsigned storageRequestAge(DrawerMotion motion) {
 }
 // ModuleIndoor updates the facing on each pickup tick. Turn on the
 // shortest arc and stop exactly on the target, including across yaw zero.
+constexpr int pickupDivisor=9, pickupMinimum=256;
+// Reference for host tests. The game performs the step in TurnTo.
 inline uint16_t pickupYaw(uint16_t current,uint16_t target) {
     const int delta=int16_t(target-current);
     const int distance=delta<0 ? -delta : delta;
-    if (distance<=256) return target;
-    const int step=distance/9;
-    const int turn=step<256 ? 256 : step;
+    if (distance<=pickupMinimum) return target;
+    const int step=distance/pickupDivisor;
+    const int turn=step<pickupMinimum ? pickupMinimum : step;
     return uint16_t(current+(delta<0 ? -turn : turn));
 }
 enum class Cue { wait, take, cancel };

@@ -589,21 +589,10 @@ bool musicUpdate() {
     }
     if (pickupTurn.player) {
         const u32 player=pickupTurn.player;
-        if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) {
+        if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+            *reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+            *reinterpret_cast<const u16*>(player+0x8CA)!=u16(pickupTurn.clip))
             pickupTurn={};
-        } else {
-            const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
-            auto yaw=reinterpret_cast<u16*>(player+46);
-            // Action 196 turns back towards its original eight-bit yaw
-            // each update. Keep the indoor full-precision path separately.
-            if (action==196 && *reinterpret_cast<const u16*>(player+0x8CA)==u16(pickupTurn.clip)) {
-                pickupTurn.yaw=outdoor::pickupYaw(pickupTurn.yaw,pickupTurn.target);
-                *yaw=pickupTurn.yaw;
-            } else {
-                if (action==6) *yaw=pickupTurn.yaw;
-                pickupTurn={};
-            }
-        }
     }
     if (boxOwner!=~0u && !boxPaused) finishMusicBox(false);
     if (switchActor) finishSwitch();
