@@ -272,6 +272,7 @@ bool drawRecords(const Screen& screen) {
 
 bool upperModifier=false;
 bool recordInput(u32 reader,u32 status) {
+    if (cancelManager) finishStereoCancel();
     beginScriptedDialogue();
     const bool ok=reinterpret_cast<bool(*)(u32,u32)>(0x35287C)(reader,status);
     if (!status) return ok;
