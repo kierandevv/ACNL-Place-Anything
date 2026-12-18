@@ -1888,8 +1888,8 @@ bool press(u32 player,u32 checkOnly) {
     const int i=facingPreview(player);
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
+    if (reactionEnd.busy()) return !checkOnly;
     if (checkOnly) return true;
-    if (reactionEnd.busy()) return true;
     if (topMotion.actor || pickupCue.actor) return true;
     if (!grip.player) {
         grip.player=player;

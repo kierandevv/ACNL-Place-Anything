@@ -98,9 +98,9 @@ void reactToTrigger(u32 actor) {
     reinterpret_cast<void(*)(float*)>(0x569EA8)(delta);
     const u16 yaw=playerDirection(delta[0],delta[2]);
     using Start=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u16,u8,const u16*,float,u8,s16,int);
-    // Outdoor action 196 otherwise lets the next A press cancel the
-    // reaction and ring the bell again before the indoor clip ends.
-    reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,0,0,-1);
+    // Let the game's interruption check handle walking and pickup.
+    // The A probe rejects a second furniture press during the reaction.
+    reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,1,0,-1);
 }
 
 bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr) {
