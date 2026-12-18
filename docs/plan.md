@@ -413,7 +413,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare all 13 electronic switches with a candle control. Restore untouched, on and off devices and verify [switch recordings and cold saves](sound-banks.md#switch-recordings-and-startup-power).
 - [x] Reproduce the missing EKG under [fan and mole cricket contention](sound-banks.md#shared-loop-channels-in-town). Preserve a continuous fan and verify EKG audio in the mixed output.
 - [x] Measure two concurrent insect voices and the extra update when an insect wins a channel on the same tick.
-- [ ] Investigate the R1075 delay under two simultaneous ambient loops. Preserve environmental audio and the native channel limit. Check other seasons and physical playback.
+- [x] Check [four seasons with natural ambience](sound-banks.md#seasonal-ekg-checks). Compare EKG onset, shared voice occupancy and fan continuity.
+- [ ] Investigate the R1075 delay with two simultaneous ambient loops on hardware. Preserve environmental audio and the native channel limit.
 - [x] Fix [axe and shovel priority](engine.md#equipped-tools-and-furniture-priority) with the washer and bell. Verify the axe and shovel variants, pickup and free tool controls.
 - [ ] Compare equipped hand poses, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 

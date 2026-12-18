@@ -68,3 +68,13 @@ Run `python tools/compare_loop_pressure.py AUDIO A B C D W X` with private trace
 - The trace checker rejects R1069 for the missed start and R1070/R1072 for the lost fan. Use the matched R1073 recording for the final comparison. Captures and game data stay local.
 
 R1075 deliberately requested a second cricket while the first was active, until tick 1850. W started with a natural cricket. X missed the first EKG loop. With two cricket voices and one fan the second EKG had no free channel in either run. Both started at 1852 after the extra request ended. The last two starts on each profile returned to three updates. This is a capacity boundary. The native player reports three for the current count limit, hard limit and heap count. Do not force another voice past those limits. This diagnostic did not establish how often two wild crickets compete.
+
+### Seasonal EKG checks
+
+R1344–48 used the two isolated 31-piece profiles without injected insect requests. The emulator start epochs were 1797590880, 1805366880, 1813232880 and 1821181680. The emulated town reported January, April, July and October 17 of 2027. R1348 repeated October after restoring both snapshots. Back up the entire private save and sidecars before changing dates. Both garden files changed even though the test driver never requested a save. We restored the originals and verified their hashes.
+
+All 40 power-on attempts produced the EKG loop three updates after the switch. At least one fan voice remained in the sampled list. The July X run included natural 10007A9 (a cicada) during the first start. No test observed two simultaneous natural insect loops. Seven or eight fans requested sound at the start of the measured windows. This does not count visible fan actors.
+
+In October W, actions 106 and 107 took priority at the fourth stop in R1347. The EKG remained on. Both R1348 profiles completed all four stops. The checker counts that interrupted input separately. The earlier forced two-insect delay remains possible under channel pressure. No sound priorities, heaps or ambience settings changed for these checks.
+
+Add `--seasons` to the loop pressure checker. Record 4,200 updates using the R1073 fields. Replace the extra voice word at index 5 with the packed town date (16-bit year, month and day) and the cricket handle at index 14 with the player action. Tap A for five updates at 740 and every 420 updates thereafter for eight inputs. The checks compare grants, power, voice occupancy and actual EKG handles independently. The printed PCM scores still refer to the R1073 controls.

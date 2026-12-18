@@ -49,6 +49,38 @@ def pressure(rows):
     return delays
 
 
+def seasonal(rows, month, interrupted=False):
+    date = rows[0][5]
+    if (date >> 16 & 255) != month or (date & 65535) != 2027 or date >> 24 != 17:
+        raise ValueError('Unexpected game date')
+    baseline = rows[730][15]
+    if baseline not in (7, 8):
+        raise ValueError('Unexpected fan request count')
+    ambient = set()
+    maximum = 0
+    # R1347 W entered another action on the last requested stop.
+    # Score all four starts, and check that the device stayed on.
+    if interrupted:
+        if (rows[3681][14] != 106 or rows[3684][14] != 107
+                or any(not r[11] or EKG not in r[12:14] for r in rows[3686:])):
+            raise ValueError('Unexpected final interaction')
+    for t in range(730, 3686 if interrupted else 4200):
+        row = rows[t]
+        voices = [v for v in row[2:5] if v]
+        power = 746 <= t < 4106 and (t-746) % 840 < 420
+        grant = 747 <= t < 4106 and (t-747) % 840 < 420
+        playing = 749 <= t < 4106 and (t-749) % 840 <= 417
+        if (row[0] != 0x2ff5 or row[5] != date or row[6:8] != (3, 3)
+                or row[8] != len(voices) or row[9:12] != (3, grant, power)
+                or row[15] != baseline+grant or FAN not in voices
+                or (EKG in row[12:14]) != playing or (EKG in voices) != playing):
+            raise ValueError(f'Seasonal audio mismatch at {t}')
+        other = [v for v in voices if v not in (FAN, EKG)]
+        ambient.update(other)
+        maximum = max(maximum, len(other))
+    print(f'Month {month} baseline {baseline}, other voices {sorted(map(hex, ambient))}, peak {maximum}')
+
+
 def recording(room, town):
     scores = []
     for i in range(4):
@@ -69,12 +101,16 @@ def main():
     parser.add_argument('profiles', nargs=6, type=Path, help='A B C D W X trace directories')
     parser.add_argument('--control', type=int, default=1074)
     parser.add_argument('--run', type=int, default=1073)
+    parser.add_argument('--seasons', action='store_true', help='Include natural sound runs R1344–48')
     args = parser.parse_args()
     for n, folder in zip('ABCD', args.profiles):
         control(read(folder/f'Pa{args.control}.bin', 4600), 3 if n in 'AC' else 4)
     print('Indoor and outdoor EKG controls passed with three and four fans')
     room = pcm(args.audio/'a1046A.pcm')
     for n, folder in zip('WX', args.profiles[4:]):
+        if args.seasons:
+            for run, month in enumerate((1, 4, 7, 10, 10), 1344):
+                seasonal(read(folder/f'Pa{run}.bin', 4200), month, run == 1347 and n == 'W')
         delays = pressure(read(folder/f'Pa{args.run}.bin', 4200))
         low, high = recording(room, pcm(args.audio/f'a{args.run}{n}.pcm'))
         print(f'{n} delays {delays}, minimum match {low:.3f}, maximum control {high:.3f}')
