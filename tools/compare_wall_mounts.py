@@ -285,12 +285,63 @@ def pulses(profiles):
     print('Both wall effects triggered twice, reset and returned to pockets')
 
 
+def mixed_lighting(profiles, data):
+    all_lights = {int(row[0], 16) for row in catalog.checklist(data, catalog.audit(data))
+                  if row[1] == 'wall' and row[5] in ('light candidate', 'effect with point light')}
+    seen = set()
+    peak = 0
+    for run, names in ((1236, 'ABCD'), (1237, 'ABCD'), (1238, 'UVYZ'),
+                       (1239, 'ABCD'), (1240, 'UVYZ')):
+        for n in names:
+            rows = read(profiles[n]/f'Pa{run}.bin', 2400)
+            item = rows[0][0]
+            table = item == 0x2c7e
+            if run > 1236:
+                seen.add(item)
+            z = 976 if table else 979
+            y = 160 if table else 148
+            if (rows[2200][2] != item or value(rows[1810][14]) != z-32
+                    or any(r[2] != 0x7ffe for r in rows[780:2140])):
+                raise ValueError(f'R{run} {n} {item:04X} display, movement or pickup')
+            for t in (800, 870, 965, 1070, 1230, 1520, 1810, 2070, 2200):
+                r = rows[t]
+                floor = t in (800, 965, 1070, 2070, 2200)
+                target = (1392, 136, 976) if floor else (1296, y, z-32 if t == 1810 else z)
+                if tuple(map(value, r[8:11])) != target or value(r[11]) != 100:
+                    raise ValueError(f'R{run} {n} {item:04X} wrong source at {t}')
+            for r in rows[1700:1811]:
+                peak = max(peak, abs(value(r[10])-value(r[14])))
+                if peak > .011 or value(r[9]) != y:
+                    raise ValueError(f'R{run} {n} {item:04X} light moved ahead of model')
+    if seen != all_lights or len(seen) != 16:
+        raise ValueError('Incomplete mounted light survey')
+    print(f'16 mounted lights and tabletop control, peak motion error {peak:.5f}')
+
+
+def room_lights(profiles):
+    for profile, item in zip(profiles, (0x2a0a, 0x2fcb, 0x2afc, 0x2c7e)):
+        rows = read(profile/'Pa1245.bin', 2400)
+        z, y = (2256, 160) if item == 0x2c7e else (2259, 148)
+        for t in (870, 965, 1070, 1100, 1150, 1230, 1520, 1810, 2070, 2200):
+            r = rows[t]
+            floor = t in (965, 1070, 1100, 1150, 2070, 2200)
+            xyz = (2192, 136, 2192) if floor else (2096, y, z-32 if t == 1810 else z)
+            if (r[0] != item or r[5] != 1+(t >= 1100)
+                    or tuple(map(value, r[8:12])) != (*xyz, 100)
+                    or r[2] != (item if t == 2200 else 0x7ffe)):
+                raise ValueError(f'{item:04X} wrong light after house return at {t}')
+        if any((r[3]&255) or value(r[8]) != 2192 for r in rows[1100:1160]):
+            raise ValueError('Disabled display lit on second house exit')
+    print('Eight house exits with mixed lights')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('item', type=Path)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
     parser.add_argument('--saves', type=Path, help='Snapshot root with profile/run subdirectories')
     parser.add_argument('--cold', type=Path, nargs=4, help='Cold-start trace directories 0 through 3')
+    parser.add_argument('--lighting', action='store_true', help='Check mixed lamp motion')
     parser.add_argument('--sounds', action='store_true', help='Check R1215–16 wall cue timing')
     parser.add_argument('--interactions', action='store_true',
                         help='Include dual-use cold saves and room comparisons from profiles 0 through 3')
@@ -307,6 +358,10 @@ def main():
     ids = wall_ids(data)
     if args.sounds:
         sounds(profiles, ids, data)
+    if args.lighting:
+        mixed_lighting(profiles, data)
+        if args.cold:
+            room_lights(args.cold)
     if args.interactions:
         restarts(args.saves, args.cold, 1197)
         restarts(args.saves, args.cold, 1205)

@@ -108,3 +108,13 @@ The ending varies in pitch. Compare the high-frequency envelope using 512-sample
 ## Off-centre approaches
 
 Action 105 in the house centres the player on the current tile over nine updates. The trial now uses that same approach for mounted switches. For Y, face the midpoint of the panel's front edge, independent of the model's visual inset. The [hand and facing tests](table-pickup.md#turning-before-the-player-model-update) include 2A0A, 2FCB, 2D6F and 2F81, both heights and widths. The correction to pickup timing in the model update is shared with regular furniture.
+
+## Moving lights
+
+R1235 switched between a green lamp 2A28 and a lit item on a panel or ranch table. The previous nearest-light calculation used the reserved cell. The reservation moves to the destination before the animation starts. At 1740 the tabletop lamp model was at Z 969.98 while the light was already at 944. A wall lamp started at (1296, 148, 979) but its light was at (1296, 136, 976). The third baseline did not place the floor lamp and is excluded.
+
+R1236 uses the existing uncurved X and Z samples from the model callback, at hundredth-unit precision. For a panel the height comes from its mounting plane. A table keeps the 24-unit lift above the attached actor. No extra per-frame search, object pool or second light is needed. Both kinds of support completed the 32-unit push and returned the upper item. The single village light is still an approximation when several lamps are in view.
+
+R1237–40 repeated the handoff with all 16 supported wall lights and a green floor lamp. Both switch directions, pickup and motion passed. The maximum difference between the light and moving pivot along Z was 0.00970 units. R1241 placed the tabletop test lamp on the ground when the table footprint near the door was unavailable. R1242 moved the supports clear, but the second floor position was unavailable. R1245 used (2096, 2256) for each support and (2192, 2192) for the floor lamp. With 2A0A, 2FCB, 2AFC and the tabletop control 2C7E, enter the house with both on and enter again with the upper lamp off. The green lamp remained the source until the upper lamp switched back on. All four pairs passed two house exits, a push and pickup.
+
+Use `--lighting` with the cold-start directories to include the house checks. R1236–40 log 16 words per update. They are the upper item, update number, pocket 12, two actor states, actor matrix XYZ, light XYZ and strength, model pivot XYZ and player clip. R1245 replaces the actor matrix with completed house visits and two actor readiness fields.

@@ -277,7 +277,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [32 wall cue sequences](wall.md#wall-sounds-and-light-fades), 16 light fades and two repeating effects. Match the high pickup rustle and first visual toggle.
 - [x] Check [2F26 endings](wall.md#does-2f26-cut-off-early) in the Azahar mix with eight plays per scene and two no-tap controls.
 - [x] Compare [hand positions and yaw](table-pickup.md#turning-before-the-player-model-update) through off-centre approaches, all four panel directions, floor, near and far pickups. Test menu idle timing separately.
-- [ ] Check mixed lighting, additional layouts, paths around panels and hardware before enabling wall items by default.
+- [x] Match [moving light positions](wall.md#moving-lights) through pushes and verify handoff on all 16 wall lights plus eight house exits.
+- [ ] Test dense panel layouts, navigation, memory and hardware before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 

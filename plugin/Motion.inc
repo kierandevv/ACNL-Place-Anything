@@ -185,11 +185,23 @@ u32 lightUpdate(u32 light) {
                                     *reinterpret_cast<const u32*>(actor+0x784)))
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
             if (emits && !dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
-                // Attached actors keep the original XZ after their table moves.
                 const auto pos=reinterpret_cast<const float*>(actor+0x14);
-                const auto& piece=requests[n];
-                const float top[]={piece.x*32.f+16,pos[1],piece.z*32.f+16};
-                lamp.offer(piece.layer ? top : pos,reinterpret_cast<const float*>(player+0x14));
+                const auto playerPos=reinterpret_cast<const float*>(player+0x14);
+                if (!requests[n].layer) lamp.offer(pos,playerPos);
+                else {
+                    // The reservation already points at the destination during
+                    // movement. Follow the latest uncurved model pivot instead.
+                    const float top[]={traces[n].x.load(std::memory_order_relaxed)*.01f,pos[1],
+                                       traces[n].z.load(std::memory_order_relaxed)*.01f};
+                    float lift=24.f;
+#ifdef OUTDOOR_WALL_TRIAL
+                    const auto support=layout.pieces[recordIndex[n]].support;
+                    if (support && support<=layoutSlots) {
+                        lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
+                    }
+#endif
+                    lamp.offer(top,playerPos,lift);
+                }
             }
         }
     } else *end=0;

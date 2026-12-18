@@ -21,6 +21,9 @@ inline uint32_t panelModel(uint32_t item,uint16_t panel) {
 }
 // Native mounting classes use different origins, both sixteen units
 // ahead of the actor. Only a matching flat panel can own a mount.
+constexpr int supportLift(uint16_t id) {
+    return id==0x2fe3 ? 36 : id==0x2f3c ? 32 : 24;
+}
 struct WallMount {
     uint16_t panel;
     int vertical,forward;
@@ -31,8 +34,8 @@ struct WallMount {
 inline WallMount wallMount(unsigned mount,unsigned shape) {
     if ((mount!=4 && mount!=5) || shape>1) return {};
     const int origin=mount==4 ? 80 : 48;
-    if (shape==0) return {0x2fe3,36-origin,-13};
-    return {0x2f3c,32-origin,-10};
+    if (shape==0) return {0x2fe3,supportLift(0x2fe3)-origin,-13};
+    return {0x2f3c,supportLift(0x2f3c)-origin,-10};
 }
 struct Choice {
     uint32_t type, word, file, label, value, sound, action, flags;

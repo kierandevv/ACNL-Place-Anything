@@ -282,5 +282,9 @@ int main() {
     lamp.offer(a,player);
     lamp.offer(b,player);
     assert(lamp.found && lamp.x==96 && lamp.y==136 && lamp.z==16);
+    const float mount[]={48,112,19};
+    lamp.offer(mount,player,36);
+    lamp.offer(a,player);
+    assert(lamp.x==48 && lamp.y==148 && lamp.z==19);
 }
 

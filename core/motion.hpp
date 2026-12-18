@@ -340,12 +340,12 @@ struct NearestLamp {
     float x=0,y=0,z=0;
     float distance=256.f*256.f;
     bool found=false;
-    void offer(const float* pos,const float* player) {
+    void offer(const float* pos,const float* player,float lift=24.f) {
         const float dx=pos[0]-player[0], dz=pos[2]-player[2];
         const float d=dx*dx+dz*dz;
         if (!(d<distance) || !(pos[1]>=0 && pos[1]<=248)) return;
         distance=d;
-        x=pos[0]; y=pos[1]+24; z=pos[2];
+        x=pos[0]; y=pos[1]+lift; z=pos[2];
         found=true;
     }
 };
