@@ -263,7 +263,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [ ] Validate public buildings, villager doors and new construction on other town layouts. Check moving NPCs during the throw and slide animations.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
-- [ ] Verify moved and turned furniture after cold restarts and with occupied tiles and full pockets. The 52 large-item house visits cover live return on clear ground.
+- [x] Verify [all 26 large models after pushing and turning](wide.md#large-furniture-across-cold-restarts), including cold restarts, a player occupying the footprint, full pockets, a successful retry and a second cold boot. Verify open and closed 303A separately.
 - [x] Verify version 1 layout import, fan off after save and continue, and a moved desktop TV.
 - [x] In an isolated town, open and dismiss regular storage with a kiddie wardrobe. Verify input resumes with Y.
 - [x] Move a chair into an empty pocket from native storage, swap with an occupied slot and reverse both operations.
