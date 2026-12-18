@@ -133,7 +133,8 @@ struct TopMotion {
     u16 yaw,relative;
     int delta,dx,dz;
     float x,z;
-    unsigned frames;
+    u16 frames;
+    bool pull;
 } topMotion{};
 void finishPickup();
 Hook inputHook, resetHook, shortResetHook, commitHook, prepareHook, prepareNetHook, startSaveHook;
@@ -2035,12 +2036,10 @@ void updateTopMotion() {
     if (!t.delta) {
         // A surface slide changes the local offsets only. The parent
         // continues to own collision and the child keeps its live state.
-        constexpr unsigned duration=12;
-        const float f=float(++t.frames)/duration;
-        const float blend=f*f*(3.f-2.f*f);
+        const float blend=outdoor::surfaceProgress(++t.frames,t.pull);
         *reinterpret_cast<float*>(actor+0x610)=t.x+t.dx*blend;
         *reinterpret_cast<float*>(actor+0x618)=t.z+t.dz*blend;
-        if (t.frames==duration) {
+        if (t.frames==outdoor::surfaceArrival) {
             commitTopPose(t.index,actor);
             t={};
         }
@@ -2103,7 +2102,7 @@ Event slideTop(unsigned base,int dx,int dz,bool pull) {
     outdoor::localShift(requests[base].rotation,lx,lz);
     movementSound(actor,floorSlide);
     topMotion={actor,unsigned(index),0,0,0,lx,lz,*reinterpret_cast<const float*>(actor+0x610),
-               *reinterpret_cast<const float*>(actor+0x618),0};
+               *reinterpret_cast<const float*>(actor+0x618),0,pull};
     auto& saved=layout.pieces[n];
     saved.x=piece.x=piece.x+dx;
     saved.z=piece.z=piece.z+dz;
@@ -2131,7 +2130,7 @@ Event turnTop(unsigned base,int delta) {
     outdoor::localShift(requests[base].rotation,dx,dz);
     const TopMotion motion{actor,unsigned(index),*reinterpret_cast<const u16*>(actor+0x2E),
         *reinterpret_cast<const u16*>(actor+0x60E),delta,dx,dz,
-        *reinterpret_cast<const float*>(actor+0x610),*reinterpret_cast<const float*>(actor+0x618),0};
+        *reinterpret_cast<const float*>(actor+0x610),*reinterpret_cast<const float*>(actor+0x618),0,false};
     auto target=reinterpret_cast<u16*>(actor+0x608);
     const u16 old=*target;
     *target=u16(motion.yaw+delta*0x4000);

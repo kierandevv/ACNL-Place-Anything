@@ -411,7 +411,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the campfire, fireplace and candle indoors. Keep the two fires on the shared class 2 switch.
 - [ ] Compare oil lamp brightness, spray position on moved pieces and audible effect timing indoors and outside.
 - [x] Test all 20 two-cell items and Ayers Rock on one table. Fix the stale count after pickup and verify five repeated placements beside a TV.
-- [ ] Compare tabletop slide timing with a house and test special interactions and reload on the additional items. Use the tabletop column of the catalog CSV to select cases.
+- [x] Match [tabletop slide timing](cold-table.md#push-and-pull-timing) to indoor TV travel. Repeat on two rotated 32-piece saves, reload, switch and pick up.
+- [ ] Test special interactions and reload on additional tabletop items. Use the tabletop column of the catalog CSV to select cases.
 
 No release has been requested. Maintain the table as observations arrive.
 

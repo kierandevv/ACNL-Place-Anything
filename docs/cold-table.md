@@ -6,7 +6,7 @@ Two disposable EUR Welcome amiibo 1.5 towns ran offline in muted Azahar with the
 
 When a tabletop item slid, the relative offsets moved its visible model. Its actor still reported the original world position. R512 reproduced a full tile of error in both directions, even after turning the TV. The existing pickup search used the correct layout cells and could hide the error.
 
-At the end of the 12-update slide or once a turn reaches idle, the plugin now copies the footprint centre into current and previous XZ and commits world yaw. The same routine runs when the support finishes moving. Surface height, the animated attachment transform, item state and save format stay unchanged. The independent path visits only the moving item and adds no work while idle.
+At the end of the slide or once a turn reaches idle, the plugin copies the footprint centre into current and previous XZ and commits world yaw. The same routine runs when the support finishes moving. Surface height, the animated attachment transform, item state and save format stay unchanged. The independent path visits only the moving item and adds no work while idle.
 
 ## Measurements
 
@@ -33,3 +33,21 @@ Use 16 little-endian unsigned words per sample. Record actor count, zero-based i
 Run `python tools/compare_cold_table.py BASELINE_GARDEN FIRST_ARCHIVE SECOND_ARCHIVE TRACE_DIRECTORY`. Add `--left` for the other direction. Use Pa511.bin, Pa513.bin, Pa514.bin and Pa515.bin. With `--run 512` the original recordings fail at sample 436.
 
 This checks positions at integer precision and ownership in this fixture. See [two-cell TV turns](rect-turn.md) for the rectangular case. Audio mixing, other revisions and physical consoles still need separate evidence.
+
+## Push and pull timing
+
+R1076 compared a flat-screen TV on a ranch table in the house and village. Holding L+A indoors still moved the whole table. Independent sliding is an outdoor extension. Its reference is the path of the TV carried by the table, with the player and support held still outside. Normal A-only movement keeps the walking step and moves the table.
+
+The original 12-update interpolation started two updates early and finished eleven early. It also used the same acceleration for pushing and pulling. The revised path keeps two stationary updates and uses the measured displacement of the indoor TV for each direction. Twenty intermediate positions per direction take 80 read-only bytes. Exact arrival on update 23 commits the actor position. The six-update wind-up, stationary grip during independent travel, collision checks, loan and layout format stay unchanged.
+
+R1077 compared both modes with the wide TV. R1078 moved a desktop TV on the left and right and picked it up again. No tested TV differed from the indoor arrival update. Maximum Z error was 0.0002442 units for independent travel and 0.0000306 for the whole table. All four desktop pickups started clip 166 at 1062, returned the TV at 1064 and retired its actor at 1071.
+
+R1079 used northward input on both rotated saves. On the south-facing approach that requested a pull from the near cell, so the test withheld its save. R1081 reversed the stick for south. Both rotated, fully occupied towns saved generation 16 with only the intended TV position changed. Each retained both support links, all reservations and inventories, the generation 15 fallback and the matching save stamp. R1082 cold loaded 32 actors in both towns, pulled each TV back, switched it off and returned it to pocket 12 with 31 other actors still active. The last actions were unsaved.
+
+### Reproducing the slide measurements
+
+Run `python tools/compare_surface_slide.py A B C D --cold BEFORE AFTER Y Z`. Letters denote private trace folders. BEFORE contains the R511 generation 15 archives E and F. AFTER contains Y/1081 and Z/1081. Use `--wide 1076` to reproduce the early motion at tick 575.
+
+- Use the [paired turn setup](rect-turn.md) and 1,200 updates for R1077–1078. A/B are indoors and C/D outdoors. Face north from (240,399) or (1296,1007). Start Display for 29F0 at 0, then the TV at 260. For R1077 use 2D31, with L on A/C only. For R1078 use 2F28 with L in all profiles and approach 32 units east for B/D after placing the table. Start 80-update holds at 540 and 790. Push then pull at offsets 27–35. R1078 presses Y at 1060.
+- R1081 starts as R513 with Y facing north on E and Z facing south on F. Repeat the holds with L and add another push at 1040. Press Start at 1300 and confirm at 1408. R1082 pulls at the first hold only, taps A at 810 and presses Y at 1060. Record 1,540 samples each.
+- Record item, tick, pocket 12, action, clip, player Z, table and TV model Z before curvature, TV height, TV actor pointer, TV and table actor Z, TV state, table pointer, local TV Z and held buttons as 16 little-endian words. Coordinates are floats. On the cold runs substitute active mask for item and TV switch state for local Z.

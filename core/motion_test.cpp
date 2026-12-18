@@ -5,6 +5,15 @@
 
 using namespace outdoor;
 int main() {
+    for (bool pull:{false,true}) {
+        assert(surfaceProgress(0,pull)==0 && surfaceProgress(2,pull)==0);
+        for (unsigned f=3;f<=surfaceArrival;++f)
+            assert(surfaceProgress(f,pull)>surfaceProgress(f-1,pull));
+        assert(surfaceProgress(surfaceArrival,pull)==1 && surfaceProgress(99,pull)==1);
+    }
+    assert(surfaceProgress(3,true)>surfaceProgress(3,false));
+    assert(surfaceProgress(22,true)<surfaceProgress(22,false));
+
     // Indoor desktop TV diagonally ahead, from the Y press to the
     // last rotation update. The tabletop item disappears at +11.
     uint16_t yaw=32768;

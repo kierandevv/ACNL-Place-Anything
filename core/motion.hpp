@@ -10,6 +10,23 @@ enum class Motion : uint16_t {
 };
 // EUR WA action 100/102 lasts six updates before entering 101/103.
 constexpr unsigned windupFrames=6, slideFrames=25;
+
+// R1076 measured a TV carried on a table. Two stationary updates,
+// twenty intermediate positions (fractions of one tile in Q0.16),
+// then exact arrival. Push and pull have different acceleration.
+constexpr unsigned surfaceArrival=23;
+static_assert(surfaceArrival<=slideFrames,"finish before the grip is released");
+inline float surfaceProgress(unsigned frame,bool pull) {
+    constexpr static uint16_t path[2][surfaceArrival-3]={
+        {746,3090,7193,12336,17685,23226,28780,33988,38571,42524,
+         46139,49584,52752,55494,57907,60089,61999,63518,64626,65305},
+        {1791,5554,9669,14436,19276,24257,29404,33912,37956,41956,
+         45830,49285,52369,55074,57417,59411,61074,62615,64055,65120}
+    };
+    if (frame<3) return 0;
+    if (frame>=surfaceArrival) return 1;
+    return path[pull][frame-3]*(1.f/65536);
+}
 inline uint16_t slideYaw(int dx,int dz,bool pull) {
     const unsigned yaw=dx>0 ? 0x4000 : dx<0 ? 0xC000 : dz>0 ? 0 : 0x8000;
     return uint16_t(pull ? yaw^0x8000 : yaw);
