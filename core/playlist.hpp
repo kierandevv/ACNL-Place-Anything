@@ -9,9 +9,12 @@ struct PadSample {
 };
 static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
-    none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, outside, firstRow
+    none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, outside, earlier, later, track, firstRow
 };
 enum class RecordPrompt : unsigned { none, removal, full, empty, duplicate, guide, library };
+inline bool recordWarning(RecordPrompt prompt) {
+    return prompt==RecordPrompt::full || prompt==RecordPrompt::empty || prompt==RecordPrompt::duplicate;
+}
 inline bool guidePage(RecordPrompt prompt) {
     return prompt==RecordPrompt::guide || prompt==RecordPrompt::library;
 }
@@ -32,12 +35,12 @@ inline RecordButton promptTouch(RecordPrompt prompt,unsigned x,unsigned y) {
 inline RecordButton promptKey(RecordPrompt prompt,unsigned pressed) {
     using B=RecordButton;
     if (prompt==RecordPrompt::none) return B::none;
-    if (guidePage(prompt)) return pressed&1 ? B::cancel : B::none;
+    if (guidePage(prompt) || recordWarning(prompt)) return pressed&1 ? B::cancel : B::none;
     if (pressed&2) return B::cancel;
     if (pressed&1) return prompt==RecordPrompt::removal ? B::confirm : B::cancel;
     return B::none;
 }
-constexpr unsigned rowsPerPage=5;
+constexpr unsigned rowsPerPage=4;
 inline RecordButton recordKey(unsigned pressed) {
     using B=RecordButton;
     if (pressed&2) return B::back;
@@ -55,11 +58,33 @@ inline RecordButton recordKey(unsigned pressed) {
 inline RecordButton recordTouch(unsigned x,unsigned y) {
     using B=RecordButton;
     if (x>=320 || y>=240) return B::none;
-    if (y<36) return x<48 ? B::previous : x>=272 ? B::next : B::none;
-    if (y<186) return B(unsigned(B::firstRow)+(y-36)/30);
-    if (y>=193) return x<64 ? B::add : x<128 ? B::random : x<192 ? B::eject : x<256 ? B::stop : B::close;
-    return B::none;
+    if (x>=273 && x<305 && y>=16 && y<155) {
+        if (y<42) return B::earlier;
+        if (y<140) return B::track;
+        return y<142 ? B::none : B::later;
+    }
+    if (x>=48 && x<272 && y>=6 && y<141)
+        return y<33 ? B::random : B(unsigned(B::firstRow)+(y-33)/27);
+    if (y>=155 && y<192 && x>=36 && x<284)
+        return x<106 ? B::eject : x<214 ? B::stop : B::add;
+    return y>=196 && y<231 && x>=100 && x<220 ? B::close : B::none;
 }
+// Both the arrows and D-pad advance immediately, on update 12 and
+// every third update thereafter. Never accumulate an unbounded timer.
+struct RecordRepeat {
+    RecordButton held=RecordButton::none;
+    unsigned wait=0;
+    bool step(RecordButton key) {
+        if (key!=held) {
+            held=key;
+            wait=11;
+        } else {
+            if (key==RecordButton::none || --wait) return false;
+            wait=3;
+        }
+        return key!=RecordButton::none;
+    }
+};
 // Poll once per game update. Touch selection has a longer transition
 // when the previous row must fade out first. A close cancels queued work.
 struct RecordTransition {
@@ -70,7 +95,8 @@ struct RecordTransition {
     unsigned remaining=0;
     bool selected=false;
     bool fadingRow() const {
-        return selected && pending>=RecordButton::firstRow && remaining==7;
+        return selected && (pending==RecordButton::random ? remaining==6 :
+                            pending>=RecordButton::firstRow && remaining==7);
     }
     // Keep the original target until lift. Crossing onto another button
     // cannot turn a cancelled gesture into a different command.
@@ -98,7 +124,7 @@ struct RecordTransition {
     }
     RecordButton poll(RecordButton key,bool playing,RecordButton contact=RecordButton::none) {
         using B=RecordButton;
-        const bool track=!remaining && (key==B::close || key==B::eject || key==B::add ||
+        const bool track=!remaining && (key==B::close || key==B::eject || key==B::add || key==B::random ||
                          key>=B::firstRow || (key==B::stop && (playing || selected)));
         bool released;
         key=onRelease(key,contact,track,released);
@@ -117,6 +143,9 @@ struct RecordTransition {
             if (!playing && !selected) return B::none;
             pending=playing ? B::stop : B::play;
             remaining=playing ? (released ? 5 : 10) : (released ? 6 : 11);
+        } else if (key==B::random && released) {
+            pending=key;
+            remaining=selected ? 16 : 10;
         } else if (key>=B::firstRow) {
             pending=key;
             remaining=selected ? 17 : 11;
@@ -126,14 +155,48 @@ struct RecordTransition {
 };
 struct Playlist {
     uint8_t ids[songCount]{};
-    unsigned count=0,cursor=0;
+    unsigned count=0,cursor=0,first=0;
+    unsigned start() const { return first; }
+    unsigned limit() const { return count>rowsPerPage ? count-rowsPerPage : 0; }
+    void reveal() {
+        if (cursor<first) first=cursor;
+        if (cursor>=first+rowsPerPage) first=cursor-rowsPerPage+1;
+    }
+    void scroll(RecordButton key) {
+        if (key==RecordButton::earlier && first) --first;
+        if (key==RecordButton::later && first<limit()) ++first;
+    }
+    // 80 pixels of travel scaled by the registered library. The
+    // remaining track is occupied by the thumb. Half rows round down.
+    unsigned thumbTop() const { return 40+(count ? first*80/count : 0); }
+    unsigned thumbHeight() const { return 100-(count ? limit()*80/count : 0); }
+    bool onThumb(unsigned y) const {
+        // Include the two-pixel touch margin before rounding for display.
+        return y*count>=38*count+80*first && y*count<=142*count-80*(limit()-first);
+    }
+    // Keep the grip offset in units of 1/count pixel. Each row
+    // contributes 80 such units. The thumb's centre spans two rows.
+    int grip(unsigned y) const {
+        return onThumb(y) ? (int(y)-50)*int(count)-80*int(first+rowsPerPage/2) : 0;
+    }
+    void seek(int y,int anchor=0) {
+        const int offset=(y-50)*int(count)-anchor-80*int(rowsPerPage/2)+39;
+        first=offset<=0 ? 0 : unsigned(offset)/80;
+        if (first>limit()) first=limit();
+    }
     void open(const uint32_t* library,unsigned current) {
-        count=cursor=0;
+        first=count=cursor=0;
         for (unsigned n=0;n<songCount;++n) {
             if (!registeredSong(library,n)) continue;
             if (n==current) cursor=count;
             ids[count++]=uint8_t(n);
         }
+        reveal();
+    }
+    void afterRemoval(const uint32_t* library,unsigned current) {
+        const auto previous=first;
+        open(library,current);
+        first=previous<limit() ? previous : limit();
     }
     // Only follow an automatic song change if the cursor was on the
     // playing row. Browsing a different page must survive a transition.
@@ -142,8 +205,6 @@ struct Playlist {
         for (unsigned n=0;n<count;++n)
             if (ids[n]==next) { cursor=n; return; }
     }
-    unsigned start() const { return cursor/rowsPerPage*rowsPerPage; }
-    unsigned pages() const { return count ? (count+rowsPerPage-1)/rowsPerPage : 1; }
     unsigned rowSong(RecordButton key) const {
         const unsigned row=unsigned(key)-unsigned(RecordButton::firstRow);
         return row<rowsPerPage && start()+row<count ? ids[start()+row] : noSong;
@@ -166,11 +227,46 @@ struct Playlist {
             if (song!=noSong) cursor=start()+unsigned(key)-unsigned(B::firstRow);
             return song;
         }
-        if (key==B::up) cursor=cursor ? cursor-1 : count-1;
-        if (key==B::down) cursor=(cursor+1)%count;
-        if (key==B::previous) cursor=start() ? start()-rowsPerPage : (pages()-1)*rowsPerPage;
-        if (key==B::next) cursor=start()+rowsPerPage<count ? start()+rowsPerPage : 0;
+        if (key==B::up && cursor) --cursor;
+        if (key==B::down && cursor+1<count) ++cursor;
+        if (key==B::previous) cursor=first ? (first>rowsPerPage ? first-rowsPerPage : 0) : limit();
+        if (key==B::next) {
+            cursor=first==limit() ? 0 : first+rowsPerPage;
+            if (cursor>limit()) cursor=limit();
+        }
+        if (key==B::previous || key==B::next) first=cursor;
+        reveal();
         return noSong;
+    }
+};
+// Scroll gestures own the initial contact. Moving over a song while
+// dragging cannot select it. Releasing a direction commits only once.
+struct RecordNavigation {
+    RecordRepeat repeat;
+    int anchor=0;
+    bool dragging=false,browsing=false;
+    bool update(Playlist& list,RecordButton key,unsigned y,bool selected) {
+        using B=RecordButton;
+        const bool step=repeat.step(key);
+        if (key==B::track) {
+            if (!dragging) {
+                anchor=list.grip(y);
+                dragging=true;
+            }
+            list.seek(int(y),anchor);
+        } else dragging=false;
+        if (step) {
+            if (key==B::up || key==B::down) {
+                if (selected || browsing) list.choose(key,noSong,0);
+                else list.reveal();
+                browsing=true;
+            } else list.scroll(key);
+        }
+        if (browsing && key!=B::up && key!=B::down) {
+            browsing=false;
+            return true;
+        }
+        return false;
     }
 };
 }

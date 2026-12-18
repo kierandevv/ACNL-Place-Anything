@@ -334,7 +334,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Isolate the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the outdoor mix and check the full-scale samples during repeated starts.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
 - [x] Verify [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for short taps, long holds, drag cancellation and re-entry.
-- [ ] Compare paging, shuffle and remaining prompts, presentation and localization. Verify short notes in the mix and on hardware.
+- [x] Compare [D-pad release, Shuffle, scrolling and drag selection](selector.md#scrolling-and-shuffle) on two players. Include libraries of 5, 8, 18, 32 and 91 songs and all arrow holds from 1 to 32 updates.
+- [x] Verify [Eject with a hidden selection](selector.md#ejecting-a-song-outside-the-visible-rows) while playing and after Stop.
+- [x] Check [no-disc and full-pocket warnings](selector.md#warning-buttons) with OK, drag cancellation, re-entry, A and B.
+- [x] Compare [duplicate registration](selector.md#duplicate-record) on both players, including one-update taps, A, B, cancellation and sliding back.
+- [ ] Measure exact warning entry and dismissal timing, selector presentation and localization. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

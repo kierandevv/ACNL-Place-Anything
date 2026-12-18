@@ -155,6 +155,59 @@ R707 dragged between rows, out to blank space and from blank space to a song. No
 
 Run `python tools/compare_selector.py A B C D --touch` on the local captures. Both runs contain 4,280 rows per profile. B and D are indoors at the reference position. Use the R610 format with words 8–13 replaced by relative X, depth, distance gain, calculated volume, volume before the position update and pan. Compare from update 360 through the end. Check music selection, playback state, handle presence, player action and live record cue throughout. Compare distance gain, pre-update volume and pan within 0.0001 while the record cue is live. See [sound results](stereo-mix.md#record-sound-after-closing-the-selector).
 
+## Scrolling and shuffle
+
+The current outdoor panel shows Shuffle and four songs. Earlier captures used a five-song page with a different button layout. Tap near (160,20) to shuffle. The four song centres are near y = 46, 73, 100 and 127. Use x = 288 for the scroll track and arrows. Tap (70,170), (160,170) and (250,170) for Eject, Stop or Play, and Add. Close is at (160,212). The outdoor shortcuts remain available.
+
+The first visible row and the selected song are independent. Touching an arrow moves the view immediately, again on update 12 and then every three updates. The D-pad uses the same repeat rate and commits the highlighted song on release. With no previous selection, the first press highlights the first song. Left and Right remain outdoor shortcuts.
+
+R729 and R736 compared Down holds of 1, 9, 20 and 60 updates in profiles B, A, D and C. Start at 420 and repeat at 720. Hold Up for five updates at 1020 and tap the first visible song at 1250. The initial selections were 0, 0, 3 and 17. A direction change during playback began fading one update after release and published the next selection one update later.
+
+R724 and R738 compared Shuffle with a 91-song library. B and A touched at 420 and released at 425 and 480. D slid off onto a song and released at 465. C played the first song and touched Shuffle at 640–644. The manager published its random choice 11 updates after release when idle or 17 when switching. The shuffle flag and loading state followed one update later. The canceled touch stayed silent. Tapping the second row at 910–914 selected song 1 on every copy. A random choice does not move the view.
+
+### Testing the scroll track
+
+All numbers below are zero-based song indices or game updates. Set the guide flag at 261 and open the player at 280. Start with the first N library bits set, defaulting to all 91. Unless noted, hold taps for five updates. For the sweeps use eight trials per profile starting at 420 and spaced 300 updates apart. Tap the first visible song after scrolling to check which song is actually delivered to the game.
+
+| House | Town | Input |
+| --- | --- | --- |
+| R726 | R748 | At x = 288 sweep y = 40, 50, 51, 60, 70, 80, 90, 100, 110, 120, 128, 130, 45, 55, 65, 75, 85, 95, 105, 115, 125, 131, 134, 137, 140, 143, 146, 149, 152, 155, 158, 161. Distribute successive points across B, A, D, C. Select after 130 updates. |
+| R730 | R746 | B starts at y = 120 at 420. At 650 and 1000 hold for five and 50 updates at y = 31, 143, 138, 140 in B, A, D, C. Select at 810 and 1250. |
+| R731 | R743 | Give B, A, D, C libraries of 5, 8, 18 and 32 songs. Tap y = 70, 80, 90, 100, 110, 120, 128, 50. Select after 140 updates. |
+| R732 | R735 | Hold the lower arrow at y = 143 for 1–32 updates, rotating through B, A, D, C. Select after 140 updates. |
+| R733 | R749 | Use the shorter libraries again. Tap y = 134 then 46 after 40 updates. At 80 updates tap y = 72 through 121 in steps of 7. Select after 150 updates. |
+| R741 | R750 | Hold x = 288 from 420 to 439 at y = 50, 60, 90, 52. Move to y = 90, 100, 120, 130 from 440 to 479. C moves to x = 160. Select the first row at 670, fourth at 900, scroll to y = 135 at 1110 and select the first at 1300. |
+
+R734 and R740 showed that rounding the thumb to its drawn rectangle lost taps near its edge. The 18-song list jumped from 11 to 14 at y = 128. Use the unrounded thumb bounds including the touch margin. Keep the initial grip offset for drags. R737 and R739 exposed a gap at y = 140 where the outdoor down arrow advanced one extra row. R741 and R750 delivered songs 45, 45, 78 and 87 on the first tap, then 48, 48, 81 and 90. Moving the stylus over the list during the drag did not play a song.
+
+The four visible titles use a rolling cache indexed by absolute row modulo four. A single-row scroll resolves only the incoming title. The cache checks song identity after library changes and invalidates the slot used by the removal prompt. Rendering reads the published copy.
+
+### Ejecting a song outside the visible rows
+
+R742 played song 0 on B and D or 2 on A and C at 420. Tap the scroll track at y = 130 at 600. D and C press Stop at 745. Tap Eject at 880 and Remove at 1120. At 1149 the selected record returned to pocket 12, including when playback was stopped. The first visible row after removal was 86 in the reduced list of 90 songs. Tapping it at 1420 played song 87 at 1437. Close at 1610.
+
+R751 returned the correct record but the same tap played song 0 or 1 outside. Rebuilding the library had reset the view. Preserve the row offset and clamp it to the new last window after removal. R752 matched R742 in all four runs. R753 indoors and R754 outdoors repeated the same procedure midway down the list (y = 90). Both kept row 43 at the top. It played song 44 after the earlier entry was removed. This also checks that the cached row IDs change after removal.
+
+### Warning buttons
+
+R755 and R756 played the first song at 420. B and A tried Add at 610 without a disc. D and C tried Eject with full pockets. At 850, B and D tapped OK for five updates. A and C held the touch for 120 updates and moved to the second song before releasing at 995. Try the second song at 1120, B at 1340, the third song at 1510 and Close at 1670.
+
+R756 dismissed both outdoor warnings on contact, allowing an unintended switch at 1136 after a canceled gesture. R760 kept them open through the canceled gesture and ignored B, matching the room. In the successful cases the second song loaded at 1143. No pocket or library changes occurred. R761 and R762 use the same sequence but B and D press A, while A and C drag off at 900, back at 945 and release at 995. All four acknowledged the warning and played song 1. These checks sample the subsequent playback and action. They do not time the warning artwork.
+
+### Duplicate record
+
+R763 and R764 used library bits 0 and 3 and a duplicate of song 0 in pocket 12. Start song 3 at 420. Tap Add at 880, pocket 12 at 1090 and Register at 1270. At 1530, B and A tap OK for five and 130 updates. D drags off OK at 1620 and releases at 1660. C presses B. Press B at 1840, try the first song at 2010 and press B at 2240.
+
+R764 reopened registration at 1531 in all cases. R765 waited for release, reopening the outdoor picker at 1536 and 1661 respectively. The canceled cases stayed in the warning, so the tap at 2010 left song 3 playing. The successful cases loaded song 0 at 2033 and returned to idle at 2264. The duplicate stayed in pocket 12 throughout. The house uses one menu ID across these screens. Only the outdoor trace exposes the picker transition directly.
+
+R766 and R767 repeat with A on the controller in B, a drag out and back on A, one update of touch on D and five on C. The outdoor picker reopened at 1531, 1661, 1532 and 1536 respectively. Both scenes kept the duplicate, switched songs at 2033 and returned to idle at 2264.
+
+### Reading the navigation captures
+
+Run `python tools/compare_scroll.py A B C D` with the four private Vapecord directories. Use 16 little-endian 32-bit words per update. Store furniture ID, update, pocket 12, native menu, song, playback state, source slot, playback handle, three library words, empty count, packed record and slot, shuffle byte, player action and mechanical cue. The reader checks contiguous samples and compares from 360 through the common interval. Scene-specific addresses, slots and native menu numbers are excluded. For shuffled playback it checks the timing, library membership and stability of the choice. The random song itself may differ.
+
+All 17 trace pairings passed on A through D (68 comparisons including repeats). R757–759 replayed Shuffle, D-pad and thumb drags after the warning changes. The captures used instrumented Hardware32 builds. No save was requested. These measurements do not cover every input combination, exact dialog animation timing, artwork, translated text, audible sound or physical 3DS frame delivery.
+
 ## Replay the checks
 
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.

@@ -1,6 +1,6 @@
 # Returning a song to pockets
 
-In the outdoor selector, select a record, then tap **Eject** or press **L**. Check the title and tap **Remove** or press **A**. **B** cancels and returns to the list. If pockets are full, dismiss the warning and make room before trying again. **Add** or **Y** opens the game's registration picker. The eject prompt is part of the custom outdoor panel. The indoor selector remains native.
+In the outdoor selector, select a record, then tap **Eject** or press **L**. Check the title and tap **Remove** or press **A**. **B** cancels and returns to the list. If pockets are full, tap OK or press A and make room before trying again. B leaves the [warning](selector.md#warning-buttons) open. You can [scroll away](selector.md#ejecting-a-song-outside-the-visible-rows) from the selected song before tapping Eject. **Add** or **Y** opens the game's registration picker. The eject prompt is part of the custom outdoor panel. The indoor selector remains native.
 
 The game thread keeps the selected record ID through confirmation. It verifies the resident, player, actor and dresser reservation throughout, then checks the song bit and the first usable empty pocket again. Only an unflagged empty pocket can receive the record. If the item moves, the same update clears the library bit and any matching saved outdoor song. Playback of that song fades out. Another active track is left alone. Closing the panel discards pending input.
 

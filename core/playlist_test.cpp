@@ -10,13 +10,12 @@ int main() {
     assert(sample.reader==0x12345678);
     Playlist panel;
     assert(recordKey(3)==B::back && recordKey(2048)==B::add);
-    assert(recordTouch(0,35)==B::previous && recordTouch(271,35)==B::none);
-    assert(recordTouch(319,35)==B::next && recordTouch(27,36)==B::firstRow);
-    assert(recordTouch(80,193)==B::random && recordTouch(319,239)==B::close);
-    assert(recordTouch(200,192)==B::none && recordTouch(320,10)==B::none);
-    assert(recordTouch(127,210)==B::random && recordTouch(128,210)==B::eject);
-    assert(recordTouch(191,210)==B::eject && recordTouch(192,210)==B::stop);
-    assert(recordTouch(255,210)==B::stop && recordTouch(256,210)==B::close);
+    assert(recordTouch(160,20)==B::random && recordTouch(160,212)==B::close);
+    assert(recordTouch(288,31)==B::earlier && recordTouch(288,143)==B::later);
+    assert(recordTouch(288,110)==B::track && recordTouch(160,46)==B::firstRow);
+    assert(recordTouch(70,170)==B::eject && recordTouch(160,170)==B::stop);
+    assert(recordTouch(250,170)==B::add && recordTouch(320,10)==B::none);
+    assert(recordTouch(27,36)==B::none && recordTouch(160,194)==B::none);
     assert(recordKey(512)==B::eject);
     using P=RecordPrompt;
     assert(promptTouch(P::removal,90,187)==B::cancel);
@@ -27,6 +26,11 @@ int main() {
     assert(promptTouch(P::full,220,187)==B::none);
     assert(promptKey(P::removal,3)==B::cancel && promptKey(P::removal,1)==B::confirm);
     assert(promptKey(P::full,1)==B::cancel && promptKey(P::none,1)==B::none);
+    for (auto prompt : {P::full,P::empty,P::duplicate}) {
+        assert(recordWarning(prompt));
+        assert(promptKey(prompt,2)==B::none && promptKey(prompt,1)==B::cancel);
+        assert(promptTouch(prompt,160,187)==B::cancel && promptTouch(prompt,160,73)==B::none);
+    }
     for (unsigned i=0;i<256;++i) {
         uint8_t flags=i;
         assert(openGuide(flags)==((i&4) ? P::none : P::guide));
@@ -58,7 +62,7 @@ int main() {
     assert(transition.poll(B::firstRow,true)==B::none);
     command(B::close,true,23,B::back);
     command(B::back,false,23,B::back);
-    for (B key : {B::firstRow, B::stop, B::close}) {
+    for (B key : {B::firstRow, B::stop, B::close, B::random}) {
         for (bool playing : {false, true}) {
             RecordTransition tap;
             tap.selected=true;
@@ -71,7 +75,7 @@ int main() {
             assert(tap.poll(B::none,playing,key)==B::none);
             assert(tap.highlight()==key);
             assert(tap.poll(B::none,playing)==B::none);
-            assert(tap.remaining==(key==B::firstRow ? 17u : key==B::close ? 23u : playing ? 5u : 6u));
+            assert(tap.remaining==(key==B::firstRow ? 17u : key==B::random ? 16u : key==B::close ? 23u : playing ? 5u : 6u));
         }
         RecordTransition drag;
         drag.selected=true;
@@ -120,9 +124,26 @@ int main() {
             continue;
         }
         panel.choose(B::up,0,0);
-        assert(panel.cursor==n-1);
+        assert(panel.cursor==0);
+        for (int y=40;y<=140;++y) {
+            auto before=panel.start();
+            panel.seek(y);
+            assert(panel.cursor==0 && panel.start()>=before && panel.start()<=panel.limit());
+            assert(panel.thumbTop()+panel.thumbHeight()<=140);
+        }
+        assert(panel.start()==panel.limit());
+        for (unsigned first=0;first<=panel.limit();++first) {
+            panel.first=first;
+            RecordNavigation handle;
+            unsigned y=panel.thumbTop()+panel.thumbHeight()/2;
+            assert(panel.onThumb(y));
+            for (int tick=0;tick<4;++tick) {
+                assert(!handle.update(panel,B::track,y,false));
+                assert(panel.first==first);
+            }
+        }
         unsigned last=panel.start();
-        assert(panel.choose(recordTouch(60,185),0,0)==(last+4<n ? last+4 : noSong));
+        assert(panel.choose(recordTouch(60,130),0,0)==(last+3<n ? last+3 : noSong));
         panel.choose(B::next,0,0);
         assert(panel.cursor==0);
         panel.choose(B::previous,0,0);
@@ -139,9 +160,9 @@ int main() {
     uint32_t sparse[]={9,0,1u<<26};
     panel.open(sparse,3);
     assert(panel.rowSong(B::firstRow)==0 && panel.cursor==1);
-    assert(panel.rowSong(recordTouch(10,185))==noSong && panel.cursor==1);
+    assert(panel.rowSong(recordTouch(160,130))==noSong && panel.cursor==1);
     assert(panel.count==3 && panel.cursor==1 && panel.choose(B::play,3,0)==3);
-    assert(panel.choose(recordTouch(10,96),3,0)==90);
+    assert(panel.choose(recordTouch(160,100),3,0)==90);
     panel.follow(90,3);
     assert(panel.cursor==1);
     panel.follow(3,5);
@@ -152,10 +173,45 @@ int main() {
     panel.follow(3,90);
     assert(panel.cursor==0);
     uint32_t all[]={~0u,~0u,~0u};
+    uint32_t eighteen[]={0x3ffff,0,0};
+    panel.open(eighteen,noSong);
+    assert(panel.onThumb(79) && !panel.onThumb(80));
+    panel.seek(110);
+    assert(panel.start()==11 && panel.onThumb(128));
+    assert(recordTouch(288,140)==B::none);
+    panel.open(all,2);
+    panel.seek(135);
+    assert(panel.start()==87 && panel.ids[panel.cursor]==2);
+    uint32_t removed[]={~4u,~0u,~0u};
+    panel.afterRemoval(removed,noSong);
+    assert(panel.start()==86 && panel.rowSong(B::firstRow)==87);
+    panel.afterRemoval(sparse,3);
+    assert(panel.start()==0 && panel.ids[panel.cursor]==3);
     panel.open(all,0);
     panel.follow(0,90);
-    assert(panel.start()==90 && panel.cursor==90);
+    assert(panel.start()==0 && panel.cursor==90);
     panel.choose(B::previous,90,0);
     panel.follow(90,0);
-    assert(panel.cursor==85);
+    assert(panel.cursor==87);
+    panel.open(all,noSong);
+    RecordNavigation nav;
+    for (int i=1;i<=60;++i) {
+        assert(!nav.update(panel,B::later,143,false));
+        assert(panel.start()==unsigned(i<12 ? 1 : 2+(i-12)/3));
+        assert(panel.cursor==0);
+    }
+    nav.update(panel,B::none,0,false);
+    nav.update(panel,B::track,135,false);
+    assert(panel.start()==87);
+    nav.update(panel,B::track,0,false);
+    assert(panel.start()==0);
+    nav.update(panel,B::none,0,false);
+    for (unsigned tick=0;tick<20;++tick)
+        assert(!nav.update(panel,B::down,0,false));
+    assert(panel.cursor==3 && panel.start()==0);
+    assert(nav.update(panel,B::none,0,false));
+    assert(!nav.update(panel,B::none,0,false));
+    nav.update(panel,B::down,0,true);
+    assert(panel.cursor==4 && panel.start()==1);
+    assert(nav.update(panel,B::none,0,true));
 }

@@ -5,14 +5,24 @@ using Prompt=outdoor::RecordPrompt;
 Hook recordHook;
 struct RecordPage {
     Prompt prompt=Prompt::none;
-    std::string header, title[outdoor::rowsPerPage];
+    unsigned top=0,height=0;
+    // Keep overlapping titles when the viewport moves a single row.
+    unsigned first=0;
+    uint8_t cached[outdoor::rowsPerPage]{};
+    std::string titles[outdoor::rowsPerPage];
+    std::string& title(unsigned row) { return titles[(first+row)%outdoor::rowsPerPage]; }
+    const std::string& title(unsigned row) const { return titles[(first+row)%outdoor::rowsPerPage]; }
     unsigned selected=0,playing=outdoor::noSong;
-    bool canRegister=false,active=false,canReplay=false,multiplePages=false;
+    bool canRegister=false,active=false,canReplay=false,shuffle=false,canScrollUp=false,canScrollDown=false;
 };
 struct MusicPanel {
     outdoor::Playlist list;
     outdoor::RecordTransition transition;
     outdoor::RecordRemoval removal;
+    outdoor::RecordNavigation navigation;
+    std::atomic<Button> direction{Button::none};
+    std::atomic<unsigned> touchY{0};
+    unsigned skip=outdoor::noSong;
     Prompt prompt=Prompt::none;
     std::atomic<Prompt> shown{Prompt::none};
     unsigned opening=0,guideWait=0,confirmWait=0,autoplay=outdoor::noSong;
@@ -30,6 +40,9 @@ struct MusicPanel {
         player=actor=timeout=0;
         transition={};
         removal={};
+        navigation={};
+        direction=Button::none;
+        skip=outdoor::noSong;
         prompt=Prompt::none;
         shown=Prompt::none;
         opening=guideWait=confirmWait=0;
@@ -47,8 +60,8 @@ bool drawRecords(const Screen& screen) {
     const Color touch(245,205,92);
     const Color ink(62,64,54), green(30,120,100), cream(255,249,222), mint(210,242,212);
     screen.DrawRect(0,0,320,240,cream);
-    screen.DrawRect(0,0,320,35,green);
     if (page.prompt!=Prompt::none) {
+        screen.DrawRect(0,0,320,35,green);
         screen.DrawSysfont("Music player",106,8,Color::White);
         if (page.prompt!=Prompt::removal) {
             if (page.prompt==Prompt::guide) {
@@ -64,13 +77,13 @@ bool drawRecords(const Screen& screen) {
             else if (page.prompt==Prompt::duplicate)
                 screen.DrawSysfont("This song is already registered.",28,94,ink);
             else screen.DrawSysfont("Your pockets are full.",66,94,ink);
-            screen.DrawRect(100,158,120,42,green);
+            screen.DrawRect(100,158,120,42,pressed==Button::cancel ? touch : green);
             if (page.prompt==Prompt::guide) screen.DrawSysfont("Next",138,169,Color::White);
-            else screen.DrawSysfont("OK",146,169,Color::White);
+            else screen.DrawSysfont("OK",146,169,pressed==Button::cancel ? ink : Color::White);
         } else {
             screen.DrawSysfont("Return this song to pockets?",35,64,ink);
             screen.DrawRect(12,97,296,34,mint);
-            screen.DrawSysfont(page.title[0],24,104,ink);
+            screen.DrawSysfont(page.title(0),24,104,ink);
             screen.DrawRect(36,158,116,42,pressed==Button::cancel ? touch : green);
             screen.DrawRect(168,158,116,42,pressed==Button::confirm ? touch : green);
             screen.DrawSysfont("Cancel",62,169,pressed==Button::cancel ? ink : Color::White);
@@ -81,33 +94,39 @@ bool drawRecords(const Screen& screen) {
         return true;
     }
     panel.shown=Prompt::none;
-    if (page.multiplePages) screen.DrawSysfont("<",18,8,Color::White);
-    screen.DrawSysfont(page.header,57,8,Color::White);
-    if (page.multiplePages) screen.DrawSysfont(">",291,8,Color::White);
+    const Color teal(28,135,138),dark(20,88,91),muted(148,161,144);
+    screen.DrawRect(48,6,224,27,pressed==Button::random ? touch : page.shuffle ? mint : dark);
+    screen.DrawSysfont("R   Shuffle",57,9,page.shuffle || pressed==Button::random ? ink : Color::White);
+    screen.DrawRect(48,33,224,108,teal);
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
-        const int y=36+30*row;
-        if (page.title[row].empty()) continue;
+        const int y=33+27*row;
+        if (page.title(row).empty()) continue;
+        const bool down=unsigned(pressed)==unsigned(Button::firstRow)+row;
         const bool selected=row==page.selected;
-        screen.DrawRect(6,y,308,28,unsigned(pressed)==unsigned(Button::firstRow)+row ? touch : selected ? mint : Color::White);
-        screen.DrawRect(8,y,4,28,selected ? green : cream);
-        screen.DrawSysfont(page.title[row],21,y+4,ink);
-        if (row==page.playing) screen.DrawSysfont("♪",282,y+4,green);
+        if (down || selected) screen.DrawRect(50,y+1,220,25,down ? touch : mint);
+        else screen.DrawRect(56,y+26,208,1,green);
+        screen.DrawSysfont(page.title(row),56,y+3,down || selected ? ink : Color::White);
+        if (row==page.playing) screen.DrawSysfont("♪",251,y+3,selected ? green : cream);
     }
-    if (page.title[0].empty()) screen.DrawSysfont("No registered songs",68,99,ink);
-    const char* labels[]={"Add","Shuffle","Eject",page.active ? "Stop" : "Play","Back"};
-    const char* keys[]={"Y","R","L","X","B"};
-    const int inset[]={19,10,15,17,16};
-    for (unsigned i=0;i<5;++i) {
-        const int x=i*64;
-        const bool down=(i==0 && pressed==Button::add) || (i==2 && pressed==Button::eject) ||
-                        (i==3 && (pressed==Button::stop || pressed==Button::play)) ||
-                        (i==4 && (pressed==Button::back || pressed==Button::close));
-        const bool disabled=(i==0 && !page.canRegister) || (i==1 && page.title[0].empty()) ||
-                            ((i==2 || i==3) && !page.canReplay);
-        screen.DrawRect(x+2,193,60,46,disabled ? Color(167,166,151) :
-                        down ? Color(22,82,70) : green);
-        screen.DrawSysfont(keys[i],x+27,195,cream);
-        screen.DrawSysfont(labels[i],x+inset[i],215,Color::White);
+    if (page.title(0).empty()) screen.DrawSysfont("No registered songs",78,75,Color::White);
+    if (page.canScrollUp || page.canScrollDown) {
+        screen.DrawRect(285,40,5,100,mint);
+        screen.DrawRect(279,page.top,17,page.height,teal);
+        for (int i=0;i<9;++i) {
+            screen.DrawRect(287-i,23+i,1+i*2,1,page.canScrollUp ? dark : muted);
+            screen.DrawRect(287-i,152-i,1+i*2,1,page.canScrollDown ? dark : muted);
+        }
+    }
+    const char* labels[]={"L Eject",page.active ? "X Stop" : "X Play","Y Add","B Close"};
+    const int left[]={36,106,214,100},width[]={70,108,70,120},inset[]={9,30,12,32};
+    const Button buttons[]={Button::eject,Button::stop,Button::add,Button::close};
+    for (unsigned i=0;i<4;++i) {
+        const bool down=pressed==buttons[i] || (i==1 && pressed==Button::play) ||
+                        (i==3 && pressed==Button::back);
+        const bool disabled=i==2 ? !page.canRegister : i<2 && !page.canReplay;
+        const int y=i==3 ? 196 : 155;
+        screen.DrawRect(left[i]+2,y,width[i]-4,35,disabled ? muted : down ? touch : i==3 ? dark : green);
+        screen.DrawSysfont(labels[i],left[i]+inset[i],y+7,down ? ink : Color::White);
     }
     panel.drawing.clear();
     return true;
@@ -118,6 +137,7 @@ bool recordInput(u32 reader,u32 status) {
     const bool ok=reinterpret_cast<bool(*)(u32,u32)>(0x35287C)(reader,status);
     if (!status) return ok;
     static bool touching=false,drain=false;
+    static Button origin=Button::none;
     auto touch=reinterpret_cast<u8*>(status+4);
     auto pad=reinterpret_cast<outdoor::PadSample*>(status-0x14);
     upperModifier=(pad->held&512)!=0;
@@ -126,16 +146,27 @@ bool recordInput(u32 reader,u32 status) {
         const auto prompt=panel.shown.load();
         Button key=prompt==Prompt::none ? outdoor::recordKey(pad->pressed) :
                                         outdoor::promptKey(prompt,pad->pressed);
+        auto direction=prompt==Prompt::none ? outdoor::recordKey(pad->held&192) : Button::none;
+        if (key==Button::up || key==Button::down) key=Button::none;
         if (down) {
             const auto x=*reinterpret_cast<u16*>(status),y=*reinterpret_cast<u16*>(status+2);
             const auto hit=prompt==Prompt::none ? outdoor::recordTouch(x,y) : outdoor::promptTouch(prompt,x,y);
             panel.contact=hit==Button::none ? Button::outside : hit;
-            if (!touching) key=hit;
+            if (!touching) origin=hit;
+            direction=Button::none;
+            if (prompt==Prompt::none && origin==Button::track) {
+                panel.touchY=y;
+                direction=origin;
+            } else if (origin==Button::earlier || origin==Button::later) {
+                if (hit==origin) direction=hit;
+            } else if (!touching) key=hit;
         } else if (touching) panel.contact=Button::none;
+        panel.direction=direction;
         touching=down;
         if (key!=Button::none) panel.request=unsigned(key);
         drain=true;
     } else if (panel.entering) {
+        origin=Button::none;
         // Do not turn a touch held through entry into a new row press.
         touching=down;
         drain=true;
@@ -155,7 +186,9 @@ void publishRecords(outdoor::Storage inv) {
     page.prompt=panel.prompt;
     if (panel.prompt!=Prompt::none) {
         if (panel.prompt==Prompt::removal) {
-            auto& title=page.title[0];
+            page.first=0;
+            page.cached[0]=0;
+            auto& title=page.title(0);
             title=Item(outdoor::firstSong+panel.removal.song).GetName();
             if (title.empty() || title=="???") title=Utils::Format("Track %u",panel.removal.song+1);
         }
@@ -165,19 +198,27 @@ void publishRecords(outdoor::Storage inv) {
         return;
     }
     const auto& list=panel.list;
-    page.multiplePages=list.pages()>1;
-    page.header=Utils::Format(shuffling() && musicSource ? "Shuffle   %u / %u" : "Music player   %u / %u",list.start()/5+1,list.pages());
-    page.selected=list.cursor-list.start();
+    page.first=list.start();
+    page.canScrollUp=list.start()!=0;
+    page.canScrollDown=list.start()<list.limit();
+    page.top=list.thumbTop();
+    page.height=list.thumbHeight();
+    page.shuffle=shuffling() && musicSource;
+    page.selected=panel.transition.selected || panel.navigation.browsing ?
+        list.cursor-list.start() : outdoor::noSong;
     page.playing=outdoor::noSong;
     page.active=musicSource!=0;
     page.canReplay=page.active || panel.transition.selected;
     page.canRegister=songChoice.begin(*inv.bag,songLibrary(inv));
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
-        auto& text=page.title[row];
+        auto& text=page.title(row);
         const unsigned n=list.start()+row;
-        if (n>=list.count) { text.clear(); continue; }
+        auto& cached=page.cached[n%outdoor::rowsPerPage];
+        if (n>=list.count) { text.clear(); cached=0; continue; }
         const unsigned id=list.ids[n];
         if (currentSong==id) page.playing=row;
+        if (cached==id+1) continue;
+        cached=id+1;
         text=Item(outdoor::firstSong+id).GetName();
         if (text.empty() || text=="???") text=Utils::Format("Track %u",id+1);
     }
@@ -223,7 +264,7 @@ void registerRecord(outdoor::Storage inv) {
 void updateRecordPrompt(outdoor::Storage inv,Button input) {
     using outdoor::Return;
     bool released=false;
-    if (panel.prompt==Prompt::removal && !panel.confirmWait) {
+    if ((panel.prompt==Prompt::removal || outdoor::recordWarning(panel.prompt)) && !panel.confirmWait) {
         const auto previous=panel.transition.highlight();
         input=panel.transition.onRelease(input,panel.contact.load(),
             input==Button::confirm || input==Button::cancel,released);
@@ -266,7 +307,7 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
                 dirty=true;
             }
         } else event=Changed;
-        panel.list.open(library,currentSong);
+        panel.list.afterRemoval(library,currentSong);
         panel.transition.selected=musicSource!=0;
     } else {
         if (panel.prompt==Prompt::removal && input==Button::confirm) {
@@ -315,8 +356,8 @@ void finishRegistration(u32 player) {
     panel.refresh=true;
 }
 
-void playFromPanel(unsigned song,bool shuffle) {
-    playStereo(panel.slot,panel.actor,song+1,true,shuffle);
+void playFromPanel(unsigned song,bool shuffle,bool touchShuffle=false) {
+    playStereo(panel.slot,panel.actor,song+1,true,shuffle,touchShuffle);
     // Our selector runs immediately before the room player's update.
     // The house starts a fresh load after that update.
     if (musicSource==panel.actor && currentSong==song && musicActive() &&
@@ -361,18 +402,42 @@ void updateRecords() {
             return;
         }
         if (input==Button::confirm || input==Button::cancel) return;
+        if (input==Button::none && !panel.transition.remaining && panel.transition.touch==Button::none) {
+            auto& list=panel.list;
+            const auto before=list.start(),cursor=list.cursor;
+            const bool browsing=panel.navigation.browsing;
+            const bool commit=panel.navigation.update(list,panel.direction.load(),panel.touchY.load(),
+                                                       panel.transition.selected);
+            if (before!=list.start() || cursor!=list.cursor || browsing!=panel.navigation.browsing)
+                panel.refresh=true;
+            if (commit && list.cursor<list.count) {
+                const unsigned song=list.ids[list.cursor];
+                if (song!=currentSong && outdoor::registeredSong(songLibrary(inv),song)) {
+                    if (musicSource) stopSelectedRecord();
+                    panel.autoplay=song;
+                    panel.transition.selected=true;
+                }
+            }
+        } else panel.navigation={};
+        if (input==Button::random && !panel.list.count) return;
         // Tapping unused space must not lock out a subsequent valid row.
         if (input>=Button::firstRow && panel.list.rowSong(input)==outdoor::noSong)
             input=Button::none;
         const auto previous=panel.transition.highlight();
+        const bool touchShuffle=panel.transition.pending==Button::random;
         const auto key=panel.transition.poll(input,musicSource!=0,panel.contact.load());
         if (previous!=panel.transition.highlight())
             panel.pressed=unsigned(panel.transition.highlight());
         bool change=false;
         if (key==Button::none) {
             if (!musicSource || !panel.transition.fadingRow()) return;
-            const auto next=panel.list.rowSong(panel.transition.pending);
-            if (next==currentSong || !outdoor::registeredSong(songLibrary(inv),next)) return;
+            if (panel.transition.pending==Button::random) {
+                if (panel.list.count<2) return;
+                panel.skip=currentSong;
+            } else {
+                const auto next=panel.list.rowSong(panel.transition.pending);
+                if (next==currentSong || !outdoor::registeredSong(songLibrary(inv),next)) return;
+            }
             change=true;
         }
         auto library=songLibrary(inv);
@@ -395,12 +460,14 @@ void updateRecords() {
                 if (!change) event=MusicOff;
             }
         } else if (key!=Button::back) {
-            const unsigned song=panel.list.choose(key,currentSong,u32(svcGetSystemTick()>>10));
+            const auto skip=panel.skip==outdoor::noSong ? currentSong : panel.skip;
+            panel.skip=outdoor::noSong;
+            const unsigned song=panel.list.choose(key,skip,u32(svcGetSystemTick()>>10));
             if (song==outdoor::noSong) { panel.refresh=true; return; }
             panel.transition.selected=true;
             if (!outdoor::registeredSong(library,song)) { event=Changed; }
             else if (!musicSource || currentSong!=song || shuffling()!=(key==Button::random)) {
-                playFromPanel(song,key==Button::random);
+                playFromPanel(song,key==Button::random,touchShuffle);
             }
         }
         // The room selector stays open while listening and after Stop.

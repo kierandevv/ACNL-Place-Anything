@@ -498,8 +498,13 @@ bool musicUpdate() {
         restoreStereoFade(*reinterpret_cast<const u32*>(manager));
     if (reloadWait && --reloadWait==0 && musicSource && musicActive()) {
         const auto mgr=*reinterpret_cast<const u32*>(manager);
-        if (mgr && matches(mgr+0x854,currentSong) && registered(musicSource))
+        if (mgr && matches(mgr+0x854,currentSong) && registered(musicSource)) {
+            *reinterpret_cast<u8*>(mgr+0x860)=shuffling();
             bindTrack(mgr,currentSong);
+            if (shuffling() && *reinterpret_cast<const u8*>(musicInstance+0x19)==1 &&
+                matches(musicInstance+0x20,15))
+                *reinterpret_cast<u32*>(musicInstance+0x20)=16;
+        }
     }
     mixStereo(musicSource && musicActive());
     if (reachPlayer) {
@@ -543,7 +548,7 @@ bool musicUpdate() {
         finishMenuReach(grip.player);
     // The native player signals natural completion after fade-out. Wait
     // until it has unloaded the old track, then repeat the saved selection.
-    if (musicSource && musicActive() && currentSong<outdoor::songCount &&
+    if (!reloadWait && musicSource && musicActive() && currentSong<outdoor::songCount &&
         *reinterpret_cast<const u8*>(musicInstance+0x54) &&
         !*reinterpret_cast<const u8*>(musicInstance+0x19) && inTown() &&
         findPreview(musicSource) && registered(musicSource)) {
@@ -630,7 +635,7 @@ void setStereoKind(u32 mgr,const u8* param) {
     reinterpret_cast<void(*)(u32,unsigned)>(0x32D0DC)(mgr+0x71C,kind);
 }
 
-void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false) {
+void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false,bool touchShuffle=false) {
     const auto inv=storage();
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (!mgr || !inv.bag || !layout.key || resident(inv)!=layout.key) return;
@@ -648,7 +653,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
         shuffleRecord=shuffle ? recordIndex[slot] : outdoor::layoutSlots;
     }
     // Nonzero makes the native player compute its own fade and end ticks.
-    *reinterpret_cast<u8*>(mgr+0x860)=shuffling() && shuffleRecord==recordIndex[slot];
+    *reinterpret_cast<u8*>(mgr+0x860)=!touchShuffle && shuffling() && shuffleRecord==recordIndex[slot];
     recordTail=0;
     restoreTailHeight(mgr);
     setStereoKind(mgr,param);
@@ -656,7 +661,9 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     *reinterpret_cast<u32*>(mgr+0x854)=song;
     // Registration publishes the new selection before queuing its
     // load. Match the room player's overlap with the previous fade.
-    if (manual && *reinterpret_cast<const u8*>(musicInstance+0x19)==8)
+    // Shuffle publishes the selected song one update before binding.
+    if (touchShuffle) reloadWait=1;
+    else if (manual && *reinterpret_cast<const u8*>(musicInstance+0x19)==8)
         reloadWait=3;
     else bindTrack(mgr,song);
     event=MusicOn;
@@ -685,7 +692,8 @@ void trackFinished(u32 mgr,const uint32_t* library) {
             if (panel.player) {
                 // An open confirmation owns its own record ID. Moving the
                 // cursor behind it cannot change which record is removed.
-                if (!panel.transition.remaining && panel.transition.touch==Button::none && !panel.request.load())
+                if (!panel.navigation.browsing && !panel.transition.remaining &&
+                    panel.transition.touch==Button::none && !panel.request.load())
                     panel.list.follow(currentSong,next);
                 panel.refresh=true;
             }
