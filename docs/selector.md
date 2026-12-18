@@ -223,6 +223,22 @@ R697 started fresh processes. Leave the area at 780 and return at 1200. Open the
 
 Use `--cold Q R` to check the traces. R696 ends at 2,420 buffered rows, R697 at 3,080. Use R606 fields with the library's first word at index 8, dresser slots 1 and 5, layout song 5, native source index, shuffle flag, player action and layout song 1 at indices 9–15. Layout songs use 0 for silence and store the track number plus one. Use `--expect-count 31 --buildings` with the [layout audit](recovery.md) after the save.
 
+### Three-song cold save
+
+R696–697 predate the three-song minimum. R1416–17 retest the same inputs with tracks 0, 1 and 3 registered before boot. R1414 exposed a setup error in the archived starting copy. Slot 5 still held 2D42, so the second pickup correctly returned that item. Discard that run. Use the amended generation 16 record 5 and its matching second stereo in the dresser. Verify the native checksums, staged copy, layout and all 32 reservations before boot.
+
+| Observation | Q collecting the playing stereo | R collecting the silent stereo |
+|---|---|---|
+| First Shuffle | Track 0 to 3 | Track 3 to 1 |
+| Pickup at 930 | Faded at 938 and stopped at 944 | Same track, source and handle |
+| After walking away and back | Silent | Track 1, Shuffle active |
+| Fresh launch | Silent | Track 1, Shuffle off |
+| Shuffle at 1770 and another return | Track 1 | Track 3 |
+
+Both players received 2C46 at 931. The generation 17 saves retained 31 placements. The other pockets, dresser items, remaining placement bytes outside the expected song and removed entry, and all three library words matched. The building and eight player checksums passed. Each recovery copy matched the committed payload and both player checksum stamps. The second run did not save. Both disposable profiles were restored.
+
+Use `python tools/compare_selector.py A B C D --cold Q R --three-song Q R` with the private trace directories. The updated comparison requires a different registered song on Shuffle, follows that actual selection through streaming and checks the owner and library on every sample.
+
 ### Retrying with full pockets
 
 R698 started with the saved 31 pieces and full pockets. Shuffle the remaining stereo at 510 and press Y at 930. Both towns entered action 41 at 931. B at 1100 returned to idle at 1112. The record, source index and playing handle stayed unchanged. Use Display from pocket 12 on the empty tile at 1800. The slot emptied at 1938 and all 32 actors became active. Return to the playing stereo and press Y at 2250. Pocket 12 received 2CFE at 2251, the fade began at 2258 and the player was silent at 2264. Travel away at 2480 and return at 2770. All 31 actors returned without restarting music. Use 3,080 rows in the R697 format. This retry did not save.

@@ -289,7 +289,11 @@ def guide_restart(folder, song):
         raise ValueError('Song selection failed after first use')
 
 
-def shuffle_pickup(before, after, active):
+def shuffle_pickup(before, after, active, library=9):
+    initial = 0 if active else 3
+    selected = before[527][4]
+    if selected == initial or selected >= 32 or not library & (1 << selected):
+        raise ValueError('Shuffle did not select another registered song')
     # Q collects the playing phonograph. R collects a silent copy.
     # Both move the same item word into the same initially empty pocket.
     remaining = (EMPTY, 0x2cfe) if active else (0x2cfe, EMPTY)
@@ -297,13 +301,13 @@ def shuffle_pickup(before, after, active):
         for t, row in enumerate(rows):
             picked = saved or t >= 931
             slots = remaining if picked else ((0x2c46, 0x2cfe) if active else (0x2cfe, 0x2c46))
-            if row[2] != (0x2c46 if picked else EMPTY) or row[8] != 9 or row[9:11] != slots:
+            if row[2] != (0x2c46 if picked else EMPTY) or row[8] != library or row[9:11] != slots:
                 raise ValueError(f'Shuffle inventory mismatch at {t}, {saved=}')
             if picked:
-                song = 0 if active else 1
+                song = 0 if active else selected + 1
                 if saved and t >= 1771:
                     song = after[1771][4] + 1
-                    if song not in (1, 4) or (not active and song != 4):
+                    if not 1 <= song <= 32 or not library & (1 << (song-1)) or (not active and song == selected+1):
                         raise ValueError('Unexpected song after shuffle restart')
                 if (row[15], row[11]) != ((0, song) if active else (song, 0)):
                     raise ValueError(f'Wrong saved owner at {t}, {saved=}')
@@ -316,8 +320,7 @@ def shuffle_pickup(before, after, active):
                     or bool(r[7]) != playing or (r[12] != STOP) != playing or r[13] != shuffle):
                 raise ValueError(f'Shuffle playback mismatch at {t} in window {start}-{end}')
 
-    selected = 3 if active else 0
-    window(before, 350, 510, 32, 3 - selected)
+    window(before, 350, 510, 32, initial)
     window(before, 527, 931, 32, selected, 1)
     if active:
         if before[937][5] != 7 or before[938][5] != 8:
@@ -325,7 +328,7 @@ def shuffle_pickup(before, after, active):
     elif any(row[7] != before[930][7] or row[12] != before[930][12]
              for row in before[931:1220]):
         raise ValueError('Silent pickup restarted or moved the active song')
-    kept = STOP if active else 0
+    kept = STOP if active else selected
     window(before, 944, 1220, 31, kept, int(not active))
     window(before, 1420, 1640, 0)
     window(before, 1750, 2180, 31, kept, int(not active))
@@ -395,10 +398,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
     parser.add_argument('--cold', nargs=2, type=Path, metavar=('Q', 'R'))
+    parser.add_argument('--three-song', nargs=2, type=Path, metavar=('Q', 'R'),
+                        help='Current three-song save and cold restart trials')
     parser.add_argument('--guide', action='store_true', help='Compare first use and early taps')
     parser.add_argument('--table', action='store_true', help='Compare near and far tabletop players')
     parser.add_argument('--touch', action='store_true', help='Check stylus release and cancellation')
     args = parser.parse_args()
+    if args.three_song:
+        for index, folder in enumerate(args.three_song):
+            shuffle_pickup(read(folder/'Pa1416.bin', 2420), read(folder/'Pa1417.bin', 3080),
+                           index == 0, library=11)
+        print('Three-song Shuffle, pickup and cold restart passed')
     if args.touch:
         for run in (706, 707):
             for inside, outside in ((1, 0), (3, 2)):
