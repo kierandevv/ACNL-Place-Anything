@@ -309,7 +309,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [bin taps, lid cues and picker timing](variants.md#bin-reach-and-map-timing) on both disposal classes. Test a greyed-out pocket and both full and partial inventories on all eight models.
 - [x] Match [release after slides and turns](variants.md#results-and-grab-release) on the two bins and four other models. Check that the map returns.
 - [x] Reject a [stale disposal selection](variants.md#changed-pockets-after-confirmation) if an item or its appearance changes between confirmation and removal on each bin.
-- [ ] Check other restricted items, different residents, saved disposal and the observed short audio handle differences.
+- [x] Confirm [disposal, cancellation and pickup across cold starts](variants.md#saving-and-reloading-bins) in both disposal classes with 31 other placements.
+- [ ] Check other restricted items, different residents and the observed short audio handle differences. Repeat saved disposal on additional models and physical hardware.
 - [x] Dismiss both Bellpoint variants and verify the Gossip Stone gives a tip and can be picked up.
 - [x] Deposit and withdraw 123 Bells with the town Bellpoint using touch controls. Compare both balances after each transfer and recover the machine.
 - [x] Test a one-Bell deposit and withdrawal, cancellation after amount entry and an empty-account withdrawal on the in-store model.

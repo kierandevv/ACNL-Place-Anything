@@ -74,3 +74,22 @@ For these 1,300-row runs use the same order of profiles. Replace words 4–6 wit
 ### Changed pockets after confirmation
 
 R885 used the same item order and input schedule as R879 outdoors on all four profiles, leaving pocket 12 empty. After the native result changed to 1 with mask C000 at 431, the driver edited one selected slot at 435. B and A substituted 2C46 in pocket 14. D and C changed only the appearance of pocket 15 to 1, restoring the appearance at 507. In these traces word 6 records that appearance byte. In all 16 trials the stale selection removed neither item. Y returned the bin to pocket 12. No pocket replacement was written back by the plugin. The checker requires both selected items to remain intact through the end of the trial.
+
+### Saving and reloading bins
+
+R886–889 used two new isolated copies of the [31-piece stereo fixtures](selector.md#shuffle-pickup-and-a-second-player) after R696. S used New 3DS emulation with 2BF5 at (40,27). T used Old 3DS emulation with 2BF8 at (43,27). Both ran EUR Welcome amiibo 1.5 and an instrumented Hardware32 plugin. The game performed all six Save and quit operations. Start a fresh emulator process for every run.
+
+| Trial | S | T | Saved layout |
+|---|---|---|---|
+| R886 | Confirm pockets 14 and 15 | Cancel both selections | Generation 18, 32 pieces |
+| R887 | Select pocket 13 and cancel | Confirm pockets 14 and 15 | Generation 18, 32 pieces |
+| R888 | Pick up the bin | Pick up the bin | Generation 19, 31 pieces |
+| R889 | Reload and observe | Reload and observe | No further save |
+
+Start from generation 17 with 2C46, 2E71, 2C4B and 3039 in zero-based pockets 12–15. Only in R886, substitute the test bin for 2C46 in memory at 330. Open pockets at 360, touch pocket 12 at 410 and choose Display at 465. At 483 the bin took the last active slot and reserved dresser index 159. In R886 and R887 press A at 740. Touch the first target at 820 and the second if applicable at 860. Touch Confirm or press B at 905. Confirmation produced mask C000 at 920 and removed both items at 931. Cancel closed at 926 without removing anything. In R888 press Y at 740. The bin returned to pocket 12 at 741. In each of these three trials press Start at 1560 and A at 1668 and 1768.
+
+Both towns loaded all 32 actors by sample 34 on each restart before pickup. The bin stayed reserved while displayed. Saving the second interaction left both layout slots and the pending file unchanged, even though the native save changed. An inventory-only save can change the resident checksums while the existing pending copy stays at the already published generation. Check its stamp against the save that published that layout. After pickup the layout payload matched the initial 31 records byte for byte. All four dresser inventories matched the original. The only pocket changes were the substituted bin and the two confirmed removals. The other resident slots were checked for collateral changes. Only player one interacted.
+
+Run `python tools/compare_bin_saves.py snapshots S-traces T-traces`. Under both `snapshots/S` and `snapshots/T`, keep `before`, `886`, `887`, `888` and `889` directories containing the closed save's garden_plus.dat, both layout slots and the pending file. Keep all captures private. The checker verifies the eight player checksums, building checksum, reservations, fallback slot, pending copy and complete pocket and dresser bytes at each stage.
+
+Trace folders contain Pa886.bin through Pa889.bin. Capture 1,800 rows per save and 2,300 on the final reload. Each row stores 16 little-endian 32-bit words in order. Record the bin ID, update, pocket 12, native menu, pockets 14 and 15, active actor mask, injected buttons, record count for this bin at its tile, shelf index or 999, reserved item or zero, pocket 13, selection mask, result, player action and the driver's save eligibility flag. The checker derives the expected inventory independently of that flag.
