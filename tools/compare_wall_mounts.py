@@ -232,12 +232,66 @@ def compare_taps(ids, data, rooms, profiles):
     print(f'120 paired trials, {switches} switches, {low} low mounts')
 
 
+def sounds(profiles, ids, data):
+    seen = set()
+    lit = 0
+    for inside, outside in zip('ABCD', 'UVYZ'):
+        room = read(profiles[inside]/'Pa1215.bin', 7200)
+        town = read(profiles[outside]/'Pa1216.bin', 7200)
+        for t in range(0, 7200, 900):
+            a, b = room[t:t+900], town[t:t+900]
+            model = a[0][0]
+            if model in seen or model not in ids:
+                raise ValueError('Unexpected or repeated wall sound trial')
+            seen.add(model)
+            for r in (a, b):
+                if (r[0][0] != model or not r[540][9] or r[680][4] not in (169, 170)
+                        or r[736][2] != (model-1 if model == 0x3065 else model)):
+                    raise ValueError(f'{model:04X} invalid sound fixture')
+                starts = [k for k in range(675, 758) if 0x1000557 in r[k][11:15]
+                          and 0x1000557 not in r[k-1][11:15]]
+                if starts != [696 if r[680][4] == 169 else 698]:
+                    raise ValueError(f'{model:04X} pocket rustle {starts}')
+            offset = (model-0x2000)*30
+            kind = data[offset+17]
+            if kind in (1, 61) and data[offset+27]&0x30:
+                lit += 1
+                for k in range(530, 675):
+                    if a[k][3] != b[k][3] or value(b[k][15]) != min(100, max(0, (579-k)*10)):
+                        raise ValueError(f'{model:04X} switch flags or light fade at {k}')
+
+            def cues(log):
+                return [(k, cue) for k in range(530, 688) for cue in log[k][7:9]
+                        if cue and (k == 530 or cue not in log[k-1][7:9])]
+            if cues(a) != cues(b):
+                raise ValueError(f'{model:04X} furniture cues {cues(a)} vs {cues(b)}')
+    if lit != 16:
+        raise ValueError('Missing mounted lights')
+    print('32 pairs of furniture cue starts and pocket rustles, 16 light fades')
+
+
+def pulses(profiles):
+    for i, (model, length, cue) in enumerate(((0x2eb1, 161, 0x10008d2), (0x2f26, 99, 0x1000978))):
+        for directory in (profiles[i], profiles[i+2]):
+            rows = read(directory/'Pa1218.bin', 2120)
+            for t in range(530, 1990):
+                r = rows[t]
+                elapsed = t - (570 if t < 1250 else 1250)
+                active = 0 <= elapsed < length
+                lit = active and elapsed % 2 == 0 if i == 0 else 570 <= t < 1250
+                if (r[0] != model or (r[6]&255) != int(active) or r[3] != (0x1010000 if lit else 0)
+                        or (elapsed == 0 and cue not in r[7:9]) or (t == 1950 and r[2] != model)):
+                    raise ValueError(f'{model:04X} effect at {t} in {directory}')
+    print('Both wall effects triggered twice, reset and returned to pockets')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('item', type=Path)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
     parser.add_argument('--saves', type=Path, help='Snapshot root with profile/run subdirectories')
     parser.add_argument('--cold', type=Path, nargs=4, help='Cold-start trace directories 0 through 3')
+    parser.add_argument('--sounds', action='store_true', help='Check R1215–16 wall cue timing')
     parser.add_argument('--interactions', action='store_true',
                         help='Include dual-use cold saves and room comparisons from profiles 0 through 3')
     args = parser.parse_args()
@@ -251,10 +305,14 @@ def main():
     movement(profiles, args.interactions)
     data = args.item.read_bytes()
     ids = wall_ids(data)
+    if args.sounds:
+        sounds(profiles, ids, data)
     if args.interactions:
         restarts(args.saves, args.cold, 1197)
         restarts(args.saves, args.cold, 1205)
         recovery(args.saves, args.cold)
+        if args.sounds:
+            pulses(args.cold)
         compare_taps(ids, data, args.cold, profiles)
     seen = set()
     for run, names in ((1169, 'ABCD'), (1170, 'UVYZ')):

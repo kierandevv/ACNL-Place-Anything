@@ -75,3 +75,17 @@ R1205–08 used the four dual-use items. Rotate each panel right once, move acro
 R1209–12 used disposable copies of the four R1205 saves with rotated mounts and the four R1207 saves after pickup. For each, confirm that both resident checksums match the pending file and that its 1,816-byte payload equals the newest layout. Keep the older layout and pending file intact. In the disposable copy only, shorten the newest layout to 80 bytes before launching. Run two separate cold starts with no placement or save input.
 
 In all eight cases the game restored the damaged slot byte for byte. Both normal slots, pending copy, inventories and building checksum passed again on the second boot. The four rotated mounts returned with the correct panel yaw and pivot, including a powered TV. The four pickup cases kept both items in pockets and had no live actors. This simulates interruption during publication of the layout. It does not simulate damage to the native save or a physical SD card failure. The `--interactions` checks include these snapshots.
+
+## Wall sounds and light fades
+
+R1213–14 found that the high mount played the pocket rustle two updates late. One indoor sequence was interrupted by clip 28 and left an older actor in the room. Exclude that sequence and use the full repeat R1215–16. Sample the two furniture sound handles and four player handles on every update. Compare cue starts irrespective of the allocated handle.
+
+With Y at 675, the first player handle for 01000557 appeared at 696 for all 26 high pickups and 698 for all six low pickups, in both scenes. The pocket transfer occurs earlier for low items even though their rustle comes later. Furniture cue starts matched for 28 active and four passive models. One 2F26 handle ended an update earlier outside. These measurements do not compare mixed audio or physical speakers.
+
+All 16 lights matched the indoor switch flags. The village point light fell from 100 at 569 to zero at 579 in steps of ten. This field belongs to the village lighting path. It cannot establish matching brightness on indoor and outdoor scenery. Use `--sounds` with the trace comparison command to check the handles and fades.
+
+## Repeating effects
+
+R1217 found a missing visual toggle at the start of two one-shot actions. On 2EB1 the flash sequence ran one update out of phase and the flags stayed high after the first reset. On 2F26 the flags stayed off. For mounted classes 3 and 4, flip the two actor flags once on a successful trigger with the existing guarded game function at 576F40. Leave subsequent flashing and reset to the actor.
+
+R1218 tapped A at 560 and 1240 and picked up at 1900. Both scenes started at 570 and 1250. The 2EB1 flags alternated over 161 updates per activation and cleared on reset. On 2F26 the action reset after 99 updates while the flags stayed on until the second tap. The sampled flags, clip, state and inventory matched. The first 2F26 sound handle again ended one update sooner outside. Run with both `--sounds` and `--interactions` to check the two pulses.

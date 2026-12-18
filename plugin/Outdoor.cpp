@@ -1700,6 +1700,15 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
         return;
     }
     if (passive) return;
+#ifdef OUTDOOR_WALL_TRIAL
+    // A wall trigger flips its visual flags on contact. Its native update
+    // owns any subsequent flashing and the separate animation reset.
+    if (changed && trigger && piece.layer && (param[17]==3 || param[17]==4) &&
+        outdoor::wallMount(param[25]>>4,param[23]&15).panel) {
+        const auto on=*reinterpret_cast<const u8*>(actor+0x7A3);
+        reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(actor,!on,0);
+    }
+#endif
     if (changed && trigger && outdoor::reactsToTrigger(itemId))
         reactToTrigger(actor);
     if (changed && !trigger) {

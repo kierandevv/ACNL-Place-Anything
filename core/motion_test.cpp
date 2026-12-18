@@ -58,9 +58,10 @@ int main() {
     assert(pickupYaw(65535,12)==12 && pickupYaw(20,65520)==65520);
     assert(pickupYaw(65530,300)==250 && pickupYaw(250,300)==300);
 
-    for (auto expected:{Motion::pickup,Motion::pickupTop,Motion::pickupFar}) {
+    for (auto expected:{Motion::pickup,Motion::pickupTop,Motion::pickupFar,
+                       Motion::pickupWall,Motion::pickupLowWall}) {
         PocketSound cue{};
-        const unsigned frame=expected==Motion::pickup?21:23;
+        const unsigned frame=(expected==Motion::pickup || expected==Motion::pickupWall)?21:23;
         const auto clip=uint16_t(expected);
         assert(!cue.due(7,196,clip,frame));
         cue.expected=expected;

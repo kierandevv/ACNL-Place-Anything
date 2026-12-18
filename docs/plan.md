@@ -274,7 +274,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [119 mounted models](wall.md), both panel sizes, four orientations and four placement, switch, pickup and cold restart sequences in an isolated Azahar build.
 - [x] Compare [wall reach and pickup clips](wall.md#indoor-interaction-baseline) for all 119 models. Verify the four dual-use items across restarts, test long grabs and check four refusal cases.
 - [x] Verify [rotated restores and streaming](wall.md#rotation-and-streaming) with the four dual-use items. Recover eight interrupted publications and restart again.
-- [ ] Compare mounted effects and audio, test hardware and check more orientations before enabling wall items by default.
+- [x] Compare [32 wall cue sequences](wall.md#wall-sounds-and-light-fades), 16 light fades and two repeating effects. Match the high pickup rustle and first visual toggle.
+- [ ] Check the 2F26 handle tail, audible mix, hand alignment, more orientations and hardware before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 

@@ -289,7 +289,13 @@ struct PocketSound {
         const bool same=player==current && action==196 && clip==uint16_t(expected);
         // This update runs after the player counter advances. The next
         // sample sees 21/23 just like the native pickup action.
-        const unsigned contact=expected==Motion::pickup?21:23;
+        // High wall pickup uses floor timing. Low wall pickup uses the
+        // tabletop timing even though its inventory transfer is earlier.
+        const unsigned contact=expected==Motion::pickup
+#ifdef OUTDOOR_WALL_TRIAL
+            || expected==Motion::pickupWall
+#endif
+            ? 21 : 23;
         if (same && frame<contact) return false;
         player=0;
         return same && frame==contact;
