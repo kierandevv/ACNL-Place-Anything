@@ -250,7 +250,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare ranch bed entry and exit in four orientations, a blocked exit and both exotic bed rolls. See [R218–R223](engine.md#furniture-coverage-r218r223).
 - [x] Check giant teddy placement against a tree, a building and a cliff edge.
 - [x] Test all four exotic bed headings and blocked exits from each half. Roll back and leave through the clear side.
-- [ ] Test six- and nine-cell pieces across repeated room transitions and large furniture against indoor walls.
+- [x] Test [all 26 six- and nine-cell models](wide.md#returning-to-large-furniture-after-a-move) across 52 house visits and compare indoor walls with outdoor obstructions.
 - [x] Guard the chair idle animation channels. Repeat the lab chair placement that crashed and verify seating, standing and pickup on the lab and massage chairs.
 - [x] Test the massage recliner and both side approaches on a green chair. Verify rear rejection, stand and pickup. R49 temporarily denied A on the captain's seat.
 - [x] Reproduce the space captain's seat lockup and confirm the regular front exit returns control.
@@ -263,7 +263,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [ ] Validate public buildings, villager doors and new construction on other town layouts. Check moving NPCs during the throw and slide animations.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
-- [ ] Verify moved and turned furniture across repeated house visits and restarts, including occupied tiles and full pockets.
+- [ ] Verify moved and turned furniture after cold restarts and with occupied tiles and full pockets. The 52 large-item house visits cover live return on clear ground.
 - [x] Verify version 1 layout import, fan off after save and continue, and a moved desktop TV.
 - [x] In an isolated town, open and dismiss regular storage with a kiddie wardrobe. Verify input resumes with Y.
 - [x] Move a chair into an empty pocket from native storage, swap with an occupied slot and reverse both operations.
