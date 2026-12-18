@@ -47,6 +47,7 @@ A release remains blocked while any required edition lacks a verified executable
 - [ ] Check the audible mix during a far reach. Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
 - [x] Allow [walking and pickup during the bell reaction](reach.md#interrupting-the-judges-bell) while preserving the repeat boundary. Verify 96 paired inputs.
 - [x] Check [600 angled approaches](reach.md#diagonal-approaches) to the cradle and judge's bell across four faces. Restore the final turning step.
+- [x] Check [96 loaded furniture approaches](reach.md#finishing-the-lateral-step) from centre and 6, 10 and 14 units to either side. Correct the short drawer rebound and the stereo turn.
 - [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare competing diagonal targets, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [ ] Check camera use with both player animation banks loaded.

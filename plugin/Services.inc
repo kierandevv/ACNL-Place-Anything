@@ -354,6 +354,7 @@ bool finishSpecial() {
     return true;
 }
 
+u16 playerDirection(float x,float z);
 bool turningStereo(u32 player);
 void finishRegistration(u32 player);
 void resetRecords();
@@ -561,12 +562,29 @@ bool musicUpdate() {
         auto& turn=serviceTurn;
         const auto player=turn.player;
         if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
-            (grip.pendingMenu==0 && chestPlayer!=player && !turningStereo(player))) {
+            (grip.pendingMenu==0 && (*reinterpret_cast<const u8*>(player+0x1A9)!=15 ||
+                (chestPlayer!=player && !turningStereo(player))))) {
             turn={};
         } else {
-            if (turn.age) turn.yaw=outdoor::serviceYaw(turn.yaw,turn.axis,turn.age,turn.steps);
+            const bool across=turn.axis&0x4000;
+            auto pos=reinterpret_cast<float*>(player+20);
+            const unsigned side=across ? 2 : 0;
+            const bool opening=turn.steps && turn.age>2;
+            const unsigned limit=outdoor::serviceDuration(turn.steps);
+            turn.lateral=outdoor::serviceLateral(turn.lateral,turn.target,turn.age,turn.steps);
+            if (turn.age==1 && !turn.steps) turn.target=turn.lateral;
+            if (turn.lateral!=pos[side]) pos[side]=pos[side+3]=turn.lateral;
+            if (turn.age) {
+                u16 goal=turn.axis;
+                if (!opening && (turn.narrow || !turn.steps)) {
+                    const float depth=(turn.axis&0x8000) ? -turn.depth : turn.depth;
+                    const float shift=turn.target-turn.lateral;
+                    goal=playerDirection(across ? depth : shift,across ? shift : depth);
+                }
+                turn.yaw=outdoor::serviceYaw(turn.yaw,goal,turn.age,turn.steps);
+            }
             *reinterpret_cast<u16*>(player+46)=turn.yaw;
-            if (turn.yaw==turn.axis || ++turn.age>12) turn={};
+            if (++turn.age>limit) turn={};
         }
     }
     if (pickupTurn.player) {

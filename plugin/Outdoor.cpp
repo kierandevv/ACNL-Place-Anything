@@ -30,7 +30,9 @@ u16 reachYaw=0;
 struct ServiceTurn {
     u32 player=0;
     u16 yaw=0,axis=0;
-    unsigned age=0,steps=0;
+    float lateral=0,target=0,depth=0;
+    u8 age=0,steps=0;
+    bool narrow=false;
 } serviceTurn;
 bool reachFinal=false;
 outdoor::ReactionEnd reactionEnd;
@@ -2939,9 +2941,18 @@ bool input(u32 player) {
                 else if (*remaining==1) *remaining=0;
             }
             if (service && reaching) {
-                if (target==int(i) && outdoor::supportMenu(param[17]) && reachPlayer==player) {
+                if (target==int(i) && outdoor::supportMenu(param[17])) {
+                    const auto area=previews.cells.get(i);
+                    const auto pos=reinterpret_cast<const float*>(player+20);
                     const unsigned steps=param[17]==23 ? 4 : param[17]==24 ? 7 : 0;
-                    serviceTurn={player,reachYaw,grip.axis,0,steps};
+                    if (area) {
+                        const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],grip.axis);
+                        const float side=pos[(grip.axis&0x4000) ? 2 : 0];
+                        if (reachPlayer==player || ((steps || outdoor::family(param[17])==outdoor::Family::Stereo) && delta.side)) {
+                            serviceTurn={player,reachPlayer==player ? reachYaw : grip.axis,
+                                grip.axis,side,side+delta.side,delta.depth,0,u8(steps),(param[23]&15)==0};
+                        }
+                    }
                 }
                 grip.pendingMenu=actor;
                 return ok;

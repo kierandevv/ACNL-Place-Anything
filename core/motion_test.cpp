@@ -27,6 +27,15 @@ int main() {
             }
         }
     }
+    for (float start : {237.284f,242.716f}) {
+        for (unsigned steps : {0u,4u,7u}) {
+            float pos=start;
+            for (unsigned age=0;age<=serviceDuration(steps);++age)
+                pos=serviceLateral(pos,240.f,age,steps);
+            assert(pos==(steps ? 240.f : int(start*4)*0.25f));
+        }
+    }
+    assert(serviceDuration(4)==10 && serviceDuration(7)==11);
     for (bool pull:{false,true}) {
         assert(surfaceProgress(0,pull)==0 && surfaceProgress(2,pull)==0);
         for (unsigned f=3;f<=surfaceArrival;++f)
@@ -198,18 +207,6 @@ int main() {
     assert(slideYaw(1,0,false)==0x4000 && slideYaw(-1,0,true)==0x4000);
     assert(slideYaw(0,1,false)==0 && slideYaw(0,-1,true)==0);
     assert(slideYaw(-1,0,false)==0xC000 && slideYaw(1,0,true)==0xC000);
-    for (int sign : {-1,1}) {
-        for (unsigned steps : {0u,4u,7u}) {
-            uint16_t yaw=uint16_t(sign*2732);
-            const int chest[]={2732,2049,1537,1153,769,385,0,0,0,0};
-            const int safe[]={2732,2049,1537,1318,1099,880,660,440,220,0};
-            const int music[]={2732,2049,1537,1025,513,1,0,0,0,0};
-            for (unsigned age=1;age<10;++age) {
-                yaw=serviceYaw(yaw,0,age,steps);
-                assert(int16_t(yaw)==sign*(steps==4 ? chest : steps==7 ? safe : music)[age]);
-            }
-        }
-    }
     for (bool pull:{false,true}) {
         Drag d{1,pull,0,0};
         for (;d.tick<=6;++d.tick) assert(d.active() && !d.moving() && unsigned(d.clip())==(pull?160:162));

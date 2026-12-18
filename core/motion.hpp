@@ -212,6 +212,19 @@ inline uint16_t serviceYaw(uint16_t yaw,uint16_t target,unsigned age,unsigned st
     const int step=delta/4;
     return uint16_t(yaw+(delta>0 ? (step<512 ? 512 : step) : (step>-512 ? -512 : step)));
 }
+// The standing action settles on a quarter-unit position. Drawers
+// take over after its first two steps and approach the contact line.
+// Keep the final lateral coordinate until the native talk step ends.
+inline unsigned serviceDuration(unsigned steps) {
+    return steps==7 ? 11 : steps ? 10 : 9;
+}
+inline float serviceLateral(float current,float target,unsigned age,unsigned steps) {
+    if (!age || age>serviceDuration(steps)) return current;
+    if (steps && age>2)
+        return current+reachShift(target-current,7-steps+age);
+    const float grid=int(current*4)*0.25f;
+    return current+(grid-current)/float(10-age);
+}
 struct DrawerMotion {
     uint16_t clip;
     unsigned frames;
