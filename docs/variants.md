@@ -21,6 +21,23 @@ The strict gain comparison still flags 2E90. Its opening handle cleared on updat
 
 Use `python tools/compare_drawers.py --variants house.bin town.bin` for 520-row trials with the [drawer diagnostic layout](timing.md#matching-the-drawer-and-its-sound). Start the front tap at tick 272 and attempt pickup at 418. The reader rejects a partial set or mismatched IDs, as well as failed pocket transfers. A cached gain mismatch still returns a nonzero exit status.
 
+### Longest storage tap
+
+R1519–1520 tested all 107 IDs at the last eligible tap (17 updates) with a net or shovel equipped in town. Compare body frame, clip, yaw, drawer state, menu, cue starts and hand contact. Require the player to recover exactly one piece, with the tool back in pockets. The room keeps the tool in pockets throughout. All 107 IDs have a passing comparison after the repeats below. Peak hand difference from update four through the last active pose was 0.000275 game units. These trials do not cover every tool on every model, simultaneous users or the full sound mix.
+
+- The R1520 room already had 2DE7 in the house. The sampler continued following the existing actor after pickup. R1521 recorded the instance already present before Display and excluded only that address. Both new copies passed in separate room/town pairs, one with each tool.
+- R1520 on 3094 entered action 15 straight from idle and turned to yaw 41147. No reach or drawer animation played. Pickup still succeeded. R1522 repeated all 19 durations with both tools. Both series passed, including the 17-update tap. Retain the interruption in the record.
+
+Run `python tools/compare_storage_catalog.py A B C D U V Y Z` with private trace folders. Split the storage CSV in order into two groups of 54 by appending 29E0 as a control. Alternate columns within each group, R1519 in A/C and B/D, R1520 in U/Y and V/Z. Use the [storage tap layout](timing.md#equipped-storage-and-tap-length), 880 updates per item. Face north from X 240 Z 399 or X 1296 Z 1071. Tap at 455, try B at 527 and every 30 updates through 650, approach at 670, collect at 700 and stow at 815. R1521 uses A/C and B/D with the pre-existing actor in column 13. R1522 uses U/Y and V/Z with the R1518 procedure.
+
+### Storage near a villager
+
+R1523 logged the furniture press handler and nearest villager for 3094 and 2C3E with a net and shovel. All 76 attempts reached the furniture handler, with 68 opens and eight grabs. At the nearest sampled approach (58.5 units) the villager was away from the line of contact.
+
+R1524–1525 used a disposable town and placed a live villager diagonally beside the dresser once, immediately before the first press. The native schedule then continued. Repeat eight five-update taps 300 updates apart. R1524 used offsets (32, −32) with the net and (−32, −32) with the shovel. R1525 swapped the tools and changed the west offset to (−33, −32). In Pa rows record the previous furniture dispatch bits in column 2, nearest villager bearing in 12 and squared distance in 13. Only the isolated test driver moves the villager.
+
+On 46 of 64 presses the native player entered action 15 directly or through 58 before furniture dispatch. The drawer stayed closed. The other 18 reached the furniture handler and opened storage. All eight trials recovered the piece and tool. The net at the west offset reproduced yaw 41126 from R1514. This supports villager priority as an explanation for the earlier interruption. The older run did not log a villager and cannot prove the cause. Do not force furniture through a native conversation.
+
 ## Native dialogue
 
 R381 compared the full dismissal sequence. R386 repeated it after giving the Wii U and both fortune scripts their last update before releasing the standing pose. All eight handhelds returned to idle at 165, the Wii U at 166, both Bellpoints at 167, bamboo grass at 156 and the Lovely Phone at 423. These are input-dependent observations. The game runs the dialogue. The plugin does not time out the reader.

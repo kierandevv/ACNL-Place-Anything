@@ -63,6 +63,7 @@ def check(run, room, town, item):
         raise ValueError(f'R{run} {item:04X} peak {peak}')
     opened = 9 if run == 1514 and item == 0x2c3e else 17
     print(f'R{run} {item:04X} {opened} opens and 2 grabs, peak hand difference {peak:.6f}')
+    return peak
 
 
 def main():
