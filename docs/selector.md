@@ -1,6 +1,6 @@
 # Registering and selecting music outdoors
 
-Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. No profile saved during these runs.
+Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle.
 
 ## Registration
 
@@ -29,8 +29,30 @@ R615 exposed a blank row consuming the next tap. Ignore blank rows before schedu
 
 ## Repeat after a cold start
 
-R620 repeated [R606](eject.md) in Q and R with B at 1510. All 32 slots stayed occupied from 350 through 1799. The ejected disc transferred at 1096, the layout selection changed in memory at 1097 and the song played from 1113 through close. Both generation 15 layouts, building checksums and all eight player checksums per town passed. This checks registration after loading a save. A second save of the new selection remains to be tested.
+R620 repeated [R606](eject.md) in Q and R with B at 1510. All 32 slots stayed occupied from 350 through 1799. The ejected disc transferred at 1096, the layout selection changed in memory at 1097 and the song played from 1113 through close. Both generation 15 layouts, building checksums and all eight player checksums per town passed. This checks registration after loading a save.
 
-Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. Use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.
+## Save the returned disc and restart
+
+Run R623 first, then R622. The numbers identify the driver cases. R621 sent a single confirmation and stayed at the save prompt, leaving generation 15 intact. R623 repeated R620, pressed Start at 1710 and sent A for four updates every 100 updates starting at 1818 until the town closed. Both traces ended at 1,940 buffered rows. Q used Old 3DS emulation and R used New 3DS emulation.
+
+After Save and quit, both generation 16 layouts differed from generation 15 only in the stereo selection among the 32 decoded placements. Q stored 1 for song 0 and R stored 4 for song 3. Pocket 12 became empty and the library was (9, 0, 0). Comparing all four residents with the pre-test copies showed no other pocket or dresser changes. Both staged payloads matched their committed slots and the save stamps were valid at quit.
+
+Start a fresh process for R622 (2,300 rows). Both cases use the R606 trace format. Face the stereo at (1296, 911), open at 550 and close at 900. Move to (2736, 1712) at 1150 and return at 1650.
+
+| Observation in game updates | Q, 2C46 | R, 2CFE |
+| --- | ---: | ---: |
+| Playing after boot | 20 | 28 |
+| All 32 actors active | 34 | 34 |
+| Selector opens and closes | 557 / 924 | 557 / 924 |
+| Playback handle cleared | 1192 | 1192 |
+| Last actor retired | 1246 | 1246 |
+| Correct track playing again | 1670 | 1678 |
+| All 32 actors active again | 1684 | 1684 |
+
+All pockets, dressers, both layout slots and the pending file stayed identical across the restart. The game changed other save bytes including the first player checksum at boot. The same-generation pending file is inert. Validate its stamp against the copy taken at quit. Both towns passed the [layout audit](recovery.md) with `--expect-count 32 --buildings` before and after restarting. These tests used instrumented builds and measured playback state. Audio output remains unverified.
+
+## Replay the checks
+
+Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.
 
 The outdoor selector still has its own English interface. These checks do not establish matching tutorial, artwork, audible mix, other player models or physical hardware timing.

@@ -69,6 +69,22 @@ def repeat(rows, item, song):
         raise ValueError('Selector closed at the wrong time')
 
 
+def restart(rows, item, song):
+    for t, row in enumerate(rows):
+        if (row[0] != item or row[2] != EMPTY or row[8:14] != (9, 0, 0, 1, 0, item)
+                or row[15] != song + 1):
+            raise ValueError(f'Record, library or saved selection changed at {t}')
+        if row[4] not in (STOP, song):
+            raise ValueError(f'Wrong song at {t}')
+        if 34 <= t < 1150 or t >= 1684:
+            if row[6] != 0xffffffff or row[4:6] != (song, 7) or not row[7]:
+                raise ValueError(f'Incomplete restoration at {t}')
+        if 1246 <= t < 1650 and row[4:8] != (STOP, 0, 0, 0):
+            raise ValueError(f'Playback or actors still active at {t}')
+    if rows[557][14] != 15 or rows[924][14] != 6:
+        raise ValueError('Reopening or closing the restored stereo failed')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
@@ -77,7 +93,9 @@ def main():
     if args.cold:
         for folder, item, song in zip(args.cold, (0x2c46, 0x2cfe), (0, 3)):
             repeat(read(folder / 'Pa620.bin', 1800), item, song)
-        print('Both 32-piece registration and autoplay checks passed')
+            repeat(read(folder / 'Pa623.bin', 1940), item, song)
+            restart(read(folder / 'Pa622.bin', 2300), item, song)
+        print('Both 32-piece registration, restart and streaming checks passed')
     for i, folder in enumerate(args.profiles):
         def capture(run, count=2100):
             return read(folder / f'Pa{run}.bin', count)
