@@ -8,7 +8,7 @@ The shared sequence 626 lets the game ask for a tick. The original outdoor sound
 
 R392 tried an individual wave table. This archive uses a contiguous file. The test caused invalid sound reads in Azahar and was discarded. R393 tested a compact contiguous file with the original sample data. R394 repeated the sweep with a revision check and native allocation guards.
 
-The plugin reads three slices of group file 2198 from the player's own archive on the existing sound worker. The 11,744-byte allocation uses the current stage heap. No change to the heap reservation or per-actor work size is needed. The checksum covers all three slices before the code adjusts wave offsets. It keeps indices 50–53, flushes the completed block and registers the wave file before the banks. Existing entries, failed reads, an unknown revision or allocation failure leave the table alone. If validation fails after allocation, the stage reclaims that block at unload. No audio data is stored in Git.
+The R394 build read three slices of group file 2198 from the player's own archive on the existing sound worker. The original 11,744-byte allocation used the existing stage heap. [The washer update](sound-banks.md) extends this design. No change to the heap reservation or per-actor work size is needed. The checksum covers all three slices before the code adjusts wave offsets. It keeps indices 50–53, flushes the completed block and registers the wave file before the banks. Existing entries, failed reads, an unknown revision or allocation failure leave the table alone. If validation fails after allocation, the stage reclaims that block at unload. No audio data is stored in Git.
 
 ## Results
 

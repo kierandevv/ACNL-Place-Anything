@@ -27,7 +27,8 @@ A release remains blocked while any required edition lacks a verified executable
 
 - [x] Compare [54 different floor models](receivers.md) after Display, two taps and pickup. Restore the missing clock and metronome banks. Check repeated teardown with 32 placements.
 - [ ] Verify actual clock and TV audio in captured output, including program sound, hourly chimes and simultaneous sources. Compare clock hands and compass direction against the room. Repeat on physical hardware.
-- [ ] Check the remaining house-only sound banks, including washing machines, record players and instruments, within the current device memory reservation.
+- [x] Restore washer and closing sounds within the current device reservation. [Compare 50 appliance and opening models](sound-banks.md) plus all 35 floor instruments. Check sequence release across repeated house returns.
+- [ ] Compare active stereo background notes, record player effects, cake and fluorescent lamp sounds. Confirm remaining bank dependencies in both scenes before adding memory use.
 
 ## Capacity and performance
 

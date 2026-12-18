@@ -375,42 +375,66 @@ Hook soundHook, groupHook, effectHook;
 // The worker may run concurrently with the scene. Scope the override to
 // exactly one stage-owned bank. A zero pointer leaves the loader untouched.
 std::atomic<u32> effectHeap{0};
-// Run on the existing sound worker after the shared sequences. Publish
-// only a complete set. The native heap callback clears all four entries
-// together on stage teardown, including on a failed room transition.
-void loadTicks(u32 data,u32 heap,u32 chunk) {
-    namespace ticks=outdoor::ticks;
-    const u32 loader=data+12;
+namespace effectsData=outdoor::effectsData;
+alignas(32) uint8_t commands[effectsData::sequenceBytes]{};
+
+// A tiny token on the same heap gives each CPU buffer the same lifetime
+// as a native sequence. Let the audio driver invalidate its own table.
+void disposeCommands(u32,u32,const effectsData::Sequence* seq) {
+    reinterpret_cast<void(*)(void*,u32,u32)>(0x4D3F30)(commands+seq->offset,seq->size,0);
+}
+bool loadCommands(u32 loader,u32 heap,u32 chunk,const effectsData::Sequence& seq) {
     const auto methods=*reinterpret_cast<const u32* const*>(loader);
-    const auto allocator=*reinterpret_cast<const u32* const*>(heap);
-    if (methods[4]!=gameSite(0x773574) || methods[2]!=gameSite(0x773314) ||
-        allocator[2]!=0x4D3F74) return;
     const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
     const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
-    if (get(loader,ticks::waveFile) || get(loader,1611) || get(loader,1612) || get(loader,1615)) return;
-    const auto block=reinterpret_cast<u32(*)(u32,u32)>(allocator[2])(heap,ticks::bytes);
+    if (get(loader,seq.file)) return false;
+    const auto read=reinterpret_cast<int(*)(u32,u32,void*,int,u32,u32)>(0x1413E8);
+    auto buffer=commands+seq.offset;
+    if (read(loader,seq.file,buffer,seq.size,0,chunk)!=int(seq.size) ||
+        effectsData::hash(buffer,seq.size)!=seq.hash) return false;
+    using Alloc=u32(*)(u32,u32,decltype(&disposeCommands),const effectsData::Sequence*);
+    if (!reinterpret_cast<Alloc>(0x4D3FD8)(heap,32,disposeCommands,&seq)) return false;
+    set(loader,seq.file,reinterpret_cast<u32>(buffer));
+    return true;
+}
+
+void loadSamples(u32 loader,u32 heap,u32 chunk) {
+    const auto methods=*reinterpret_cast<const u32* const*>(loader);
+    const auto allocator=*reinterpret_cast<const u32* const*>(heap);
+    const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
+    const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
+    if (get(loader,effectsData::waveFile)) return;
+    for (auto bank:effectsData::banks) if (get(loader,bank.file)) return;
+    const auto block=reinterpret_cast<u32(*)(u32,u32)>(allocator[2])(heap,effectsData::bytes);
     if (!block || (block&31)) return;
     const auto read=reinterpret_cast<int(*)(u32,u32,u32,int,u32,u32)>(0x1413E8);
     u32 dest=block;
-    for (const auto& slice:ticks::slices) {
-        if (read(loader,ticks::groupFile,dest,slice.size,slice.offset,chunk)!=int(slice.size)) return;
+    for (const auto& slice:effectsData::slices) {
+        if (read(loader,effectsData::groupFile,dest,slice.size,slice.offset,chunk)!=int(slice.size)) return;
         dest+=slice.size;
     }
-    if (!ticks::pack(reinterpret_cast<uint32_t*>(block)) || effectHeap.load()!=heap) return;
-    reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,ticks::bytes);
-    const auto bank=block+ticks::waveBytes;
-    set(loader,ticks::waveFile,block);
-    set(loader,1611,bank+0x1A0);
-    set(loader,1612,bank);
-    set(loader,1615,bank+0xA0);
+    if (!effectsData::pack(reinterpret_cast<uint32_t*>(block)) || effectHeap.load()!=heap) return;
+    reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,effectsData::bytes);
+    set(loader,effectsData::waveFile,block);
+    for (auto bank:effectsData::banks)
+        set(loader,bank.file,block+effectsData::waveBytes+bank.offset);
 }
 bool loadSequence(u32 data,u32 id,u32 flags,u32 chunk,u32 heap) {
     if (heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000 &&
-        outdoor::sharedEffect(id)) flags=1;
-    const bool loaded=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32)>(0x12CB98)(data,id,flags,chunk,heap);
-    if (loaded && flags==1 && id==outdoor::effects[2] && heap && heap==effectHeap.load() && chunk==0x20000)
-        loadTicks(data,heap,chunk);
-    return loaded;
+        outdoor::sharedEffect(id)) {
+        flags=1;
+        const u32 loader=data+12;
+        const auto methods=*reinterpret_cast<const u32* const*>(loader);
+        if (methods[4]==gameSite(0x773574) && methods[2]==gameSite(0x773314) &&
+            (*reinterpret_cast<const u32* const*>(heap))[2]==0x4D3F74) {
+            for (const auto& seq:effectsData::sequences) {
+                if (seq.id!=id || !loadCommands(loader,heap,chunk,seq)) continue;
+                if (id==outdoor::effects[2]) loadSamples(loader,heap,chunk);
+                return true;
+            }
+        }
+    }
+    return reinterpret_cast<bool(*)(u32,u32,u32,u32,u32)>(0x12CB98)(data,id,flags,chunk,heap);
 }
 u32 soundStage=0;
 unsigned soundQueue=0;
@@ -805,6 +829,10 @@ bool profile() {
         guard(0x1413F8,0xE1A04001) &&
         guard(0x140A0C,0xE1A00000) &&
         guard(0x140A18,0xE1A02000) &&
+        guard(0x4D3F30,0xE92D4070) &&
+        guard(0x4D3F44,0xE3A01006) &&
+        guard(0x4D3FD8,0xE92D41F0) &&
+        guard(0x4D4008,0xEBFFFEDD) &&
         guard(0x12CB98,0xE92D43F8) &&
         guard(0x12CBA8,0xE59D4020) &&
         guard(0x11C7EC,0xE59F134C) &&

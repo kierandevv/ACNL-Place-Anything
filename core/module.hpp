@@ -20,41 +20,53 @@ inline bool villageSound(uint32_t mask,uint32_t stage,bool offline,uint32_t avai
     return offline && stage==0 && mask==0x200016 && available>=deviceTransfer;
 }
 
-// Group 5 embeds the clock banks and their four samples. Only these
-// slices of the user's archive enter the existing stage sound heap.
-namespace ticks {
-constexpr uint32_t groupFile=2198, waveFile=2245;
-constexpr unsigned waveBytes=0x2BA0, bytes=waveBytes+0x240;
-struct Slice { unsigned offset,size; };
-constexpr Slice slices[]={{0x16E0,0x440},{0x455C0,0x2760},{0xB25A0,0x240}};
-static_assert(slices[0].size+slices[1].size==waveBytes && waveBytes+slices[2].size==bytes,"Tick archive layout mismatch");
-
-inline bool pack(uint32_t* header) {
-    // Check the complete input including bank references and wave sizes
-    // before changing any offsets. Reject other archive revisions.
-    const auto raw=reinterpret_cast<const uint8_t*>(header);
-    uint32_t hash=2166136261u;
-    for (unsigned i=0;i<bytes;++i) hash=(hash^raw[i])*16777619u;
-    if (hash!=0xB7F08FF3) return false;
-    header[3]=waveBytes;
-    header[10]=header[0x424/4]=waveBytes-0x420;
-    header[0x48/4]=54;
-    // The banks index waves 50..53. Preserve indices and invalidate
-    // unused references. Offsets are relative to the FILE block body.
-    for (unsigned i=0;i<54;++i) {
-        auto row=header+0x4C/4+i*3;
-        if (i<50) { row[1]=~0u; row[2]=0; }
-        else row[1]-=0x43AA0;
-    }
-    return true;
-}
-}
-
 // Individual sequence files 626, 629 and 627, shared by furniture cues.
 constexpr uint32_t effects[]={0x01000886,0x01000966,0x01000945};
 inline bool sharedEffect(uint32_t id) {
     for (auto sound:effects) if (sound==id) return true;
     return false;
+}
+// The three shared sequences contain CPU commands only. Keep samples
+// and banks on the device heap. All offsets refer to the EUR archive.
+namespace effectsData {
+struct Sequence { uint32_t id,file,offset,size,hash; };
+constexpr Sequence sequences[]={
+    {effects[0],626,0,0x6420,0x2B963D7F},
+    {effects[1],629,0x6420,0x3780,0x99DECE96},
+    {effects[2],627,0x9BA0,0x14C0,0x85B2456D}
+};
+constexpr unsigned sequenceBytes=0xB060;
+inline uint32_t hash(const uint8_t* data,unsigned size) {
+    uint32_t h=2166136261u;
+    for (unsigned i=0;i<size;++i) h=(h^data[i])*16777619u;
+    return h;
+}
+
+// Compact group 5 without changing bank indices or transcoding audio.
+// Wave 49 is unrelated to these banks and stays absent.
+constexpr uint32_t groupFile=2198,waveFile=2245;
+constexpr unsigned waveBytes=0xFC00,bytes=waveBytes+0x600;
+struct Slice { unsigned offset,size; };
+constexpr Slice slices[]={
+    {0x16E0,0x440},{0x363E0,0xD060},{0x455C0,0x2760},
+    {0xB25A0,0x240},{0xB1C60,0x3C0}
+};
+struct Bank { unsigned file,offset; };
+constexpr Bank banks[]={{1611,0x1A0},{1612,0},{1615,0xA0},{1529,0x240}};
+static_assert(slices[0].size+slices[1].size+slices[2].size==waveBytes &&
+              waveBytes+slices[3].size+slices[4].size==bytes,"Sound archive layout mismatch");
+inline bool pack(uint32_t* header) {
+    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0xB7F485FE) return false;
+    header[3]=waveBytes;
+    header[10]=header[0x424/4]=waveBytes-0x420;
+    header[0x48/4]=54;
+    for (unsigned i=0;i<54;++i) {
+        auto row=header+0x4C/4+i*3;
+        if (i<40 || i==49) { row[1]=~0u; row[2]=0; }
+        else row[1]-=i<49 ? 0x348C0 : 0x36A40;
+    }
+    return true;
+}
 }
 // EUR WA 1.5 static.crs relocates the TV constructor's literal to the
 // ModuleFtr read-only segment at +0x7CCC with an eight-byte addend.
