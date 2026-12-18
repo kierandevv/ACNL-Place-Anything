@@ -59,6 +59,13 @@ int main() {
     transition.selected=true;
     command(B::stop,true,10,B::stop);
     command(B::stop,false,11,B::play);
+    transition.pausedShuffle=true;
+    command(B::stop,false,10,B::play);
+    assert(transition.poll(B::stop,false,B::stop)==B::none);
+    assert(transition.poll(B::none,false)==B::none && transition.remaining==5);
+    for (unsigned i=1;i<5;++i) assert(transition.poll(B::none,false)==B::none);
+    assert(transition.poll(B::none,false)==B::play);
+    transition.pausedShuffle=false;
     assert(transition.poll(B::firstRow,true)==B::none);
     for (unsigned i=1;i<17;++i) {
         assert(transition.poll(B::none,true)==B::none);

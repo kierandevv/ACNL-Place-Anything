@@ -106,6 +106,9 @@ struct RecordTransition {
     RecordButton highlight() const { return inside ? touch : pending; }
     unsigned remaining=0;
     bool selected=false;
+    // Stop clears the live shuffle owner, but the open list still has
+    // Shuffle selected until Play, a manual choice or a menu reset.
+    bool pausedShuffle=false;
     unsigned inputWait=0;
     bool closeAfterSong=false;
     bool fadingRow() const {
@@ -172,7 +175,8 @@ struct RecordTransition {
             if (!playing && !selected) return B::none;
             if (released && playing) inputWait=12;
             pending=playing ? B::stop : B::play;
-            remaining=playing ? (released ? 5 : 10) : (released ? 6 : 11);
+            // Shuffle publishes the random selection one tick ahead of binding.
+            remaining=(released ? 5 : 10) + (!playing && !pausedShuffle);
         } else if (key==B::random && released) {
             pending=key;
             inputWait=24;

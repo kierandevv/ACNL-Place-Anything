@@ -133,6 +133,17 @@ struct MusicPanel {
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false},entering{false};
     unsigned pickerSlide=0;
+    bool preparing=false;
+    void prepareSong(outdoor::Storage inv,unsigned song) {
+        if (musicSource || !outdoor::registeredSong(songLibrary(inv),song)) return;
+        stereoPose(actor,StereoPhase::prepare);
+        preparing=true;
+    }
+    void finishPreparation() {
+        if (preparing && musicSource!=actor && slot<previewSlots && readyActor(slot)==actor)
+            stereoPose(actor,StereoPhase::idle);
+        preparing=false;
+    }
     std::atomic<unsigned> offset{outdoor::recordHidden};
     std::atomic<unsigned> request{0},pressed{0};
     std::atomic<Button> contact{Button::none};
@@ -147,6 +158,7 @@ struct MusicPanel {
         refresh=true;
     }
     void reset() {
+        finishPreparation();
         pickerSlide=0;
         offset=outdoor::recordHidden;
         entering=false;
@@ -335,7 +347,7 @@ void publishRecords(outdoor::Storage inv) {
     page.top=list.thumbTop();
     page.height=list.thumbHeight();
     page.canShuffle=list.canShuffle();
-    page.shuffle=shuffling() && musicSource;
+    page.shuffle=panel.transition.pausedShuffle || (shuffling() && musicSource);
     page.selected=panel.transition.selected || panel.navigation.browsing ?
         list.cursor-list.start() : outdoor::noSong;
     page.playing=outdoor::noSong;
@@ -476,6 +488,7 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
         panel.promptWait=12;
         panel.list.afterRemoval(library,currentSong);
         panel.transition.selected=musicSource!=0;
+        panel.transition.pausedShuffle=false;
     } else {
         if (panel.prompt==Prompt::removal && input==Button::confirm) {
             panel.pressed=unsigned(Button::confirm);
@@ -495,6 +508,7 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
 void fadeSelectedRecord(bool clearSelection=false) {
     stopStereo(musicSource,6);
     if (!clearSelection) return;
+    panel.transition.pausedShuffle=shuffling();
     shuffleResident=0;
     for (auto& record:layout.pieces) record.song=0;
     dirty=true;
@@ -523,6 +537,7 @@ void finishRegistration(u32 player) {
         panel.promptWait=11;
     } else if (songChoice.confirm(*inv.bag,library,pocket,result)) {
         if (musicSource) fadeSelectedRecord();
+        panel.prepareSong(inv,song);
         panel.autoplay=song;
         panel.list.open(library,panel.autoplay);
         panel.transition.selected=true;
@@ -540,6 +555,8 @@ void finishRegistration(u32 player) {
 
 void playFromPanel(unsigned song,bool shuffle,bool touchShuffle=false) {
     playStereo(panel.slot,panel.actor,song+1,true,shuffle,touchShuffle);
+    panel.finishPreparation();
+    if (musicSource==panel.actor) panel.transition.pausedShuffle=false;
     // Our selector runs immediately before the room player's update.
     // The house starts a fresh load after that update.
     if (musicSource==panel.actor && currentSong==song && musicActive() &&
@@ -610,6 +627,7 @@ void updateRecords() {
                 const unsigned song=list.ids[list.cursor];
                 if (song!=currentSong && outdoor::registeredSong(songLibrary(inv),song)) {
                     if (musicSource) fadeSelectedRecord();
+                    panel.prepareSong(inv,song);
                     panel.autoplay=song;
                     panel.transition.selected=true;
                 }
@@ -617,17 +635,28 @@ void updateRecords() {
         } else panel.navigation={};
         // The house requires three songs and keeps the current track
         // on a second Shuffle tap while shuffle is already playing.
-        if (input==Button::random && (!panel.list.canShuffle() || (musicSource && shuffling())))
+        if (input==Button::random && (!panel.list.canShuffle() || panel.transition.pausedShuffle ||
+                                      (musicSource && shuffling())))
             input=Button::none;
         // Tapping the highlighted song does not reserve the next input.
         // Play still restarts a stopped song. An explicit row selection
         // during shuffle can switch playback back to sequential mode.
         if (input>=Button::firstRow && (panel.list.rowSong(input)==outdoor::noSong ||
-            (panel.transition.selected && panel.list.selectedRow(input) && (!musicSource || !shuffling()))))
+            (panel.transition.selected && !panel.transition.pausedShuffle && panel.list.selectedRow(input) &&
+             (!musicSource || !shuffling()))))
             input=Button::none;
         const auto previous=panel.transition.highlight();
         const bool touchShuffle=panel.transition.pending==Button::random;
         const auto key=panel.transition.poll(input,musicSource!=0,panel.contact.load());
+        // The room prepares a selected row or replay one poll before
+        // loading. Touch Shuffle already has a separate one-poll bind.
+        if (panel.transition.remaining==1 && !musicSource) {
+            const auto pending=panel.transition.pending;
+            if (pending==Button::play && !panel.transition.pausedShuffle && panel.list.cursor<panel.list.count)
+                panel.prepareSong(inv,panel.list.ids[panel.list.cursor]);
+            else if (pending>=Button::firstRow)
+                panel.prepareSong(inv,panel.list.rowSong(pending));
+        }
         if (panel.transition.pending==Button::back)
             panel.offset=outdoor::recordExit(panel.transition.remaining);
         if (previous!=panel.transition.highlight())
@@ -665,12 +694,14 @@ void updateRecords() {
         } else if (key!=Button::back) {
             const auto skip=panel.skip==outdoor::noSong ? currentSong : panel.skip;
             panel.skip=outdoor::noSong;
-            const unsigned song=panel.list.choose(key,skip,u32(svcGetSystemTick()>>10));
-            if (song==outdoor::noSong) { panel.refresh=true; return; }
+            const bool resume=key==Button::play && panel.transition.pausedShuffle && panel.list.canShuffle();
+            const auto choice=resume ? Button::random : key;
+            const unsigned song=panel.list.choose(choice,skip,u32(svcGetSystemTick()>>10));
+            if (song==outdoor::noSong) { panel.finishPreparation(); panel.refresh=true; return; }
             panel.transition.selected=true;
-            if (!outdoor::registeredSong(library,song)) { event=Changed; }
-            else if (!musicSource || currentSong!=song || shuffling()!=(key==Button::random)) {
-                playFromPanel(song,key==Button::random,touchShuffle);
+            if (!outdoor::registeredSong(library,song)) { panel.finishPreparation(); event=Changed; }
+            else if (!musicSource || currentSong!=song || shuffling()!=(choice==Button::random)) {
+                playFromPanel(song,choice==Button::random,touchShuffle || resume);
             }
         }
         // The room selector stays open while listening and after Stop.

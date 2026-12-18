@@ -34,7 +34,7 @@ class ProfileTests(unittest.TestCase):
         source = (root / 'plugin/Services.inc').read_text()
         pose = source.split('void stereoPose(', 1)[1].split('void stopStereo(', 1)[0]
         checks = re.findall(r'matches\((0x\w+),(0x\w+)\)', pose)
-        self.assertEqual(len(checks), 10)
+        self.assertEqual(len(checks), 17)
         for addr, value in checks:
             self.assertEqual(verify.profile_words().get(int(addr, 16)), int(value, 16), addr)
 

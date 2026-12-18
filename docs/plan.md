@@ -413,7 +413,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [rendered selector entry and exit](selector.md#rendered-list-transitions) before and after streaming, including canceling Add and testing the next B press.
 - [x] Match [successful registration](selector.md#returning-after-successful-registration) from silence and live playback, including list motion and the B delay.
 - [x] Restore [native playing and idle phases](selector.md#stereo-playback-animation) on 26 floor models and six tabletop trials.
-- [ ] Resolve the one-poll preparation difference on stereo start. Check the actor on saved playback, registration while playing and natural track changes.
+- [x] Match [stereo preparation](selector.md#preparing-a-stereo-before-a-load) across 32 pairs and registration during silence and playback.
+- [x] Check [Shuffle after Stop](selector.md#shuffle-after-stop), replay, changing rows and reopening across eight tabletop comparisons.
+- [ ] Check the stereo actor on saved playback and natural track changes.
 - [ ] Compare prompt transitions, selector artwork, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 

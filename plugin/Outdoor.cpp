@@ -2648,7 +2648,7 @@ bool transferStereo(unsigned from) {
         setStereoKind(mgr,param);
         *reinterpret_cast<u32*>(mgr+0x850)=index;
         musicSource=actor;
-        stereoPose(actor,true);
+        stereoPose(actor,StereoPhase::wait);
         if (shuffling()) shuffleRecord=recordIndex[i];
         dirty=true;
         return true;

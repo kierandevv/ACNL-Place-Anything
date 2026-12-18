@@ -16,9 +16,14 @@ def playback(house, town, start, end):
             raise ValueError(f'Handle or action at {t}')
 
 
-def registration(dirs, run, playing):
-    logs = [read(d/f'Pa{run}.bin', 1900) for d in dirs]
+def registration(dirs, run, playing, indoor=None):
+    versions = (indoor or run, run)
+    logs = [read(d/f'Pa{v}.bin', 1900) for d, v in zip(dirs, versions)]
     playback(*logs, 530, 1890)
+    if indoor is not None:
+        for t in range(530, 1890):
+            if logs[0][t][3] != logs[1][t][3]:
+                raise ValueError(f'Stereo phase at {t}')
     for town, (folder, rows) in enumerate(zip(dirs, logs)):
         item = 0x2c4a if playing else 0x2a95
         if (rows[530][0] != item or rows[1255][2] != 0x212c or rows[1256][2] != 0x7ffe
@@ -29,7 +34,7 @@ def registration(dirs, run, playing):
         ready = 1278 if playing else 1273
         if rows[ready-1][6] == 7 or rows[ready][6] != 7 or not rows[ready][14]:
             raise ValueError('Playback onset')
-        images = frames(folder/f'View{run}.raw', town)
+        images = frames(folder/f'View{versions[town]}.raw', town)
         for begin, end, step, opening in ((850, 870, 858, False), (1254, 1280, 1262, True),
                                           (1580, 1600, 1587, False)):
             for t in range(begin, end):
@@ -64,8 +69,12 @@ if __name__ == '__main__':
     parser.add_argument('profiles', type=Path, nargs='+', help='A B C D and optionally U V Y Z')
     parser.add_argument('--run', type=int, required=True)
     parser.add_argument('--delays', action='store_true')
+    parser.add_argument('--indoor', type=int, help='Indoor reference for a later outdoor frame run')
     args = parser.parse_args()
     if len(args.profiles) != (8 if args.delays else 4):
         parser.error('Expected four profiles for frames or eight for delays')
     for j in range(0, len(args.profiles), 2):
-        (sweep if args.delays else registration)(args.profiles[j:j+2], args.run, j//2)
+        if args.delays:
+            sweep(args.profiles[j:j+2], args.run, j//2)
+        else:
+            registration(args.profiles[j:j+2], args.run, j//2, args.indoor)

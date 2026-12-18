@@ -17,9 +17,13 @@ def check(house, town, item, top):
                 or rows[1674][2] != item or rows[-1][2] != (0x29f0 if top else item)
                 or rows[1672][4] != (166 if top else 37)):
             raise ValueError('Placement or pickup')
-        for tick, phase in ((520, 0), (684, 5), (851, 0), (1109, 5), (1316, 0), (1340, 5)):
+        for tick, phase in ((520, 0), (667, 4), (684, 5), (851, 0), (1092, 4),
+                            (1109, 5), (1316, 0), (1323, 4), (1340, 5)):
             if rows[tick][3] != phase or rows[tick][9] != 0x8ea4a4:
                 raise ValueError(f'Unexpected phase or actor at {tick}')
+    for tick in (666, 1091, 1322):
+        if house[tick][3] != 3 or house[tick][12] != 0x101:
+            raise ValueError(f'Missing indoor preparation at {tick}')
     preparation = []
     for t in range(520, SIZE):
         h, a = house[t], town[t]
@@ -58,6 +62,8 @@ def main():
                 errors.append(f'{item:04X} trial {i} {exc}')
     if errors:
         raise ValueError(', '.join(errors))
+    if differences:
+        raise ValueError(f'{differences} preparation polls differ')
     print(f'32 pairs, {differences} preparation polls differ')
 
 

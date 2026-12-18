@@ -708,20 +708,33 @@ bool startMusicService() {
 // The shared player owns the sound handle. Let the stereo actor advance
 // from waiting (4) to playing (5) on its own update. During the synchronous
 // transition, mark the track as already bound to avoid a second load.
-void stereoPose(u32 actor,bool playing) {
+enum class StereoPhase { idle, prepare, wait };
+void stereoPose(u32 actor,StereoPhase next) {
     if (!actor || !findPreview(actor) || !registered(actor) ||
         !matches(actor,0x8EA4A4) || !matches(0x8EA53C,0x18A190) ||
         *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return;
     const unsigned phase=*reinterpret_cast<const u8*>(actor+0x834);
     auto& bound=*reinterpret_cast<volatile u8*>(actor+0x8DC);
-    if (bound || (playing ? phase!=0 : (phase!=4 && phase!=5))) return;
+    if (bound || (next==StereoPhase::idle ? phase<3 || phase>5 : phase!=0)) return;
     if (!matches(0x18A190,0xE92D4070) || !matches(0x18A1A0,0xE354000B) ||
         !matches(0x18A1E0,0x15C54834) || !matches(0x83E70C,0x18A6A4) ||
         !matches(0x83E72C,0x18C534) || !matches(0x83E734,0x18B448) ||
         !matches(0x18C958,0xE5D008DC) || !matches(0x18C964,0xE3500000) ||
         !matches(0x18C96C,0x1A000023)) return;
     const auto change=reinterpret_cast<bool(*)(u32,u32,int,int)>(0x18A190);
-    if (!playing) {
+    if (next==StereoPhase::prepare) {
+        // The indoor initializer reads the room's song choice. Town uses
+        // the shared player instead. Leave the actor's song unset so the
+        // next update can advance to waiting without binding audio again.
+        if (!matches(0x83E724,0x18BCA4) || !matches(0x83E788,0x18B730) ||
+            !matches(0x18BCC8,0xEB0FAC9C) || !matches(0x18BCE0,0xE5C418DD) ||
+            !matches(0x18B778,0xE3A01004) || !matches(0x18C97C,0xE1560005) ||
+            !matches(0x18C980,0x2A00001E)) return;
+        if (change(actor,3,-1,-1))
+            *reinterpret_cast<u8*>(actor+0x8DD)=0xFF;
+        return;
+    }
+    if (next==StereoPhase::idle) {
         change(actor,0,-1,-1);
         return;
     }
@@ -736,7 +749,7 @@ void stereoPose(u32 actor,bool playing) {
 // Keep the native distance curve, master volume, filters and track fades.
 void stopStereo(u32 actor,int fadeFrames,bool pickup) {
     if (actor!=musicSource || !musicActive()) return;
-    if (!pickup) stereoPose(actor,false);
+    if (!pickup) stereoPose(actor,StereoPhase::idle);
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (mgr) {
         const bool attached=matches(musicInstance+0x794,mgr+0x724);
@@ -818,7 +831,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     currentSong=song;
     pickupFade=0;
     musicSource=actor;
-    stereoPose(actor,true);
+    stereoPose(actor,touchShuffle ? StereoPhase::prepare : StereoPhase::wait);
     if (manual) {
         for (auto& record:layout.pieces) record.song=0;
         layout.pieces[recordIndex[slot]].song=song+1;
