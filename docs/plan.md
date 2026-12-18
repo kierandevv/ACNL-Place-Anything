@@ -322,6 +322,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify long grabs, both slides and turns, pickup and re-Display with 32 actors and optional Move Furniture toggles.
 - [x] Match the theremin state changes on two taps. Compare seven switch models using both live audio handles.
 - [x] Align menu onset for four drawer classes, restore launcher travel and compare furniture distance gain and stereo pan. See [R359–372](timing.md).
+- [x] Check [storage taps and equipped hand poses](timing.md#equipped-storage-and-tap-length) at 1–19 updates across seven models. Preserve the standing handoff for the selector.
 - [x] Match [drawer settling and cue gain](timing.md#matching-the-drawer-and-its-sound) on all seven dressers, including repeated opens. Track handle release separately.
 - [x] Sweep all 107 dresser IDs and compare the distinct class 26 door lengths. See [variant checks](variants.md).
 - [x] Dismiss all eight handheld variants, the Wii U, both banking machines, the manual, the stone, bamboo grass and the phone, then recover each from the ground.

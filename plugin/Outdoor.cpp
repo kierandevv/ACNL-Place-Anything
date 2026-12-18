@@ -178,11 +178,12 @@ struct Grip {
     outdoor::Drag drag{};
     outdoor::GripWait startup{};
     bool waiting=false;
-    bool simpleSwitch=false,releaseMenu=false,stereoReach=false,bin=false;
+    bool simpleSwitch=false,releaseMenu=false,continueReach=false,bin=false;
     u16 axis=0;
     bool braced=false;
     u8 holdBlend=0;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
+    bool drawer=false;
     bool upper=false;
 } grip;
 Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
@@ -1928,7 +1929,7 @@ void interact(u32 player,unsigned i,u32 actor,bool continuing=false) {
     if (!param) return;
     using outdoor::Family;
     const auto group=outdoor::family(param[17]);
-    if (continuing && group!=Family::Stereo) return;
+    if (continuing && group!=Family::Stereo && group!=Family::Dresser) return;
     if (outdoor::disposal(param[17]) || outdoor::fortune(param[17]) ||
         outdoor::scripted(param[17]) || outdoor::consoleGame(param[17])) {
         startSpecial(player,i,actor,param[17]);
@@ -1941,7 +1942,7 @@ void interact(u32 player,unsigned i,u32 actor,bool continuing=false) {
     if (group==Family::Bed) { event=Bed; return; }
     if (group==Family::Dresser) {
         if (outdoor::drawerApproach(piece.rotation,*reinterpret_cast<const u16*>(player+0x2E)))
-            openStorage(player,i,actor);
+            openStorage(player,i,actor,continuing);
         return;
     }
     if (group==Family::Stereo) {
@@ -2174,10 +2175,11 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
                 }
                 grip.reachOnly=approach==outdoor::Approach::reach;
             }
+            grip.drawer=outdoor::chest(param[17]);
             grip.releaseMenu=outdoor::releaseMenu(param[17]);
             // Check native permission before the reach takes ownership. The
             // ordinary menu request rejects an active animation, even ours.
-            grip.stereoReach=outdoor::family(param[17])==outdoor::Family::Stereo &&
+            grip.continueReach=(grip.drawer || outdoor::family(param[17])==outdoor::Family::Stereo) &&
                 reinterpret_cast<bool(*)(u32,bool)>(0x5C4B94)(1,true);
             grip.bin=outdoor::disposal(param[17]);
             grip.simpleSwitch=floorSwitch || outdoor::family(param[17])==outdoor::Family::Switch ||
@@ -3138,6 +3140,7 @@ bool input(u32 player) {
         }
         // A freshly streamed child may have become ready during the reach.
         const auto param=parameters(&requests[target].item);
+        grip.drawer=param && outdoor::chest(param[17]);
         grip.releaseMenu=param && outdoor::releaseMenu(param[17]);
         grip.bin=param && outdoor::disposal(param[17]);
         if (grip.bin) prepareBinMap();
@@ -3193,7 +3196,7 @@ bool input(u32 player) {
         ++grip.hold.ticks;
         return ok;
     }
-    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.releaseMenu);
+    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.releaseMenu || grip.drawer);
     itemId=requests[i].item&0xffff;
     // Every sustained grab uses the same final hold pose. Let go on
     // the release update, including after a completed slide or turn.
@@ -3247,9 +3250,14 @@ bool input(u32 player) {
                 }
                 // The menu replaces the hand pose on release, after
                 // at least two reach updates including the initial press.
-                else if (grip.stereoReach) *remaining=grip.hold.ticks ? 1 : 2;
+                else if (grip.continueReach) *remaining=grip.hold.ticks ? 1 : 2;
                 else if (grip.releaseMenu) *remaining=grip.hold.ticks ? 0 : 1;
                 else if (*remaining==1) *remaining=0;
+            }
+            if (service && reaching && outdoor::chest(param[17]) &&
+                *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+                *reinterpret_cast<u16*>(player+0x5C0)=grip.hold.ticks ? 2 : 3;
+                drawerFrame=outdoor::drawerReachFrame(grip.hold.ticks);
             }
             if (service && reaching) {
                 if (target==int(i) && outdoor::supportMenu(param[17])) {

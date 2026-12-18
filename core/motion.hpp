@@ -1,5 +1,5 @@
 #pragma once
-#include "interaction.hpp"
+#include "pocket.hpp"
 #include "placement.hpp"
 #include <stdint.h>
 
@@ -224,6 +224,12 @@ inline float serviceLateral(float current,float target,unsigned age,unsigned ste
         return current+reachShift(target-current,7-steps+age);
     const float grid=int(current*4)*0.25f;
     return current+(grid-current)/float(10-age);
+}
+// ticks excludes the initial A press. The standing handoff follows
+// at least two reach updates and cannot advance beyond the last pose.
+inline unsigned drawerReachFrame(unsigned ticks) {
+    if (!ticks) return 4;
+    return ticks>=grabFrames-3 ? grabFrames : ticks+3;
 }
 struct DrawerMotion {
     uint16_t clip;

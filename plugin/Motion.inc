@@ -84,23 +84,29 @@ void alignReach(u32 player,unsigned tick,bool last=false) {
 // Equipment has a separate arm animation. Ask PlayerModel::PlayToolAnim
 // to remove that layer for the furniture clip. The normal animation
 // change restores the equipped pose without transferring an inventory item.
-void freeHands(u32 player,u16 clip,float blend) {
-    if (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
-        *reinterpret_cast<const u16*>(player+0x8CA)!=clip) return;
-    furniturePlayer=player;
-    furnitureClip=clip;
+void clearToolLayer(u32 player,float blend) {
     if (!*reinterpret_cast<const u8*>(player+0x370)) return;
     const u32 empty=0x7FFE;
     using ToolAnim=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,const u32*,bool,bool,float,bool,bool,bool);
     reinterpret_cast<ToolAnim>(0x1CFFA0)(player+0x1B4,&empty,false,false,blend,false,false,false);
 }
 
+void freeHands(u32 player,u16 clip,float blend) {
+    if (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+        *reinterpret_cast<const u16*>(player+0x8CA)!=clip) return;
+    furniturePlayer=player;
+    furnitureClip=clip;
+    clearToolLayer(player,blend);
+}
+
 // Suppress only the tool argument on the two PlayerModel::Draw paths.
 // Do not change outdoor flags, the tool bank scale or the equipped item.
 bool drawFurniturePlayer(u32 model,bool showTool,bool skipExchange) {
     if (furniturePlayer && model==furniturePlayer+0x1B4) {
-        if (*reinterpret_cast<const u8*>(furniturePlayer+0x1A9)==196 &&
-            *reinterpret_cast<const u16*>(furniturePlayer+0x8CA)==furnitureClip)
+        const auto action=*reinterpret_cast<const u8*>(furniturePlayer+0x1A9);
+        if ((action==196 && *reinterpret_cast<const u16*>(furniturePlayer+0x8CA)==furnitureClip) ||
+            (action==6 && grip.pendingMenu && grip.player==furniturePlayer && furnitureClip==159) ||
+            (action==15 && chestActor && chestPlayer==furniturePlayer && drawer.clip))
             showTool=false;
         else furniturePlayer=0;
     }
@@ -191,12 +197,21 @@ void updateTurnPose(u32 player,unsigned remaining) {
 
 // AcPlayer::PlayAnim changes the rendered pose without replacing the
 // standing action that owns storage. Closing plays the opening in reverse.
-bool drawerClip(u32 player,u16 id,bool waiting,bool closing) {
+bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame) {
     const auto clips=reinterpret_cast<const u32*>(humanTable+0xE80);
     const auto banks=*reinterpret_cast<const u16*>(humanTable+0x35E2);
     if ((id!=159 && (id<179 || id>184)) || !outdoor::motionReady(Motion(id),banks,clips[4*id],clips[4*12])) return false;
-    return reinterpret_cast<PlayPose>(0x68D62C)(player,id,waiting ? 1 : 0,0,id==159 ? 6.f : 0.f,
-        closing ? -1.f : 1.f,2.f,6.f,6.f,15);
+    // The native start-frame setter wraps 18 back to zero. Use the
+    // last representable float before the endpoint of the reach.
+    const float frame=reachFrame==outdoor::grabFrames ? 17.999998f : float(reachFrame);
+    const bool ok=reinterpret_cast<PlayPose>(0x68D62C)(player,id,waiting ? 1 : 0,0,id==159 ? frame : 0.f,
+        closing ? -1.f : 1.f,(waiting || closing) ? 8.f : 2.f,6.f,6.f,15);
+    if (ok) {
+        furniturePlayer=player;
+        furnitureClip=id;
+        clearToolLayer(player,0.f);
+    }
+    return ok;
 }
 
 bool ownLight=false;

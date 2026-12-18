@@ -2,6 +2,7 @@
 // game thread. The plugin menu thread only consumes status notifications.
 Hook musicUpdateHook, musicExitHook;
 u32 chestPlayer=0;
+u8 drawerFrame=6;
 // A silent tabletop note can leave the next selector in the hand pose.
 // Keep the one-shot request separate from the short return to idle.
 u32 selectorReach=0,reachReturn=0;
@@ -25,7 +26,7 @@ bool menuIdle() {
 
 unsigned chestSlot=previewSlots;
 u32 chestActor=0;
-bool drawerClip(u32 player,u16 id,bool waiting,bool closing);
+bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame=6);
 outdoor::DrawerMotion drawer{};
 unsigned drawerAge=0;
 bool drawerClosing=false,drawerPending=false;
@@ -69,14 +70,17 @@ bool drawerPose(unsigned slot,u32 actor,bool opening) {
     return true;
 }
 
-void openStorage(u32 player,unsigned slot,u32 actor) {
+bool enterStanding(u32 player,bool continuing,bool preservePose);
+bool drawerContinues=false;
+void openStorage(u32 player,unsigned slot,u32 actor,bool continuing) {
     if (chestPlayer || !menuIdle() ||
-        !reinterpret_cast<u32(*)(u32,bool)>(0x5C43E0)(1,true)) {
+        !enterStanding(player,continuing,true)) {
         event=Busy;
         return;
     }
     selectorReach=0;
     chestPlayer=player;
+    drawerContinues=continuing;
     const auto param=parameters(&requests[slot].item);
     const unsigned kind=param ? param[17] : 0;
     // Requesting storage also starts the master fade. Let the opening
@@ -371,7 +375,10 @@ void finishServiceMenu() {
         *reinterpret_cast<const u8*>(grip.player+0x1A9)==6 &&
         readyActor(grip.index)==grip.pendingMenu) {
         const auto param=parameters(&requests[grip.index].item);
-        if (param && outdoor::chest(param[17])) drawerClip(grip.player,159,false,false);
+        if (param && outdoor::chest(param[17])) {
+            drawerClip(grip.player,159,false,false,drawerFrame);
+            if (drawerFrame<outdoor::grabFrames) ++drawerFrame;
+        }
     }
     if (!chestPlayer) return;
     if (special.actor) {
@@ -394,7 +401,9 @@ void finishServiceMenu() {
             if (!menuIdle() || !requestStorage()) event=Declined;
         }
         if (drawerPending || !menuIdle()) {
-            if (!drawerAge) drawerClip(chestPlayer,drawer.clip,false,false);
+            // Class 26 keeps the original reach for the entire menu.
+            if (!drawerAge && (!drawerContinues || drawer.clip!=159))
+                drawerClip(chestPlayer,drawer.clip,false,false,drawerFrame);
             // The player pose is visible on the next update. Start the
             // drawer and its cue there as well, as in the house.
             if (drawerAge==1 && !drawerPose(chestSlot,chestActor,true)) {
@@ -618,14 +627,14 @@ bool musicUpdate() {
     finishServiceMenu();
     if (!pickingRecord) updateRecords();
     if (recordResume) resumeRecordLoop();
-    // Start the selector after the final reach step, before idle can
+    // Start the selector or drawer after the final reach step, before idle can
     // replace it. Other services wait for the ordinary standing action.
-    if (grip.pendingMenu && grip.releaseMenu && grip.player && inTown() &&
+    if (grip.pendingMenu && (grip.releaseMenu || grip.drawer) && grip.player && inTown() &&
         grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) {
         const auto player=grip.player;
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
         if (action==6) finishMenuReach(player);
-        else if (action==196 && grip.stereoReach &&
+        else if (action==196 && grip.continueReach &&
                  *reinterpret_cast<const u16*>(player+0x8CA)==u16(outdoor::Motion::hold) &&
                  !*reinterpret_cast<const u16*>(player+0x5C0))
             finishMenuReach(player,true);

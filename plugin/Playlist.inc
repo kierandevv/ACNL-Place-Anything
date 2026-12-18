@@ -344,7 +344,7 @@ void publishRecords(outdoor::Storage inv) {
     panel.visible=true;
 }
 
-bool enterSelector(u32 player,bool continuing) {
+bool enterStanding(u32 player,bool continuing,bool preservePose) {
     if (!continuing) return reinterpret_cast<u32(*)(u32,bool)>(0x5C43E0)(1,true);
     // Repeat the non-action checks from the native standing request.
     // The caller has verified ownership, clip, timer and the live target.
@@ -354,8 +354,8 @@ bool enterSelector(u32 player,bool continuing) {
         (*reinterpret_cast<const u8*>(player+0x17B)&4) ||
         reinterpret_cast<bool(*)()>(0x52B8F0)()) return false;
     // Standing consumes bit 0 to keep the running pose after a quiet
-    // note. Never leave our bit behind if the transition is refused.
-    const bool keep=selectorReach==player && !(*flags&1);
+    // note or in front of a drawer. Never leave our bit behind if the transition is refused.
+    const bool keep=preservePose && !(*flags&1);
     if (keep) *flags|=1;
     const bool entered=reinterpret_cast<u32(*)(u32,u32,u32,u32)>(0x6543BC)(player,15,0,1);
     if (keep && (*flags&1)) *flags&=~1;
@@ -365,7 +365,7 @@ bool enterSelector(u32 player,bool continuing) {
 void stereoAction(u32 player,unsigned slot,u32 actor,bool continuing) {
     auto inv=storage();
     if (!inv.bag || !layout.key || resident(inv)!=layout.key || panel.player || chestPlayer ||
-        !menuIdle() || !enterSelector(player,continuing)) {
+        !menuIdle() || !enterStanding(player,continuing,selectorReach==player)) {
         event=Busy;
         return;
     }

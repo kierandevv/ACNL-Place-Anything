@@ -87,7 +87,7 @@ def handoff(profiles, run):
 
 
 def intervening(profiles, run):
-    pairs = ('AC', 'BD') if run == 1444 else ('UY', 'VZ')
+    pairs = ('AC', 'BD') if run in (1444, 1517) else ('UY', 'VZ')
     matched = 0
     for column, pair in enumerate(pairs):
         logs = [read(profiles[n]/f'Pa{run}.bin', 12*INTERVAL) for n in pair]
@@ -151,6 +151,7 @@ def main():
     intervening(profiles, 1439)
     intervening(profiles, 1443)
     intervening(profiles, 1444)
+    intervening(profiles, 1517)
 
 
 if __name__ == '__main__':

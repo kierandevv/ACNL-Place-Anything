@@ -102,6 +102,10 @@ int main() {
             assert(!consolePhase(84,script,next));
         }
     for (unsigned kind:{49,54,56,75,76,83,84}) assert(gripFrames(kind)==5 && menuGrip(kind));
+    for (unsigned h=1;h<grabFrames;++h) {
+        const unsigned frame=drawerReachFrame(h-1);
+        assert(frame==(h<2 ? 4 : h>=16 ? 18 : h+2));
+    }
     assert(storageRequestAge(drawerMotion(23))==10);
     assert(storageRequestAge(drawerMotion(25))==12);
     for (unsigned age : {6u,10u,13u,20u,21u}) {
