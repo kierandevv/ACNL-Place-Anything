@@ -162,7 +162,8 @@ struct Grip {
     outdoor::Drag drag{};
     outdoor::GripWait startup{};
     bool waiting=false;
-    bool simpleSwitch=false,stereo=false;
+    bool simpleSwitch=false,stereo=false,bin=false;
+    bool releaseMenu() const { return stereo || bin; }
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
@@ -869,6 +870,8 @@ bool profile() {
         guard(0x32D2B4,0xEBFAE2ED) &&
         guard(0x6D1EAC,0x0094FD68) && guard(0x6D1CA8,0xE246804C) &&
         guard(0x6D1D9C,0xE5D80009) && guard(0x6D1DD0,0xE5C89009) &&
+        guard(0x6D1DA8,0xE3500001) && guard(0x6D1DB0,0xEA000011) &&
+        guard(0x6D1E84,0xE58401E4) && guard(0x6D1E8C,0xE5C89009) &&
         guard(0x6D201C,0xE3A01000) &&
         guard(0x6D2020,0xE3A0003D) &&
         guard(0x6D18A0,0xE59F0024) &&
@@ -1702,15 +1705,21 @@ bool press(u32 player,u32 checkOnly) {
                 grip.reachOnly=approach==outdoor::Approach::reach;
             }
             grip.stereo=outdoor::stereo(param[17]);
+            grip.bin=outdoor::disposal(param[17]);
             grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (!grip.reachOnly && outdoor::family(param[17])==outdoor::Family::Instrument &&
                 usableSide(player,requests[target])) playNote(hit);
             const auto id=requests[target].item&0xffff;
             const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
-            if (playMotion(player,Motion::hold,frames) && align) {
-                grip.alignReach=true;
-                alignReach(player,0);
+            if (playMotion(player,Motion::hold,frames)) {
+                if (align) {
+                    grip.alignReach=true;
+                    alignReach(player,0);
+                }
+                // Only the map can leave during the reach. The game
+                // must still own the pockets until a tap is confirmed.
+                if (grip.bin) prepareBinMap();
             }
         }
     }
@@ -2548,6 +2557,8 @@ bool input(u32 player) {
         // A freshly streamed child may have become ready during the reach.
         const auto param=parameters(&requests[target].item);
         grip.stereo=param && outdoor::stereo(param[17]);
+        grip.bin=param && outdoor::disposal(param[17]);
+        if (grip.bin) prepareBinMap();
         grip.waiting=false;
     }
     if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
@@ -2572,9 +2583,11 @@ bool input(u32 player) {
         ++grip.hold.ticks;
         return ok;
     }
-    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.stereo);
+    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.releaseMenu());
     itemId=requests[i].item&0xffff;
-    if (gesture==Gesture::cancel && grip.simpleSwitch && grip.hold.ticks>=outdoor::grabFrames &&
+    // Every sustained grab uses the same final hold pose. Let go on
+    // the release update, including after a completed slide or turn.
+    if (gesture==Gesture::cancel && grip.hold.ticks>=outdoor::grabFrames &&
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
         auto remaining=reinterpret_cast<u16*>(player+0x5C0);
@@ -2605,13 +2618,12 @@ bool input(u32 player) {
                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
                 auto remaining=reinterpret_cast<u16*>(player+0x5C0);
                 if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
-                // The stereo replaces the hand pose on release, after
+                // The stereo or bin replaces the hand pose on release, after
                 // at least two reach updates including the initial press.
-                else if (grip.stereo) *remaining=grip.hold.ticks ? 0 : 1;
+                else if (grip.releaseMenu()) *remaining=grip.hold.ticks ? 0 : 1;
                 else if (*remaining==1) *remaining=0;
             }
             if (service && reaching) {
-                if (outdoor::disposal(param[17]) && menuIdle()) closeIdleMap();
                 grip.pendingMenu=actor;
                 return ok;
             }

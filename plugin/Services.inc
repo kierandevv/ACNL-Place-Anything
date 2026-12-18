@@ -30,9 +30,16 @@ bool requestStorage() {
     return reinterpret_cast<bool(*)()>(gameSite(0x6D201C))();
 }
 
-void closeIdleMap() {
+bool closeIdleMap() {
     auto request=reinterpret_cast<volatile u8*>(0x94FD25);
-    if (*request==2) *request=0;
+    if (*request!=2) return false;
+    *request=0;
+    return true;
+}
+
+bool binClosedMap=false;
+void prepareBinMap() {
+    if (!binClosedMap && menuIdle()) binClosedMap=closeIdleMap();
 }
 
 bool binBusy(unsigned kind,u32 actor) {
@@ -101,7 +108,7 @@ struct SpecialService {
     unsigned slot=0,kind=0;
     outdoor::Disposal selection{};
     unsigned startDelay=0;
-    bool ending=false;
+    bool ending=false,pickerPending=false;
 
     void beginEffect() const {
         if (outdoor::disposal(kind)) {
@@ -206,7 +213,7 @@ bool mapFinished(u32 map) {
     const auto done=reinterpret_cast<bool(*)(u32)>(gameSite(0x74FDCC));
     const auto step=reinterpret_cast<void(*)(u32)>(0x569074);
     unsigned extra=0;
-    if (chestPlayer && special.actor && outdoor::disposal(special.kind)) extra=4;
+    if (binClosedMap) extra=5;
     else if (chestPlayer && chestActor && drawer.clip==159 && drawerPending && drawerAge==2) extra=3;
     for (unsigned i=0;i<extra && !done(map);++i) {
         step(map);
@@ -229,11 +236,7 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
     chestPlayer=player;
     if (outdoor::disposal(kind)) {
         special.selection.before=*storage().bag;
-        if (!reinterpret_cast<bool(*)()>(0x20E9C8)()) {
-            special.actor=0;
-            event=Declined;
-            return;
-        }
+        special.pickerPending=true;
     } else if (outdoor::consoleGame(kind)) {
         auto& script=*reinterpret_cast<u32*>(actor+0x12C);
         special.original=script;
@@ -243,7 +246,7 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
         script=special.interface();
     }
     // The room starts these actor cues one tick after the reach ends.
-    // Keep menu ownership and the disposal snapshot on the original tick.
+    // Enter the lid pose now. Keep the picker one update behind its cue.
     if (outdoor::disposal(kind)) special.phase(1);
     special.startDelay=outdoor::serviceCueDelay(kind);
     if (!special.startDelay) special.beginEffect();
@@ -259,6 +262,17 @@ bool finishSpecial() {
             special.beginEffect();
         }
         return false;
+    }
+    if (special.pickerPending) {
+        special.pickerPending=false;
+        if (!special.valid()) return true;
+        if (menuIdle() && reinterpret_cast<bool(*)()>(0x20E9C8)()) {
+            binClosedMap=false; // The native picker reopens the map on exit.
+            return false;
+        }
+        special.phase(0);
+        event=Declined;
+        return true;
     }
     if (!outdoor::disposal(special.kind)) {
         if (special.slot>=previewSlots || traces[special.slot].actor.load()!=special.actor ||
@@ -542,10 +556,21 @@ bool musicUpdate() {
     if (recordResume) resumeRecordLoop();
     // The reach can end between input polls. Take over on the first
     // idle update, after the selector timer has already run.
-    if (grip.pendingMenu && grip.stereo && grip.player && inTown() &&
+    if (grip.pendingMenu && grip.releaseMenu() && grip.player && inTown() &&
         grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
         *reinterpret_cast<const u8*>(grip.player+0x1A9)==6)
         finishMenuReach(grip.player);
+    // A cancelled reach or sustained grab never opens a picker. Request
+    // the map through the normal controller, leaving other menus alone.
+    if (binClosedMap && !special.actor && (!grip.bin || grip.hold.ticks>=outdoor::grabFrames-1)) {
+        binClosedMap=false;
+        auto request=reinterpret_cast<volatile u8*>(0x94FD25);
+        if (inTown() && menuIdle()) {
+            // Withdraw an unprocessed close. Once consumed, ask for open.
+            if (*request==0) *request=2;
+            else if (*request==2) *request=1;
+        }
+    }
     // The native player signals natural completion after fade-out. Wait
     // until it has unloaded the old track, then repeat the saved selection.
     if (!reloadWait && musicSource && musicActive() && currentSong<outdoor::songCount &&
@@ -572,6 +597,7 @@ bool musicExit() {
     selectingSong=false;
     special.detach();
     special.actor=0;
+    binClosedMap=false;
     drawerPending=false;
     stereoFadeChanged=false;
     chestActor=musicInstance=musicSource=chestPlayer=0;
