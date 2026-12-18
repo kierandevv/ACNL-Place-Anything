@@ -64,11 +64,34 @@ def batch(folders, run, count, length, pickup):
             yield [f'{room[0][0]:04X}', run, col+2*j, *compare(room, town, pickup, run, col+2*j)]
 
 
+def repeat_sounds(folders):
+    logs = [read(folder/'Pa1317.bin', 6*1840) for folder in folders]
+    durations = {}
+    for j in range(6):
+        for k in range(2):
+            room, town = [logs[i][1840*j:1840*(j+1)] for i in (k, k+2)]
+            item = room[0][0]
+            cue = {0x2d7c: 0x100093c, 0x2d7d: 0x100093c, 0x2e7b: 0x100093d}[item]
+            for name, rows in [('room', room), ('town', town)]:
+                if (rows[0][0] != item or rows[1741][2] != item or rows[-1][9]
+                        or any(r[2] != 0x7ffe or r[5] != 2 for r in rows[260:1741])
+                        or onsets(rows, 260, 1740) != [(286+72*i, cue) for i in range(20)]):
+                    raise ValueError(f'{item:04X} repeat mismatch in {name}')
+                for t in range(286, 1720, 72):
+                    duration = next(i for i in range(1, 72) if cue not in sounds(rows[t+i]))
+                    durations.setdefault((item, name), []).append(duration)
+    if len(durations) != 6 or any(len(v) != 80 for v in durations.values()):
+        raise ValueError('Incomplete repeat set')
+    for (item, name), v in sorted(durations.items()):
+        print(f'{item:04X} {name} {min(v)}-{max(v)} mean {sum(v)/len(v):.3f}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folders', nargs=12, type=Path, help='A B C D U V Y Z 0 1 2 3 trace directories')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    repeat_sounds(args.folders[4:8])
     rows = list(batch(args.folders[4:8], 1291, 40, 520, 450))
     for run in range(1292, 1298):
         rows.extend(batch(args.folders[4:8], run, 38 if run == 1297 else 40, 400, 330))

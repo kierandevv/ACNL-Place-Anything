@@ -50,11 +50,39 @@ def controls(before, after, item, tool):
             raise ValueError(f'{item:04X} free tool action {tool:04X} changed at {t}')
 
 
+def passive(folders):
+    tested = {0x3359: set(), 0x334d: set()}
+    for profile in 'AB':
+        first = read(folders[profile]/'Pa1320.bin', 7*SPAN)[:SPAN]
+        if (first[463][3] != 79 or first[996][3] != 93 or first[-1][8] or not first[-1][9]):
+            raise ValueError('Missing pre-fix shovel and foot-fill sequence')
+    for profile in 'UVYZ':
+        log = read(folders[profile]/'Pa1321.bin', 7*SPAN)
+        tool = 0x3359 if profile in 'UV' else 0x334d
+        for j in range(7):
+            rows = log[j*SPAN:(j+1)*SPAN]
+            item = rows[0][0]
+            fixture(rows, item, tool, True, False, control=j != 6)
+            if j == 6:
+                if item != 0x2b22 or rows[462][4] != 619 or rows[826][11] != 1:
+                    raise ValueError('Bell control failed')
+                continue
+            for start, end in ((425, 650), (788, 990)):
+                if any(r[3:5] != (6, 12) or r[9] != rows[425][9] or r[11:13] != (1, 2)
+                       for r in rows[start:end]):
+                    raise ValueError(f'{item:04X} unexpected tool action')
+            tested[tool].add(item)
+    if len(tested[0x3359]) != 12 or tested[0x3359] != tested[0x334d]:
+        raise ValueError('Incomplete tool coverage')
+    print('R1321 passed 24 passive trials and four bell controls')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
     args = parser.parse_args()
     folders = dict(zip('ABCDUVYZ', args.profiles))
+    passive(folders)
     for run, pairs, tools, count in ((1161, ('AC', 'BD'), TOOLS, 14),
                                      (1163, ('AC', 'BD'), TOOLS, 14),
                                      (1164, ('UY', 'VZ'), VARIANTS, 14),

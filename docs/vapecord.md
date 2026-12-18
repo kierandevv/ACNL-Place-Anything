@@ -2,7 +2,7 @@
 
 **Tested configuration** — Azahar 2127.1, European Welcome amiibo 1.5, offline, with the pinned VapeCord checkout. [Move Furniture trials](#optional-move-furniture-on-azahar) cover both emulated console models. Physical hardware and other optional cheats remain unverified.
 
-The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 62 outdoor hooks against both editions of the Move Furniture address table.
+The [separate hardware trial](hardware.md) adds a provisional EUR original map. The runtime checks the two uncertain boundary groups before assigning sites. A title ID alone never authorises outdoor patches. The host audit checks 64 outdoor hooks against both editions of the Move Furniture address table.
 
 ## Identify the executable first
 

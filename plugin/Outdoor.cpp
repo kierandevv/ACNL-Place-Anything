@@ -184,6 +184,7 @@ struct Grip {
     bool upper=false;
 } grip;
 Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
+Hook bedInHook, bedOutHook;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
@@ -1195,6 +1196,12 @@ bool profile() {
         guard(0x690F64,0x0A000003) &&
         guard(0x690310,0xE2078001) &&
         guard(0x6904D0,0xE1C12008) &&
+        guard(0x690E5C,0xEBF1AF83) && guard(0x6911B0,0xEBF1AEAE) &&
+        guard(0x690E68,0x0A000005) && guard(0x6911BC,0x0A000005) &&
+        guard(0x690E80,0xEAFB82D3) && guard(0x6911D4,0xEAFB8390) &&
+        guard(0x690EA0,0x0000206C) && guard(0x6911F4,0x0000206C) &&
+        guard(0x2FCC70,0xE1D000B0) && guard(0x751054,0xE2800B01) &&
+        guard(0x751058,0xE2800F79) &&
         guard(0x690324,0xEBF21CCC) && guard(0x690EA4,0xE92D47F0) &&
         guard(0x690318,0xE2840004) && guard(0x6905EC,0xE2824014) &&
         guard(0x690EF0,0xE5970018) && guard(0x690F30,0xE5940008) &&
@@ -1856,6 +1863,14 @@ u32 seatGrid(u32 grid,int x,int z,u32 layer) {
     return findPreview(actor) && registered(actor) ? actor : native;
 }
 
+// The village normally substitutes hammock sounds for every bed.
+// Keep its item comparison for public works. Our bed actors must use
+// their own sound table on both entry and exit, as in a room.
+bool useBedSoundTable(const u32* item,u32 id) {
+    if (item && findPreview(reinterpret_cast<u32>(item)-0x5E4) && inTown()) return true;
+    return reinterpret_cast<bool(*)(const u32*,u32)>(0x2FCC70)(item,id);
+}
+
 // The class 18 special exit returns 3 before checking the floor. The
 // village stick handler cannot act on 3. Continue to the native clearance
 // check at 0x4E4C24 for this one outdoor item, including walking entry.
@@ -2051,7 +2066,9 @@ bool toolPress(u32 player,const u32* item,u32 checkOnly) {
     u16 axis=0;
     const int i=facingPreview(player,&axis);
     const auto actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
-    if (actor && !decorationOnly(i) && pressTarget(player,checkOnly,i,axis,actor)) return true;
+    // A shovel can dig through the actor if this falls back to tool use.
+    // Reserve the target without starting a reach on a passive decoration.
+    if (actor && (decorationOnly(i) || pressTarget(player,checkOnly,i,axis,actor))) return true;
     return use(player,item,checkOnly);
 }
 
@@ -3948,6 +3965,8 @@ void AddOutdoor(PluginMenu* menu) {
     seatOffsetHook.Initialize(gameSite(0x6E5218),reinterpret_cast<u32>(&seatOffset)).SetFlags(USE_LR_TO_RETURN);
     seatItemHook.Initialize(0x682D60,reinterpret_cast<u32>(&seatItem)).SetFlags(USE_LR_TO_RETURN);
     seatEffectHook.Initialize(0x67C71C,reinterpret_cast<u32>(&seatEffect)).SetFlags(USE_LR_TO_RETURN);
+    bedInHook.Initialize(0x690E5C,reinterpret_cast<u32>(&useBedSoundTable)).SetFlags(USE_LR_TO_RETURN);
+    bedOutHook.Initialize(0x6911B0,reinterpret_cast<u32>(&useBedSoundTable)).SetFlags(USE_LR_TO_RETURN);
     seatGridHook.InitializeForMitm(0x4E90F8,reinterpret_cast<u32>(&seatGrid));
     cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
@@ -4004,7 +4023,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelStartHook.Initialize(0x32D194,reinterpret_cast<u32>(&startFurnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
-                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+                   &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedInHook,&bedOutHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
                    &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
