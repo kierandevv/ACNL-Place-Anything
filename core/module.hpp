@@ -20,6 +20,36 @@ inline bool villageSound(uint32_t mask,uint32_t stage,bool offline,uint32_t avai
     return offline && stage==0 && mask==0x200016 && available>=deviceTransfer;
 }
 
+// Group 5 embeds the clock banks and their four samples. Only these
+// slices of the user's archive enter the existing stage sound heap.
+namespace ticks {
+constexpr uint32_t groupFile=2198, waveFile=2245;
+constexpr unsigned waveBytes=0x2BA0, bytes=waveBytes+0x240;
+struct Slice { unsigned offset,size; };
+constexpr Slice slices[]={{0x16E0,0x440},{0x455C0,0x2760},{0xB25A0,0x240}};
+static_assert(slices[0].size+slices[1].size==waveBytes && waveBytes+slices[2].size==bytes,"Tick archive layout mismatch");
+
+inline bool pack(uint32_t* header) {
+    // Check the complete input including bank references and wave sizes
+    // before changing any offsets. Reject other archive revisions.
+    const auto raw=reinterpret_cast<const uint8_t*>(header);
+    uint32_t hash=2166136261u;
+    for (unsigned i=0;i<bytes;++i) hash=(hash^raw[i])*16777619u;
+    if (hash!=0xB7F08FF3) return false;
+    header[3]=waveBytes;
+    header[10]=header[0x424/4]=waveBytes-0x420;
+    header[0x48/4]=54;
+    // The banks index waves 50..53. Preserve indices and invalidate
+    // unused references. Offsets are relative to the FILE block body.
+    for (unsigned i=0;i<54;++i) {
+        auto row=header+0x4C/4+i*3;
+        if (i<50) { row[1]=~0u; row[2]=0; }
+        else row[1]-=0x43AA0;
+    }
+    return true;
+}
+}
+
 // Individual sequence files 626, 629 and 627, shared by furniture cues.
 constexpr uint32_t effects[]={0x01000886,0x01000966,0x01000945};
 inline bool sharedEffect(uint32_t id) {

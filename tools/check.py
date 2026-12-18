@@ -144,6 +144,7 @@ def main():
     parser.add_argument('--compiler', default='g++')
     parser.add_argument('--game', type=Path, help='EUR WA 1.5 update or raw .code')
     parser.add_argument('--catalog', type=Path, help='Matching Item.bin')
+    parser.add_argument('--sound', type=Path, help='Local EUR GardenSound.bcsar for tick bank checks')
     parser.add_argument('--indoor', type=Path, help='Matching ItemIndoor.bin for seat checks')
     parser.add_argument('--vapecord', type=Path, help='Pinned VapeCord source directory')
     args = parser.parse_args()
@@ -185,6 +186,8 @@ def main():
             inputs = [path / 'eur.bin'] if args.game and source.stem == 'preview_test' else []
             if args.catalog and source.stem == 'catalog_test':
                 inputs = [args.catalog]
+            if args.sound and source.stem == 'ticks_test':
+                inputs = [args.sound]
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
             if source.stem in ('layout_test', 'stage_test', 'preview_test', 'module_test'):

@@ -10,6 +10,25 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 See the [optimisation plan and measurements](optimisation.md) for memory, frame time and active furniture limits.
 
+## Release readiness
+
+A release remains blocked while any required edition lacks a verified executable profile, a supported item can lose data, or hardware and interaction checks remain open. Keep private dumps, saves, recordings and diagnostic builds out of Git. Keep multiplayer off and test both with and without the optional VapeCord Move Furniture feature.
+
+| Work | Evidence needed before promotion |
+|---|---|
+| Interaction parity | Per-model Display, pickup and state comparisons. Follow through on differences in [storage and services](variants.md), audio, movement, seating, tabletop use and rewards. |
+| Save safety | Both save paths, rollback, changed and full pockets, multiple residents, streaming, room transitions and cold reloads on each supported profile. |
+| Performance | Repeat the same dense routes before and after changes. Compare delivered frames, allocation failures, peak usage and recovery. Preserve model detail and effects. |
+| Compatibility | Validate the eight current title revisions, localized interfaces and coexistence with VapeCord. Reject mismatched builds before patching. |
+| Hardware | Record physical Old and New 3DS results separately. Emulation cannot demonstrate hardware headroom. |
+| Packaging | Rebuild from a clean checkout, verify plugin paths, hashes, defaults, rollback instructions and third-party distribution terms. Publishing requires separate approval. |
+
+## Receiver and timepiece tests
+
+- [x] Compare [54 different floor models](receivers.md) after Display, two taps and pickup. Restore the missing clock and metronome banks. Check repeated teardown with 32 placements.
+- [ ] Verify actual clock and TV audio in captured output, including program sound, hourly chimes and simultaneous sources. Compare clock hands and compass direction against the room. Repeat on physical hardware.
+- [ ] Check the remaining house-only sound banks, including washing machines, record players and instruments, within the current device memory reservation.
+
 ## Capacity and performance
 
 - [x] Reproduce the Alpine Dresser warning with the town graphics overrides. Compare the stage, model and audio budgets with the same profile.

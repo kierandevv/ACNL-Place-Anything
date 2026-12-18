@@ -375,10 +375,42 @@ Hook soundHook, groupHook, effectHook;
 // The worker may run concurrently with the scene. Scope the override to
 // exactly one stage-owned bank. A zero pointer leaves the loader untouched.
 std::atomic<u32> effectHeap{0};
+// Run on the existing sound worker after the shared sequences. Publish
+// only a complete set. The native heap callback clears all four entries
+// together on stage teardown, including on a failed room transition.
+void loadTicks(u32 data,u32 heap,u32 chunk) {
+    namespace ticks=outdoor::ticks;
+    const u32 loader=data+12;
+    const auto methods=*reinterpret_cast<const u32* const*>(loader);
+    const auto allocator=*reinterpret_cast<const u32* const*>(heap);
+    if (methods[4]!=gameSite(0x773574) || methods[2]!=gameSite(0x773314) ||
+        allocator[2]!=0x4D3F74) return;
+    const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
+    const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
+    if (get(loader,ticks::waveFile) || get(loader,1611) || get(loader,1612) || get(loader,1615)) return;
+    const auto block=reinterpret_cast<u32(*)(u32,u32)>(allocator[2])(heap,ticks::bytes);
+    if (!block || (block&31)) return;
+    const auto read=reinterpret_cast<int(*)(u32,u32,u32,int,u32,u32)>(0x1413E8);
+    u32 dest=block;
+    for (const auto& slice:ticks::slices) {
+        if (read(loader,ticks::groupFile,dest,slice.size,slice.offset,chunk)!=int(slice.size)) return;
+        dest+=slice.size;
+    }
+    if (!ticks::pack(reinterpret_cast<uint32_t*>(block)) || effectHeap.load()!=heap) return;
+    reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,ticks::bytes);
+    const auto bank=block+ticks::waveBytes;
+    set(loader,ticks::waveFile,block);
+    set(loader,1611,bank+0x1A0);
+    set(loader,1612,bank);
+    set(loader,1615,bank+0xA0);
+}
 bool loadSequence(u32 data,u32 id,u32 flags,u32 chunk,u32 heap) {
     if (heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000 &&
         outdoor::sharedEffect(id)) flags=1;
-    return reinterpret_cast<bool(*)(u32,u32,u32,u32,u32)>(0x12CB98)(data,id,flags,chunk,heap);
+    const bool loaded=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32)>(0x12CB98)(data,id,flags,chunk,heap);
+    if (loaded && flags==1 && id==outdoor::effects[2] && heap && heap==effectHeap.load() && chunk==0x20000)
+        loadTicks(data,heap,chunk);
+    return loaded;
 }
 u32 soundStage=0;
 unsigned soundQueue=0;
@@ -766,6 +798,13 @@ bool profile() {
         guard(0x71CF6C,0xE5900010) &&
         guard(0x71CF78,0xEAE85E8D) &&
         guard(0x2FF020,0xEBF8B6DC) &&
+        guard(0x773574,0xE92D4070) &&
+        guard(0x773314,0xE590320C) &&
+        guard(0x4D3F74,0xE92D47F0) &&
+        guard(0x1413E8,0xE92D47F0) &&
+        guard(0x1413F8,0xE1A04001) &&
+        guard(0x140A0C,0xE1A00000) &&
+        guard(0x140A18,0xE1A02000) &&
         guard(0x12CB98,0xE92D43F8) &&
         guard(0x12CBA8,0xE59D4020) &&
         guard(0x11C7EC,0xE59F134C) &&
