@@ -2,9 +2,35 @@
 
 Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle, guide checks and shuffle pickup tests.
 
+## Language and layout
+
+The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. Letter hints retain the controller shortcuts. Add remains available with empty pockets so the game can explain why there is no disc to register.
+
+Only the game thread looks up messages. It uses the same regional message manager as VapeCord’s item names, with a local 129-unit UTF-16 buffer. The parser accepts plain text, line breaks, title substitution, colour changes and the two agreement forms in French. It reads the gender byte in the current resident ID for that question. Unknown message controls fall back to a short English message. No game text archive is packaged. The renderer reads cached lines and widths and never follows a game string pointer. Scrolling no longer scans the pockets to colour the Add button. The registration path still checks pocket eligibility when invoked.
+
+### European language checks
+
+R802–814 used four isolated EUR Welcome amiibo 1.5 copies. A used French, B German on Old 3DS emulation, C Italian and D Spanish. R812 used English. All 91 names per language matched the local item table, including accents and punctuation. The checker compared 11 labels and messages per language and expanded the removal question for each song with both agreement choices. All 455 titles and 910 questions fit. The second agreement choice was exercised by the diagnostic code, not by creating a second resident.
+
+| Language | Widest title in pixels | Widest message line in pixels |
+| --- | ---: | ---: |
+| English | 121 | 175 |
+| French | 120 | 189 |
+| German | 146 | 185 |
+| Italian | 115 | 182 |
+| Spanish | 124 | 179 |
+
+The list reserves 191 pixels for each title and dialogs allow 274 per line. The renderer measures text before inserting its own highlight codes. It trims overlong lines at UTF-8 boundaries. The European removal question highlights the song in German and Spanish. The other three languages use plain text.
+
+R803 indoors and R806/R811 outdoors selected the first two tracks. R805 and R807 opened Eject and canceled. R808–810 captured the guide, empty list, missing disc and full pockets. R813 outdoors and R814 indoors used only the widest title in each non-English library. Select it at 470, open Eject at 560, confirm at 750 and close at 830. The record reaches pocket 12 at 779, the library clears, playback reaches silence at 785 and the player returns to idle at 859.
+
+Run `python tools/compare_locale.py path/to/Script/Str A B C D` with the private European message directory and four Vapecord directories. Use the navigation trace format with 960 rows. Names files contain 91 records with four little-endian words (console language, index, width in hundredths of a pixel and UTF-8 length) followed by 96 bytes. Captions files contain 193 records with four words (sequence, message ID, maximum line width in hundredths and UTF-8 length) followed by 384 bytes. The last 182 are title substitutions, in two passes. These files, the message archives and screenshots stay local.
+
+Other regional tables, console fonts, presentation timing and actual hardware remain unverified. The selector uses custom graphics and does not replicate the indoor artwork.
+
 ## First use and early taps
 
-The two-page guide uses the same resident flag as house menu 62. Press A or tap Next, then OK. B leaves the guide open. The town panel explains its own controls in English. The flag belongs to the native resident data. The mod adds no new save field or recovery file.
+The two-page guide uses the same resident flag as house menu 62. Press A or tap Next, then OK. B leaves the guide open. The town panel reads both guide messages from the game. The flag belongs to the native resident data. The mod adds no new save field or recovery file.
 
 R624 compared seven resident snapshots per house run in four isolated copies. The only changing byte was at resident offset 0x5725. Bit 0x04 changed from clear to set. R625 set only that bit before opening on two copies. Both skipped the guide and played the second row. The other two showed the guide. B stayed on page one and A advanced to page two. The flag changed on update 306 with the opening press at 280. Closing and reopening in the same session went straight to the songs. R650 set the flag one update too early outdoors.
 
@@ -248,4 +274,4 @@ All 33 trace pairings passed on A through D (132 comparisons including repeats).
 
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.
 
-The outdoor selector still has its own English interface. These checks do not establish matching artwork, audible mix or physical hardware timing.
+The outdoor selector still draws its own interface. These checks do not establish matching artwork, audible mix or physical hardware timing.

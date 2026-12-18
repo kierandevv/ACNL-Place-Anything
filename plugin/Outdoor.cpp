@@ -12,6 +12,7 @@
 #include "module.hpp"
 #include "music.hpp"
 #include "playlist.hpp"
+#include "record_text.hpp"
 #include "core/game_api/Item.hpp"
 #include "motion.hpp"
 #include <atomic>

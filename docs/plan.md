@@ -271,7 +271,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare green lamp shade on and off, turn both ways, push and pull. Restore the off state on leaving the house and toggle on again.
 - [x] Load the extra player animation bank on the copied town and verify release on entry to the house. Exercise the camera while the bank is loaded.
 - [x] Open the stereo from the world, select songs by touch and D-pad, cancel registration, register K.K. March, observe a natural shuffle transition, stop and pick up.
-- [ ] Check playlist text in other languages, multiple groups beyond range and scene changes during fades.
+- [x] Check all 91 titles, guides and removal prompts in [all five European game languages](selector.md#european-language-checks). Compare playback and last-disc removal on two models.
+- [ ] Check multiple groups beyond range and scene changes during fades.
 
 ## Priority 5 • Furniture interactions and animation parity
 
@@ -340,7 +341,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [duplicate registration](selector.md#duplicate-record) on both players, including one-update taps, A, B, cancellation and sliding back.
 - [x] Measure [warning entry and dismissal](selector.md#warning-input-timing) and [Eject confirmation timing](selector.md#eject-confirmation-timing). Check Cancel, held early taps and B during a confirmed transfer.
 - [x] Compare [duplicate prompt entry](selector.md#duplicate-record) at 12 consecutive updates and [controller presses during a held touch](selector.md#controller-and-touch-overlap).
-- [ ] Compare selector presentation and localization. Verify short notes in the mix and on hardware.
+- [ ] Compare selector artwork, transitions, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

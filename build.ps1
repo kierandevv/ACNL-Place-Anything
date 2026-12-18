@@ -78,6 +78,7 @@ try {
     Copy-Item "$PSScriptRoot/core/layout.hpp" "$repo/include/layout.hpp" -Force
     Copy-Item "$PSScriptRoot/core/music.hpp" "$repo/include/music.hpp" -Force
     Copy-Item "$PSScriptRoot/core/playlist.hpp" "$repo/include/playlist.hpp" -Force
+    Copy-Item "$PSScriptRoot/core/record_text.hpp" "$repo/include/record_text.hpp" -Force
     Copy-Item "$PSScriptRoot/core/motion.hpp" "$repo/include/motion.hpp" -Force
     Copy-Item "$PSScriptRoot/plugin/Services.inc" "$repo/include/Services.inc" -Force
     Copy-Item "$overlay/Playlist.inc" "$repo/include/Playlist.inc" -Force

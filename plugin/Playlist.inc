@@ -3,7 +3,110 @@
 using Button=outdoor::RecordButton;
 using Prompt=outdoor::RecordPrompt;
 Hook recordHook;
+// Use the same regional message manager as Item::GetName. Keep the
+// work buffer local to the game thread and publish only owned text.
+std::string recordText(u16 id,const char* fallback,const std::string* song=nullptr,
+                       bool female=false,bool* highlight=nullptr) {
+    static Address init(0x3081E8),lookup(0x312610),messages(0x95EEDC);
+    struct {
+        u32 header[24];
+        char16_t body[130];
+    } work{};
+    u32 managerPtr=0;
+    std::string result;
+    if (init.addr && lookup.addr && Process::Read32(messages.addr,managerPtr) && managerPtr) {
+        const u32 buffer=init.Call<u32>(work.header,work.body,129);
+        if (buffer==reinterpret_cast<u32>(work.header) &&
+            work.header[1]==reinterpret_cast<u32>(work.body)) {
+            lookup.Call<void>(managerPtr,buffer,(char*)"SYS_2D_UI",id);
+            if (outdoor::recordMessage(work.body,129,female,song!=nullptr,highlight))
+                Utils::ConvertUTF16ToUTF8(result,work.body);
+        }
+    }
+    if (result.empty()) result=fallback;
+    if (song) {
+        const auto mark=result.find('\t');
+        if (mark!=std::string::npos) result.replace(mark,1,*song);
+    }
+    return result;
+}
+
+// The framework's default right margin is wider than the touch screen.
+// Fit only when publishing a changed label, never on each rendered frame.
+unsigned fitRecordText(std::string& text,unsigned limit) {
+    auto width=OSD::GetTextWidth(true,text);
+    if (width<=limit) return unsigned(width+0.5f);
+    const auto dots=OSD::GetTextWidth(true,"...");
+    while (!text.empty() && width+dots>limit) {
+        auto i=text.size()-1;
+        while (i && (u8(text[i])&0xC0)==0x80) --i;
+        text.resize(i);
+        width=OSD::GetTextWidth(true,text);
+    }
+    text+="...";
+    return unsigned(width+dots+0.5f);
+}
+struct RecordCaption {
+    std::string text;
+    unsigned width=0;
+    void set(std::string value,unsigned limit) {
+        width=fitRecordText(value,limit);
+        text.swap(value);
+    }
+    void draw(const Screen& screen,int centre,int y,Color color) const {
+        screen.DrawSysfont(text,centre-int(width)/2,y,color);
+    }
+};
+struct RecordLabels {
+    RecordCaption shuffle,close,lines[4],left,right;
+    unsigned count=0;
+    void prepare(Prompt prompt,const std::string* song,bool female) {
+        if (prompt==Prompt::none) {
+            if (shuffle.text.empty()) {
+                shuffle.set(recordText(116,"Shuffle"),186);
+                close.set(recordText(86,"Close"),88);
+            }
+            return;
+        }
+        std::string message;
+        bool accent=false;
+        switch (prompt) {
+        case Prompt::guide: message=recordText(429,"Tap a song to play it."); break;
+        case Prompt::library: message=recordText(430,"Use + to register a record.\nEject returns it to your pockets."); break;
+        case Prompt::duplicate: message=recordText(277,"This song is already registered."); break;
+        case Prompt::empty: message=recordText(279,"No records in your pockets."); break;
+        case Prompt::full: message=recordText(278,"Your pockets are full."); break;
+        case Prompt::removal:
+            message=recordText(280,"Return this song to your pockets?\n\t",song,female,&accent);
+            break;
+        default: return;
+        }
+        if (prompt==Prompt::removal) {
+            left.set(recordText(281,"Cancel"),106);
+            right.set(recordText(282,"Remove"),106);
+        } else left.set(prompt==Prompt::guide ? recordText(78,"Next") : recordText(87,"OK"),110);
+        count=0;
+        std::size_t start=0;
+        while (count<4 && start<message.size()) {
+            const auto end=message.find('\n',start);
+            auto& line=lines[count++];
+            line.set(message.substr(start,end-start),274);
+            // Translate the game's title colour only after measuring.
+            // This keeps UTF-8 trimming separate from renderer commands.
+            if (accent && song) {
+                const auto at=line.text.find(*song);
+                if (at!=std::string::npos) {
+                    line.text.insert(at+song->size(),std::string(Color(62,64,54)));
+                    line.text.insert(at,std::string(Color(12,119,151)));
+                }
+            }
+            if (end==std::string::npos) break;
+            start=end+1;
+        }
+    }
+};
 struct RecordPage {
+    RecordLabels labels;
     Prompt prompt=Prompt::none;
     unsigned top=0,height=0;
     // Keep overlapping titles when the viewport moves a single row.
@@ -13,7 +116,7 @@ struct RecordPage {
     std::string& title(unsigned row) { return titles[(first+row)%outdoor::rowsPerPage]; }
     const std::string& title(unsigned row) const { return titles[(first+row)%outdoor::rowsPerPage]; }
     unsigned selected=0,playing=outdoor::noSong;
-    bool canRegister=false,active=false,canReplay=false,shuffle=false,canScrollUp=false,canScrollDown=false;
+    bool active=false,canReplay=false,shuffle=false,canScrollUp=false,canScrollDown=false;
 };
 struct MusicPanel {
     outdoor::Playlist list;
@@ -68,33 +171,20 @@ bool drawRecords(const Screen& screen) {
     const Color ink(62,64,54), green(30,120,100), cream(255,249,222), mint(210,242,212);
     screen.DrawRect(0,0,320,240,cream);
     if (page.prompt!=Prompt::none) {
-        screen.DrawRect(0,0,320,35,green);
-        screen.DrawSysfont("Music player",106,8,Color::White);
-        if (page.prompt!=Prompt::removal) {
-            if (page.prompt==Prompt::guide) {
-                screen.DrawSysfont("Tap a song to play it.",88,64,ink);
-                screen.DrawSysfont("Choose Stop to end playback",65,92,ink);
-                screen.DrawSysfont("or Shuffle to mix up the order.",57,116,ink);
-            } else if (page.prompt==Prompt::library) {
-                screen.DrawSysfont("Choose Add to register a record",57,64,ink);
-                screen.DrawSysfont("from your pockets. Choose Eject",53,92,ink);
-                screen.DrawSysfont("to take a record back.",86,116,ink);
-            } else if (page.prompt==Prompt::empty)
-                screen.DrawSysfont("No records in your pockets.",45,94,ink);
-            else if (page.prompt==Prompt::duplicate)
-                screen.DrawSysfont("This song is already registered.",28,94,ink);
-            else screen.DrawSysfont("Your pockets are full.",66,94,ink);
-            screen.DrawRect(100,158,120,42,pressed==Button::cancel ? touch : green);
-            if (page.prompt==Prompt::guide) screen.DrawSysfont("Next",138,169,Color::White);
-            else screen.DrawSysfont("OK",146,169,pressed==Button::cancel ? ink : Color::White);
+        const auto& labels=page.labels;
+        screen.DrawRect(12,18,296,198,mint);
+        screen.DrawRect(16,22,288,190,cream);
+        const int top=81-13*int(labels.count);
+        for (unsigned i=0;i<labels.count;++i) labels.lines[i].draw(screen,160,top+26*i,ink);
+        const bool cancel=pressed==Button::cancel,confirm=pressed==Button::confirm;
+        if (page.prompt==Prompt::removal) {
+            screen.DrawRect(36,158,116,42,cancel ? touch : green);
+            screen.DrawRect(168,158,116,42,confirm ? touch : green);
+            labels.left.draw(screen,94,169,cancel ? ink : Color::White);
+            labels.right.draw(screen,226,169,confirm ? ink : Color::White);
         } else {
-            screen.DrawSysfont("Return this song to pockets?",35,64,ink);
-            screen.DrawRect(12,97,296,34,mint);
-            screen.DrawSysfont(page.title(0),24,104,ink);
-            screen.DrawRect(36,158,116,42,pressed==Button::cancel ? touch : green);
-            screen.DrawRect(168,158,116,42,pressed==Button::confirm ? touch : green);
-            screen.DrawSysfont("Cancel",62,169,pressed==Button::cancel ? ink : Color::White);
-            screen.DrawSysfont("Remove",194,169,pressed==Button::confirm ? ink : Color::White);
+            screen.DrawRect(100,158,120,42,cancel ? touch : green);
+            labels.left.draw(screen,160,169,cancel ? ink : Color::White);
         }
         panel.shown=page.prompt;
         panel.drawing.clear();
@@ -103,7 +193,9 @@ bool drawRecords(const Screen& screen) {
     panel.shown=Prompt::none;
     const Color teal(28,135,138),dark(20,88,91),muted(148,161,144);
     screen.DrawRect(48,6,224,27,pressed==Button::random ? touch : page.shuffle ? mint : dark);
-    screen.DrawSysfont("R   Shuffle",57,9,page.shuffle || pressed==Button::random ? ink : Color::White);
+    const Color shuffleInk=page.shuffle || pressed==Button::random ? ink : Color::White;
+    screen.DrawSysfont("R",57,9,shuffleInk);
+    screen.DrawSysfont(page.labels.shuffle.text,76,9,shuffleInk);
     screen.DrawRect(48,33,224,108,teal);
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
         const int y=33+27*row;
@@ -115,7 +207,7 @@ bool drawRecords(const Screen& screen) {
         screen.DrawSysfont(page.title(row),56,y+3,down || selected ? ink : Color::White);
         if (row==page.playing) screen.DrawSysfont("♪",251,y+3,selected ? green : cream);
     }
-    if (page.title(0).empty()) screen.DrawSysfont("No registered songs",78,75,Color::White);
+    if (page.title(0).empty()) screen.DrawSysfont("♪  +",143,75,Color::White);
     if (page.canScrollUp || page.canScrollDown) {
         screen.DrawRect(285,40,5,100,mint);
         screen.DrawRect(279,page.top,17,page.height,teal);
@@ -124,16 +216,29 @@ bool drawRecords(const Screen& screen) {
             screen.DrawRect(287-i,152-i,1+i*2,1,page.canScrollDown ? dark : muted);
         }
     }
-    const char* labels[]={"L Eject",page.active ? "X Stop" : "X Play","Y Add","B Close"};
-    const int left[]={36,106,214,100},width[]={70,108,70,120},inset[]={9,30,12,32};
+    const char* keys[]={"L","X","Y","B"};
+    const int left[]={36,106,214,100},width[]={70,108,70,120};
     const Button buttons[]={Button::eject,Button::stop,Button::add,Button::close};
     for (unsigned i=0;i<4;++i) {
         const bool down=pressed==buttons[i] || (i==1 && pressed==Button::play) ||
                         (i==3 && pressed==Button::back);
-        const bool disabled=i==2 ? !page.canRegister : i<2 && !page.canReplay;
+        const bool disabled=i<2 && !page.canReplay;
         const int y=i==3 ? 196 : 155;
         screen.DrawRect(left[i]+2,y,width[i]-4,35,disabled ? muted : down ? touch : i==3 ? dark : green);
-        screen.DrawSysfont(labels[i],left[i]+inset[i],y+7,down ? ink : Color::White);
+        const Color icon=down && !disabled ? ink : Color::White;
+        screen.DrawSysfont(keys[i],left[i]+8,y+7,icon);
+        const int x=left[i]+width[i]/2+7;
+        if (!i) {
+            for (int j=0;j<9;++j) screen.DrawRect(x-j,y+9+j,1+2*j,1,icon);
+            screen.DrawRect(x-9,y+21,19,3,icon);
+        } else if (i==1 && page.active) screen.DrawRect(x-8,y+9,16,16,icon);
+        else if (i==1) {
+            for (int j=0;j<9;++j) screen.DrawRect(x-6+2*j,y+9+j,2,17-2*j,icon);
+        } else if (i==2) {
+            screen.DrawSysfont("♪",x-14,y+7,icon);
+            screen.DrawRect(x+6,y+11,3,13,icon);
+            screen.DrawRect(x+1,y+16,13,3,icon);
+        } else page.labels.close.draw(screen,x,y+7,icon);
     }
     panel.drawing.clear();
     return true;
@@ -197,13 +302,16 @@ void publishRecords(outdoor::Storage inv) {
             page.cached[0]=0;
             auto& title=page.title(0);
             title=Item(outdoor::firstSong+panel.removal.song).GetName();
-            if (title.empty() || title=="???") title=Utils::Format("Track %u",panel.removal.song+1);
+            if (title.empty() || title=="???") title=Utils::Format("♪ %u",panel.removal.song+1);
         }
+        const auto id=reinterpret_cast<const u8*>(reinterpret_cast<u32>(inv.bag)-0x6BD0+0x55A6);
+        page.labels.prepare(page.prompt,page.prompt==Prompt::removal ? &page.title(0) : nullptr,id[20]==1);
         panel.refresh=false;
         panel.drawing.clear();
         panel.visible=true;
         return;
     }
+    page.labels.prepare(Prompt::none,nullptr,false);
     const auto& list=panel.list;
     page.first=list.start();
     page.canScrollUp=list.start()!=0;
@@ -216,7 +324,6 @@ void publishRecords(outdoor::Storage inv) {
     page.playing=outdoor::noSong;
     page.active=musicSource!=0;
     page.canReplay=page.active || panel.transition.selected;
-    page.canRegister=songChoice.begin(*inv.bag,songLibrary(inv));
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
         auto& text=page.title(row);
         const unsigned n=list.start()+row;
@@ -227,7 +334,8 @@ void publishRecords(outdoor::Storage inv) {
         if (cached==id+1) continue;
         cached=id+1;
         text=Item(outdoor::firstSong+id).GetName();
-        if (text.empty() || text=="???") text=Utils::Format("Track %u",id+1);
+        if (text.empty() || text=="???") text=Utils::Format("♪ %u",id+1);
+        fitRecordText(text,191);
     }
     panel.refresh=false;
     panel.drawing.clear();
