@@ -1872,6 +1872,18 @@ void finishSwitch() {
 
 int surfaceTarget(unsigned floor);
 
+// An accessible drawer or stereo takes A before the object on its lid.
+// Y and tabletop movement still target the upper object. A missing child
+// must keep the restore gate closed even if the support has a menu.
+int interactionTarget(u32 player,unsigned floor) {
+    const int top=surfaceTarget(floor);
+    if (top<0 || top==int(floor)) return top;
+    const auto& piece=requests[floor];
+    const auto param=parameters(&piece.item);
+    if (!param || !outdoor::supportMenu(param[17]) || !usableSide(player,piece)) return top;
+    return readyActor(top) ? int(floor) : -1;
+}
+
 bool press(u32 player,u32 checkOnly) {
     const int i=facingPreview(player);
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
@@ -1884,7 +1896,7 @@ bool press(u32 player,u32 checkOnly) {
         grip.actor=actor;
         grip.index=i;
         grip.hold=outdoor::Hold{};
-        const int target=surfaceTarget(i);
+        const int target=interactionTarget(player,i);
         const auto hit=target<0 ? 0 : readyActor(target);
         // Never dispatch an interaction against a partial restore. The child
         // may still be initializing even when the table is fully interactive.
@@ -1963,7 +1975,7 @@ void finishMenuReach(u32 player) {
     const u32 floor=grip.actor,expected=grip.pendingMenu;
     grip=Grip{};
     if (facingPreview(player)!=int(i) || readyActor(i)!=floor) return;
-    const int target=surfaceTarget(i);
+    const int target=interactionTarget(player,i);
     if (target>=0 && readyActor(target)==expected) interact(player,target,expected);
 }
 
@@ -2787,7 +2799,7 @@ bool input(u32 player) {
             grip=Grip{};
             return ok;
         }
-        const int target=surfaceTarget(i);
+        const int target=interactionTarget(player,i);
         const auto gate=grip.startup.poll(held,readyActor(i) && target>=0 && readyActor(target));
         if (gate==outdoor::GripGate::cancel) { grip=Grip{}; return ok; }
         if (gate==outdoor::GripGate::wait) {
@@ -2837,7 +2849,7 @@ bool input(u32 player) {
         if (*remaining==1) *remaining=0;
     }
     if (gesture==Gesture::tap) {
-        const int target=surfaceTarget(i);
+        const int target=interactionTarget(player,i);
         const auto actor=target<0 ? 0 : readyActor(target);
         if (actor) {
             itemId=requests[target].item&0xffff;

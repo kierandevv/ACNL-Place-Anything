@@ -28,3 +28,27 @@ Run `python tools/compare_upper_catalog.py ITEM A B C D U V Y Z` with the privat
 2. Record 16 unsigned little-endian words per sample. Use item, running update, pocket 12, action, clip, actor byte, class, two live cue IDs, child and table pointers, support index, actor state, height, scale and buttons. Height and scale are float bits.
 3. R1100 and R1104–1105 use U/Y and V/Z, room first. For R1100 use 540 updates per contact effect on the floor, 260 for the table, then 540 per Heart, Rupee, Nabiru ornament and launcher. V/Z approach the second column. Substitute audio frame and power word for height and scale. For R1104 use the same substitutions, 1,040 updates per motor, alternating floor IDs in ascending order. Display the table after seven floor trials and repeat the three upper motors in the order in the checker. Tap at 280, 450, 620 and 790, then pick up at 960.
 4. R1105 uses the sequence in the checker. Start with the table, then 980 updates per item. Tap at 280, send B every 24 updates from 365 through 779 for consoles and manual, pick up at 880. Substitute the manual state and Bell total for height and scale. R1106–1107 follow R685–686, including the original order of the four profiles.
+
+## Support coverage
+
+R1115–1119 covered all 194 support candidates with an oil lamp, including low seats. All 200 paired runs including six repeats matched the support height from ItemIndoor, the expected lamp X and Z, attachment lifetime, scale samples and both pocket transfers. In each scene the support appeared at 138 and the lamp at 398. The lamp returned at 714 and disappeared at 721. The support returned at 841 and disappeared at 848. The player clips matched from 520 through pickup. Returning to idle after closing the inventory is a separate timing check.
+
+The 442 upper items on one table and one lamp on 194 supports cover two dimensions separately. They do not prove every combination works.
+
+## Which object gets A?
+
+R1120 reproduced an outdoor targeting bug. Put an oil lamp on the ranch dresser, safe, minifridge or kiddie stereo. Facing the front, the room opened storage or the music panel. Outside, the lamp switched off. R1121 showed that from the back the lamp did switch indoors on the ranch dresser, safe and stereo. The minifridge absorbed the rear tap without opening.
+
+The A path now checks the support's menu family and ItemIndoor side flag after finding an upper item. A usable menu gets priority. A front-only support approached from behind passes the tap to the lamp. The minifridge and office cabinet lack the front-only flag. The existing drawer check still prevents opening from behind. A child that has not finished loading still blocks dispatch. Y and independent tabletop movement keep their previous targeting. The change needs no extra actor slots, persistent fields or per-frame catalog scan.
+
+R1122 compared 32 front taps in private EUR Welcome amiibo 1.5 Azahar sessions. All 19 storage models accepted the front tap and reached drawer state 3 with the lamp still on. The kiddie stereo entered the standing menu action. The other 12 supports let the lamp switch. Player clips, drawer and lamp states matched from before the tap through both pickups. The player action numbers can differ even with matching clips.
+
+R1123 repeated the test from behind on 31 supports, with a front control on the two-row ranch table. Both the minifridge and office cabinet kept the lamp on and the drawer closed. The other 29 rear taps switched the lamp. The test only samples the chosen approach cell. It checks the stereo standing action without identifying the selected track or comparing panel artwork.
+
+### Support test procedure
+
+Use `python tools/compare_supports.py PARAM U V Y Z --targets A B C D`. PARAM is the private Item/Param folder. The letters stand for trace directories. No saves are needed. Use the same X, Z and Display sequence as the upper audit. Display the support first, then oil lamp 2D02 at offset 260. Each trial uses pocket 12 in the isolated process. Clear that slot after returning the lamp so the support can go there too.
+
+- R1115–1119 follow the catalog's support candidates in ID order, alternating U/Y and V/Z, room first. Run 20 trials of 940 updates per profile. Repeat the first six IDs to fill the last run. Press Y at 710, clear at 800 and press Y at 840.
+- R1122–1123 follow TARGETS in the checker, alternating A/C and B/D. Use 1,240 updates per trial. Set the stereo guide flag at 510. Approach at 520 and hold A at 540–544. Send B every 24 updates from 696 through 936. Return to the front at 970. Press Y at 1000, clear at 1090 and press Y at 1140. The second run moves behind the support for A except for the ranch table, whose second row occupies that position.
+- Each sample contains 16 little-endian words. Record support ID, continuous update, pocket, player action, clip, lamp state, support Y, lamp X and Z, lamp and support actor addresses, parent index, lamp readiness, lamp Y, scale and buttons. Scale is for the lamp when present, otherwise the support. For tap tests replace scale with support state. Compare coordinates relative to the scene and keep the native actor addresses local.

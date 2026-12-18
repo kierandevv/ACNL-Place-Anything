@@ -4,6 +4,7 @@
 int main() {
     using namespace outdoor;
     for (unsigned kind=0;kind<256;++kind) {
+        assert(supportMenu(kind)==(chest(kind) || (kind>=38 && kind<=40)));
         assert(chest(kind)==(kind==23 || kind==24 || kind==25 || kind==26));
         for (unsigned shape=0;shape<16;++shape) {
             assert(frontChair(kind,shape)==((shape<=1 && (kind==16 || kind==19 || kind==20)) ||

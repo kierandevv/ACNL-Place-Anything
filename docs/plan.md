@@ -414,6 +414,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test all 20 two-cell items and Ayers Rock on one table. Fix the stale count after pickup and verify five repeated placements beside a TV.
 - [x] Match [tabletop slide timing](cold-table.md#push-and-pull-timing) to indoor TV travel. Repeat on two rotated 32-piece saves, reload, switch and pick up.
 - [x] [Exercise all 442 upper items](tabletop-audit.md) on a ranch table in the room and town. Fix the contact reach and motor start frame. Recheck menu items and music players separately.
+- [x] Check [every support](tabletop-audit.md#support-coverage) with an oil lamp for placement, height, scale and pickup order.
+- [x] Correct [A targeting on supports](tabletop-audit.md#which-object-gets-a) and check front and rear taps with an oil lamp over all 20 menu supports.
 - [ ] Check the remaining support combinations, special paths and cold saves. Test the motor and contact changes on physical hardware.
 
 No release has been requested. Maintain the table as observations arrive.
