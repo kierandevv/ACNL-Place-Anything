@@ -26,7 +26,8 @@ A release remains blocked while any required edition lacks a verified executable
 ## Receiver and timepiece tests
 
 - [x] Compare [54 different floor models](receivers.md) after Display, two taps and pickup. Restore the missing clock and metronome banks. Check repeated teardown with 32 placements.
-- [ ] Verify actual clock and TV audio in captured output, including program sound, hourly chimes and simultaneous sources. Compare clock hands and compass direction against the room. Repeat on physical hardware.
+- [x] [Compare recorded ticks, simulated and natural hour changes and TV programmes](receivers.md#recorded-ticks-chimes-and-television-programmes). Check all 28 clock hand models against game time.
+- [ ] Verify simultaneous receiver sources, other programmes and compass direction. Repeat on physical hardware.
 - [x] Restore washer and closing sounds within the current device reservation. [Compare 50 appliance and opening models](sound-banks.md) plus all 35 floor instruments. Check sequence release across repeated house returns.
 - [x] Restore hand warming and compare [136 switch models](switches.csv). Verify the switch release boundary on the tiki torch and fireplace and check [sound resources on repeated entry](sound-banks.md#switch-effects-and-the-village-sound-budget).
 - [x] Compare [84 one-shot models](triggers.csv) with two taps. Restore [2B22 player reaction and approach](engine.md#one-shot-reaction-and-off-centre-reach).
