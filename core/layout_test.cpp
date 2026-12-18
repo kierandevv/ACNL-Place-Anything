@@ -168,6 +168,25 @@ int main() {
     uint32_t shelves[180]={};
     Storage s{&bag,shelves};
     for (unsigned n=0;n<layoutSlots;++n) shelves[n]=extended.pieces[n].item;
+    {
+        Layout players{key,1,{}};
+        players.pieces[2]={0x29F0,40,29,0,12,2,112,0,0,0};
+        players.pieces[8]={0x2C4C,40,30,0,12,8,112,0,1,3};
+        players.pieces[4]={0x2A5E,43,25,0,12,4,112,0,0,0};
+        uint32_t slots[180]={};
+        Storage inv{&bag,slots};
+        for (unsigned i:{2,4,8}) slots[i]=players.pieces[i].item;
+        assert(supportBacked(players,8,inv));
+        for (auto replacement:{emptyItem,0x129F0u}) {
+            slots[2]=replacement;
+            assert(backed(players.pieces[8],inv) && !supportBacked(players,8,inv));
+            assert(supportBacked(players,4,inv));
+        }
+        assert(players.moveSong(8,4,0));
+        players.detach(2);
+        assert(players.valid() && !players.pieces[8].item && players.pieces[4].song==1);
+        assert(slots[8]==0x2C4C);
+    }
     // The old compact file has 24 entries and a checksum at offset 252.
     file.put(0,0x03414C50);
     file.put(oldSize-4,fingerprint(file.bytes,oldSize-4));

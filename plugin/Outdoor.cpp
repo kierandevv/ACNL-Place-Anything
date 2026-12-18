@@ -2066,7 +2066,8 @@ bool transferStereo(unsigned from) {
     if (!mgr || !musicActive() || !layout.key || resident(inv)!=layout.key ||
         !outdoor::registeredSong(songLibrary(inv),currentSong)) return false;
     for (unsigned i=0;i<previewSlots;++i) {
-        if (i==from || !loans[i].intact(inv)) continue;
+        if (i==from || !loans[i].intact(inv) ||
+            !outdoor::supportBacked(layout,recordIndex[i],inv)) continue;
         const u32 actor=readyActor(i);
         if (!actor) continue;
         const auto param=parameters(&requests[i].item);
@@ -2139,7 +2140,11 @@ void finishShrink() {
 void retire(unsigned i,u32 actor,bool pickup=false) {
     if (topMotion.actor==actor) topMotion={};
     if (grip.actor==actor) grip=Grip{};
-    if (musicSource==actor && !loans[i].intact(storage()) && !transferStereo(i)) shuffleResident=0;
+    if (musicSource==actor) {
+        const auto inv=storage();
+        if ((!loans[i].intact(inv) || !outdoor::supportBacked(layout,recordIndex[i],inv)) &&
+            !transferStereo(i)) shuffleResident=0;
+    }
     stopStereo(actor);
     // The generic actor destructor leaves the old slot in the table.
     // Clear only a reciprocal link before the game can reuse that slot.

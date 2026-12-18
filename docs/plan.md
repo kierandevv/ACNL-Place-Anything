@@ -243,7 +243,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
 - [x] Test two robo stereos, a full English playlist, empty last-page rows, source changes, pickup during shuffle, a natural track change after pickup and the last stereo leaving the scene.
-- [ ] Check audible output and compare spatial behavior with two indoor players. Exercise different stereo models, blocked restores and removal through a dresser.
+- [ ] Check audible output and compare spatial behavior with two indoor players. Exercise blocked restores.
+- [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
 - [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.
 - [ ] Verify physical SD removal and reinstall with the console powered off, and follow a complete public works construction sequence. Keep native backups for console trials.
 - [x] Store up to 24 placements in the new file format. Exercise four actual placements across two locations with a three-actor cap.
@@ -338,7 +339,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check independent tabletop turns and pickup of the flat-screen TV from the opposite end.
 - [x] Compare [two-cell TV turns](rect-turn.md) at both ends, including full loaded-table circles and independent pivots.
 - [x] Rotate the two-cell hi-fi stereo during playback and pick it up.
-- [ ] Verify withdrawal through the wardrobe UI and distance streaming of a loaded table in Azahar.
+- [x] Verify [wardrobe withdrawal](wardrobe.md), undo, distance streaming and cold starts with 32 pieces and a loaded table in Azahar.
 - [x] Push and pull a powered flat-screen TV independently, refuse an occupied move and restore it on the far edge after a restart.
 - [x] Open and close the pop-up book and bread box and restore their selected poses after visiting a house. Activate the globe after turning the table.
 - [x] Trigger the judge's bell twice and move a hamster cage before switching it.

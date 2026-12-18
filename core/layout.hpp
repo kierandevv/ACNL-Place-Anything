@@ -178,6 +178,13 @@ inline uint32_t residentKey(const uint8_t* id) {
 inline bool backed(const Record& p,Storage s) {
     return p.item && s.bag && s.dresser && p.shelf<180 && s.dresser[p.shelf]==p.item;
 }
+// A stereo on a withdrawn table loses its display even when its own
+// dresser slot is intact. Never hand playback to another departing child.
+inline bool supportBacked(const Layout& layout,unsigned n,Storage s) {
+    if (n>=layoutSlots) return false;
+    const unsigned support=layout.pieces[n].support;
+    return !support || (support<=layoutSlots && backed(layout.pieces[support-1],s));
+}
 // Preload a fringe around the view and retain a wider band
 // so walking across the threshold does not rebuild on every step.
 constexpr unsigned loadRadius=10, keepRadius=13;
