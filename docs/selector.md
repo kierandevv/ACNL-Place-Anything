@@ -194,6 +194,36 @@ R755 and R756 played the first song at 420. B and A tried Add at 610 without a d
 
 R756 dismissed both outdoor warnings on contact, allowing an unintended switch at 1136 after a canceled gesture. R760 kept them open through the canceled gesture and ignored B, matching the room. In the successful cases the second song loaded at 1143. No pocket or library changes occurred. R761 and R762 use the same sequence but B and D press A, while A and C drag off at 900, back at 945 and release at 995. All four acknowledged the warning and played song 1. These checks sample the subsequent playback and action. They do not time the warning artwork.
 
+### Warning input timing
+
+The room ignores a new press during the opening and closing transitions. A touch started too early must be lifted before a new tap counts. The outdoor selector now consumes input during those intervals while continuing playback. The tests measure accepted input through the song change. They do not establish identical animation frames.
+
+R768 swept delays of 1 through 45 updates in steps of four. R769 and R770 narrowed the boundaries to single updates. R772 and R773 repeated the narrow tests outdoors. Use the R755 setup with all 91 tracks registered and song 0 playing. B and A have one empty pocket and no record. D and C have full pockets.
+
+- Begin eight trials at 560, 240 updates apart. Hold Add (B and A) or Eject (D and C) for five updates.
+- B and D try OK 13–20 updates after lifting. Tap song 1 at trial offset 95. The earliest accepted OK is 16 updates after lifting.
+- A and C try OK at offset 65 and song 1 at offsets 87–94. Touch OK for one update in R769 and R772. Press A for one update instead in R770 and R773. The first accepted song tap is 23 updates after lifting off OK or 23 after pressing A.
+- Check playback at offset 144. Press A at 150 to clear an outstanding warning and tap song 0 at 198 to reset. Close with B at 2480.
+
+All 64 trials matched across the four profiles, including the first accepted update and the preceding rejected update. The checker also verifies the starting song, free pocket count and expected response independently of the scene comparison.
+
+### Eject confirmation timing
+
+Use all 91 tracks and one free pocket. R771 tested Cancel and B at the R768 delays. R774 and R782 use the same eight-trial schedule as R769 but open Eject and dismiss with Cancel (A and B profiles) or B (C and D profiles). Try Cancel or B 13–20 updates after Eject release on B and D. Use a second B at offset 150 if the first dismissal failed. On A and C, dismiss at offset 65 and try the next song 28–35 updates after the one-update input ends. Both dismissal methods first work at 16 updates after Eject release. The first accepted song tap is 31 updates after releasing Cancel or pressing B.
+
+For the following routes start song 0 at 420 and touch Eject from 560 through 564. Use one-update Remove taps at (220,187). Times within each set use profile order B, A, D, C.
+
+| House | Town | Input and expected result |
+| --- | --- | --- |
+| R775 | R783 | Tap Remove at 579–582. The first two fail. The last two transfer the disc at 606 and 607. Tap the first row at 790. Only the successful removals allow song 1. |
+| R776 | R784 | Tap Remove at 660. Try the first row 27–30 updates after release. No playback restarts. |
+| R777 | R785 | Repeat at 31–34 updates. The disc is in pocket 12 and playback remains stopped. |
+| R779 | R787 | Press B at 1, 5, 15 or 23 updates after releasing Remove. All four room runs transfer at 685. Tap the first song at 840. |
+
+R778 and R786 use four consecutive trials starting at 400 and spaced 400 updates apart. Clear pocket 12 in memory at each trial start. Play the first visible song at offset 10, open Eject at 120 and touch Remove at 185 for one update. The disc reaches the pocket at 210. Tap the first visible row 35–50 updates after lifting off Remove, distributing the delays across B, A, D and C. Both scenes start the next track on all 16 attempts. The room transfers the record on update 24 after release, then accepts a song tap at 35. The plugin checks the current pocket and library again at transfer. A late B press cannot cancel a confirmed transfer. R787 matched the four late presses in R779.
+
+R780 and R788 hold a touch from 15 updates after Add or Eject release until 65 updates after release. B and A hold OK, D and C hold Remove. Tap song 1 at 760. Use A or B at 900 to dismiss. Repeat the dialog at 1050, dismiss normally at 1150 and hold a song tap beginning one update too soon. Both scenes ignored the early touches, including when held into the active input window. No song or pocket changed.
+
 ### Duplicate record
 
 R763 and R764 used library bits 0 and 3 and a duplicate of song 0 in pocket 12. Start song 3 at 420. Tap Add at 880, pocket 12 at 1090 and Register at 1270. At 1530, B and A tap OK for five and 130 updates. D drags off OK at 1620 and releases at 1660. C presses B. Press B at 1840, try the first song at 2010 and press B at 2240.
@@ -202,11 +232,17 @@ R764 reopened registration at 1531 in all cases. R765 waited for release, reopen
 
 R766 and R767 repeat with A on the controller in B, a drag out and back on A, one update of touch on D and five on C. The outdoor picker reopened at 1531, 1661, 1532 and 1536 respectively. Both scenes kept the duplicate, switched songs at 2033 and returned to idle at 2264.
 
+R781 bracketed the first accepted OK after trying to register a duplicate. R791–793 and R796–798 repeated the registration steps, then tapped OK for one update at 1298 through 1309, using B, A, D, C in order. Press B at 1500, tap song 0 at 1650 and close at 1780. The last rejected tap was at 1305 and the first accepted tap at 1306. Pocket 12 kept the duplicate in all 12 comparisons. The picker returned at 1308 on the first accepted run. Earlier taps left the player in the warning and song 3 continued.
+
+### Controller and touch overlap
+
+R794 opens Eject at 560–564 during playback of song 0. B and A press A at 660 for one or 50 updates. Both transfer at 684. D presses at 580 and stays in the prompt. C presses at 581 and transfers at 605. R795 holds Remove from 660 through 704. B and A also press B at 680, while D and C press A. The room waits until lift in every case, transferring at 729. Both runs tap the first song at 860 and press B at 1040 and 1220. R799 and R800 matched all eight outdoor comparisons. The same 23-update countdown now starts on A press or stylus release. A or B pressed during a held touch cannot change its target.
+
 ### Reading the navigation captures
 
 Run `python tools/compare_scroll.py A B C D` with the four private Vapecord directories. Use 16 little-endian 32-bit words per update. Store furniture ID, update, pocket 12, native menu, song, playback state, source slot, playback handle, three library words, empty count, packed record and slot, shuffle byte, player action and mechanical cue. The reader checks contiguous samples and compares from 360 through the common interval. Scene-specific addresses, slots and native menu numbers are excluded. For shuffled playback it checks the timing, library membership and stability of the choice. The random song itself may differ.
 
-All 17 trace pairings passed on A through D (68 comparisons including repeats). R757–759 replayed Shuffle, D-pad and thumb drags after the warning changes. The captures used instrumented Hardware32 builds. No save was requested. These measurements do not cover every input combination, exact dialog animation timing, artwork, translated text, audible sound or physical 3DS frame delivery.
+All 33 trace pairings passed on A through D (132 comparisons including repeats). R757–759 replayed Shuffle, D-pad and thumb drags after the warning changes. R789 and R790 repeated the two narrow warning sweeps after the Eject changes. The captures used instrumented Hardware32 builds. No save was requested. These measurements do not cover every input combination, exact dialog animation timing, artwork, translated text, audible sound or physical 3DS frame delivery.
 
 ## Replay the checks
 

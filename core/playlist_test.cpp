@@ -109,7 +109,10 @@ int main() {
             assert(prompt.onRelease(B::none,B::none,false,released)==B::none && !released);
         }
         prompt.onRelease(key,key,true,released);
-        assert(prompt.onRelease(B::cancel,B::outside,true,released)==B::cancel && !released);
+        assert(prompt.onRelease(B::cancel,B::outside,true,released)==B::none && !released);
+        assert(prompt.onRelease(B::confirm,key,true,released)==B::none && !released);
+        assert(prompt.onRelease(B::cancel,key,true,released)==B::none && !released);
+        assert(prompt.onRelease(B::none,B::none,false,released)==key && released);
         assert(prompt.onRelease(B::none,B::none,false,released)==B::none);
         assert(prompt.onRelease(key,B::none,true,released)==key && !released);
     }

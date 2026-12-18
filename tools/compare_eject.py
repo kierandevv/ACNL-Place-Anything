@@ -55,13 +55,15 @@ def cold_boot(folder, song):
         raise ValueError('Expected 32 active slots and the registration picker')
 
 
-def buttons(folder, profile):
-    rows = read(folder / 'Pa607.bin', 1900)
+def buttons(folder, profile, run=607):
+    rows = read(folder / f'Pa{run}.bin', 1900)
+    # R607 used the former fixed delay. R801 starts counting on A press.
+    transfer = {607: 1149, 801: 1144}[run]
     # A cancels, B holds confirm, C removes the final registered track,
     # D fills the only free slot while the confirmation is in flight.
     for tick in range(920, 1700):
         row = rows[tick]
-        done = tick >= 1149
+        done = tick >= transfer
         pocket = 0x7ffe
         bits = (9, 0, 0)
         if profile == 1 and done:

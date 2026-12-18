@@ -103,7 +103,9 @@ struct RecordTransition {
     RecordButton onRelease(RecordButton key,RecordButton contact,bool track,bool& released) {
         using B=RecordButton;
         released=false;
-        if (key==B::back || (key==B::cancel && contact!=B::cancel)) {
+        // Back can interrupt the main list. A and B in a dialog
+        // never override a button already held with the stylus.
+        if (key==B::back) {
             touch=B::none;
             inside=false;
         } else if (touch!=B::none) {

@@ -338,7 +338,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify [Eject with a hidden selection](selector.md#ejecting-a-song-outside-the-visible-rows) while playing and after Stop.
 - [x] Check [no-disc and full-pocket warnings](selector.md#warning-buttons) with OK, drag cancellation, re-entry, A and B.
 - [x] Compare [duplicate registration](selector.md#duplicate-record) on both players, including one-update taps, A, B, cancellation and sliding back.
-- [ ] Measure exact warning entry and dismissal timing, selector presentation and localization. Verify short notes in the mix and on hardware.
+- [x] Measure [warning entry and dismissal](selector.md#warning-input-timing) and [Eject confirmation timing](selector.md#eject-confirmation-timing). Check Cancel, held early taps and B during a confirmed transfer.
+- [x] Compare [duplicate prompt entry](selector.md#duplicate-record) at 12 consecutive updates and [controller presses during a held touch](selector.md#controller-and-touch-overlap).
+- [ ] Compare selector presentation and localization. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

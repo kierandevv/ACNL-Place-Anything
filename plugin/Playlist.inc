@@ -25,7 +25,7 @@ struct MusicPanel {
     unsigned skip=outdoor::noSong;
     Prompt prompt=Prompt::none;
     std::atomic<Prompt> shown{Prompt::none};
-    unsigned opening=0,guideWait=0,confirmWait=0,autoplay=outdoor::noSong;
+    unsigned opening=0,promptWait=0,confirmWait=0,autoplay=outdoor::noSong;
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false},entering{false};
@@ -34,6 +34,13 @@ struct MusicPanel {
     std::atomic_flag drawing=ATOMIC_FLAG_INIT;
     RecordPage page;
     bool refresh=false;
+    // Menu 62 accepts new presses 16 updates after Add or Eject.
+    void showDialog(Prompt next) {
+        shown=Prompt::none;
+        prompt=next;
+        promptWait=16;
+        refresh=true;
+    }
     void reset() {
         entering=false;
         visible=false;
@@ -45,7 +52,7 @@ struct MusicPanel {
         skip=outdoor::noSong;
         prompt=Prompt::none;
         shown=Prompt::none;
-        opening=guideWait=confirmWait=0;
+        opening=promptWait=confirmWait=0;
         autoplay=outdoor::noSong;
         contact=Button::none;
         request=pressed=0;
@@ -249,8 +256,7 @@ void stereoAction(u32 player,unsigned slot,u32 actor) {
 void registerRecord(outdoor::Storage inv) {
     panel.shown=Prompt::none;
     if (!songChoice.begin(*inv.bag,songLibrary(inv))) {
-        panel.prompt=Prompt::empty;
-        panel.refresh=true;
+        panel.showDialog(Prompt::empty);
         return;
     }
     selectingSong=reinterpret_cast<bool(*)(u16,u8,u32)>(gameSite(0x6D2DA0))(songChoice.disabled,11,61);
@@ -271,10 +277,12 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
         if (previous!=panel.transition.highlight())
             panel.pressed=unsigned(panel.transition.highlight());
     }
-    if (input==Button::cancel) {
+    // Once Remove is released the room finishes the transfer even
+    // if B is pressed during the countdown. Revalidate at transfer.
+    if (input==Button::cancel && !panel.confirmWait) {
         if (outdoor::guidePage(panel.prompt)) {
             panel.prompt=panel.prompt==Prompt::guide ? Prompt::library : Prompt::none;
-            panel.guideWait=panel.prompt==Prompt::library ? 38 : 28;
+            panel.promptWait=panel.prompt==Prompt::library ? 38 : 28;
             panel.refresh=true;
             return;
         }
@@ -284,6 +292,9 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
             registerRecord(inv);
             return;
         }
+        // Count from the button press or stylus release. Canceling
+        // removal takes longer than dismissing a warning.
+        panel.promptWait=panel.prompt==Prompt::removal ? 31 : 23;
         panel.removal={};
     } else if (panel.prompt==Prompt::removal && panel.confirmWait) {
         if (--panel.confirmWait) return;
@@ -291,9 +302,8 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
         auto library=songLibrary(inv);
         const auto result=panel.removal.confirm(*inv.bag,library);
         if (result==Return::full) {
-            panel.prompt=Prompt::full;
+            panel.showDialog(Prompt::full);
             panel.pressed=0;
-            panel.refresh=true;
             return;
         }
         if (result==Return::ok) {
@@ -307,12 +317,15 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
                 dirty=true;
             }
         } else event=Changed;
+        // The transfer runs 23 updates after release. The song list
+        // accepts its first new tap at 35, leaving 12 updates to drain.
+        panel.promptWait=12;
         panel.list.afterRemoval(library,currentSong);
         panel.transition.selected=musicSource!=0;
     } else {
         if (panel.prompt==Prompt::removal && input==Button::confirm) {
             panel.pressed=unsigned(Button::confirm);
-            panel.confirmWait=released ? 23 : 28;
+            panel.confirmWait=23;
         }
         return;
     }
@@ -345,7 +358,10 @@ void finishRegistration(u32 player) {
     auto library=songLibrary(inv);
     const auto song=songChoice.selection(*inv.bag,pocket,result);
     if (outdoor::registeredSong(library,song)) {
+        // The picker is still finishing on this update. The room
+        // accepts acknowledgement 11 updates after that handoff.
         panel.prompt=Prompt::duplicate;
+        panel.promptWait=11;
     } else if (songChoice.confirm(*inv.bag,library,pocket,result)) {
         if (musicSource) stopSelectedRecord();
         panel.autoplay=song;
@@ -387,7 +403,7 @@ void updateRecords() {
             // stereo reservation have been checked again above.
             auto& flags=*reinterpret_cast<u8*>(reinterpret_cast<u32>(inv.bag)-0x6BD0+0x5725);
             panel.prompt=outdoor::openGuide(flags);
-            if (panel.prompt==Prompt::guide) panel.guideWait=12;
+            if (panel.prompt==Prompt::guide) panel.promptWait=12;
         }
         if (panel.autoplay!=outdoor::noSong) {
             playFromPanel(panel.autoplay,false);
@@ -396,7 +412,7 @@ void updateRecords() {
         if (panel.refresh) publishRecords(inv);
         if (panel.entering && panel.visible) panel.entering=false;
         auto input=Button(panel.request.exchange(0));
-        if (panel.guideWait && --panel.guideWait) return;
+        if (panel.promptWait && --panel.promptWait) return;
         if (panel.prompt!=Prompt::none) {
             updateRecordPrompt(inv,input);
             return;
@@ -445,9 +461,7 @@ void updateRecords() {
             if (!panel.transition.selected || panel.list.cursor>=panel.list.count) return;
             const auto result=panel.removal.begin(*inv.bag,library,panel.list.ids[panel.list.cursor]);
             if (result==outdoor::Return::changed) { event=Changed; return; }
-            panel.shown=Prompt::none;
-            panel.prompt=result==outdoor::Return::full ? Prompt::full : Prompt::removal;
-            panel.refresh=true;
+            panel.showDialog(result==outdoor::Return::full ? Prompt::full : Prompt::removal);
             return;
         }
         if (key==Button::add) {
