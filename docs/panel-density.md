@@ -64,3 +64,28 @@ R1277 forced only the graphics sizing input to zero. Both channels selected 168 
 ## Combined profile
 
 R1288 repeated the reverse-order replacement test on the saved layouts after integrating the graphics checks and selector changes. All four muted profiles used a 100% emulator speed limit. At the 500-update checkpoints all 64 lamps were back on their own panels. Each process then made eight house visits. All 32 exits restored 16 panels and 16 lit attachments. Both graphics areas selected 256 KiB. The stage opening at the last admission on return was 139,424 bytes. This run left the saves untouched. Concurrent emulation cannot establish a device frame rate.
+
+## Walking through the panel rows
+
+R1665 loaded an empty layout because the diagnostic build bypassed saved placements. Exclude it. R1666–R1672 used the experimental wall and pool options on four disposable EUR Welcome amiibo 1.5 profiles. Profiles 0 and 1 had identical lamps. Profiles 2 and 3 had mixed lamps. Each started with 16 simple panels and 16 mounted lights. Keep the main build limits unchanged.
+
+Use the inner panel at column 40 on profiles 0 and 2, or 43 on 1 and 3, row 29. Alternate walking from row 30 to 28 and back. Each trial takes 400 samples. Allow up to 480 extra polls before sample 110 to select a recent walking villager. Set the starting position once and observe through sample 349. Count arrival within four world units of the destination. Keep the first arrival separate from subsequent native movement.
+
+Press Y at sample 25 of trial 4 to take the light and trial 6 to take the panel. R1667 used trials 8 and 16 instead. The second pickup needs an extra pocket, so clear slot 13 in disposable memory only. Check the original lamp in slot 12, panel 2FE3 in slot 13 and the exact actor counts. A ready actor needs state 2 and at least 30 matrix samples. Every remaining attachment must be lit. No trial saved these edits.
+
+| Run | Goal supplied to the walker | 16 lit panels | Target panel bare | Target removed |
+|---|---|---:|---:|---:|
+| R1666 | Redirect existing walks | 6/16 | 4/8 | 8/8 |
+| R1667 | Longer repeat | 5/32 | 8/32 | 32/32 |
+| R1668 | Maintain a native walk request until arrival | 16/16 | 8/8 | 8/8 |
+| R1669 | Issue one native request | 0/16 | 1/8 | 8/8 |
+
+These fractions measure arrival within the observation window. In R1668 every obstructed walk used the adjacent aisle, deviating about 32 units and arriving in 107–157 updates. Taking the light left the detour intact. Taking its support opened a direct path with at most 0.55 units of lateral movement and arrival in 51–76 updates. The mod never repeats a villager's request in normal play. The maintained request isolates steering from the lifetime of a native action.
+
+### When the destination changes
+
+R1670 repeated the single request while recording the unmodified goal at entry to the walking hook. In 15 of 24 obstructed trials it matched the test destination at least once. Those walks received only 48–89 matching updates and none arrived during those updates. The other nine never presented that goal. All eight direct walks after pickup reached it. The steering code never signalled a stop on an update with the requested destination.
+
+R1671 compared 128-unit straight walks along the aisle at X 1328 or 1360, from Z 1008 to 880 and back. Four maintained requests stopped short of Z 880 at X 1360. R1672 read native ground item 0074 there, compared with empty 7FFE at X 1328. Shift the test one cell south to Z 1040 and 912. All 16 maintained requests then reached their goals. In **both** straight tests only 11 of 16 single requests reached the hook with the specified destination. None reached it while that goal was active. Each received at most 89 matching updates, with no stop from the mod. This also occurs without a detour. The tests do not identify a universal timeout or demonstrate that every spontaneous walk finishes. Keep scripted destinations and real hardware open.
+
+Run `python tools/compare_panel_routes.py P0 P1 P2 P3` on private trace directories. Each row contains 16 little-endian words. Record trial index, continuous sample, pocket 12, input, ready count, panel count, lit count, walk updates, walker, X and Z float bits, navigation revision, pockets 13–15 and player action. R1670–72 replace the final three fields with counts of matching goals, other goals and route stops. R1672 replaces pocket 12 with the ground item at row 27.

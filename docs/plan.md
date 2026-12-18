@@ -310,7 +310,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test [32 active panels and lights](panel-density.md) through streaming and 12 house exits on Azahar.
 - [x] Check [cold saves and distance deferrals](panel-density.md#saves-and-distance-deferrals). Repeat the cushion control over 80 returns with the NPC guard traced.
 - [x] Check [192 light replacements](panel-density.md#repeated-pickup) in three orders, save, restart and verify 12 house exits.
-- [ ] Test dense panel navigation and measure physical memory before enabling wall items by default.
+- [x] Measure [dense panel navigation](panel-density.md#walking-through-the-panel-rows) with active goals, single requests and both pickup stages on Azahar.
+- [ ] Verify spontaneous and scripted routes and physical memory before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 
