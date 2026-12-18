@@ -316,6 +316,62 @@ struct Stream {
     bool rebuild=true;
     GroundRemoval removal{};
 
+    // A ground item can also disappear without a player pickup action.
+    // Sample at most one nearby blocked footprint per interval, twice
+    // before readmission. Never retry a failed actor allocation this way.
+    RecordSet blockedGround{}, observedClear{};
+    uint8_t groundDelay=0, groundCursor=0;
+    static constexpr uint8_t groundInterval=36;
+
+    void watchGround(unsigned n) {
+        blockedGround.set(n);
+        observedClear.clear(n);
+        if (!groundDelay) groundDelay=groundInterval;
+    }
+    void forgetGround(unsigned n) {
+        blockedGround.clear(n);
+        observedClear.clear(n);
+    }
+    void groundTick(unsigned action) {
+        if (!groundDelay) return;
+        if (action!=6 && action!=13) {
+            if (groundDelay!=groundInterval) groundDelay=groundInterval;
+            if (observedClear.any()) observedClear={};
+        } else if (groundDelay>1) --groundDelay;
+    }
+    template<class Vacant>
+    void pollGround(const Layout& layout,Layout::ShapeOf shape,Vacant vacant) {
+        if (groundDelay!=1) return;
+        groundDelay=groundInterval;
+        const unsigned first=groundCursor/32;
+        constexpr unsigned count=(layoutSlots+31)/32;
+        for (unsigned j=0;j<=count;++j) {
+            const unsigned w=(first+j)%count;
+            blockedGround.words[w]&=dormant.words[w];
+            auto bits=blockedGround.words[w]&nearby.words[w];
+            if (!j) bits&=~0u<<(groundCursor%32);
+            if (!bits) continue;
+            const unsigned n=w*32+ActiveSet::take(bits);
+            groundCursor=n+1==layoutSlots ? 0 : n+1;
+            const auto& p=layout.pieces[n];
+            acnl_outdoor::Placement area{};
+            const unsigned kind=p.item && !p.support ? shape(&p.item) : 16;
+            if (kind>4 || !footprint(p.item,kind,p.x,p.z,p.rotation,-1,-1,area)) {
+                forgetGround(n);
+            } else if (!vacant(area)) {
+                observedClear.clear(n);
+            } else if (!observedClear.has(n)) {
+                observedClear.set(n);
+            } else {
+                forgetGround(n);
+                dormant.clear(n);
+                deferred.clear(n);
+            }
+            break;
+        }
+        if (!blockedGround.any()) groundDelay=0;
+    }
+
     // A 30-unit diameter overlaps at most four distinct floor tiles.
     // Suppress blocked candidates until the player clears their edge or
     // the view is rebuilt. Keep no pointers across updates.
@@ -357,6 +413,13 @@ struct Stream {
             else retained.set(n);
             if (view.near(base)) nearby.set(n);
         }
+        if (groundDelay) {
+            for (unsigned w=0;w<(layoutSlots+31)/32;++w) {
+                blockedGround.words[w]&=dormant.words[w];
+                observedClear.words[w]&=blockedGround.words[w];
+            }
+            if (!blockedGround.any()) groundDelay=0;
+        }
     }
     // Native field pickup may clear one tile under a stored floor item.
     // Reopen only matching footprints. Admission still checks every tile.
@@ -372,6 +435,7 @@ struct Stream {
                 const unsigned kind=shape(&p.item);
                 if (kind>4 || !footprint(p.item,kind,p.x,p.z,p.rotation,-1,-1,area) ||
                     !area.covers(x,z)) continue;
+                forgetGround(n);
                 dormant.clear(n);
                 deferred.clear(n);
                 return true;

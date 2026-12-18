@@ -297,6 +297,54 @@ int main() {
             assert(!stream.retryGround(blocked,96,30,kind));
         }
     }
+    // External changes need two clear observations separated by normal
+    // play. A cancelled pocket prompt can make the ground look empty.
+    {
+        Layout saved{key,1,{}};
+        Stream stream{};
+        const auto kind=[](const uint32_t*)->unsigned { return 2; };
+        unsigned checks=0;
+        auto poll=[&](unsigned action,bool empty) {
+            const unsigned before=checks;
+            stream.groundTick(action);
+            stream.pollGround(saved,kind,[&](const acnl_outdoor::Placement& area) {
+                ++checks;
+                assert(area.width==2 && area.height==2);
+                return empty;
+            });
+            assert(checks-before<=1);
+        };
+        auto wait=[&](bool empty) {
+            const unsigned before=checks;
+            for (int i=0;i<40 && checks==before;++i) poll(6,empty);
+            assert(checks==before+1);
+        };
+        for (unsigned n:{0u,32u,layoutSlots-1}) {
+            saved.pieces[n]={0x29F0,40,30,0,0,uint8_t(n),112,0,0,0};
+            stream.dormant.set(n);
+            stream.watchGround(n);
+        }
+        stream.refresh(saved,40,30,40,30);
+        wait(true);
+        assert(stream.observedClear.has(0));
+        for (int i=0;i<200;++i) poll(61,true);
+        assert(!stream.observedClear.any() && checks==1);
+        wait(false);
+        wait(true);
+        assert(stream.observedClear.has(layoutSlots-1));
+        wait(false);
+        wait(true);
+        wait(true);
+        assert(!stream.dormant.has(layoutSlots-1) && stream.dormant.has(32));
+        wait(false);
+        wait(false);
+        assert(!stream.observedClear.any());
+        stream.refresh(saved,80,60,80,60);
+        assert(!stream.groundDelay && !stream.blockedGround.any());
+        unsigned before=checks;
+        for (int i=0;i<200;++i) poll(13,true);
+        assert(checks==before);
+    }
     // The old compact file has 24 entries and a checksum at offset 252.
     file.put(0,0x03414C50);
     file.put(oldSize-4,fingerprint(file.bytes,oldSize-4));
@@ -465,7 +513,7 @@ int main() {
             turns.pieces[1]={0x2D31,66,68,2,12,2,112,2,0,1};
             acnl_outdoor::Placement base{0x29F0,65,68,2,2,0},area{};
             auto& tv=turns.pieces[1];
-            int ax,az;
+            int ax=-1,az=-1;
             turns.pieces[2]={0x2BA3,66,69,0,13,3,112,0,0,1};
             assert(!turns.turnArea(1,base,66,68,3,shape,ax,az,area));
             assert(!turns.turnArea(1,base,65,69,3,shape,ax,az,area));
@@ -475,7 +523,7 @@ int main() {
             for (int k=0;k<4;++k) {
                 const uint8_t next=(tv.rotation+1)%4;
                 assert(turns.turnArea(1,base,66,68,next,shape,ax,az,area));
-                assert(area.covers(66,68));
+                assert(area.covers(66,68) && area.covers(ax,az));
                 tv.x=ax;
                 tv.z=az;
                 tv.rotation=next;

@@ -1,0 +1,91 @@
+"""Check asynchronous ground changes and full-pocket safety in EUR WA."""
+import argparse
+from pathlib import Path
+
+from compare_turn_pickup import read
+
+EMPTY = 0x7ffe
+FRUIT = 0x2001
+MASKS = (0xfffffff9, 0xffffffdd, 0xffffffff, 0xffffffff)
+
+
+def expect(rows, start, end, mask):
+    if any(r[6] != mask or r[0] != bin(mask).count('1') for r in rows[start:end]):
+        raise ValueError(f'Wrong live pieces in [{start}, {end})')
+
+
+def external(rows, i, baseline):
+    mask = MASKS[i]
+    hidden = mask & ~(0x40 if i < 2 else 0x10c)
+    if any(r[5] != FRUIT or r[8] != (0x40 if i < 2 else 4) for r in rows[1020:1100]):
+        raise ValueError('Missing obstruction')
+    if any(r[2] != rows[1020][2] or r[15] for r in rows[1020:1700]):
+        raise ValueError('Input or pocket change')
+    if any(r[5] != EMPTY for r in rows[1100:1125]):
+        raise ValueError('Failed to clear fruit')
+    if i == 1:
+        if any(r[5] != FRUIT for r in rows[1125:1700]):
+            raise ValueError('Missing short-gap control')
+    elif any(r[5] != EMPTY for r in rows[1125:1700]):
+        raise ValueError('Unexpected item')
+    if i == 3 and (any(r[7] != 0x2002 for r in rows[1020:1400]) or rows[1400][7] != EMPTY):
+        raise ValueError('Second obstruction')
+    release = 1400 if i == 3 else 1100
+    expect(rows, 1020, 1700 if baseline or i == 1 else release+35, hidden)
+    expect(rows, 2320, 2400, hidden if i == 1 else mask)
+    if baseline or i == 1:
+        return
+    expect(rows, release+90, 1700, mask)
+    if any(r[8] or r[12] for r in rows[release+100:1700]):
+        raise ValueError('Retry still armed')
+    return next(t for t in range(release, 1700) if rows[t][6] == mask)-release
+
+
+def pickup(rows, i):
+    full = i % 2 == 0
+    mask = MASKS[i]
+    hidden = mask & ~(0x40 if i < 2 else 0x10c)
+    if full:
+        if (rows[1158][3] != 63 or rows[1324][3] != 6 or
+                any(r[5] != EMPTY for r in rows[1138:1343]) or
+                any(r[5] != FRUIT or r[2] != 0x2f28 for r in rows[1343:1710])):
+            raise ValueError('Wrong cancellation path')
+    press, clear = (1740, 1920) if full else (1130, 1480)
+    if (rows[press][15] != 2048 or rows[press+1][3] != 61 or
+            any(r[2] != FRUIT or r[5] != EMPTY for r in rows[press+8:])):
+        raise ValueError('Pickup transfer')
+    expect(rows, 1020, clear+1, hidden)
+    expect(rows, clear+(1 if i < 2 else 3), len(rows), mask)
+
+
+def multiple(rows, i):
+    mask = MASKS[i]
+    kept = 0x8000 if i%2 else 0
+    watched = 0xc000 | (0x40 if i < 2 else 4)
+    expect(rows, 1020, 1100, mask & ~(0xc000 | (0x40 if i < 2 else 0x10c)))
+    if any((r[5], r[7], r[9], r[10]) != (FRUIT, 0x2003, 0x2004, watched)
+           for r in rows[1020:1100]):
+        raise ValueError('Missing simultaneous blockers')
+    if any(r[5] != EMPTY or r[7] != EMPTY or r[9] != (0x2004 if kept else EMPTY) or r[6]&kept
+           for r in rows[1100:1700]):
+        raise ValueError('Persistent obstruction')
+    expect(rows, 1340, 1700, mask & ~kept)
+    expect(rows, 2320, 2400, mask & ~kept)
+    if any(r[10] != kept for r in rows[1340:1700]):
+        raise ValueError('Wrong remaining watches')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('profiles', nargs=4, type=Path, help='U V Y Z')
+    args = parser.parse_args()
+    for i, folder in enumerate(args.profiles):
+        external(read(folder/'Pa1679.bin', 2400), i, True)
+        delay = external(read(folder/'Pa1680.bin', 2400), i, False)
+        pickup(read(folder/'Pa1681.bin', 2400), i)
+        multiple(read(folder/'Pa1682.bin', 2400), i)
+        print(folder, f'{delay} updates' if delay else 'temporary gap refused')
+
+
+if __name__ == '__main__':
+    main()

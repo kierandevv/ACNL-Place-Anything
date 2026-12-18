@@ -3017,6 +3017,7 @@ bool input(u32 player) {
         entryFade=false;
         if (!loading) reconcile(player);
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
+        stream.groundTick(action);
         auto& removal=stream.removal;
         if (removal.finished(action,reinterpret_cast<const u8*>(player+0x8CA),stream.dormant)) {
             const auto x=removal.x,z=removal.z;
@@ -3798,6 +3799,15 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     }
     return actor;
 }
+bool groundEmpty(const acnl_outdoor::Placement& area,void* map) {
+    if (!map || area.x<16 || area.y<16 || area.endX()>96 || area.endY()>80) return false;
+    for (unsigned z=area.y;z<area.endY();++z)
+        for (unsigned x=area.x;x<area.endX();++x) {
+            auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
+            if (!item || item->ID!=0x7FFE) return false;
+        }
+    return true;
+}
 Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=false) {
     auto& p=layout.pieces[n];
     u8 shape=0;
@@ -3848,7 +3858,12 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
                     if (x>=field.width || z>=field.height || previews.cells.slotAt(x,z)>=0 || !field.clear(field.context,x,z)) return Stored;
             return Listed;
         }
-        if (!previews.reserve(p.pocket,bounds,field,index)) return Stored;
+        if (!previews.reserve(p.pocket,bounds,field,index)) {
+            // Only watch a physical ground obstruction. A full registry,
+            // an overlapping display or protected doorway stays dormant.
+            if (!groundEmpty(bounds,field.context)) stream.watchGround(n);
+            return Stored;
+        }
     }
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
     const u32 actor=spawn(index,player,{model,p.x,p.z,p.rotation,u8(p.support!=0),0,{}},p.power);
@@ -3898,6 +3913,12 @@ void restoreVillage(u32 player,bool entering) {
         }
     }
     stream.refresh(layout,px,pz,cx,cz);
+    if (!entering && stream.groundDelay==1) {
+        auto map=reinterpret_cast<void*>(Game::GetCurrentMap());
+        stream.pollGround(layout,surfaceShape,[&](const acnl_outdoor::Placement& area) {
+            return groundEmpty(area,map);
+        });
+    }
     const auto& view=stream.view;
 #ifdef OUTDOOR_HARDWARE32
     // Group local restores on town entry or after a distant jump.
@@ -4070,6 +4091,7 @@ Event preview(u32 owner) {
         return Invalid;
     }
     recordIndex[index]=n;
+    stream.forgetGround(n);
     stream.dormant.clear(n);
     stream.invalidate();
     const auto param=parameters(&selected);

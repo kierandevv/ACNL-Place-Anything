@@ -29,7 +29,7 @@ Both muted profiles used the [32-piece layout](wardrobe.md#stereo-transfer-on-re
 | R550 | Declined lucky clover with full pockets. Clover returned at 1429. Successful retry gave 2959 at 1951 | Pulled weed with full pockets. Existing pocket item unchanged |
 | R551 | Weeds 007C, 007D and clover 00CC | Weeds 007E, 007F and control fruit 2001 |
 
-R551 restored all 32 within three samples of stepping clear on all six passes. Playback state 7 returned at +19. The previous R549 driver accidentally returned early at 350 and injected the first weed under an active table. Its results were discarded. The checker rejects R549 and both pre-fix R545 traces. Both profiles retained their original on-disk pocket, dresser and layout contents and passed player and building checksum checks. The trials used in-memory obstacles without saving. See [full-pocket swaps](baskets.md) for the exchange path. Arbitrary external map edits and new public works projects remain separate checks.
+R551 restored all 32 within three samples of stepping clear on all six passes. Playback state 7 returned at +19. The previous R549 driver accidentally returned early at 350 and injected the first weed under an active table. Its results were discarded. The checker rejects R549 and both pre-fix R545 traces. Both profiles retained their original on-disk pocket, dresser and layout contents and passed player and building checksum checks. The trials used in-memory obstacles without saving. See [full-pocket swaps](baskets.md) for the exchange path. See [changes without a pickup action](ground-restore.md#changes-without-a-pickup-action) for clearing a blocked tile directly. Live public works construction remains a separate check.
 
 ## Replay
 
