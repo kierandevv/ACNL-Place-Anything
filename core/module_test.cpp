@@ -15,6 +15,11 @@ int main() {
         assert(modelBudget(cap,true)+(2-count)*bytes<=total);
         assert(modelBudget(cap,false)+2*bytes<=total);
     }
+    assert(compassTurn(tv,base+0x2663C,base+0x6010,base+0x5F98));
+    assert(!compassTurn(tv,base+0x26638,base+0x6010,base+0x5F98));
+    assert(!compassTurn(tv,base+0x2663C,base+0x6014,base+0x5F98));
+    assert(!compassTurn(tv,base+0x2663C,base+0x6010,base+0x5F94));
+    assert(!compassTurn(0,base+0x2663C,base+0x6010,base+0x5F98));
     assert(musicBoxMethod(tv,base+0x2A268,base+0x17834));
     assert(!musicBoxMethod(tv,base+0x2A268,base+0x17838));
     assert(!musicBoxMethod(tv,base+0x2A264,base+0x17834));

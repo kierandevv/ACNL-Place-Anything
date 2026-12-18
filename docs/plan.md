@@ -27,7 +27,8 @@ A release remains blocked while any required edition lacks a verified executable
 
 - [x] Compare [54 different floor models](receivers.md) after Display, two taps and pickup. Restore the missing clock and metronome banks. Check repeated teardown with 32 placements.
 - [x] [Compare recorded ticks, simulated and natural hour changes and TV programmes](receivers.md#recorded-ticks-chimes-and-television-programmes). Check all 28 clock hand models against game time.
-- [ ] Verify simultaneous receiver sources, other programmes and compass direction. Repeat on physical hardware.
+- [x] Compare simultaneous clock ticks and TV playback in two schedules.
+- [ ] Check more scheduled programmes and receiver loudness. Repeat on physical hardware.
 - [x] Restore washer and closing sounds within the current device reservation. [Compare 50 appliance and opening models](sound-banks.md) plus all 35 floor instruments. Check sequence release across repeated house returns.
 - [x] Restore hand warming and compare [136 switch models](switches.csv). Verify the switch release boundary on the tiki torch and fireplace and check [sound resources on repeated entry](sound-banks.md#switch-effects-and-the-village-sound-budget).
 - [x] Compare [84 one-shot models](triggers.csv) with two taps. Restore [2B22 player reaction and approach](engine.md#one-shot-reaction-and-off-centre-reach).
@@ -377,7 +378,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check lamp selection during saved-off startup for a green lamp, desk light and outdoor sign.
 - [x] Fix the open washer's stale motor handle and test both poses after an in-memory layout round trip.
 - [x] Compare the indoor compass and round clock responses to centered taps.
-- [ ] Check the alarm clock indoors and compare compass orientation, clock hands and chimes.
+- [x] Compare compass orientation and needle swing through floor and tabletop turns. Check clock hands and chimes.
+- [x] Identify the alarm clock 2C58 and round clock 2C51. Compare tapping, ticking and hand positions with the indoor models.
 - [x] Save an open automatic washer, verify player checksums, cold boot and return through a house. Confirm both motor handles are clear after settling and retest with empty hands.
 - [ ] Compare equipped-tool priority, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 

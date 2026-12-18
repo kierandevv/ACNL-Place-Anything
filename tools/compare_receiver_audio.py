@@ -163,6 +163,54 @@ def hour_change(rows, item, cue):
         raise ValueError('Incorrect one o’clock chime')
 
 
+def compass(room, town, item, sign, table=0):
+    first = 1080 if table else 900
+    joint = 1 if item == 0x2c11 else 3
+    if any(r[-1][2] != item for r in (room, town)):
+        raise ValueError('Compass pickup failed')
+    for t in range(first-100, 2780):
+        a, b = room[t], town[t]
+        if a[0] != item or a[2] != 0x7ffe or a[6] != joint or a != b:
+            raise ValueError(f'{item:04X} turn or needle mismatch at {t}')
+    transforms = np.array(room, dtype=np.uint32).view(np.float32)[:, 7:]
+    for i in range(4):
+        begin = first+400*i
+        rest = begin+180
+        turns = min(i+1, 2 if sign == 1 else 0) if table == 0x29e4 else i+1
+        yaw = sign*turns*16384 % 65536
+        if room[rest][3] != yaw:
+            raise ValueError('Compass did not complete the turn')
+        matrix = transforms[rest].reshape(3, 3)
+        target = -yaw*np.pi/32768
+        if not np.allclose(matrix[0], (np.cos(target), 0, np.sin(target)), atol=.0001):
+            raise ValueError('Compass needle failed to settle')
+
+
+def simultaneous(rows, item, start):
+    if (rows[483][2] != 0x7ffe or rows[690][2] != 0x2f28 or rows[843][2] != 0x7ffe
+            or rows[2701][2] != item or rows[start][12] != 0x100095e
+            or rows[2076][12] != 0x100095f):
+        raise ValueError('Missing clock, TV, switch cue or pickup')
+    ticks = []
+    for t in range(1000, 2660):
+        r = rows[t]
+        if r[0] != item or r[2] != 0x7ffe or r[11] != int(start <= t < 2076) or r[15] != 2:
+            raise ValueError(f'Unexpected simultaneous receiver state at {t}')
+        if 0x1000860 in r[7:9] and 0x1000860 not in rows[t-1][7:9]:
+            ticks.append(t)
+    if (len(ticks) < 54 or any(not 28 <= b-a <= 32 for a, b in zip(ticks, ticks[1:]))
+            or sum(start <= t < 2076 for t in ticks) < 23):
+        raise ValueError('Tick interrupted by TV playback')
+
+
+def mixed_ticks(template, audio, centre):
+    scores = [[match(template, audio, centre+i+d, .12, 2)[0] for d in (0, .5)] for i in range(18)]
+    good, control = np.median(scores, axis=0)
+    if good-control < .15 or max(a for a, _ in scores) < .6:
+        raise ValueError('Mixed clock tick inconclusive')
+    return good, control
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('audio', type=Path, help='Folder containing the private stereo PCM captures')
@@ -171,12 +219,44 @@ def main():
     profiles = dict(zip('ABCD', args.profiles))
 
     faces(profiles)
+    for run, table in ((1034, 0), (1035, 0), (1039, 0x29f0), (1040, 0x29e4)):
+        for pair in ('AC', 'BD'):
+            room, town = (read(profiles[k]/f'Pa{run}.bin', 2920) for k in pair)
+            item = 0x2c11 if table or pair == 'AC' else 0x2b4d
+            positive = pair == 'AC' if table else run == 1034
+            compass(room, town, item, 1 if positive else -1, table)
+    print('Compass joints and player clips matched on floor and tables')
     for key, folder in profiles.items():
         item, cue = (0x2a35, 0x1000864) if key in 'AC' else (0x29fe, 0x1000863)
         hour_change(read(folder/'Pa1033.bin', 6640), item, cue)
 
     def audio(run, key):
         return pcm(args.audio/f'a{run}{key}.pcm')
+
+    template = excerpt(audio(1025, 'A'), round(112.4372*RATE)-320, 1800)
+    for key, t in zip('ABCD', (139, 139.25, 110.52, 110.05)):
+        clock_id, start = (0x2c51, 1046) if key in 'AC' else (0x2c58, 1336)
+        simultaneous(read(profiles[key]/'Pa1042.bin', 2900), clock_id, start)
+        good, control = mixed_ticks(template, audio(1042, key), t)
+        print(f'{key} clock with TV {good:.3f}, control {control:.3f}')
+
+    for key, t in zip('ABCD', (139.1, 139.95, 110.49, 110.06)):
+        clock_id, start = (0x2c51, 1046) if key in 'AC' else (0x2c58, 1336)
+        simultaneous(read(profiles[key]/'Pa1043.bin', 2900), clock_id, start)
+        mixed_ticks(template, audio(1043, key), t)
+
+    # The two clocks tick out of phase between profiles. Score longer
+    # common programme windows separately from the tick template.
+    for a, b, delta in (('A', 'C', -28.71), ('B', 'D', -28.815)):
+        room = audio(1043, a)
+        scores = []
+        for run in (1043, 1025, 1042):
+            town = audio(run, b)
+            scores.append(np.median([match(excerpt(room, t*RATE, RATE), town, t+delta, .03)[0]
+                                     for t in range(139, 157)]))
+        print(f'{a}/{b} mixed TV and controls {np.round(scores, 3)}')
+        if scores[0] < 2*max(scores[1:]) or scores[0] < .04:
+            raise ValueError('Mixed programme identification inconclusive')
 
     for a, b, other, item, cue, tv, stamp, centre in (
         ('A', 'C', 'D', 0x2a07, 0x1000860, 0x2a6c, 112.4372, 83.7743),

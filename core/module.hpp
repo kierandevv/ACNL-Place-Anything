@@ -203,6 +203,11 @@ inline bool passiveCompass(uint32_t tv,uint32_t vt,uint32_t method,unsigned kind
     return family(kind)==Family::Compass && linkedTable(tv) &&
            vt==tv-0x2ACD4+0x2663C && method==tv-0x2ACD4+0x1E434;
 }
+inline bool compassTurn(uint32_t tv,uint32_t vt,uint32_t reset,uint32_t advance) {
+    const auto base=tv-0x2ACD4;
+    return linkedTable(tv) && vt==base+0x2663C &&
+           reset==base+0x6010 && advance==base+0x5F98;
+}
 inline unsigned savedPose(unsigned state,unsigned count=4) {
     if (count==5) return state==2 ? 1 : state==4 ? 2 : 0;
     return state==1 ? 1 : state==3 ? 2 : 0;

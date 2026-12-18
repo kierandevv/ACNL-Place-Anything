@@ -35,6 +35,7 @@ struct WalkMotion {
     u32 actor;
     unsigned index;
     acnl_outdoor::Placement area;
+    u32 compasses=0;
 } walkMotion{};
 Hook npcWalkHook;
 Hook choiceHook, labelHook, actionHook;
@@ -1025,6 +1026,7 @@ bool profile() {
         guard(0x68CF20,0xE92D4FF0) &&
         guard(0x68D474,0xE5C6191C) &&
         guard(0x68D48C,0xE5C6891F) &&
+        guard(0x56FD88,0xE1D01CB8) && guard(0x56FDB0,0xE59010FC) && guard(0x56FE54,0xE5902100) &&
         guard(0x570420,0xE92D4070) &&
         guard(0x571A18,0xE92D4070) && guard(0x571A30,0xEBFFE46E) &&
         guard(0x5738CC,0xE59035F0) && guard(0x5742BC,0xE92D41F0) &&
@@ -1914,8 +1916,9 @@ bool canCarry(unsigned i) {
     return true;
 }
 
-void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) {
+void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending,bool turning=false) {
     stream.invalidate();
+    u32 compasses=0;
     layout.carry(recordIndex[i],*previews.cells.get(i),*pending.get(i),surfaceShape);
     for (unsigned j=0;j<previewSlots;++j) {
         if (!traces[j].actor.load()) continue;
@@ -1924,10 +1927,14 @@ void commitMove(unsigned i,const acnl_outdoor::Registry<previewSlots>& pending) 
         requests[j].x=p.x;
         requests[j].z=p.z;
         requests[j].rotation=p.rotation;
+        if (turning) {
+            const auto param=parameters(&p.item);
+            if (param && outdoor::family(param[17])==outdoor::Family::Compass) compasses|=1u<<j;
+        }
     }
     const auto& from=*previews.cells.get(i);
     const auto& to=*pending.get(i);
-    walkMotion={traces[i].actor.load(),i,outdoor::nav::sweep(from,to)};
+    walkMotion={traces[i].actor.load(),i,outdoor::nav::sweep(from,to),compasses};
     ++walkRevision;
     previews.cells=pending;
 }
@@ -2115,7 +2122,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     saved.z=piece.z=z;
     saved.rotation=next;
     dirty=true;
-    commitMove(i,pending);
+    commitMove(i,pending,true);
     return Turn;
 }
 
@@ -2492,12 +2499,43 @@ void walkToSeat(u32 player) {
     event=reinterpret_cast<Sit>(0x5C4E40)(pos,entry.angle,entry.side,0) ? Seat : SeatBusy;
 }
 
+// The house forwards each turn to the child actors in its room list.
+// Village tables have native attachment links but no indoor child list.
+// Mirror the reset on the last windup update and the direction on each
+// rotation update. The compass itself owns the impulse and settling.
+void turnCompasses() {
+    const auto parent=walkMotion.actor;
+    if (!parent || traces[walkMotion.index].actor.load()!=parent || !inTown() ||
+        !registered(parent) || *reinterpret_cast<const u8*>(parent+0x5F8)!=3 ||
+        !furnitureLinked()) return;
+    const auto delay=*reinterpret_cast<const u16*>(parent+0x5C8);
+    if (delay>1) return;
+    const auto yaw=*reinterpret_cast<const u16*>(parent+0x2E);
+    const auto target=*reinterpret_cast<const u16*>(parent+0x608);
+    const auto slot=actorIndex(parent);
+    for (auto mask=walkMotion.compasses;mask;) {
+        const unsigned i=outdoor::ActiveSet::take(mask);
+        const auto child=readyActor(i);
+        if (!child || *reinterpret_cast<const u16*>(child+0x60C)!=slot) continue;
+        const auto vt=*reinterpret_cast<const u32*>(child);
+        const auto tv=tvTable.load();
+        if (!outdoor::linkedTable(tv) || vt!=tv-0x2ACD4+0x2663C) continue;
+        const u32 reset=*reinterpret_cast<const u32*>(vt+0xFC);
+        const u32 advance=*reinterpret_cast<const u32*>(vt+0x100);
+        if (!outdoor::compassTurn(tv,vt,reset,advance)) continue;
+        if (delay) reinterpret_cast<void(*)(u32)>(reset)(child);
+        else reinterpret_cast<void(*)(u32,bool)>(advance)(child,s16(target-yaw)<0);
+    }
+}
+
 void restoreVillage(u32 player,bool entering=false);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
 #ifdef OUTDOOR_BENCHMARK
     benchmark::sample(player);
 #endif
+    if (walkMotion.compasses && player &&
+        player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) turnCompasses();
     if (topMotion.actor && !topMotion.delta && (progress.load()&15)==15 &&
         player && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0)) updateTopMotion();
     // The village manager and map are available during the door fade,

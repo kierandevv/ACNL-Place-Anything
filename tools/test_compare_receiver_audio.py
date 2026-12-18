@@ -5,7 +5,7 @@ try:
 except ImportError:
     np = None
 else:
-    from compare_receiver_audio import hands, hour_change, match, strikes
+    from compare_receiver_audio import compass, hands, hour_change, match, simultaneous, strikes
 
 
 @unittest.skipIf(np is None, 'Receiver audio checks require NumPy')
@@ -56,3 +56,31 @@ class ReceiverTests(unittest.TestCase):
         matrices[605, 8:10] = 1, 0
         with self.assertRaises(ValueError):
             hands(rows, 0x2a97, 800)
+
+    def test_compass_needle(self):
+        rows = np.zeros((2920, 16), dtype=np.uint32)
+        rows[:, 0], rows[:, 2], rows[:, 6] = 0x2c11, 0x7ffe, 1
+        rows[-1, 2] = 0x2c11
+        for k in range(4):
+            t = 1080+400*k
+            rows[t, 3] = (k+1)*16384 % 65536
+            angle = (k+1)*np.pi/2
+            rows.view(np.float32)[t, 7:10] = np.cos(angle), 0, -np.sin(angle)
+        room = list(map(tuple, rows))
+        compass(room, room, 0x2c11, 1)
+        rows[940, 9] = 1
+        with self.assertRaises(ValueError):
+            compass(room, list(map(tuple, rows)), 0x2c11, 1)
+
+    def test_clock_with_tv(self):
+        rows = [[0]*16 for _ in range(2900)]
+        for t, r in enumerate(rows):
+            r[0], r[2], r[11], r[15] = 0x2c51, 0x7ffe, int(1046 <= t < 2076), 2
+            if t % 30 == 0:
+                r[7] = 0x1000860
+        rows[690][2], rows[2701][2] = 0x2f28, 0x2c51
+        rows[1046][12], rows[2076][12] = 0x100095e, 0x100095f
+        simultaneous(rows, 0x2c51, 1046)
+        rows[1410][7] = 0
+        with self.assertRaises(ValueError):
+            simultaneous(rows, 0x2c51, 1046)
