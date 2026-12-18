@@ -73,14 +73,27 @@ inline void localShift(int turn,int& x,int& z) {
 }
 
 // Rotate a child centre along the quarter circle between two valid
-// tabletop positions. The game advances yaw in twelve steps of 0x555.
-// Interpolate the sine samples for smaller increments and pin the ends.
+// tabletop positions. Indoor model matrices follow linear interpolation
+// between sine values spaced 0x100 yaw units apart (sin(k*pi/128)).
 inline float quarterSin(unsigned arc) {
-    constexpr float samples[]={0.f,.13052619f,.25881905f,.38268343f,.5f,.60876143f,
-        .70710678f,.79335334f,.86602540f,.92387953f,.96592583f,.99144486f,1.f};
+    static constexpr float samples[]={
+        0.0000000000f,0.0245412285f,0.0490676743f,0.0735645636f,0.0980171403f,
+        0.1224106752f,0.1467304745f,0.1709618888f,0.1950903220f,0.2191012402f,
+        0.2429801799f,0.2667127575f,0.2902846773f,0.3136817404f,0.3368898534f,
+        0.3598950365f,0.3826834324f,0.4052413140f,0.4275550934f,0.4496113297f,
+        0.4713967368f,0.4928981922f,0.5141027442f,0.5349976199f,0.5555702330f,
+        0.5758081914f,0.5956993045f,0.6152315906f,0.6343932842f,0.6531728430f,
+        0.6715589548f,0.6895405447f,0.7071067812f,0.7242470830f,0.7409511254f,
+        0.7572088465f,0.7730104534f,0.7883464276f,0.8032075315f,0.8175848132f,
+        0.8314696123f,0.8448535652f,0.8577286100f,0.8700869911f,0.8819212643f,
+        0.8932243012f,0.9039892931f,0.9142097557f,0.9238795325f,0.9329927988f,
+        0.9415440652f,0.9495281806f,0.9569403357f,0.9637760658f,0.9700312532f,
+        0.9757021300f,0.9807852804f,0.9852776424f,0.9891765100f,0.9924795346f,
+        0.9951847267f,0.9972904567f,0.9987954562f,0.9996988187f,1.0000000000f,
+    };
     if (arc>=0x4000) return 1.f;
-    const unsigned index=(arc*12)>>14;
-    const float fraction=((arc*12)&0x3fff)/16384.f;
+    const unsigned index=arc>>8;
+    const float fraction=(arc&255)/256.f;
     return samples[index]+fraction*(samples[index+1]-samples[index]);
 }
 inline void topTurnOffset(int dx,int dz,int delta,unsigned arc,float& x,float& z) {

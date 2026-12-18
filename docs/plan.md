@@ -336,6 +336,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Rotate a ranch table with four upper items through every orientation. Simulate withdrawal of its dresser item and check removal of all five actors.
 - [x] Save and quit, exit Azahar and restart with a powered two-cell TV. Repeat with a separately rotated four-cell item on a moved table.
 - [x] Check independent tabletop turns and pickup of the flat-screen TV from the opposite end.
+- [x] Compare [two-cell TV turns](rect-turn.md) at both ends, including full loaded-table circles and independent pivots.
 - [x] Rotate the two-cell hi-fi stereo during playback and pick it up.
 - [ ] Verify withdrawal through the wardrobe UI and distance streaming of a loaded table in Azahar.
 - [x] Push and pull a powered flat-screen TV independently, refuse an occupied move and restore it on the far edge after a restart.

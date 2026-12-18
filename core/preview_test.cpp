@@ -221,11 +221,19 @@ int main(int argc,char** argv) {
         localShift((4-q)%4,x,z);
         assert(x==16 && z==-16);
     }
+    // Exercise every interpolated heading, including the native 0x555 steps.
+    for (unsigned a=0;a<=0x4000;++a) {
+        const double step=std::acos(-1.)/128;
+        const double k=a/256;
+        const double f=(a%256)/256.;
+        const double expected=(1-f)*std::sin(k*step)+f*std::sin((k+1)*step);
+        assert(std::abs(quarterSin(a)-expected)<1e-7);
+    }
     for (int delta:{-1,1}) {
         for (unsigned a=0;a<=0x4000;a+=128) {
             float x=16,z=0;
             topTurnOffset(-16,-16*delta,delta,a,x,z);
-            assert(std::abs(std::sqrt(x*x+z*z)-16)<.04f);
+            assert(std::abs(std::sqrt(x*x+z*z)-16)<.0013f);
             if (a==0) assert(x==16 && z==0);
             if (a==0x4000) assert(x==0 && z==-16*delta);
             float rx=0,rz=-16*delta;

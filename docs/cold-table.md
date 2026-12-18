@@ -32,4 +32,4 @@ Use 16 little-endian unsigned words per sample. Record actor count, zero-based i
 
 Run `python tools/compare_cold_table.py BASELINE_GARDEN FIRST_ARCHIVE SECOND_ARCHIVE TRACE_DIRECTORY`. Add `--left` for the other direction. Use Pa511.bin, Pa513.bin, Pa514.bin and Pa515.bin. With `--run 512` the original recordings fail at sample 436.
 
-This checks positions at integer precision and ownership in this fixture. Rectangular child turns, audio mixing, other revisions and physical consoles still need separate evidence.
+This checks positions at integer precision and ownership in this fixture. See [two-cell TV turns](rect-turn.md) for the rectangular case. Audio mixing, other revisions and physical consoles still need separate evidence.
