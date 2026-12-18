@@ -443,8 +443,12 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
     panel.refresh=true;
 }
 
-void stopSelectedRecord() {
+// A replacement can still be interrupted by streaming or scene teardown.
+// Keep the saved song and shuffle owner until playStereo accepts the new
+// track. Only an explicit Stop clears the selection during this fade.
+void fadeSelectedRecord(bool clearSelection=false) {
     stopStereo(musicSource,6);
+    if (!clearSelection) return;
     shuffleResident=0;
     for (auto& record:layout.pieces) record.song=0;
     dirty=true;
@@ -471,7 +475,7 @@ void finishRegistration(u32 player) {
         panel.prompt=Prompt::duplicate;
         panel.promptWait=11;
     } else if (songChoice.confirm(*inv.bag,library,pocket,result)) {
-        if (musicSource) stopSelectedRecord();
+        if (musicSource) fadeSelectedRecord();
         panel.autoplay=song;
         panel.list.open(library,panel.autoplay);
         panel.transition.selected=true;
@@ -526,7 +530,8 @@ void updateRecords() {
             return;
         }
         if (input==Button::confirm || input==Button::cancel) return;
-        if (input==Button::none && !panel.transition.remaining && panel.transition.touch==Button::none) {
+        if (input==Button::none && !panel.transition.remaining && panel.transition.inputWait<=1 &&
+            panel.transition.touch==Button::none) {
             auto& list=panel.list;
             const auto before=list.start(),cursor=list.cursor;
             const bool browsing=panel.navigation.browsing;
@@ -537,7 +542,7 @@ void updateRecords() {
             if (commit && list.cursor<list.count) {
                 const unsigned song=list.ids[list.cursor];
                 if (song!=currentSong && outdoor::registeredSong(songLibrary(inv),song)) {
-                    if (musicSource) stopSelectedRecord();
+                    if (musicSource) fadeSelectedRecord();
                     panel.autoplay=song;
                     panel.transition.selected=true;
                 }
@@ -578,7 +583,7 @@ void updateRecords() {
         }
         if (change || key==Button::stop) {
             if (musicSource) {
-                stopSelectedRecord();
+                fadeSelectedRecord(!change);
                 if (!change) event=MusicOff;
             }
         } else if (key!=Button::back) {

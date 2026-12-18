@@ -86,7 +86,8 @@ struct RecordRepeat {
     }
 };
 // Poll once per game update. Touch selection has a longer transition
-// when the previous row must fade out first. A close cancels queued work.
+// when the previous row must fade out first. A committed transition
+// owns its countdown even if B or Close is pressed during a fade.
 struct RecordTransition {
     RecordButton pending=RecordButton::none;
     RecordButton touch=RecordButton::none;
@@ -94,6 +95,8 @@ struct RecordTransition {
     RecordButton highlight() const { return inside ? touch : pending; }
     unsigned remaining=0;
     bool selected=false;
+    unsigned inputWait=0;
+    bool closeAfterSong=false;
     bool fadingRow() const {
         return selected && (pending==RecordButton::random ? remaining==6 :
                             pending>=RecordButton::firstRow && remaining==7);
@@ -105,7 +108,7 @@ struct RecordTransition {
         released=false;
         // Back can interrupt the main list. A and B in a dialog
         // never override a button already held with the stylus.
-        if (key==B::back) {
+        if (key==B::back && (touch==B::none || contact!=B::none)) {
             touch=B::none;
             inside=false;
         } else if (touch!=B::none) {
@@ -126,11 +129,19 @@ struct RecordTransition {
     }
     RecordButton poll(RecordButton key,bool playing,RecordButton contact=RecordButton::none) {
         using B=RecordButton;
+        // A row tap can be followed by B on the very next update.
+        // The room queues that close behind the song, never in place
+        // of it. Later presses are ignored through the busy interval.
+        if (inputWait && --inputWait) {
+            if (inputWait==23 && key==B::back && pending>=B::firstRow)
+                closeAfterSong=true;
+            if (!remaining && (inputWait>1 || contact!=key)) return B::none;
+        }
         const bool track=!remaining && (key==B::close || key==B::eject || key==B::add || key==B::random ||
                          key>=B::firstRow || (key==B::stop && (playing || selected)));
         bool released;
         key=onRelease(key,contact,track,released);
-        if (pending!=B::back && (key==B::back || key==B::close)) {
+        if (!remaining && (key==B::back || key==B::close)) {
             pending=B::back;
             remaining=23;
             return B::none;
@@ -139,17 +150,25 @@ struct RecordTransition {
             if (--remaining) return B::none;
             key=pending;
             pending=B::none;
+            if (closeAfterSong) {
+                closeAfterSong=false;
+                pending=B::back;
+                remaining=selected ? 24 : 30;
+            }
             return key;
         }
         if (key==B::stop) {
             if (!playing && !selected) return B::none;
+            if (released && playing) inputWait=12;
             pending=playing ? B::stop : B::play;
             remaining=playing ? (released ? 5 : 10) : (released ? 6 : 11);
         } else if (key==B::random && released) {
             pending=key;
+            inputWait=24;
             remaining=selected ? 16 : 10;
         } else if (key>=B::firstRow) {
             pending=key;
+            if (released) inputWait=24;
             remaining=selected ? 17 : 11;
         } else return key;
         return B::none;
@@ -193,7 +212,9 @@ struct Playlist {
             if (n==current) cursor=count;
             ids[count++]=uint8_t(n);
         }
-        reveal();
+        // Reopening places the current song at the top unless there
+        // are too few songs left to fill the four visible rows.
+        first=cursor<limit() ? cursor : limit();
     }
     void afterRemoval(const uint32_t* library,unsigned current) {
         const auto previous=first;

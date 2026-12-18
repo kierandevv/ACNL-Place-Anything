@@ -144,6 +144,45 @@ Across 12 paired runs the source item, track, sequence state, handle presence an
 
 The first mechanical loop cue remains position-sensitive during release. R690–692 used the floor and table coordinates above. Outdoors it remained attached four updates longer during a song change and six longer after pickup of a record player. R693–695 repeated the inputs with the indoor listener at (240,367) when detaching the source. The left placement was (208,336), (176,336) or (240,336) respectively. All six control pairs then matched the cue for the entire comparison. This agrees with the [fixed indoor reference used during detachment](stereo-mix.md#selector-timing-and-stopping-a-song). The reader reports off-reference release differences and rejects differences during steady playback or at the reference position. Audible differences have not been measured.
 
+## Streaming and interrupted changes
+
+A saved song belongs to one placement even while that placement is outside the active area. The sequence handle belongs to a loaded actor. Leaving the area should stop the handle and restore the town theme. Returning should recover the selection. Selecting a song on a distant stereo moves ownership to it. Stop, picking up the playing source and ejecting the selected disc remain explicit ways to end playback.
+
+R816 exposed a gap between the fade and the next load. Two of four forced jumps removed the source after the old track stopped at 1246 but before the replacement at 1253. Both saved selections became zero. R818 also reproduced the loss by pressing B during that gap without moving the player.
+
+The selector now fades the old sequence without clearing the placement when replacing a song. This applies to song rows, Shuffle, the D-pad and automatic playback after registration. The saved owner changes only when the new selection passes the service, item and actor checks. An interrupted replacement therefore keeps the last accepted song. This uses the existing layout and requires no new save field.
+
+### Distant groups
+
+R815–816 and R843–844 used two placements in different streaming areas. Display 2C46 facing north at (1296,1007). At 320 move to (2736,1743) and Display 2CFE from 460. Return at 750. Open the first player at 930 and select song 0 at 1040, except D uses Shuffle. The library contains songs 0 and 3.
+
+- R843 repeats R815. Close at 1150 and jump to the second player at 1260. B leaves it alone. A and C select song 3 there at 1560. D selects Shuffle. Visit the first, second, first and second areas at 1850, 2160, 2460 and 2730. The inactive stereo stayed silent in all four runs.
+- R844 repeats R816. Tap the second row at 1230 and change areas at 1244, 1249, 1254 or 1259 in B, A, D and C. This forced movement stresses unload during the selector. Normal input keeps the player standing. Return at 1630. The early two kept song 0. The later two had accepted song 3. Leave at 1990, play song 0 at the second stereo at 2260, then return to the first and second areas at 2480 and 2720. Every sample from 1200 onward had one saved owner.
+
+### House visits while the town theme fades
+
+R824 and R845 used 2C46. B plays song 0, A shuffles, D stops after starting and C switches to song 3. Close at 620. Move to the house door at 650 and 1331, then walk through it. Both times the door action started during the theme return on the three playing routes. The theme rose from 0.1875 to 1 over 30 updates, with no restart or overshoot. D stayed at 1. Neither room visit retained the outdoor playback handle. After each exit, approach the stereo at 1030 and 1711. The playing cases resumed their saved songs and shuffle mode. The stopped case stayed silent.
+
+These are isolated, muted EUR Welcome amiibo 1.5 Hardware32 runs. Each measures the game's state and theme fader. They do not establish audible balance or persistence through a cold boot. The timed movement and forced jumps are private diagnostics. No test here saves.
+
+### Rapid track changes and close timing
+
+The selector now separates the playback request from the time at which another command is accepted. On a row change, the old song fades 11 updates after release and the new one loads at 18. A second song tap can begin at 23 and B can close at 24. Pressing B exactly one update after a song row release queues the close, returning to idle at 42 without interrupting playback. Shuffle also accepts B at 24, without the early queued close. Stop accepts B at 12. Reopening places the current song in the top row where possible, clamping to the final four rows near the end.
+
+Use the [navigation trace](#reading-the-navigation-captures) for these comparisons. B and A run 2C46. D and C run 2CFE. Distribute consecutive offsets across B, A, D and C. The indoor and outdoor reach use action 98 and 196 respectively. Compare action duration and transitions on every sample. Random selections must be registered, stable during playback and paired with the shuffle flag.
+
+- R817 and R840 press B at 5, 10, 12 or 16 after the second song release at 655. R830 and R836 cover 0–3. R833 and R839 try a third song at 20–23. R818 was the original failed outdoor run.
+- R823 and R834 alternate the first two visible songs. Start at 600, repeat every 250 updates for eight trials and press B 10–41 updates after release. Reopen at offset 120 when idle. R825 and R835 close and reopen on songs 0, 1, 45 and 90. The first visible songs on reopening were 0, 1, 45 and 87.
+- R826–829 start eight trials at 400 spaced by 450 updates. Select a song or Shuffle at the start, Stop at 180 and try to close at 270 if still open. Reopen at 335. R826 and R828 press B 1–32 updates after releasing the song or Shuffle, reopening at 85 if idle. R827 presses B after Stop. R829 tries a second row after the first. Use the same timings on the outdoor runs R846–849.
+
+### Replaying the fade checks
+
+Run `python tools/compare_fades.py A B C D` on the four private Vapecord folders. For the 3,200-update group traces use 16 little-endian words per sample. Record player X, update, pocket 12, room, manager song, playback state, actor mask, handle, first and second layout items, both layout songs, source index, shuffle flag, player action and town theme target as float bits. The house route substitutes visit count for the second item and current theme level for the second song. Exclude loading frames from the house driver.
+
+Three original outdoor trials entered action 15 directly from idle where the reference started a reach. R846 D diverged at 3186, R847 A at 3436 and R848 C at 2736. These remain failures in the default checker. Use `--repeat-only` to separate the later diagnostic runs. R850–851 and R854–856 reuse the respective input schedules and log facing and position in place of the menu number. The diagnostic driver has no changes to movement or input priority. The original traces do not identify what intercepted A.
+
+The full comparison matched 53 of 56 paired runs, including 20 additional long diagnostic comparisons that all passed. In the repeat traces, word 3 packs X and Z displacement from the approach point as two signed bytes, then the high byte of yaw and the facing slot. R854–856 also requested a screen capture if a new press skipped directly to action 15. No such transition recurred. Do not infer that an NPC caused it or that it is fixed. Reproduce with a pre-input history of native target and dialogue state before changing interaction priority.
+
 ## Shuffle, pickup and a second player
 
 R696 used two private generation 16 town copies. Both started with 32 active placements, songs 0 and 3 registered, the guide dismissed and pocket 12 empty. On Q, 2C46 at (40,27) was playing song 0 and 2CFE at (43,27) was silent. R swapped the models and played song 3 at (40,27). The second stereo was installed in place of the existing record 5 in the fixture and the corresponding dresser reservation was updated before boot. The game performed the saves.

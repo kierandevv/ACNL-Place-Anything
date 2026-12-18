@@ -59,7 +59,14 @@ int main() {
         assert(transition.fadingRow()==(i==10));
     }
     assert(transition.poll(B::none,false)==B::firstRow);
-    assert(transition.poll(B::firstRow,true)==B::none);
+    for (auto close : {B::back, B::close}) {
+        for (unsigned offset=1;offset<=17;++offset) {
+            assert(transition.poll(B::firstRow,true)==B::none);
+            for (unsigned t=1;t<=17;++t)
+                assert(transition.poll(t==offset ? close : B::none,true)==
+                       (t==17 ? B::firstRow : B::none));
+        }
+    }
     command(B::close,true,23,B::back);
     command(B::back,false,23,B::back);
     for (B key : {B::firstRow, B::stop, B::close, B::random}) {
@@ -86,6 +93,35 @@ int main() {
         drag.poll(key,true,key);
         drag.poll(B::back,true,key);
         assert(drag.touch==B::none && drag.pending==B::back);
+    }
+    // R823 and R826–829. B immediately after a row queues a close
+    // after the song request. Later taps and keys have distinct cutoffs.
+    for (B target : {B::firstRow,B::random,B::stop}) {
+        for (bool playing : {false,true}) {
+            if (target==B::stop && !playing) continue;
+            for (unsigned offset=0;offset<=32;++offset) {
+                RecordTransition gesture;
+                gesture.selected=playing;
+                gesture.poll(target,playing,target);
+                const unsigned ready=target==B::stop ? 12 : 24;
+                const unsigned request=target==B::stop ? 5 :
+                    (playing ? 17 : 11)-unsigned(target==B::random);
+                const unsigned close=offset>=ready ? offset+23 :
+                    offset==1 && target==B::firstRow ? 41 : 0;
+                for (unsigned t=0;t<62;++t) {
+                    const B key=gesture.poll(t==offset ? B::back : B::none,playing);
+                    assert(key==(t==request ? target : close && t==close ? B::back : B::none));
+                }
+            }
+        }
+    }
+    for (unsigned delay : {22u,23u,24u}) {
+        RecordTransition gesture;
+        gesture.poll(B::firstRow,false,B::firstRow);
+        gesture.poll(B::none,false);
+        for (unsigned tick=1;tick<delay;++tick) gesture.poll(B::none,true);
+        gesture.poll(B::firstRow,true,B::firstRow);
+        assert((gesture.touch==B::firstRow)==(delay>=23));
     }
     for (B key : {B::add, B::eject}) {
         RecordTransition tap;
@@ -154,6 +190,7 @@ int main() {
         for (unsigned i=0;i<n;++i) {
             panel.open(bits,i);
             assert(panel.cursor==i);
+            assert(panel.start()==(i<panel.limit() ? i : panel.limit()));
             for (unsigned seed=0;seed<2*n;++seed) {
                 const auto id=panel.choose(B::random,i,seed);
                 assert(id<n && (n==1 || id!=i));
