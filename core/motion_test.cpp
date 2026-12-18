@@ -5,12 +5,24 @@
 
 using namespace outdoor;
 int main() {
-    for (bool top:{false,true}) {
+    // Indoor desktop TV diagonally ahead, from the Y press to the
+    // last rotation update. The tabletop item disappears at +11.
+    uint16_t yaw=32768;
+    for (int angle:{31840,31015,30282,29630,29050,28535,28077,27670,27308,26986,
+                   26700,26444,26188,25932,25676,25420,25164,24908,24652,24410}) {
+        yaw=pickupYaw(yaw,24410);
+        assert(yaw==angle);
+        assert(pickupYaw(uint16_t(-yaw),uint16_t(-24410))==uint16_t(-pickupYaw(yaw,24410)));
+    }
+    assert(pickupYaw(65535,12)==12 && pickupYaw(20,65520)==65520);
+    assert(pickupYaw(65530,300)==250 && pickupYaw(250,300)==300);
+
+    for (auto expected:{Motion::pickup,Motion::pickupTop,Motion::pickupFar}) {
         PocketSound cue{};
-        const unsigned frame=top?23:21;
-        const auto clip=uint16_t(pickupClip(top));
+        const unsigned frame=expected==Motion::pickup?21:23;
+        const auto clip=uint16_t(expected);
         assert(!cue.due(7,196,clip,frame));
-        cue.top=top;
+        cue.expected=expected;
         cue.player=7;
         for (unsigned t=0;t<28;++t) assert(cue.due(7,196,clip,t)==(t==frame));
         assert(!cue.due(7,196,clip,frame));
@@ -159,15 +171,21 @@ int main() {
         }
         assert(d.finished());
     }
-    assert(pickupStep(3,196,166,2,true)==Cue::wait);
-    assert(pickupStep(4,196,166,3,true)==Cue::wait);
-    assert(pickupStep(5,196,166,4,true)==Cue::take);
-    assert(pickupStep(4,196,37,3,true)==Cue::cancel);
-    assert(pickupStep(4,196,166,3,false)==Cue::cancel);
+    assert(pickupClip(false,true)==Motion::pickup);
+    assert(pickupClip(true,true)==Motion::pickupFar);
+    assert(pickupStep(4,196,167,3,Motion::pickupFar)==Cue::wait);
+    assert(pickupStep(5,196,167,4,Motion::pickupFar)==Cue::take);
+    assert(pickupStep(5,196,166,4,Motion::pickupFar)==Cue::cancel);
+    assert(pickupStep(5,196,167,4,Motion::pickupTop)==Cue::cancel);
+    assert(pickupStep(3,196,166,2,Motion::pickupTop)==Cue::wait);
+    assert(pickupStep(4,196,166,3,Motion::pickupTop)==Cue::wait);
+    assert(pickupStep(5,196,166,4,Motion::pickupTop)==Cue::take);
+    assert(pickupStep(4,196,37,3,Motion::pickupTop)==Cue::cancel);
+    assert(pickupStep(4,196,166,3)==Cue::cancel);
     assert(pickupStep(2,196,37,1)==Cue::take);
     assert(pickupStep(1,6,12,88)==Cue::wait);
     assert(pickupStep(1,196,37,0)==Cue::take);
-    assert(pickupStep(1,196,166,0,true)==Cue::wait);
+    assert(pickupStep(1,196,166,0,Motion::pickupTop)==Cue::wait);
     assert(pickupStep(7,196,37,6)==Cue::take);
     assert(pickupStep(7,196,168,6)==Cue::cancel);
     assert(pickupStep(7,6,37,6)==Cue::cancel);

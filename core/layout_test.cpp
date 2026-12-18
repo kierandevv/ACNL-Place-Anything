@@ -288,7 +288,11 @@ int main() {
         auto shape=[](const uint32_t* id)->unsigned {
             return *id==0x2D31 ? 1 : *id==0x2E71 ? 2 : 0;
         };
-        assert(stack.topAt(23,65,68,shape)==0 && stack.topAt(23,64,68,shape)==1);
+        bool hasChildren=false;
+        assert(stack.topAt(23,65,68,shape,&hasChildren)==0 && hasChildren);
+        assert(stack.topAt(23,64,68,shape)==1);
+        assert(stack.topAt(23,64,69,shape,&hasChildren)==layoutSlots && hasChildren);
+        assert(stack.topAt(22,64,69,shape,&hasChildren)==layoutSlots && !hasChildren);
         stack.carry(23,{1,64,68,2,1,2},{1,65,68,2,1,3},shape);
         assert(stack.topAt(23,65,68,shape)==0 && stack.topAt(23,65,69,shape)==1);
         stack.carry(23,{1,65,68,2,1,3},{1,65,69,2,1,3},shape);

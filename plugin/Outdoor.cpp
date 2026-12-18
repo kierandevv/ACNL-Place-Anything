@@ -105,7 +105,13 @@ enum Step : u32 { ModuleRequested=1, ManagerRequested=2, Sized=4, ScanSkipped=8,
 struct PickupCue {
     u32 player=0,actor=0;
     unsigned index=0,frames=0;
+    outdoor::Motion expected=outdoor::Motion::pickup;
 } pickupCue;
+struct PickupTurn {
+    u32 player=0;
+    u16 target=0,yaw=0;
+    outdoor::Motion clip=outdoor::Motion::pickup;
+} pickupTurn;
 outdoor::PocketSound pocketSound{};
 Hook pushSoundHook, pullSoundHook;
 // A table drives its child's updates until state 6 finishes.
@@ -346,6 +352,7 @@ const StageInfo* moduleInfo(u32 stage) {
     switchActor=0;
     walkMotion={};
     pocketSound={};
+    pickupTurn={};
     pickupCue=PickupCue{};
     entryFade=false;
     loading=stage==0;
@@ -941,6 +948,7 @@ bool profile() {
         guard(0x68D474,0xE5C6191C) &&
         guard(0x68D48C,0xE5C6891F) &&
         guard(0x570420,0xE92D4070) &&
+        guard(0x571A18,0xE92D4070) && guard(0x571A30,0xEBFFE46E) &&
         guard(0x5738CC,0xE59035F0) && guard(0x5742BC,0xE92D41F0) &&
         guard(0x574570,0xE92D41F0) && guard(0x5747E8,0xED840A00) &&
         guard(0x57046C,0x15C545F8) &&
@@ -2114,6 +2122,11 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
         shrinking.actor=actor;
         shrinking.slot=child;
         shrinking.parent=linked ? parent : 0;
+        // The tabletop cue arrives after the support has updated its
+        // children. Run the first shrink step on the transfer tick.
+        if (linked && *reinterpret_cast<const u8*>(actor+0x5F8)==6 &&
+            *reinterpret_cast<const float*>(actor+0x2EC)==1.f)
+            reinterpret_cast<void(*)(u32)>(0x571A18)(actor);
     } else {
         if (linked) unlinkChild(parent,child);
         reinterpret_cast<void(*)(u32)>(0x51FBA4)(actor);
@@ -2550,7 +2563,7 @@ bool input(u32 player) {
 
 // Only the outdoor RequestPickUpAt call from TryStartPickUp. The original
 // path owns all other items, players, tools and check-only requests.
-int pickupTarget(u32 player) {
+int pickupTarget(u32 player,bool& far) {
     outdoor::Target ahead{};
     if (!liveActors.occupied || (progress.load()&15)!=15 || !inTown() ||
         player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
@@ -2559,31 +2572,49 @@ int pickupTarget(u32 player) {
     const int x=cell>>16,z=cell&65535;
     const auto pos=reinterpret_cast<const float*>(player+0x14);
     const u16 yaw=*reinterpret_cast<const u16*>(player+0x2E);
-    bool emptyFront=false;
-    return outdoor::pickupNear(x,z,pos[0],pos[2],yaw,[&](int tx,int tz,unsigned step,float squared) {
+    int support=-1,blocked=-1;
+    const int nearSlot=outdoor::pickupNear(x,z,pos[0],pos[2],yaw,[&](int tx,int tz,unsigned step,float squared) {
         const int floor=previews.cells.slotAt(tx,tz);
+        // A far corner can be within its own 81.6-unit reach while
+        // the intervening cell lies just outside the 49.6-unit radius.
+        if (!step) support=floor;
         if (floor>=0 && outdoor::pickupRange(squared,true)) {
             // Preserve native pickup on an occupied front tile.
-            if (emptyFront && !clearGround(reinterpret_cast<void*>(Game::GetCurrentMap()),ahead.x,ahead.z))
+            if (step && support<0 && !clearGround(reinterpret_cast<void*>(Game::GetCurrentMap()),ahead.x,ahead.z))
                 return -2;
-            const auto child=layout.topAt(recordIndex[floor],tx,tz,surfaceShape);
+            bool loaded=false;
+            const auto child=layout.topAt(recordIndex[floor],tx,tz,surfaceShape,&loaded);
             if (child!=layoutSlots) {
                 const int slot=liveSlot(child);
                 return slot<0 ? -2 : slot;
+            }
+            // A loaded table cannot be taken. Search the other near
+            // cells before reaching over it, keeping the base for feedback.
+            if (loaded) {
+                if (!step) blocked=floor;
+                return -1;
             }
             if (outdoor::pickupRange(squared,false) &&
                 (tx==x || tz==z || reinterpret_cast<bool(*)(int,int,int,int)>(0x69168C)(x,z,tx,tz)))
                 return floor;
         }
-        if (!step) emptyFront=floor<0;
         return -1;
     });
+    if (nearSlot!=-1 || support<0) return nearSlot;
+    int tx,tz;
+    if (!outdoor::pickupAcross(x,z,ahead,pos[0],pos[2],tx,tz) ||
+        !previews.cells.get(support)->covers(tx,tz)) return blocked;
+    const auto child=layout.topAt(recordIndex[support],tx,tz,surfaceShape);
+    if (child==layoutSlots) return blocked;
+    far=true;
+    return liveSlot(child);
 }
 
 bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     using Native=bool(*)(u32,int,int,u32,u32,u32);
     auto original=reinterpret_cast<Native>(0x66055C);
-    const int i=pickupTarget(player);
+    bool far=false;
+    const int i=pickupTarget(player,far);
     if (i<0) return original(player,x,z,a,b,checkOnly);
     if (checkOnly) return true;
     if (topMotion.actor || grip.actor) { event=WaitForActor; return true; }
@@ -2600,7 +2631,15 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
         event=result==outdoor::Return::full ? PocketsFull : Changed;
         return true;
     }
-    if (playMotion(player,outdoor::pickupClip(requests[i].layer!=0))) {
+    const auto clip=outdoor::pickupClip(requests[i].layer!=0,far);
+    if (playMotion(player,clip)) {
+        // Capture the model centre before removing the actor. Its pivot
+        // can be a different tile after turning a rectangular piece.
+        const auto pos=reinterpret_cast<const float*>(player+0x14);
+        const float dx=*reinterpret_cast<const float*>(actor+0x554)-pos[0];
+        const float dz=*reinterpret_cast<const float*>(actor+0x574)-pos[2];
+        pickupTurn={player,playerDirection(dx,dz),*reinterpret_cast<const u16*>(player+46),clip};
+        pickupCue.expected=clip;
         pickupCue.player=player;
         pickupCue.actor=actor;
         pickupCue.index=i;
@@ -2634,10 +2673,11 @@ void finishPickup() {
     }
     // Action 196 is shared by every StartAnimation request. Check the
     // actual clip and its frame so a replacement action cannot take an item.
+    const auto expected=pickupCue.expected;
     const auto cue=outdoor::pickupStep(++pickupCue.frames,
         *reinterpret_cast<const u8*>(player+0x1A9),
         *reinterpret_cast<const u16*>(player+0x8CA),
-        *reinterpret_cast<const u32*>(player+0x153C),requests[i].layer!=0);
+        *reinterpret_cast<const u32*>(player+0x153C),expected);
     if (cue==outdoor::Cue::wait) return;
     pickupCue=PickupCue{};
     if (cue!=outdoor::Cue::take) return;
@@ -2647,7 +2687,7 @@ void finishPickup() {
         return;
     }
     pocketSound.player=player;
-    pocketSound.top=requests[i].layer!=0;
+    pocketSound.expected=expected;
     retire(i,actor,true);
     layout.pieces[recordIndex[i]]={};
     stream.invalidate();

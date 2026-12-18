@@ -944,7 +944,7 @@ A short press on a seat now plays the grip. The native walk-up can seat the play
 
 In R194 a tap on 2E51 returned from 159 to idle. Walking north then reached clip 171 at tick 1927 and seated clip 174 at 1952, centered at (2736,1712). The resident stood up toward the south and Y returned the chair. Repeat with side, corner, blocked and non-cardinal approaches before signing off the full seat catalog.
 
-The EUR WA StartAnimation path writes action 196 at 0x64CCDC and resets its frame counter before returning. Check the action, requested clip, resident and actor at that point for floor pickups. The earlier service-only check missed frame zero. The captain’s seat and desktop TV now shrink over updates 1–7. On the TV the recorded scale in thousandths was 857, 714, 571, 428, 285, 142, 0 in both rooms. The visible player clip still reads 12 on update 1 and 37 on update 2. The tabletop cue still waits for frame 3 of requested clip 166. A full-pocket Y request left the tabletop TV in place.
+The EUR WA StartAnimation path writes action 196 at 0x64CCDC and resets its frame counter before returning. Check the action, requested clip, resident and actor at that point for floor pickups. The earlier service-only check missed frame zero. The captain’s seat and desktop TV now shrink over updates 1–7. On the TV the recorded scale in thousandths was 857, 714, 571, 428, 285, 142, 0 in both rooms. The visible player clip still reads 12 on update 1 and 37 on update 2. At that stage the tabletop cue waited for frame 3 of requested clip 166. See the later [frame-aligned comparison](table-pickup.md) for clips 166 and 167 and the current transfer and shrink timing. A full-pocket Y request left the tabletop TV in place.
 
 ### Player pose comparison (EUR WA, R194–196)
 

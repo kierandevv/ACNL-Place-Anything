@@ -28,9 +28,11 @@ struct Layout {
         return kind<=2 && footprint(p.item,kind,p.x,p.z,p.rotation,-1,-1,out);
     }
 
-    unsigned topAt(unsigned slot,int x,int z,ShapeOf shape) const {
+    unsigned topAt(unsigned slot,int x,int z,ShapeOf shape,bool* loaded=nullptr) const {
+        if (loaded) *loaded=false;
         for (unsigned i=0;i<layoutSlots;++i) {
             if (pieces[i].support!=slot+1) continue;
+            if (loaded) *loaded=true;
             acnl_outdoor::Placement b{};
             if (upperBounds(i,shape,b) && b.covers(x,z)) return i;
         }

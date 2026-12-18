@@ -164,6 +164,13 @@ int main() {
         assert(t.x+opposite.x==80 && t.z+opposite.z==80);
         assert((t.rotation+2)%4==opposite.rotation);
     }
+    int tx,tz;
+    assert(pickupAcross(40,40,front(40,40,0x8000),1296,1296,tx,tz));
+    assert(tx==40 && tz==38);
+    assert(pickupAcross(40,40,front(40,40,0x4000),1281,1280,tx,tz));
+    assert(tx==42 && tz==40);
+    assert(pickupAcross(40,40,front(40,40,0x4000),1280,1280,tx,tz));
+    assert(!pickupAcross(40,40,front(40,40,0x6000),1296,1296,tx,tz));
     assert(pickupRange(48*48,false) && !pickupRange(48*48+1,false));
     assert(pickupRange(49*49,true) && !pickupRange(50*50,true));
     assert(pickupRange(36*36+31*31,false) && !pickupRange(37*37+31*31,false));

@@ -44,15 +44,16 @@ def capture(rows, approach, sign):
 def report(house, town, output):
     writer = csv.writer(output, lineterminator='\n')
     writer.writerow(('start x', 'start z', 'yaw', 'house x', 'house z', 'town x', 'town z',
-                     'house pickup', 'town pickup'))
+                     'house pickup', 'town pickup', 'yaw differences'))
     failed = False
     for sign, left, right in zip((1, -1), house, town, strict=True):
         for approach, a, b in zip(GRID, blocks(left.read_bytes()), blocks(right.read_bytes()), strict=True):
             h, hx, hz = capture(a, approach, sign)
             t, tx, tz = capture(b, approach, sign)
             x, z, yaw = approach
-            writer.writerow((sign*x, z, yaw, hx, hz, round(tx, 4), round(tz, 4), int(h), int(t)))
-            failed |= h != t
+            turns = sum(r[5] != s[5] for r, s in zip(a[272:372], b[272:372]))
+            writer.writerow((sign*x, z, yaw, hx, hz, round(tx, 4), round(tz, 4), int(h), int(t), turns))
+            failed |= h != t or turns != 0
     return int(failed)
 
 

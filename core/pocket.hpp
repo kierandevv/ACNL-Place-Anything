@@ -187,6 +187,14 @@ inline bool pickupRange(float squared,bool upper) {
     return squared<=radius*radius;
 }
 
+// The fifth Y probe can only reach the upper layer of the same table.
+inline bool pickupAcross(int x,int z,const Target& frontCell,float px,float pz,int& tx,int& tz) {
+    tx=2*frontCell.x-x;
+    tz=2*frontCell.z-z;
+    const float dx=tx*32+16-px,dz=tz*32+16-pz;
+    return dx*dx+dz*dz<=81.6f*81.6f;
+}
+
 // Bit 3 in ItemIndoor byte 4 restricts use to the furniture's front.
 // Use the placement yaw convention so both cells of a wide front work.
 inline bool interactionSide(uint8_t flags,uint8_t rotation,uint16_t yaw) {

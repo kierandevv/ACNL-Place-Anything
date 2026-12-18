@@ -5,7 +5,8 @@
 
 namespace outdoor {
 enum class Motion : uint16_t {
-    reaction=619, pickup=37, hold=159, pullBegin=160, pull=161, pushBegin=162, push=163, left=164, right=165, pickupTop=166
+    reaction=619, pickup=37, hold=159, pullBegin=160, pull=161, pushBegin=162, push=163, left=164, right=165,
+    pickupTop=166, pickupFar=167
 };
 // EUR WA action 100/102 lasts six updates before entering 101/103.
 constexpr unsigned windupFrames=6, slideFrames=25;
@@ -186,28 +187,40 @@ inline unsigned settledFrames(unsigned frames,unsigned age) {
 inline unsigned storageRequestAge(DrawerMotion motion) {
     return motion.frames+(motion.clip==183);
 }
+// ModuleIndoor updates the facing on each pickup tick. Turn on the
+// shortest arc and stop exactly on the target, including across yaw zero.
+inline uint16_t pickupYaw(uint16_t current,uint16_t target) {
+    const int delta=int16_t(target-current);
+    const int distance=delta<0 ? -delta : delta;
+    if (distance<=256) return target;
+    const int step=distance/9;
+    const int turn=step<256 ? 256 : step;
+    return uint16_t(current+(delta<0 ? -turn : turn));
+}
 enum class Cue { wait, take, cancel };
-inline Motion pickupClip(bool top) { return top ? Motion::pickupTop : Motion::pickup; }
+inline Motion pickupClip(bool top,bool far=false) {
+    return !top ? Motion::pickup : far ? Motion::pickupFar : Motion::pickupTop;
+}
 
-inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,bool top=false) {
+inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,Motion expected=Motion::pickup) {
     if (age>18) return Cue::cancel;
-    if (action!=196 || clip!=uint16_t(pickupClip(top)))
+    if (action!=196 || clip!=uint16_t(expected))
         return age<=2 ? Cue::wait : Cue::cancel;
     if (frame>6) return Cue::cancel;
     // The first live tabletop shrink handle coincides with player frame 4.
-    return top && frame<4 ? Cue::wait : Cue::take;
+    return expected!=Motion::pickup && frame<4 ? Cue::wait : Cue::take;
 }
 // ModuleIndoor tests animation frame 20 for the floor and 22 for a
 // tabletop. Arm only after the actual inventory transfer succeeds.
 struct PocketSound {
     uint32_t player=0;
-    bool top=false;
+    Motion expected=Motion::pickup;
     bool due(uint32_t current,uint8_t action,uint16_t clip,unsigned frame) {
         if (!player) return false;
-        const bool same=player==current && action==196 && clip==uint16_t(pickupClip(top));
+        const bool same=player==current && action==196 && clip==uint16_t(expected);
         // This update runs after the player counter advances. The next
         // sample sees 21/23 just like the native pickup action.
-        const unsigned contact=top?23:21;
+        const unsigned contact=expected==Motion::pickup?21:23;
         if (same && frame<contact) return false;
         player=0;
         return same && frame==contact;

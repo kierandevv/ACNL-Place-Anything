@@ -8,6 +8,7 @@ import compare_reach as audit
 import compare_distance as grid
 import compare_drag as drag
 import compare_pickup as pickup
+import compare_table_pickup as table
 import compare_walkup as walk
 import compare_wide as wide
 import replay_reach as replay
@@ -31,6 +32,24 @@ def trial():
 
 
 class ApproachTests(unittest.TestCase):
+    def test_far_pickup_window(self):
+        rows = [[0]*16 for _ in range(100)]
+        for t, r in enumerate(rows):
+            r[2] = 0x7ffe if t < 4 else 0x2ba3
+            r[4] = 167 if 2 <= t < 32 else 12
+            r[13] = 101 if t < 11 else 0
+            r[14] = bits(max(0, min(1, (10-t)/7)))
+            r[15] = 2048 if t < 4 else 0
+        def check():
+            table.check(rows, 0, 0x2ba3, 167, 13, True)
+        check()
+        for t, k, bad in ((2, 4, 166), (4, 2, 0x7ffe), (4, 14, bits(1)), (11, 13, 101)):
+            old = rows[t][k]
+            rows[t][k] = bad
+            with self.assertRaises(ValueError):
+                check()
+            rows[t][k] = old
+
     def test_pickup_window(self):
         rows = [[0x2a6c, t, 0x7ffe, 6, 12, 32768, bits(240), bits(368), 0, 123,
                  bits(272), bits(399), 2, 0, 0, 2048 if 272 <= t < 276 else 0]

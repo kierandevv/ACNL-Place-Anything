@@ -1,0 +1,13 @@
+layout,item,player clip,transfer update,scale samples
+direct,2F28,166,4,7
+direct,2BA3,167,4,7
+direct,29F0,37,1,7
+diagonal,2F28,166,4,7
+diagonal,2BA3,167,4,7
+diagonal,29F0,37,1,7
+near,2D31,166,4,7
+near,29F0,37,1,
+far,2D31,167,4,7
+far,29F0,37,1,
+east,2BA3,167,4,7
+west,2BA3,167,4,7
