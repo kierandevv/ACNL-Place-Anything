@@ -62,3 +62,28 @@ R1651 and R1652 repeated the two schedules in eight isolated EUR WA profiles eac
 Only count an active walk with an updated target and at least one unit of net movement during the stand. Five more initial exits succeeded without meeting that movement threshold. In R1652 C the player stood on retry. In D the walker stopped at X 1323.91, Z 1008.28, still within the 31.5-unit margin on both axes. Both attempts played refusal 127. Y left the occupied stool in place. All 15 successful exits ended in pickup and cleared the reservation by update 857.
 
 Use the [seat trace checker](floor-sweep.md#villagers-in-the-way) with the same profile order. In these two runs word 5 is the landing reservation width, 6 counts redirected goals, 7 and 10 are villager X and Z as float bits and 8 identifies the villager. The earlier 76 house and town pairs are historical controls. These tests do not establish behaviour for scripted movement or another resident sharing a seat.
+
+## Crossing during bed exits, throws and pushes
+
+The following EUR Welcome amiibo 1.5 Azahar trials use eight muted, disposable profiles. Place one live villager beside the target at the start of each test window and supply a temporary goal on the opposite side during ordinary walk updates. Leave the native movement, collision and animation enabled. Count a moving case only when the walk hook ran and the actor moved at least one unit during the measured interval. A crossing after release requires positions beyond both edges and a sample within three units of the centre.
+
+### Getting out of bed
+
+R1658 and R1660 use the northward setup from [villagers and bed exits](floor-sweep.md#villagers-and-bed-exits). Send a walker across the target at 715 as the player gets up. The double bed far exit includes a roll. Hold the stick away from the bed from 785 through 824. Repeat the crossing at 850. R1660 waits up to 480 polls for a recent walk before starting each window.
+
+All 16 stand animations reserved the landing at 716 and released it at 787, one update after walking began. Thirteen had active walks during stand-up. The closest of these came within 31.75 units of the player. Maximum horizontal drift through the idle interval was under 0.02 units. Four R1658 and all eight R1660 walkers crossed the released tile. Each test collected the bed after walking away.
+
+### Throw and push
+
+Use 29EF, 2A6A, 2F8D and 2E51 with a walker from west and east on each. Display at (1296,976). Start the crossing at 397 in R1659 and R1661 or 398 in R1662 and R1663. Growth starts at 444. Hold A at 620 and push north at 650. Aim at the old tile again from 648 or 657 respectively. Check both occupied cells through the slide from 657 to 679. Probe the old tile again at 790. In R1663 move the player three tiles south of the old position at 740 to separate furniture clearance from ordinary player collision. Collect the piece at its new position with Y at 1080.
+
+| Run | Active throws | Active pushes | Crossed old cell afterwards |
+|---|---:|---:|---:|
+| R1659 | 6 | 3 | 3 |
+| R1661 | 3 | 5 | 3 |
+| R1662 | 6 | 7 | 2 |
+| R1663 | 5 | 6 | 8 |
+
+R1659 B and Z entered action 15 on A. The piece stayed placed and neither case counts as a push. In R1661 V the approaching walker moved inside the 31.5-unit clearance margin at 398. Display was refused and the item stayed in pockets. The other 29 pushes completed with clip 162 followed by 163 and successful pickup. In R1664 repeat the westbound stool throw alone, selecting a walker during 398–435. Four of eight trials had active walks and all eight returned the stool to pockets. Across runs all eight setups had an active walk in each measured phase. These tests cover one-cell northward pushes on flat ground.
+
+Run `python tools/compare_villager_crossings.py A B C D U V Y Z` with the private trace folders. Use the [seat format](floor-sweep.md#occupied-seats-and-blocked-exits) with 1,200 rows per run or 760 for R1664. Word 5 is reservation width on beds or furniture phase on throws. Word 6 counts redirected walk updates. Words 7 and 10 record villager X and Z as float bits and word 8 identifies the walker. The selected villager may change between windows.

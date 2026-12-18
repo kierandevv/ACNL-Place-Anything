@@ -35,7 +35,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Compare [rolls on all 25 double beds and blocked exits on all 65 beds](floor-sweep.md#rolling-and-leaving-the-bed).
 - [x] Check [blocked exits on all four bed approaches](floor-sweep.md#rotated-bed-exits) and the [native village hammock](floor-sweep.md#public-works-hammock) on Azahar.
 - [x] Check [bed approaches and occupied exits](floor-sweep.md#villagers-and-bed-exits) with villagers and investigate 2AE7 displacement.
-- [ ] Repeat the public works hammock on physical hardware and check villagers crossing during the bed stand animation.
+- [x] Test [villagers crossing during bed stand-up and after release](navigation.md#getting-out-of-bed).
+- [ ] Repeat the public works hammock on physical hardware.
 
 ## Receiver and timepiece tests
 
@@ -264,7 +265,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Check adjacent seating with another resident and scripted movement during stand-up.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
-- [ ] Validate public buildings, villager doors and new construction on other town layouts. Check moving NPCs during the throw and slide animations.
+- [ ] Validate public buildings, villager doors and new construction on other town layouts.
+- [x] Check [moving villagers during throws and northward pushes](navigation.md#throw-and-push) and verify passage after moving the player clear.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [x] Verify [all 26 large models after pushing and turning](wide.md#large-furniture-across-cold-restarts), including cold restarts, a player occupying the footprint, full pockets, a successful retry and a second cold boot. Verify open and closed 303A separately.
 - [x] Verify version 1 layout import, fan off after save and continue, and a moved desktop TV.
