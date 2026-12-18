@@ -280,6 +280,7 @@ struct Stream {
     RecordSet nearby{},retained{};
     unsigned audit=0;
     bool rebuild=true;
+    uint8_t pickupX=0,pickupZ=0;
 
     void invalidate() { rebuild=true; }
     void refresh(const Layout& layout,int x,int z,int cx,int cz) {
@@ -296,6 +297,27 @@ struct Stream {
             else retained.set(n);
             if (view.near(base)) nearby.set(n);
         }
+    }
+    // Native field pickup may clear one tile under a stored floor item.
+    // Reopen only matching footprints. Admission still checks every tile.
+    bool retryGround(const Layout& layout,unsigned x,unsigned z,Layout::ShapeOf shape) {
+        if (x<16 || x>=96 || z<16 || z>=80) return false;
+        for (unsigned w=0;w<(layoutSlots+31)/32;++w) {
+            auto bits=dormant.words[w]&nearby.words[w];
+            while (bits) {
+                const unsigned n=w*32+ActiveSet::take(bits);
+                const auto& p=layout.pieces[n];
+                if (!p.item || p.support || distance(x,z,p)>2) continue;
+                acnl_outdoor::Placement area{};
+                const unsigned kind=shape(&p.item);
+                if (kind>4 || !footprint(p.item,kind,p.x,p.z,p.rotation,-1,-1,area) ||
+                    !area.covers(x,z)) continue;
+                dormant.clear(n);
+                deferred.clear(n);
+                return true;
+            }
+        }
+        return false;
     }
     // Check remote dresser reservations in slices. New requests always
     // check their own backing before they can reach the actor factory.

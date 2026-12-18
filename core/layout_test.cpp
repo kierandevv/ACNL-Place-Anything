@@ -187,6 +187,37 @@ int main() {
         assert(players.valid() && !players.pieces[8].item && players.pieces[4].song==1);
         assert(slots[8]==0x2C4C);
     }
+    // Retry only the exact dormant floor footprint after ground pickup,
+    // including rotated anchors and the last partial record word.
+    {
+        Layout blocked{key,1,{}};
+        auto& floor=blocked.pieces[layoutSlots-1];
+        blocked.pieces[0]={0x2BA3,40,30,0,0,1,112,0,0,uint8_t(layoutSlots)};
+        blocked.pieces[32]={0x2A28,44,30,0,0,2,112,0,0,0};
+        const auto kind=[](const uint32_t* item)->unsigned { return *item-0x29F0; };
+        for (unsigned shape=0;shape<=4;++shape) for (uint8_t turn=0;turn<4;++turn) {
+            floor={0x29F0u+shape,40,30,turn,0,0,112,0,0,0};
+            acnl_outdoor::Placement area{};
+            assert(footprint(floor.item,shape,40,30,turn,-1,-1,area));
+            Stream stream{};
+            stream.refresh(blocked,40,30,40,30);
+            stream.dormant.set(0);
+            stream.dormant.set(32);
+            for (int x=37;x<=43;++x) for (int z=27;z<=33;++z) {
+                stream.dormant.set(layoutSlots-1);
+                stream.deferred.set(layoutSlots-1);
+                const bool hit=area.covers(x,z);
+                assert(stream.retryGround(blocked,x,z,kind)==hit);
+                assert(stream.dormant.has(layoutSlots-1)!=hit);
+                assert(stream.deferred.has(layoutSlots-1)!=hit);
+                assert(stream.dormant.has(0) && stream.dormant.has(32));
+            }
+            stream.dormant.set(layoutSlots-1);
+            stream.nearby.clear(layoutSlots-1);
+            assert(!stream.retryGround(blocked,40,30,kind));
+            assert(!stream.retryGround(blocked,96,30,kind));
+        }
+    }
     // The old compact file has 24 entries and a checksum at offset 252.
     file.put(0,0x03414C50);
     file.put(oldSize-4,fingerprint(file.bytes,oldSize-4));

@@ -243,7 +243,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
 - [x] Test two robo stereos, a full English playlist, empty last-page rows, source changes, pickup during shuffle, a natural track change after pickup and the last stereo leaving the scene.
-- [ ] Check audible output and compare spatial behavior with two indoor players. Exercise blocked restores.
+- [ ] Check audible output and compare spatial behavior with two indoor players.
+- [x] Check [blocked table and stereo restoration](ground-restore.md) after ground pickup and stepping away.
+- [ ] Check player separation when furniture returns at close range and obstructions cleared by other actions.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
 - [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.
 - [ ] Verify physical SD removal and reinstall with the console powered off, and follow a complete public works construction sequence. Keep native backups for console trials.

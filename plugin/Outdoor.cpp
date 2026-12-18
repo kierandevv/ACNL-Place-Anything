@@ -2337,6 +2337,21 @@ bool input(u32 player) {
         entryFade=false;
         if (!loading) reconcile(player);
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
+        // PICK_UP_MAIN stores the actual ground tile in ActionPickUpMain.
+        // Wait for the native pickup to finish before restoring collision.
+        if (action==61) {
+            const auto tile=reinterpret_cast<const u8*>(player+0x8CE);
+            if (!tile[2] && stream.dormant.any()) {
+                stream.pickupX=tile[0];
+                stream.pickupZ=tile[1];
+            }
+        } else if (stream.pickupX) {
+            const auto x=stream.pickupX,z=stream.pickupZ;
+            stream.pickupX=0;
+            if (inTown() && x>=16 && x<96 && z>=16 && z<80 &&
+                clearGround(reinterpret_cast<void*>(Game::GetCurrentMap()),x,z) &&
+                stream.retryGround(layout,x,z,surfaceShape)) untilPoll=1;
+        }
         if (reactionEnd.busy() || action==196)
             reactionEnd.update(action,*reinterpret_cast<const u16*>(player+0x8CA));
         if (!outdoor::sittingAction(action)) sittingActor=0;
