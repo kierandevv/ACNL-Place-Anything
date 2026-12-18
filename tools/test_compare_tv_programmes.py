@@ -1,6 +1,11 @@
 import unittest
 
-from compare_tv_programmes import TRIAL, verify, walking_pair
+try:
+    import numpy as np
+except ImportError:
+    np = None
+else:
+    from compare_tv_programmes import TRIAL, verify, walking_pair
 
 
 def fixture():
@@ -9,6 +14,7 @@ def fixture():
              0, 0x3f000000, 0x3f800000, 0, 0x42000000, 0] for t in range(TRIAL)]
 
 
+@unittest.skipIf(np is None, 'TV source checks require NumPy')
 class Television(unittest.TestCase):
     def test_source_and_coordinates(self):
         rows = fixture()
