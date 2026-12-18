@@ -167,6 +167,26 @@ inline Target front(int x, int z, uint16_t angle) {
     const unsigned dir = angle >> 12;
     return {x+dx[dir], z+dz[dir], uint8_t((((dir+2)&15)/4+2)&3)};
 }
+// Y checks the cell ahead, the player's cell, then the two adjacent
+// directions. Apply the radius to the centre of each cell, not the
+// movable actor pivot. A negative result of -2 reserves native pickup.
+template<class Probe>
+int pickupNear(int x,int z,float px,float pz,uint16_t yaw,Probe probe) {
+    for (unsigned step=0;step<4;++step) {
+        const auto cell=step==1 ? Target{x,z,0} :
+            front(x,z,uint16_t(yaw+(step==2 ? 8192 : step==3 ? -8192 : 0)));
+        const float dx=cell.x*32+16-px,dz=cell.z*32+16-pz;
+        const float squared=dx*dx+dz*dz;
+        const int slot=probe(cell.x,cell.z,step,squared);
+        if (slot!=-1) return slot;
+    }
+    return -1;
+}
+inline bool pickupRange(float squared,bool upper) {
+    const float radius=upper ? 49.6f : 48.f;
+    return squared<=radius*radius;
+}
+
 // Bit 3 in ItemIndoor byte 4 restricts use to the furniture's front.
 // Use the placement yaw convention so both cells of a wide front work.
 inline bool interactionSide(uint8_t flags,uint8_t rotation,uint16_t yaw) {

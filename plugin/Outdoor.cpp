@@ -821,6 +821,7 @@ bool profile() {
         guard(0x6939F8,0xEBF2767C) &&
         guard(0x693924,0xEBFFFDA1) &&
         guard(0x69124C,0xEB000757) &&
+        guard(0x69168C,0xE92D41F0) && guard(0x691D34,0xEBFFFE54) &&
         guard(0x692FB0,0xE92D4010) &&
         guard(0x5C43E0,0xE92D47F0) &&
         guard(0x5C616C,0xE92D4070) &&
@@ -2549,15 +2550,43 @@ bool input(u32 player) {
 
 // Only the outdoor RequestPickUpAt call from TryStartPickUp. The original
 // path owns all other items, players, tools and check-only requests.
+int pickupTarget(u32 player) {
+    outdoor::Target ahead{};
+    if (!liveActors.occupied || (progress.load()&15)!=15 || !inTown() ||
+        player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        !facingCell(player,ahead)) return -1;
+    const u32 cell=origin.load();
+    const int x=cell>>16,z=cell&65535;
+    const auto pos=reinterpret_cast<const float*>(player+0x14);
+    const u16 yaw=*reinterpret_cast<const u16*>(player+0x2E);
+    bool emptyFront=false;
+    return outdoor::pickupNear(x,z,pos[0],pos[2],yaw,[&](int tx,int tz,unsigned step,float squared) {
+        const int floor=previews.cells.slotAt(tx,tz);
+        if (floor>=0 && outdoor::pickupRange(squared,true)) {
+            // Preserve native pickup on an occupied front tile.
+            if (emptyFront && !clearGround(reinterpret_cast<void*>(Game::GetCurrentMap()),ahead.x,ahead.z))
+                return -2;
+            const auto child=layout.topAt(recordIndex[floor],tx,tz,surfaceShape);
+            if (child!=layoutSlots) {
+                const int slot=liveSlot(child);
+                return slot<0 ? -2 : slot;
+            }
+            if (outdoor::pickupRange(squared,false) &&
+                (tx==x || tz==z || reinterpret_cast<bool(*)(int,int,int,int)>(0x69168C)(x,z,tx,tz)))
+                return floor;
+        }
+        if (!step) emptyFront=floor<0;
+        return -1;
+    });
+}
+
 bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     using Native=bool(*)(u32,int,int,u32,u32,u32);
     auto original=reinterpret_cast<Native>(0x66055C);
-    int i=facingPreview(player);
+    const int i=pickupTarget(player);
     if (i<0) return original(player,x,z,a,b,checkOnly);
     if (checkOnly) return true;
     if (topMotion.actor || grip.actor) { event=WaitForActor; return true; }
-    i=surfaceTarget(i);
-    if (i<0) { event=WaitForActor; return true; }
     if (layout.carries(recordIndex[i])) { event=ClearTable; return true; }
     const u32 actor=readyActor(i);
     itemId=requests[i].item&0xffff;

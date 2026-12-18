@@ -143,6 +143,17 @@ int main() {
     const int expected[][2]={{0,1},{1,1},{1,1},{1,0},{1,0},{1,-1},{1,-1},{0,-1},
         {0,-1},{-1,-1},{-1,-1},{-1,0},{-1,0},{-1,1},{-1,1},{0,1}};
     for (unsigned n=0;n<16;++n) {
+        unsigned probes=0;
+        const auto search=pickupNear(40,40,1296.f,1296.f,n<<12,
+            [&](int x,int z,unsigned step,float distance) {
+                const auto direction=(n+(step==2 ? 2 : step==3 ? 14 : 0))%16;
+                const int dx=step==1 ? 0 : expected[direction][0];
+                const int dz=step==1 ? 0 : expected[direction][1];
+                assert(step==probes++ && x==40+dx && z==40+dz);
+                assert(distance==float(1024*(dx*dx+dz*dz)));
+                return -1;
+            });
+        assert(probes==4 && search==-1);
         auto t=front(40,40,n<<12);
         auto end=front(40,40,(n<<12)|0xFFF);
         assert(t.x==40+expected[n][0] && t.z==40+expected[n][1]);
@@ -152,6 +163,17 @@ int main() {
         auto opposite=front(40,40,((n+8)%16)<<12);
         assert(t.x+opposite.x==80 && t.z+opposite.z==80);
         assert((t.rotation+2)%4==opposite.rotation);
+    }
+    assert(pickupRange(48*48,false) && !pickupRange(48*48+1,false));
+    assert(pickupRange(49*49,true) && !pickupRange(50*50,true));
+    assert(pickupRange(36*36+31*31,false) && !pickupRange(37*37+31*31,false));
+    // One tile left and right, with or without something directly ahead.
+    for (int direct=-2;direct<=0;++direct) {
+        auto result=pickupNear(40,40,1296,1295,0x8000,[&](int x,int z,unsigned,float) {
+            if (z!=39) return -1;
+            return x==40 ? direct : x==39 ? 1 : 2;
+        });
+        assert(result==(direct==-1 ? 1 : direct));
     }
     assert(front(40,40,0).z==41 && front(40,40,0x4000).x==41);
     assert(front(40,40,0x8000).z==39 && front(40,40,0xC000).x==39);

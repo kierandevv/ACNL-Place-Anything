@@ -7,6 +7,7 @@ from unittest.mock import patch
 import compare_reach as audit
 import compare_distance as grid
 import compare_drag as drag
+import compare_pickup as pickup
 import compare_walkup as walk
 import compare_wide as wide
 import replay_reach as replay
@@ -30,6 +31,31 @@ def trial():
 
 
 class ApproachTests(unittest.TestCase):
+    def test_pickup_window(self):
+        rows = [[0x2a6c, t, 0x7ffe, 6, 12, 32768, bits(240), bits(368), 0, 123,
+                 bits(272), bits(399), 2, 0, 0, 2048 if 272 <= t < 276 else 0]
+                for t in range(500)]
+        rows[0][2] = rows[-1][2] = 0x2a6c
+        rows[-1][9] = 0
+        def check():
+            return pickup.capture(rows, (32, 31, 32768), 1)
+        self.assertEqual(check(), (False, 32, 31))
+        for t in range(273, 500):
+            r = rows[t]
+            r[2] = 0x2a6c
+            r[4] = 37 if 274 <= t < 300 else 12
+            r[12] = 6 if t < 280 else 0
+            if t >= 280:
+                r[9] = 0
+        self.assertEqual(check(), (True, 32, 31))
+        for t, k, bad in ((272, 10, bits(276)), (273, 2, 0x7ffe), (277, 4, 12),
+                          (279, 12, 0), (290, 9, 123), (499, 2, 0x7ffe)):
+            old = rows[t][k]
+            rows[t][k] = bad
+            with self.assertRaises(ValueError):
+                check()
+            rows[t][k] = old
+
     def test_quarter_turn(self):
         self.assertEqual(drag.quarter_turn(3, 'west', 1),
                          (47, 26, 49152, (0x40000000, 164, 3, 32768)))
