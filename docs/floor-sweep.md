@@ -64,3 +64,42 @@ R1342 covered all 40 single beds and R1343 covered all 25 doubles with a repeate
 - Run `python tools/compare_floor_catalog.py A B C D U V Y Z 0 1 2 3 --catalog path/to/Item.bin --output results.csv`. The verifier independently checks the item set, including all seven interrupted trials described above for which we have successful repeats. It selects the last valid pair per ID. The index column counts alternating comparisons within each run, starting at zero.
 
 These results combine several builds on one test save. Timing and actor phases do not establish correct rendering, interaction, collision or persistence in all conditions. They exclude the [119 wall candidates](wall.md), customization variants and other executable profiles.
+
+## Rotated bed exits
+
+Use the 880-update blocked test with the same TV, stick durations and Y input. Translate by 1056 and 608 for town as before. Rotate the approach, obstacle and both stick directions together. Use the following indoor setup coordinates. The second Display column is the starting position for placing a double bed. The two obstacle columns are the player positions for placing the TV facing back toward the bed.
+
+| Walk toward | Display single | Display double | TV for single | TV for double | Approach at 260 |
+|---|---|---|---|---|---|
+| West | 303,336 | 303,304 | 209,304 | 177,304 | 309,336 |
+| South | 272,273 | 240,273 | 240,367 | 240,399 | 272,272 |
+| East | 209,304 | 209,304 | 303,336 | 335,336 | 203,304 |
+
+R1383 used 303,336 to Display the double bed. The first 29DF roll ended at 240,341 with the TV beside the exit. Both scenes played 195 and let the player out. Using 303,304 in R1389 put the TV across the exit. A blocked test must include both the failed exit and a successful pickup after leaving the other side.
+
+R1390–91 started the southbound approach at Z 267. On 29F5 the room pushed the player to 271 at update 278 while town advanced to 267.776 in room coordinates. The room reached the bed one update earlier. Keep these starts separate from approaches within the room.
+
+R1382 and R1388 cover the westbound singles. R1389 and R1395 cover the westbound doubles. R1392–93 approach from the west, walking east. The original order matches R1342–43. Start eight pairs later and wrap for R1395–99, then thirteen pairs later for R1402–03. These are offsets into lists of 20 single and 13 double pairs. The last double pair includes the repeated control.
+
+Two early approaches need separate treatment.
+
+- R1382 Z on 2AE7 matched clips and heading. At update 301 the town player was displaced by 1.417 in X and 3.089 in Z relative to the room. The paths converged by 306. R1388 passed. There is no nearby actor log for R1382, so the cause of that transient remains unconfirmed.
+- R1392 Z on 2A0B had a villager at X 1232, Z 912 at update 260. The player started at 1259,912 and moved to X 1261.252 before the first stick input at 276. In the room the player stayed at X 203, equivalent to 1259 in town. The outdoor player reached the bed one update early. From R1392 on the optional town log Near plus run number stores four floats per update, giving update number, squared horizontal distance to the nearest villager and that villager's X/Z.
+
+An indoor interruption can start clip 28 just after closing the pocket. Later attempts in that profile sometimes still have the previous bed on the floor. For example, R1382 U returned 2A63 during the trial for 2A9A. The verifier requires a clean matched attempt for every model and direction. After a clip 28 interruption it also compares each stranded town trial with a passing house trace for the same item and direction. It stops allowing alternate references once a pair passes again. Neither of the two movement differences above counts toward coverage.
+
+R1396 and R1402 both lost the indoor 2ED2 trial. R1406 repeated just pair 16 (zero-based) in the original order. R1397 and R1403 covered the doubles. R1398 and R1399 completed the eastbound repeats. All 65 beds now have a clean blocked comparison on all four approaches, including the original northbound trials. The verifier also checked 43 town trials against an alternate passing room recording. These figures cover one flat test area. The two disturbed approaches remain recorded separately.
+
+| Direction of travel | Single models | Double models | Alternate room comparisons | Per-axis error below |
+|---|---:|---:|---:|---:|
+| West | 40 | 25 | 22 | 0.000184 |
+| South | 40 | 25 | 15 | 0.000901 |
+| East | 40 | 25 | 6 | 0.000184 |
+
+## Public works hammock
+
+R1404 located the hammock in two isolated EUR WA towns. On disposable copies W and X substitute project C8 at 40,29 for the synthetic project at index 20 and recompute the building CRC. R1405 used eight 400-update trials per town. Alternate X 1296 and 1328. Walk from Z 1024 facing north in W and Z 864 facing south in X. Apply full stick from 40 through 83. At 210 through 229 walk back toward the starting side on trials 0, 1, 4 and 5, and across the hammock on the others.
+
+The sixteen words per sample are trial, update, side (1 or 2), input, clip, selector calls, two audio handles' cue IDs, actor item, requested item, dispatch branch, player XYZ, yaw and action. Read the audio handles from the player before the selector and the hammock afterwards. Run `python tools/compare_beds.py U V Y Z --turns A B C D --hammock W X` with private trace directories.
+
+All 16 entries used the original comparison of 206B with 206C (branch 2). Both 100095A at update 84 and 100095B at 213 played every time. The player entered with 185 or 186, rested with 187 and exited with 194 to Z 975 or 195 to Z 913. Final X was 1328. The original saves, settings, test commands and plugin binaries were restored and compared byte for byte. Physical playback still needs confirmation.

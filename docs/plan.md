@@ -33,7 +33,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Check [Display, actor phases, growth and pickup cues and inventory transfer](floor-sweep.md#complete-floor-display-and-pickup-comparison) on all 1,654 floor models. Compare pocket close timing.
 - [x] Check [digging beside furniture and across corners](field-actions.md#digging-near-a-live-display). Protect the resolved shovel target on one-, two- and four-cell pieces.
 - [x] Compare [rolls on all 25 double beds and blocked exits on all 65 beds](floor-sweep.md#rolling-and-leaving-the-bed).
-- [ ] Check the native village hammock and additional exit orientations.
+- [x] Check [blocked exits on all four bed approaches](floor-sweep.md#rotated-bed-exits) and the [native village hammock](floor-sweep.md#public-works-hammock) on Azahar.
+- [ ] Repeat the hammock on hardware and check bed approaches with a passing villager. Investigate the isolated 2AE7 entry displacement if it recurs.
 
 ## Receiver and timepiece tests
 
