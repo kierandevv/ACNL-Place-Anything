@@ -444,8 +444,8 @@ def verify(code, original=False):
         return struct.unpack_from(f'<{count}I', code, address-0x100000)
 
     label = 'EUR WA 1.5'
+    guards = profile_words()
     if original:
-        guards = profile_words()
 
         def boundary(keys):
             matches = [delta for delta in (0, 40)
@@ -460,7 +460,10 @@ def verify(code, original=False):
         if audio > stats:
             raise ValueError('Inconsistent original EUR code boundary')
         label = f'EUR original candidate | offsets {audio}/{stats}/40 | SHA-256 {digest}'
-    for address, value in profile_words().items():
+    if not original:
+        # The model bank experiment has no original-edition address map.
+        guards.update({0x8F90B0: 0x0082D144, 0x82D148: 0xE2800FFD, 0x82D154: 0xE7D001A1})
+    for address, value in guards.items():
         if original:
             address, value = translate(address, value, audio, stats)
         observed = words(address)[0]

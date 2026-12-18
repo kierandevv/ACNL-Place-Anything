@@ -4,6 +4,8 @@ The normal build still rejects wall items. Experimental profiles use a disposabl
 
 Build with `./build.ps1 -WallTrial` for a separate `local/WallTrial.3gx`. Use a disposable offline Azahar profile with a copy of both the town and its matching Outdoor files. Keep your normal plugin and save together in their original profile. To stop testing, return to that profile. Do not take a wall layout back to a build that lacks mount support.
 
+See [dense panel layouts](panel-density.md) for the separate 32-actor allocator trial.
+
 ## Why the shelf disappeared
 
 The [original partition experiment](engine.md#catalog-and-wall-placement) created an exotic wall shelf 29E9 but could not show it outside. R1165 measured its source transform at the model callback before applying the village curve.

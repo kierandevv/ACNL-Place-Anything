@@ -19,6 +19,59 @@ int main() {
         mode=2;
         assert(!selectSmallestFit(32,bytes,bytes,expHeapType,0,mode) && mode==2);
     }
+    // A density trial may borrow from the stage only after the primary
+    // has moved out. Keep the original admission margin and a page buffer.
+    constexpr auto reserve=secondaryBytes+secondaryReserve+8192;
+    assert(!canAddModels(24,reserve) && !canAddModels(33,reserve));
+    assert(!canAddModels(32,reserve-1) && canAddModels(32,reserve));
+    {
+        constexpr uint32_t main=100, extra=200;
+        uint32_t banks[nativeSlots]{};
+        uint8_t bits[7]{};
+        auto bank=[&](unsigned i)->uint32_t& { return banks[i]; };
+        for (auto& b:banks) b=main;
+        ModelRouting route{};
+        route.extra=extra;
+        assert(!route.choose(21,0,switchAt,secondaryBytes,route.secondary));
+        assert(route.choose(21,0,switchAt-1,secondaryBytes,route.secondary));
+        assert(!route.choose(21,1,0,secondaryBytes,route.secondary));
+        assert(!route.choose(31,0,modelBytes,modelBytes,route.secondary));
+        assert(route.choose(31,0,modelBytes-1,modelBytes,route.secondary));
+        route.secondary=true;
+        assert(route.choose(31,1,switchAt,0,route.secondary));
+        assert(route.choose(31,0,switchAt,modelBytes,route.secondary));
+        assert(!route.choose(31,0,modelBytes,modelBytes-1,route.secondary));
+        assert(!route.choose(0,0,switchAt,secondaryBytes,route.secondary));
+        assert(!route.route(main,nativeSlots-1,0,bits,bank));
+        assert(!route.route(main,nativeSlots,1,bits,bank));
+        banks[nativeSlots-1]=300;
+        assert(!route.route(main,nativeSlots,0,bits,bank));
+        assert(banks[0]==main);
+        banks[nativeSlots-1]=main;
+        for (unsigned i=0;i<nativeSlots;++i) {
+            bits[i/8]=1u<<(i%8);
+            assert(route.route(main,nativeSlots,1,bits,bank));
+            for (unsigned j=0;j<nativeSlots;++j) assert(banks[j]==(j==i ? main : extra));
+            bits[i/8]=0;
+            assert(!route.reuse(bits,bank));
+            banks[i]=extra;
+            route.secondary=false;
+            assert(route.reuse(bits,bank));
+            assert(route.route(main,nativeSlots,0,bits,bank));
+            for (auto b:banks) assert(b==main);
+            route.secondary=true;
+        }
+        for (bool secondary:{false,true}) {
+            route.extra=extra;
+            route.secondary=secondary;
+            assert(route.route(main,nativeSlots,0,bits,bank));
+            route.finalize(main,bank);
+            assert(!route.extra && !route.secondary);
+            assert(banks[0]==main && banks[1]==extra);
+            for (unsigned i=2;i<nativeSlots;++i) assert(!banks[i]);
+            for (auto& b:banks) b=main;
+        }
+    }
     constexpr auto opening=minModels+structureReserve+4096;
     assert(!expandedModelBytes(24,opening));
     assert(!expandedModelBytes(33,opening));

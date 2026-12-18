@@ -720,6 +720,9 @@ bool initWork(u32 p,unsigned count) {
     if (work.count || work.buffer || !original(p,0)) return false;
     return work.bind(reinterpret_cast<u32>(workBuffer));
 }
+#ifdef OUTDOOR_POOL_TRIAL
+outdoor::ModelRouting routing{};
+#endif
 bool finishBanks(u32 mgr) {
     // The native finalizer skips the stage free when the buffer is null.
     if (mgr && (arena.owner==mgr || (arena.building && !arena.owner)))
@@ -731,9 +734,16 @@ bool finishBanks(u32 mgr) {
                 return *reinterpret_cast<u32*>(mgr+0x2C+4*outdoor::graphicsArea(n,c)+n*outdoor::bankStride);
             });
     }
-    arena.detach(mgr,[mgr](unsigned n)->u32& {
+    auto bank=[mgr](unsigned n)->u32& {
         return *reinterpret_cast<u32*>(mgr+outdoor::firstAllocator+4+n*outdoor::bankStride);
-    });
+    };
+#ifdef OUTDOOR_POOL_TRIAL
+    if (routing.extra && mgr && mgr==arena.owner) {
+        routing.finalize(arena.heap,bank);
+        arena={};
+    }
+#endif
+    arena.detach(mgr,bank);
     return HookContext::GetCurrent().OriginalFunction<bool,u32>(mgr);
 }
 
@@ -3372,6 +3382,47 @@ void expandModelPool(u32 mgr) {
 }
 #endif
 
+#ifdef OUTDOOR_POOL_TRIAL
+// The expanded pool returned its original block to the stage. Only
+// borrow part of that space when a settled request nears the reserve.
+bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage) {
+    using namespace outdoor;
+    if (!arena.structureParent || (!routing.extra && (pending || models>=switchAt ||
+        !canAddModels(actorLimit,stage)))) return true;
+    // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
+    if (!matches(mgr+0x14,0x8F90A8) || !matches(mgr+0x18,nativeSlots) ||
+        !matches(0x8F90B0,0x82D144) || !matches(0x82D148,0xE2800FFD) ||
+        !matches(0x82D154,0xE7D001A1)) return false;
+    if (!routing.extra) {
+        u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
+        const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
+        if (!create(u32(temp),secondaryBytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])
+            return true;
+        const u32 next=temp[1];
+        stage=largestBlock(arena.parent);
+        if (!matches(next,expHeapType) || !matches(next+32,secondaryBytes) ||
+            !matches(next+36,arena.parent) || !matches(next+usedCountOffset,0) ||
+            stage<secondaryReserve) {
+            reinterpret_cast<void(*)(u32)>(0x55DE3C)(next);
+            return true;
+        }
+        selectSmallestFit(actorLimit,secondaryBytes,secondaryBytes,expHeapType,0,
+                          *reinterpret_cast<u8*>(next+modeOffset));
+        routing.extra=next;
+        modelPoolBytes+=secondaryBytes;
+    }
+    if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,secondaryBytes) ||
+        !matches(routing.extra+36,arena.parent)) return false;
+    const auto available=largestBlock(routing.extra);
+    auto bank=[mgr](unsigned i)->u32& {
+        return *reinterpret_cast<u32*>(mgr+firstAllocator+4+i*bankStride);
+    };
+    const auto bits=reinterpret_cast<const u8*>(mgr+0x408);
+    routing.secondary=routing.choose(occupied,pending,models,available,routing.reuse(bits,bank));
+    if (routing.secondary) models=available;
+    return routing.route(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),bits,bank);
+}
+#endif
 Event poolStatus() {
     blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
@@ -3416,21 +3467,34 @@ Event poolStatus() {
     }
     if (occupied>=actorLimit || reserved>=actorLimit) return Full;
     if (occupied!=reserved) return Unready;
-    if (!matches(0x952C48,arena.parent) || !matches(mgr+outdoor::firstAllocator+4,arena.heap))
-        return Unready;
+    if (!matches(0x952C48,arena.parent)) return Unready;
+    const u32 first=mgr+outdoor::firstAllocator+4;
+#ifdef OUTDOOR_POOL_TRIAL
+    if (!routing.owns(arena.heap,*reinterpret_cast<const u32*>(first))) return Unready;
+#else
+    if (!matches(first,arena.heap)) return Unready;
+#endif
 #ifdef OUTDOOR_HARDWARE32
     if (actorLimit>24 && !occupied && !arena.checkedCapacity)
         expandModelPool(mgr);
     if (arena.structureParent && !matches(outdoor::structureSite,arena.structureParent)) return Unready;
 #endif
-    const auto models=largestBlock(arena.heap);
-    const auto stage=occupied>=outdoor::baselineSlots ? largestBlock(arena.parent) : 0;
+    u32 a,b;
+    auto models=largestBlock(arena.heap);
+    auto stage=occupied>=outdoor::baselineSlots ? largestBlock(arena.parent) : 0;
+#ifdef OUTDOOR_POOL_TRIAL
+    // Never borrow stage space for a request already blocked by graphics.
+    if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
+    if (outdoor::roomForGraphics(pending,a,b) && outdoor::roomOnStage(occupied,stage) &&
+        !routeModels(mgr,occupied,pending,models,stage)) return Unready;
+#endif
     modelRoom=models;
     stageRoom=stage;
     if (!outdoor::roomForModel(pending,models)) return pending ? WaitForActor : ModelFull;
     if (!outdoor::roomOnStage(occupied,stage)) return LowMemory;
-    u32 a,b;
+#ifndef OUTDOOR_POOL_TRIAL
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
+#endif
 #ifdef OUTDOOR_HARDWARE
     graphicsRoom[0]=a;
     graphicsRoom[1]=b;
@@ -3781,7 +3845,7 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     const bool accepted=memoryReady && profile() && outdoor::budgetReady(matches);
-#if defined(OUTDOOR_HARDWARE) || defined(OUTDOOR_CAPACITY_TRIAL)
+#if defined(OUTDOOR_HARDWARE) || defined(OUTDOOR_CAPACITY_TRIAL) || defined(OUTDOOR_POOL_TRIAL)
 #ifdef OUTDOOR_CAPACITY_TRIAL
     actorLimit=16;
 #else
@@ -3795,7 +3859,9 @@ void AddOutdoor(PluginMenu* menu) {
         if (n && n<=sizeof(limit) && config.Read(limit,n)==File::SUCCESS)
             actorLimit=outdoor::testLimit(limit,n,actorLimit,previewSlots);
     }
-#ifdef OUTDOOR_CAPACITY_TRIAL
+#ifdef OUTDOOR_POOL_TRIAL
+    const auto line=Utils::Format("Outdoor pool trial | cap %u | profile %u\n",actorLimit,unsigned(accepted));
+#elif defined(OUTDOOR_CAPACITY_TRIAL)
     const auto line=Utils::Format("Outdoor density trial | cap %u | profile %u\n",
                                   actorLimit,unsigned(accepted));
 #else

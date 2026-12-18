@@ -1,10 +1,10 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [switch]$WallTrial, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [switch]$WallTrial, [switch]$PoolTrial, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Hardware32) { $Hardware = $true }
-if ($WallTrial -and ($Hardware -or $Benchmark -or $SeatTrace -or $Comparison -or $CapacityTrial)) {
-    throw 'WallTrial is a separate Azahar test'
+if (($WallTrial -or $PoolTrial) -and ($Hardware -or $Benchmark -or $SeatTrace -or $Comparison -or $CapacityTrial)) {
+    throw 'WallTrial and PoolTrial are separate Azahar tests'
 }
 if ($CapacityTrial) {
     if ($Hardware -or $Comparison -or $SeatTrace) { throw 'CapacityTrial is a separate Azahar benchmark' }
@@ -56,6 +56,11 @@ try {
         $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
         "#define OUTDOOR_WALL_TRIAL 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
         $artifact = 'WallTrial.3gx'
+    }
+    if ($PoolTrial) {
+        $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
+        "#define OUTDOOR_HARDWARE32 1`n#define OUTDOOR_POOL_TRIAL 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = if ($WallTrial) { 'WallPoolTrial.3gx' } else { 'PoolTrial.3gx' }
     }
     if ($CapacityTrial) {
         $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
@@ -115,6 +120,7 @@ try {
         if ($elfText.Contains('Outdoor HW32') -ne [bool]$Hardware32) { throw 'Wrong hardware density build' }
         if ($elfText.Contains('Outdoor HW1') -ne ($Hardware -and !$Hardware32)) { throw 'Wrong hardware build' }
         if ($elfText.Contains('Outdoor density trial') -ne [bool]$CapacityTrial) { throw 'Wrong capacity build' }
+        if ($elfText.Contains('Outdoor pool trial') -ne [bool]$PoolTrial) { throw 'Wrong model pool build' }
         $hasBench = [bool]($symbols -match 'benchmark::window')
         if ($hasBench -ne [bool]$Benchmark) { throw 'Wrong benchmark build' }
         $hasSeats = [bool]($symbols -match 'seat_trace::sample')

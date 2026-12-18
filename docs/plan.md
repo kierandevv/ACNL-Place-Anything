@@ -278,7 +278,10 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [2F26 endings](wall.md#does-2f26-cut-off-early) in the Azahar mix with eight plays per scene and two no-tap controls.
 - [x] Compare [hand positions and yaw](table-pickup.md#turning-before-the-player-model-update) through off-centre approaches, all four panel directions, floor, near and far pickups. Test menu idle timing separately.
 - [x] Match [moving light positions](wall.md#moving-lights) through pushes and verify handoff on all 16 wall lights plus eight house exits.
-- [ ] Test dense panel layouts, navigation, memory and hardware before enabling wall items by default.
+- [x] Test [32 active panels and lights](panel-density.md) through streaming and 12 house exits on Azahar.
+- [x] Check [cold saves and distance deferrals](panel-density.md#saves-and-distance-deferrals). Repeat the cushion control over 80 returns with the NPC guard traced.
+- [x] Check [192 light replacements](panel-density.md#repeated-pickup) in three orders, save, restart and verify 12 house exits.
+- [ ] Test dense panel navigation and measure physical memory before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.
 

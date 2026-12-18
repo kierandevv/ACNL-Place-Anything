@@ -4,6 +4,8 @@ Target the original 3DS first. Preserve the native models, textures, lighting, a
 
 See [active density measurements](density.md) for the 16, 20, 24 and 32 actor trials and the revised descriptor budget above 24.
 
+The [dense panel experiment](panel-density.md) tests reusing the former stage opening for a second model heap. The additional heap is restricted to dedicated Azahar builds.
+
 See [Hardware32](hardware32.md) for the physical test candidate and the repeated building route.
 
 The [allocation comparison](hardware32.md#fragmentation-follow-up) measures in-place recovery after replacing six heavy items. It keeps the native request size and changes the search order for the experimental model pool.

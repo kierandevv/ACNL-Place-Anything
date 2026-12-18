@@ -58,6 +58,82 @@ inline uint32_t expandedModelBytes(unsigned cap,uint32_t space) {
 // it, retaining their own allocator object, graphics allocations and model data.
 constexpr uint32_t arenaBytes=0x82000, extraModelBytes=0x8000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
+// Temporary second model heap for the expanded Azahar trial. The game
+// records ownership per bank, independently of the actor slot number.
+constexpr uint32_t secondaryBytes=396*1024, secondaryReserve=128*1024;
+// Leave one native request plus about 50 KiB of headroom for replacement
+// before the primary is fragmented into smaller reusable holes.
+constexpr uint32_t switchAt=144*1024;
+constexpr bool canAddModels(unsigned limit,uint32_t stage) {
+    return limit>24 && limit<=32 && stage>=secondaryBytes+secondaryReserve+8192;
+}
+
+struct ModelRouting {
+    uint32_t extra=0;
+    bool secondary=false;
+    uint8_t previous[(nativeSlots+7)/8]{};
+
+    // Compare the last admission snapshot with the current bitmap.
+    // A freed bank still has its old heap pointer until route() runs.
+    template<class HeapAt>
+    bool reuse(const uint8_t* bits,HeapAt heapAt) const {
+        for (unsigned i=0;i<nativeSlots;++i)
+            if ((previous[i/8] & ~bits[i/8]) & (1u<<(i%8)))
+                return heapAt(i)==extra;
+        return secondary;
+    }
+
+    uint32_t current(uint32_t main) const { return secondary ? extra : main; }
+    bool owns(uint32_t main,uint32_t ptr) const {
+        return ptr && (ptr==main || ptr==extra);
+    }
+
+    bool choose(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,bool preferExtra) const {
+        if (pending) return secondary;
+        if (!occupied && mainBytes>=modelBytes) return false;
+        if (mainBytes<modelBytes && extraBytes>=modelBytes) return true;
+        if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
+        return preferExtra || (mainBytes<switchAt && extraBytes>=switchAt);
+    }
+
+    // Validate all pointers and the complete bitmap count before writing.
+    // Free banks can be reused in a different order after each pickup.
+    template<class HeapAt>
+    bool route(uint32_t main,unsigned size,unsigned used,const uint8_t* bits,HeapAt heapAt) {
+        if (!main || !extra || extra==main || size!=nativeSlots || !bits) return false;
+        auto allocated=[bits](unsigned i){ return bits[i/8]&(1u<<(i%8)); };
+        unsigned count=0;
+        for (unsigned i=0;i<size;++i) {
+            if (!owns(main,heapAt(i))) return false;
+            count+=bool(allocated(i));
+        }
+        if (count!=used || count==size) return false;
+        for (unsigned i=0;i<sizeof(previous);++i) previous[i]=bits[i];
+        for (unsigned i=0;i<size;++i) {
+            auto& bank=heapAt(i);
+            if (!allocated(i) && bank!=current(main)) bank=current(main);
+        }
+        return true;
+    }
+
+    // The normal arena detach leaves bank zero as the primary owner.
+    // Restore one owner for each heap even when all banks became free
+    // and the last route no longer references one of the heaps.
+    template<class HeapAt>
+    void finalize(uint32_t main,HeapAt heapAt) {
+        if (!extra) return;
+        unsigned owners=0;
+        for (unsigned i=0;i<nativeSlots;++i) {
+            auto& bank=heapAt(i);
+            if (owns(main,bank)) {
+                bank=owners==0 ? main : owners==1 ? extra : 0;
+                ++owners;
+            }
+        }
+        *this=ModelRouting{};
+    }
+};
+
 struct ModelArena {
     uint32_t owner=0, heap=0, parent=0;
     // Selected once before the first bank. The native graphics heaps own
