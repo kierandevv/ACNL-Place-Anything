@@ -1243,3 +1243,27 @@ Use `python tools/compare_tools.py A B C D U V Y Z` with disposable trace direct
 Run 1,120 updates per trial. Display the item from pocket 12 at X 240 Z 399 or X 1296 Z 1007 facing north. Put one tool in pocket 1 at 265 and press right at 285. Face the item at 425, or face away in R1162. Press A at 455 for five polls. Repeat the tool list with Y in place of A except in R1162. Press down at 650. Approach again at 788, tap at 820 and collect at 990 if the item remains. Each row records item, update, pocket 12, action, clip, yaw, tool, pocket tool count, pocket furniture count, actor, trial, actor state, readiness, requested clip, arm flags and buttons. Compare interaction windows after setting the facing. Equipping and stowing have their own turning animations outdoors.
 
 R1163 repeated all 28 facing comparisons with the implementation restricted to axe and shovel families. R1164 repeated the 28 comparisons with the rental, silver and gold variants plus a regular shovel control. All passed. In the two runs the button, clip, yaw, actor state, ownership and pickup checks cover the furniture interaction windows. A tool in town left the pockets at 286 and returned at 651. The corresponding indoor tool stayed in its pocket. There was no saved equipment change. R1162 also passed all 14 control comparisons. This does not establish visual hand placement around the equipped tool.
+
+## In-game L+R photographs and player animation banks
+
+Hardware32 on EUR Welcome amiibo 1.5, four isolated Azahar profiles with 32 saved displays. These tests use the game's photo command and the JPEGs it writes to DCIM. They do not use emulator screenshots.
+
+- R1407 held L+R for five updates four times on A and B. Neither profile produced a new file. The bank mask was 203 hex and all 32 slots were occupied.
+- R1408 on A/B held both for 45 updates, then held each shoulder alone for 12 updates before adding the other for 33. R1409 repeated on C/D with extra bank requests disabled as a control. Begin each press at 420, 720 and 1020. Open pockets at 1320. Each profile produced three JPEGs and reached clip 26.
+- R1410 used the normal bank requests in all four profiles. Alternate four village visits with three house visits. For each visit record 700 updates after loading. In town move to X 1328 and Z 912 at 100. Hold both buttons at 280–324 and 480–524. All profiles produced 14 more JPEGs. Across these three runs all 68 files decoded at 400×240. The files are private. A visual spot check of A's first image showed the player, lit scenery and outdoor furniture.
+
+| Scene | Bank mask | Turn entries 164 and 165 | Largest photo heap block | Tracked slots |
+|---|---|---|---|---:|
+| Village control | 1 | Same fallback address | 0x8B588 | 32 |
+| Village with both extra banks | 0x203 | Distinct | 0x42588 | 32 |
+| House | 0x203 | Distinct | 0x8B588 | 0 |
+
+R1410 checks the settled interval from 200 to 699. On all 12 returns the largest block recovered to the same size for that scene. The village difference is 0x49000 bytes. This covers the sampled updates and single-screen JPEGs. Shorter allocations between samples, physical SD timing, stereoscopic captures and the photo booth remain unverified.
+
+Run `python tools/compare_camera.py A B C D` with Pillow installed and each letter replaced by the corresponding private Vapecord trace directory. DCIM is a sibling directory. The profiles started with file numbers through 15. Each row holds 16 little-endian words for profile, update, button mask, bank mask, player clip, active slot mask, largest photo and stage blocks, player X/Z, action, photo heap, the two turn entries, progress flags and room. R1407 sampled the wrong clip offsets and is excluded from the address comparison.
+
+### Short L+R presses
+
+R1411 held both buttons for 1, 3, 5, 6, 8, 10, 12, 16, 20 and 30 updates from update 360 at intervals of 240. Each profile saved seven images. R1412 and R1413 repeated ten fixed holds per profile and exchanged the durations. A and C used six updates first, B and D used five first. A/B loaded both extra animation banks. C/D kept only bank 0. The five-update holds produced 0 images in 40 attempts and the six-update holds produced 40 in 40. Both conditions behaved alike, so no change to the game's input handling was needed.
+
+These three runs used 2,900 samples each. The checker uses original trace and JPEG modification times to assign files 33–49 to the three runs. Preserve timestamps when copying these private captures. It checks that all 68 additional photos decode and that the heap and bank readings match the cold trials.

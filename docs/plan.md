@@ -66,7 +66,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Check [96 loaded furniture approaches](reach.md#finishing-the-lateral-step) from centre and 6, 10 and 14 units to either side. Correct the short drawer rebound and the stereo turn.
 - [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare competing diagonal targets, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
-- [ ] Check camera use with both player animation banks loaded.
+- [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
+- [ ] Check physical camera timing, stereoscopic captures and the photo booth.
 - [x] Compare [all 26 player sound types, 11 record loops, cake and fluorescent light cues](stereo-mix.md#model-specific-music-and-record-noise). Verify sample dependencies, stage disposal and 32 ready actors over six returns on each profile.
 - [ ] Compare music note particles and short effect levels. Check the additional CPU buffer on hardware.
 
