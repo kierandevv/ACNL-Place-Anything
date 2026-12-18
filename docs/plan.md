@@ -41,7 +41,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] [Compare recorded ticks, simulated and natural hour changes and TV programmes](receivers.md#recorded-ticks-chimes-and-television-programmes). Check all 28 clock hand models against game time.
 - [x] Compare simultaneous clock ticks and TV playback in two schedules.
 - [x] Match [TV source distance, gain, pan and volume](receivers.md#the-programme-and-the-switch-have-separate-sound-sources) through the idle camera transition on 20 TVs across two schedules.
-- [ ] Compare other schedules and moving listeners. Verify football in the output mix and check receiver loudness on hardware.
+- [x] Compare [walking past all 20 TVs](receivers.md#walking-past-a-tv) on programmes 7 and 9, including a depth pass on 7.
+- [ ] Check uninterrupted turns away from walls and the listener after sudden repositioning. Verify football in the output mix and check receiver loudness on hardware.
 - [x] Restore washer and closing sounds within the current device reservation. [Compare 50 appliance and opening models](sound-banks.md) plus all 35 floor instruments. Check sequence release across repeated house returns.
 - [x] Restore hand warming and compare [136 switch models](switches.csv). Verify the switch release boundary on the tiki torch and fireplace and check [sound resources on repeated entry](sound-banks.md#switch-effects-and-the-village-sound-budget).
 - [x] Compare [84 one-shot models](triggers.csv) with two taps. Restore [2B22 player reaction and approach](engine.md#one-shot-reaction-and-off-centre-reach).

@@ -85,3 +85,23 @@ The EUR WA call at 3439D8 hex updates the nearest TV through SoundTvHandle. The 
 R1305–06 and the recording repeats R1309–10 passed all 80 paired trials. Each model returned to the pocket after power on and off. From updates 365 through 679 the two scenes matched within 0.001 on source distance, distance gain, pan and volume, including the idle transition. At update 500 all gains were 1. The source used the expected programme and cue range, then stopped after switch-off.
 
 Run `python tools/compare_tv_programmes.py A B C D --audio local` with the four private trace directories in place of the letters. The 16 little-endian words are item, update, pocket, programme, clip, active, actor state, two cues, then source fields B4, B0, 18, 1C, 24, 30 and AC hex. Omit the audio option for trace checks alone. With PCM, the checker prints a comparison against the alternate schedule. In R1309 all 20 talk samples scored higher than their controls, though the correlations were weak (0.0423 to 0.0994). Football remained inconclusive. These mixed samples include environmental sounds. They cannot establish equal loudness at the speakers.
+
+## Walking past a TV
+
+R1373 sent the player past the indoor camera limit and into a wall. In R1374–75 the westward walk still passed the camera limit before hitting the wall. R1376–77 let the player reverse direction twice without resetting the heading. The second turn took the indoor player to the edge of the room. The two paths diverged by up to 2.42 units in Z. These runs also included missed indoor inputs and a later pickup of an earlier TV. Do not use those sequences as evidence of equal sound or a successful inventory transfer.
+
+For R1378 and R1381 use the stationary test above with initial times 1797572880 and 1797623100, profiles U/V indoors and Y/Z in town. Record player X/Z instead of the two cue words. Set X/Z to 256/399 indoors and 1312/1007 outdoors at updates 380 and 500. Face east and then west. Hold the horizontal stick at +100 for updates 385–398 and −100 for 505–518. Compare the first displaced sample through the end of the hold (387–499 and 507–644). Check both signs of stereo pan and both endpoints of the walk.
+
+Run `python tools/compare_tv_programmes.py --walk U V Y Z` with the private trace directories. The resets have their own reported differences. For example, on 2A6C the indoor distance at update 501 was still 73.60 while the outdoor source had reached 64.50. The room reached 64.50 on the next update. Both reached 32.65 by the first westward step. The reset jumps the player instantly and is separate from normal walking.
+
+R1379 started at 1797623280. The indoor walk includes a house entry and preparatory pickups. At 2EA2 and 2F28 the indoor profiles were already on programme 20 while town was still on 9. Moving the start three minutes earlier in R1381 kept all 20 comparisons on 9.
+
+R1380 uses the first schedule with A/B indoors and C/D in town. Stand north of the TV at X 240. Start at Z 336 facing north and reset to Z 288 facing south. Add 1056 to X and 608 to Z in town. Use +100 then −100 on the vertical axis with the same timing. Run `python tools/compare_tv_programmes.py --depth A B C D`.
+
+| Run | Programme | Pairs | Maximum position error | Maximum distance error | Maximum gain error | Maximum pan error |
+|---|---|---:|---:|---:|---:|---:|
+| R1378 horizontal | 7 | 20 | 0.000504 | 0.000401 | 0.00000138 | 0.00000240 |
+| R1380 depth | 7 | 20 | 0.000336 | 0.000203 | 0.00000060 | 0 |
+| R1381 horizontal | 9 | 20 | 0.000504 | 0.000401 | 0.00000138 | 0.00000240 |
+
+All 60 pairs passed the switch, source activity and pocket checks. Source volume matched exactly during the walks. The largest distance differences during scripted resets were 9.107 and 10 units on the horizontal and depth routes respectively. These traces measure the source before mixing. They do not measure a physical speaker or cover every schedule.

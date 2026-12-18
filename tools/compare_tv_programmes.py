@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TRIAL = 900
 
 
-def verify(rows, item, programme):
+def verify(rows, item, programme, *, walking=False):
     if (rows[0][0] != item or rows[0][2] != item or rows[-1][2] != item
             or any(r[2] != 0x7ffe or r[6] & 255 != int(316 <= t < 686)
                    for t, r in enumerate(rows[270:760], 270))):
@@ -22,10 +22,11 @@ def verify(rows, item, programme):
     if (any(r[3] != programme or not r[5] or r[9] & 255 != 3 for r in stable)
             or any(r[5] for r in rows[690:740])):
         raise ValueError(f'{item:04X} programme or sound state')
-    cues = {voice for r in stable for voice in r[7:9] if voice}
-    first, last = (0x1000a4f, 0x1000a57) if programme == 10 else (0x1000a58, 0x1000a5a)
-    if not cues or any(not first <= cue <= last for cue in cues):
-        raise ValueError(f'{item:04X} unexpected cues {cues}')
+    if not walking:
+        cues = {voice for r in stable for voice in r[7:9] if voice}
+        first, last = (0x1000a4f, 0x1000a57) if programme == 10 else (0x1000a58, 0x1000a5a)
+        if not cues or any(not first <= cue <= last for cue in cues):
+            raise ValueError(f'{item:04X} unexpected cues {cues}')
     return np.array([r[11:15] for r in stable], dtype='<u4').view('<f4')
 
 
@@ -40,15 +41,61 @@ def programme_audio(directory, pair, run, index):
     return np.median(comparisons, axis=0)
 
 
+def walking_pair(rows, item, programme):
+    levels = verify(rows, item, programme, walking=True)
+    positions = np.array([r[7:9] for r in rows[365:680]], dtype='<u4').view('<f4')
+    return np.column_stack((positions, levels))
+
+
+def walking(profiles, items, depth):
+    # Sample from first displacement through the idle hold, before each
+    # scripted reset. Measure the two reset transients separately.
+    moving = np.r_[387:500, 507:645] - 365
+    reset = np.r_[380:387, 500:507] - 365
+    runs = [(1380, 7)] if depth else [(1378, 7), (1381, 9)]
+    for run, programme in runs:
+        logs = [read(folder/f'Pa{run}.bin', 10*TRIAL) for folder in profiles]
+        peak = np.zeros(6)
+        transient = np.zeros(4)
+        for j, item in enumerate(items):
+            i, col = divmod(j, 2)
+            room, town = [walking_pair(logs[k][i*TRIAL:(i+1)*TRIAL], item, programme)
+                          for k in (col, col+2)]
+            town[:, :2] -= (1056, 608)
+            if depth:
+                if (room[387-365, 1] >= 336 or room[507-365, 1] <= 288
+                        or room[450-365, 1] > 290 or room[600-365, 1] < 330
+                        or room[450-365, 5] <= room[600-365, 5]):
+                    raise ValueError(f'R{run} {item:04X} missing depth change')
+            elif (room[387-365, 0] <= 256 or room[507-365, 0] >= 256
+                    or room[450-365, 0] < 300 or room[600-365, 0] > 212
+                    or room[450-365, 4] >= 0 or room[600-365, 4] <= 0):
+                raise ValueError(f'R{run} {item:04X} missing walk or stereo reversal')
+            if not np.allclose(room[moving], town[moving], atol=.001, rtol=0):
+                raise ValueError(f'R{run} {item:04X} walking position or source mismatch')
+            delta = np.abs(room - town)
+            peak = np.maximum(peak, delta[moving].max(axis=0))
+            transient = np.maximum(transient, delta[reset, 2:].max(axis=0))
+        print(f'R{run} {len(items)} pairs, max X/Z and source errors {peak}, '
+              f'scripted reset source errors {transient}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=4, help='A B C D trace directories')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--walk', action='store_true', help='R1378 and R1381 U V Y Z horizontal walks')
+    mode.add_argument('--depth', action='store_true', help='R1380 A B C D depth walks')
     parser.add_argument('--audio', type=Path, help='PCM captures for R1289–90 and R1309–10')
     args = parser.parse_args()
     with (ROOT/'docs/receivers.csv').open() as source:
         items = [int(row['item'], 16) for row in csv.DictReader(source) if row['kind'] == '41']
     if len(items) != 20:
         raise ValueError('Expected 20 TV models')
+    if args.walk or args.depth:
+        if args.audio:
+            parser.error('--audio requires stationary traces')
+        return walking(args.profiles, items, args.depth)
     for run, programme in ((1299, 10), (1300, 11), (1302, 10), (1303, 11), (1305, 10), (1306, 11),
                            (1309, 11), (1310, 10)):
         logs = [read(folder/f'Pa{run}.bin', 10*TRIAL) for folder in args.profiles]
