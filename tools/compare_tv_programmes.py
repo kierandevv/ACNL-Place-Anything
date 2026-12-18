@@ -14,20 +14,25 @@ TRIAL = 900
 
 
 def verify(rows, item, programme, *, walking=False):
-    if (rows[0][0] != item or rows[0][2] != item or rows[-1][2] != item
-            or any(r[2] != 0x7ffe or r[6] & 255 != int(316 <= t < 686)
-                   for t, r in enumerate(rows[270:760], 270))):
-        raise ValueError(f'{item:04X} Display, switching or pickup')
+    if len(rows) != TRIAL:
+        raise ValueError(f'{item:04X} incomplete TV trial')
+    for t, r in enumerate(rows):
+        if r[0] != item or r[2] != (0x7ffe if 138 <= t <= 760 else item):
+            raise ValueError(f'{item:04X} Display or pickup at {t}')
+        if r[5] != int(318 <= t < 686) or (270 <= t < 760 and r[6] & 255 != int(316 <= t < 686)):
+            raise ValueError(f'{item:04X} switch or source timing at {t}')
     stable = rows[365:680]
-    if (any(r[3] != programme or not r[5] or r[9] & 255 != 3 for r in stable)
-            or any(r[5] for r in rows[690:740])):
+    if any(r[3] != programme or r[9] & 255 != 3 for r in stable):
         raise ValueError(f'{item:04X} programme or sound state')
     if not walking:
         cues = {voice for r in stable for voice in r[7:9] if voice}
         first, last = (0x1000a4f, 0x1000a57) if programme == 10 else (0x1000a58, 0x1000a5a)
         if not cues or any(not first <= cue <= last for cue in cues):
             raise ValueError(f'{item:04X} unexpected cues {cues}')
-    return np.array([r[11:15] for r in stable], dtype='<u4').view('<f4')
+    levels = np.array([r[11:15] for r in stable], dtype='<u4').view('<f4')
+    if not np.isfinite(levels).all():
+        raise ValueError(f'{item:04X} non-finite source')
+    return levels
 
 
 def programme_audio(directory, pair, run, index):

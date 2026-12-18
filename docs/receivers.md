@@ -105,3 +105,5 @@ R1380 uses the first schedule with A/B indoors and C/D in town. Stand north of t
 | R1381 horizontal | 9 | 20 | 0.000504 | 0.000401 | 0.00000138 | 0.00000240 |
 
 All 60 pairs passed the switch, source activity and pocket checks. Source volume matched exactly during the walks. The largest distance differences during scripted resets were 9.107 and 10 units on the horizontal and depth routes respectively. These traces measure the source before mixing. They do not measure a physical speaker or cover every schedule.
+
+The verifier checks all 900 samples of every scored trial. The item leaves the pocket at 138 and returns at 761. The actor switches on at 316 and the programme source follows at 318. Both switch off at 686. All 155 stationary and 60 walking pairs met those timing checks, including the older captures with known gain differences. Run `python tools/test_compare_tv_programmes.py` to check single-update regressions and invalid source values without captures.
