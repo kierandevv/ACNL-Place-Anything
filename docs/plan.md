@@ -325,7 +325,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test playing and paused music boxes on the floor and on a table through save, cold boot, pickup and another save in two isolated Azahar towns.
 - [x] Match [note clocks, clips and gains](timing.md#repeated-instrument-presses) across 35 instruments and 244 indoor/outdoor pairs including the final retest.
 - [x] Match switching between two playing or paused boxes. Test pickup during opening, rapid taps and completion after resume.
-- [ ] Compare stereo coexistence and leaving range or changing rooms during a song. Measure music box capacity. Check the remaining instrument output and physical hardware audio.
+- [x] Compare room changes and streaming during active and paused playback.
+- [x] Compare stereo coexistence, eight approach directions, walking gain and music box capacity in the 32-piece trial.
+- [ ] Check the remaining four-update record tail away from the reference position. Check the remaining instrument output and physical hardware audio.
 - [ ] Check further resident and loan states for payments. Neither tested furniture menu offered a payment choice with 98,000 Bells of debt.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
 - [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.

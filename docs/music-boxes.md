@@ -63,6 +63,32 @@ Use `--handoff` with the same A–D folders.
 - R1010 tapped at 640 and sent five-update inputs at 660, 680, 700 and 720. A/C picked up 223E during opening and recovered it at 661 without starting the song. B/D tapped 21E4 again, pausing at frame 9 and resuming from 9. Tap again at 880 and 1120 and pick up at 1640. Opening and closing cues began together. One cached opening cue in D cleared one update later at 749. The checker compares cue starts separately from song voice lifetime.
 - R1011 used the R975 setup with taps at 640, 880, 1120 and 3820. The paused songs resumed from frame 209. In both scenes they finished at 3709, closed at 3740, played from the start at 3857 and returned to the pocket at 4041.
 
+## Leaving playback range
+
+R1016–1017 tested 223E playing and 21E4 paused. Use 2,400 R968 rows with word 3 replaced by a flag set on entering the other scene. Tap at 640 and pause only 21E4 at 880. Leave at 1070. Stop recording during loading and in the other scene. The actor scan also skips 1080–1449 during the transition. In the room reference, exit the house and return. In the village, move out of range in R1016 and enter the house in R1017. Return to the box at 1500, tap at 1800 and pick up at 2160.
+
+All four pairs returned closed with no song. Each tap opened the lid at 1806, started at frame zero at 1837 and returned the correct item at 2161. This matches the tested house visit. A distance-only exit has no direct equivalent inside a single room. No background song timer or save format change was needed. Include these runs with `--handoff`.
+
+## Capacity and stereo coexistence
+
+R1019 measured the largest free model block after returning to a cluster of 32 records. Start at (1328,912), leave at 720 and return at 1020. Mode 1 uses distinct boxes, mode 2 repeats one and mode 3 alternates two. All three restored 12 before and after the trip. The largest block fell from 760,520 to 76,488 bytes. In mode 4 four boxes plus 22 mixed pieces left 92,872 bytes. Both are below the 96,000 bytes reserved for one new model. Repeated songs did not share enough memory to change the result. The model guard stopped admission before the stage or graphics guards. This is specific to those layouts on the 32-piece trial.
+
+Record 1,540 rows with active count, tick, supported sources, camera fades, ready actors, other sources, drawn actors, duplicate sources, live boxes, last admission result (1 for model limit), live mask, mode, largest model and stage blocks and two graphics remainders. These numbers are sampled during admission. Ignore stale block values while away.
+
+R1018 and R1020 placed a box and phonograph 2C46 64 units apart. In B/D start 21E4 at 1040 and open the stereo at 1280. In A/C open the stereo first at 1040 beside 223E. Select track 0 at +110 and close at +220. Tap the box at 1650 and 1890. Open the stereo at 2070, select track 1 at 2180 and close at 2290. Tap the box at 2460 and pick it up at 2700. Both voices played together. Song selection, player clips, handle lifetimes, lid states and the box clock matched. Both stereo loops resumed from the menu with two zeros and the same eighths ramp. The separate mechanical cue stopped at 2200 indoors and 2204 outside during track change. The [reference-position approximation](stereo-mix.md#record-sound-after-closing-the-selector) leaves .01253 gain instead of zero at the second position.
+
+Use 2,900 rows with item, tick, pocket 12, input, clip, menu, lid, box state, box voice, box song, frame, stereo song, stereo state, stereo voice, final gain and distance gain. R1020 replaces clip and menu with record gain before position update and record cue. Both tests and R1019 use `--handoff`.
+
+R1021 repeated the coexistence test with a walk past both actors in place of the 1890 tap. At 1740 move left for 13 updates, at 1794 right for 26, at 1872 left for 13. Use 135 in A/C, 90 in B/D. Record player X in word 3 and stereo X, box X, box final gain, box distance gain and stereo pan in words 6–10. The box was playing in A/C and paused in B/D. Across 240 updates per pair, the two audio sources stayed 64 units apart. Position errors stayed below .02 units. Record gain before position update, final and distance gains for both sources and stereo pan matched within .0001. These are mixer values. They do not establish identical hardware output.
+
+## Eight directions
+
+R1022 placed the player 31 units south, west, north and east, then at each diagonal with 22 units on both axes. Start each stance at 580 plus 240 per direction. Face the box and tap for five updates at +60. R1023 doubled the starting offsets and walked toward the box from +10 through +41 with stick magnitude 140 on an axis or 100 on each diagonal axis. Return south at 2510 and pick up at 2620. Use 2,840 R968 rows with player X and Z in words 3 and 11. Include both with `--handoff`.
+
+Both songs responded to all four straight approaches and ignored the four diagonal taps in both scenes. Clips, lid states, pocket transfers and playback clocks matched. Walking positions stayed within .012 units on each axis. Artificially starting inside the collision margin reproduced the [known difference](wide.md#near-pickup-search). On a diagonal the room let an idle player remain at 22 on each axis, while the village pushed them out to 26.607. Walking into the same corner settled near 26.607 in both scenes.
+
+R1024 replaced words 4–10 with the listener X, depth, source height, distance gain, pan, flags and player height. During the west approach the room camera stopped at its wall, giving X 48 and gain .9684. The outdoor listener followed the player to X 62 and gain .9210. From the east both measured −62. Keep outdoor panning tied to the player. A wall limit copied from this house would misplace sounds in open space.
+
 ## Remaining checks
 
-Layout version 5 stores the original item and shelf. A music box has no separate stereo library selection or saved switch power. The loader starts it closed. Older builds reject this item category in the layout. Back up both save and sidecars before testing and pick up all boxes before downgrading. Check approach directions, pauses across room changes, stereo coexistence and Old 3DS capacity before release.
+Layout version 5 stores the original item and shelf. A music box has no separate stereo library selection or saved switch power. The loader starts it closed. Older builds reject this item category in the layout. Back up both save and sidecars before testing and pick up all boxes before downgrading. Check off-centre record tails and physical Old 3DS capacity before release.

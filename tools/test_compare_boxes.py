@@ -1,7 +1,7 @@
 import unittest
 
 from box_saves import FIRST, stack_rows
-from compare_boxes import cluster, handoff, restart, stage
+from compare_boxes import capacity, cluster, handoff, restart, stage
 
 
 class BoxTests(unittest.TestCase):
@@ -88,3 +88,18 @@ class BoxTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 handoff(rows, town, FIRST, FIRST+90, False)
             town[t][j] ^= 1
+
+    def test_capacity(self):
+        rows = [[0]*16 for _ in range(1540)]
+        for t, row in enumerate(rows):
+            row[11] = 1
+            if 350 <= t < 720 or t >= 1400:
+                row[0] = row[4] = row[8] = 12
+                row[9], row[10], row[12] = 1, 0xfff, 76488
+        rows[1023][12] = 760520
+        self.assertEqual(capacity(rows), 1)
+        for t, j in ((500, 9), (1023, 12), (1450, 8), (1450, 10)):
+            rows[t][j] ^= 1
+            with self.assertRaises(ValueError):
+                capacity(rows)
+            rows[t][j] ^= 1

@@ -222,6 +222,113 @@ def resumed(rows, item):
             raise ValueError(f'Wrong resumed song, lid or clock at {t}')
 
 
+def revisit(room, town, item, door):
+    paused = item == FIRST
+    for rows, visit in ((room, True), (town, door)):
+        if (rows[1069][8] != (5 if paused else 3) or not rows[1069][5]
+                or rows[1069][10] != (209 if paused else 392)
+                or rows[1069][3] or rows[1550][3] != int(visit)
+                or rows[2161][2] != item or rows[-1][2] != item):
+            raise ValueError('Missing music box departure, return or pickup')
+        for t in range(1550, 2160):
+            r = rows[t]
+            phase = 1 if t < 1806 else 2 if t < 1837 else 3
+            active = phase == 3
+            if (r[0] != item or r[2] != 0x7ffe or r[4] != 2*active or bool(r[5]) != active
+                    or r[8] != phase or r[9] != (item-FIRST if active else 0xffffffff)
+                    or r[10] != max(0, t-1837)):
+                raise ValueError(f'Wrong song or resume point after return at {t}')
+    if not door and (town[1079][8] != 999 or town[1450][8] != 999):
+        raise ValueError('Box remained in range')
+
+
+def capacity(rows):
+    mode = rows[0][11]
+    expected = 26 if mode == 4 else 12
+    boxes = 4 if mode == 4 else 12
+    for t, r in enumerate(rows):
+        if r[11] != mode or r[0] != r[10].bit_count() or r[7]:
+            raise ValueError('Incorrect capacity profile or actor ownership')
+        if 350 <= t < 720 or t >= 1400:
+            if (r[0] != expected or r[4] != expected or r[8] != boxes or r[9] != 1
+                    or r[12] != (92872 if mode == 4 else 76488)):
+                raise ValueError(f'Unexpected model pressure at {t}')
+    if rows[990][0] or rows[1023][12] != 760520:
+        raise ValueError('Model pool did not recover after leaving range')
+    return mode
+
+
+def coexist(room, town, item, probe):
+    from compare_world_audio import value
+
+    for t in range(980, 2900):
+        a, b = room[t], town[t]
+        for j in (0, 2, 3, 6, 7, 9, 10, 11, 12):
+            if a[j] != b[j]:
+                raise ValueError(f'Stereo or box field {j} differs at {t}')
+        if (a[0] != item or bool(a[8]) != bool(b[8]) or bool(a[13]) != bool(b[13])
+                or (not probe and a[4] != b[4])):
+            raise ValueError(f'Unexpected voice or clip at {t}')
+    for rows in (room, town):
+        both = rows[2000 if item == FIRST else 1800]
+        if (both[7] != 2 or both[12] != 7 or not both[8] or not both[13]
+                or both[9] != item-FIRST or both[11] != 0
+                or rows[2219][11:13] != (1, 7) or rows[2701][2] != item):
+            raise ValueError('Missing simultaneous music, track change or pickup')
+    if probe:
+        for start in (1524 if item == FIRST else 1284, 2314):
+            for t in range(start, start+10):
+                for r in (room[t], town[t]):
+                    if r[5] != 0x1000867 or value(r[4]) != max(0, t-start-1)/8:
+                        raise ValueError(f'Record gain at {t}')
+        end = [next(t for t in range(2196, 2221) if not r[t][5]) for r in (room, town)]
+        print(f'{item:04X} record loop release in room and town {end}')
+
+
+def walk_pair(room, town):
+    from compare_world_audio import value
+
+    positions = []
+    for t in range(1740, 1980):
+        a, b = room[t], town[t]
+        positions.append(value(a[3])-240)
+        for row in (a, b):
+            if (row[5] != 0x1000867 or row[12] != 7 or not row[13]
+                    or abs(value(row[6])-value(row[7])-64) > .001):
+                raise ValueError(f'Missing or displaced stereo during walk at {t}')
+        if abs(positions[-1]-(value(b[3])-1296)) > .02:
+            raise ValueError(f'Unexpected walk at {t}')
+        for j in (4, 6, 7, 8, 9, 10, 14, 15):
+            if abs(value(a[j])-value(b[j])) > (.02 if j in (6, 7) else .0001):
+                raise ValueError(f'Stereo walk field {j} differs at {t}')
+    if min(positions) > -35 or max(positions) < 35:
+        raise ValueError('Missing walking directions')
+
+
+def approaches(room, town, item, walking):
+    from compare_world_audio import value
+
+    for rows in (room, town):
+        if rows[2621][2] != item or rows[-1][2] != item:
+            raise ValueError('Missing pickup after approach trials')
+        for i, lid in enumerate((3, 5, 7, 5, 5, 5, 5, 5)):
+            t = 640+240*i
+            if rows[t][7] != 1 or rows[t+37][8] != lid:
+                raise ValueError(f'Unexpected lid response at {t}')
+    for t in range(630, 2620):
+        a, b = room[t], town[t]
+        if (a[0] != item or a[:3] != b[:3] or a[4] != b[4] or bool(a[5]) != bool(b[5])
+                or a[6:11] != b[6:11] or a[12:14] != b[12:14]):
+            raise ValueError(f'Approach interaction mismatch at {t}')
+        for j, origin in ((3, 1056), (11, 640)):
+            delta = abs(value(a[j])-value(b[j])+origin)
+            if walking or t < 1540 or t >= 2510:
+                if delta > .012:
+                    raise ValueError(f'Unexpected approach position at {t}')
+        if (t-640) % 240 < 100 and abs(value(a[15])-value(b[15])) > .0001:
+            raise ValueError(f'Unexpected interaction gain at {t}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='A B C D Vapecord folders')
@@ -233,6 +340,9 @@ def main():
     args = parser.parse_args()
     folders = dict(zip('ABCD', args.profiles))
     if args.handoff:
+        modes = {capacity(read(folder/'Pa1019.bin', 1540)) for folder in args.profiles}
+        if modes != {1, 2, 3, 4}:
+            raise ValueError('Missing capacity trial')
         for room, town in (('A', 'C'), ('B', 'D')):
             def pair(run, size):
                 return [read(folders[k]/f'Pa{run}.bin', size) for k in (room, town)]
@@ -241,10 +351,17 @@ def main():
                 songs = (FIRST+low, FIRST+90-low)
                 first, second = songs[::-1] if room == 'A' else songs
                 handoff(*pair(1013+offset, 2500), first, second, bool(offset))
+            for run in (1022, 1023):
+                approaches(*pair(run, 2840), FIRST+(90 if room == 'A' else 0), run == 1023)
+            walk_pair(*pair(1021, 2900))
+            for run in (1018, 1020):
+                coexist(*pair(run, 2900), FIRST+(90 if room == 'A' else 0), run == 1020)
+            for run in (1016, 1017):
+                revisit(*pair(run, 2400), FIRST+(90 if room == 'A' else 0), run == 1017)
             interruptions(*pair(1010, 1800), room == 'A')
             for rows in pair(1011, 4200):
                 resumed(rows, FIRST+(87 if room == 'A' else 3))
-        print('Handoffs, interrupted playback and completion after resume verified')
+        print('Handoffs, room returns, interrupted playback and completion after resume verified')
     if args.cold:
         saves(*args.cold)
         root, u, v = args.cold
