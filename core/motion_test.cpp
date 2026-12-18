@@ -84,10 +84,10 @@ int main() {
     assert(turnDelta(true)==-1 && turnDelta(false)==1);
     assert(unsigned(turnClip(true))==165 && unsigned(turnClip(false))==164);
     for (unsigned n=0;n<=turnFrames;++n) {
-        assert(returnReach(n,196,164)==(n==12));
-        assert(returnReach(n,196,165)==(n==12));
-        assert(!returnReach(n,196,159));
-        assert(!returnReach(n,6,165));
+        assert(turnPose(n,196,164)==(n==23 || n==11));
+        assert(turnPose(n,196,165)==(n==23 || n==11));
+        assert(!turnPose(n,196,159));
+        assert(!turnPose(n,6,165));
     }
     for (auto clip:{Motion::pushBegin,Motion::pullBegin,Motion::push,Motion::pull})
         assert(moveBlend(clip)==3);

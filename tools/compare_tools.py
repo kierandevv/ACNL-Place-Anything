@@ -145,6 +145,45 @@ def after_furniture(folders):
     print('R1453 matched 28 native tool actions after furniture use or pickup')
 
 
+def held_moves(folders, run, profiles, tools):
+    import numpy as np
+    from compare_pickup_pose import joints
+
+    size = len(tools)*1600
+    peaks = np.zeros(4)
+    # Use the first north-facing room sequence. Subsequent room camera
+    # rotations change the mapping between stick input and world motion.
+    for ref, town, item in zip('UV', profiles, (0x2b22, 0x2c40)):
+        room, pose = [np.array(read(folders[ref]/f'{base}1456.bin', 3200), dtype='<u4')[:1600]
+                      for base in ('Pa', 'Arms')]
+        logs = [np.array(read(folders[town]/f'{base}{run}.bin', size), dtype='<u4')
+                for base in ('Pa', 'Arms')]
+        for j, tool in enumerate(tools):
+            trial, arms = [log[j*1600:(j+1)*1600] for log in logs]
+            active = slice(457, 1251)
+            if (np.any(trial[:, 0] != item) or np.any(trial[:, 6] != tool)
+                    or np.any(trial[286:1471, 7]) or trial[-1, 7] != 1
+                    or trial[-1, 8] != 1 or trial[-1, 9] or not trial[457, 9]
+                    or np.any(trial[active, 14]) or np.any(trial[active, 3] != 196)
+                    or np.any(trial[455:1370, [4, 5, 8, 12, 15]] != room[455:1370, [4, 5, 8, 12, 15]])):
+                raise ValueError(f'{town} {tool:04X} broken grip, turn or pickup')
+            for a, b in ((trial[:, 10:12], room[:, 10:12]), (arms[:, [5, 7]], pose[:, [5, 7]])):
+                positions = a[active].copy().view('<f4') - b[active].copy().view('<f4')
+                if not np.allclose(positions, (1056, 608), rtol=0, atol=.001):
+                    raise ValueError(f'{town} {tool:04X} player or actor moved off course')
+            cues = [(t, arms[t, 8]) for t in range(455, 1370)
+                    if arms[t, 8] and arms[t, 8] != arms[t-1, 8]]
+            if cues != [(487, 0x10007d8), (687, 0x10007d8), (881, 0x10007da),
+                        (1081, 0x10007da), (1341, 0x1000951)]:
+                raise ValueError(f'{town} {tool:04X} movement or pickup cue')
+            delta = np.abs(joints(pose)-joints(arms))
+            for k, t in enumerate((482, 682, 882, 1082)):
+                if not np.isfinite(delta[t:t+48]).all() or delta[t:t+48].max() >= .1:
+                    raise ValueError(f'{town} {tool:04X} unexpected pose at {t}')
+                peaks[k] = max(peaks[k], float(delta[t:t+48].max()))
+    print(f'R{run} held movement peaks {peaks}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
@@ -152,6 +191,8 @@ def main():
     folders = dict(zip('ABCDUVYZ', args.profiles))
     passive(folders)
     after_furniture(folders)
+    held_moves(folders, 1460, "CD", TOOLS)
+    held_moves(folders, 1461, "YZ", VARIANTS)
     for run in (1445, 1451):
         hand_paths(folders, run, ('AC', 'BD'), TOOLS)
         hand_paths(folders, run+1, ('UY', 'VZ'), VARIANTS)

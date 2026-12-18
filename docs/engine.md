@@ -1264,6 +1264,14 @@ These windows exclude the transition from and back to the outdoor equipped idle.
 
 R1453 used four town profiles in order of washer A, bell A, washer Y and bell Y. Run 1,320 updates per tool in R1162 order. Face away at 625 and use the tool at 655, stow at 850, then approach at 988 and 1163 for A at 1020 and Y at 1190 if still present. All 28 free actions matched R1162 over 225 updates each for action, clip, yaw, tool, tool count, requested clip, arm flags and buttons. Each finished with one tool and one furniture item in pockets and no remaining actor.
 
+### Continuous movement with tools
+
+R1455 and R1456 exposed two separate differences. Even with empty hands, town advanced both turns one update ahead of the room. When equipped, reversing the reach at the midpoint also restarted the tool overlay. The player's clip, yaw and the actor's turn still agreed. R1458 cleared the overlay alone and left a peak hand difference of 13.18 units. R1459 aligned the outward reach on the next update and reversed at 11 remaining with no additional blend. This keeps the existing 24-update lock, clip entry, furniture motion and sound timing.
+
+Use the first 1,600 updates of R1456 U and V as north-facing indoor bell and washer references. Later indoor trials changed camera direction and the same stick pulses no longer requested the same movements. Keep those trials out of the comparison. For R1460 C and D use the regular tool list and for R1461 Y and Z use the variant list. Repeat the pocket fixture, hold A at 455–1249 and pulse up, down, left and right for nine updates each starting at 480, 680, 880 and 1080. Approach at 1310, pick up at 1340 and stow at 1470. Use the same Arms rows. In Pa rows replace columns 10–13 (zero based) with actor X, Z, yaw and readiness. Verify both player and actor coordinates after translating by 1056 and 608, and compare the hand paths for 48 updates from each movement clip.
+
+R1460 and R1461 passed 28 equipped sequences (112 moves) on the bell and washer. The player maintained action 196 with the equipment overlay clear. Player and actor X/Z matched to 0.001 throughout the grab. The largest measured hand differences including the return blend were 0.067812 for push, 0.067783 for pull and 0.059403 for either turn. These are small residuals, not exact equality. The slide cues started at 487 and 687, turn cues at 881 and 1081 and pickup at 1341. All 28 recovered the item and stowed the tool. The comparator checks cue onset, not the final sound mix.
+
 ### Judge's bell decay
 
 R1452 had one 19-update outdoor cue handle against 34 indoors with shovel 335A. Both actors changed state at the same time. No recording exists for that particular strike. Keep this as an unexplained observation.

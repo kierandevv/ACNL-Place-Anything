@@ -3009,7 +3009,7 @@ bool input(u32 player) {
         consume();
         if (!inTown() || traces[i].actor.load()!=gripActor || !registered(gripActor)) grip=Grip{};
         else if (!--grip.turnRemaining) finishMove(true);
-        else finishTurnPose(player,grip.turnRemaining);
+        else updateTurnPose(player,grip.turnRemaining);
         return ok;
     }
     auto& drag=grip.drag;

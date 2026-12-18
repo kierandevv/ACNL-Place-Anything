@@ -160,13 +160,17 @@ void returnFromReach(u32 player) {
         reinterpret_cast<PlayPose>(0x68D62C)(player,12,1,0,0.f,1.f,3.f,6.f,6.f,15);
 }
 
-// The turn bank contains the outward reach. Reverse it for the return
-// half without restarting the action, rotating twice or unlocking input.
-void finishTurnPose(u32 player,unsigned remaining) {
+// Indoor action 104 holds frame zero for the first update. Align the
+// outward reach and reverse it without blending across the apex. Both
+// pose changes can restart the tool layer, even during a single grab.
+void updateTurnPose(u32 player,unsigned remaining) {
     const auto clip=*reinterpret_cast<const u16*>(player+0x8CA);
-    if (!outdoor::returnReach(remaining,*reinterpret_cast<const u8*>(player+0x1A9),clip) ||
+    if (!outdoor::turnPose(remaining,*reinterpret_cast<const u8*>(player+0x1A9),clip) ||
         *reinterpret_cast<const u16*>(player+0x5E2)!=clip) return;
-    reinterpret_cast<PlayPose>(0x68D62C)(player,clip,0,0,0.f,-1.f,2.f,6.f,6.f,15);
+    const bool outward=remaining==outdoor::turnFrames-1;
+    const float blend=outward ? float(outdoor::moveBlend(Motion(clip))) : 0.f;
+    reinterpret_cast<PlayPose>(0x68D62C)(player,clip,0,0,0.f,outward ? 1.f : -1.f,blend,6.f,6.f,15);
+    freeHands(player,clip,0.f);
 }
 
 // AcPlayer::PlayAnim changes the rendered pose without replacing the

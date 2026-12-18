@@ -46,8 +46,8 @@ inline unsigned moveBlend(Motion clip) {
     default: return 0;
     }
 }
-inline bool returnReach(unsigned remaining,uint8_t action,uint16_t clip) {
-    return remaining==turnFrames/2 && action==196 &&
+inline bool turnPose(unsigned remaining,uint8_t action,uint16_t clip) {
+    return (remaining==turnFrames-1 || remaining==turnFrames/2-1) && action==196 &&
            (clip==uint16_t(Motion::left) || clip==uint16_t(Motion::right));
 }
 struct Drag {
