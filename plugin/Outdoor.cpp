@@ -160,6 +160,7 @@ outdoor::Layout scratchLayout{};
 outdoor::PendingLayout journal{};
 outdoor::SaveStamp loadedStamp{};
 unsigned recordIndex[previewSlots]{};
+outdoor::ReachOrder<layoutSlots> reachOrder{};
 // Counts ready samples, not loading frames. Zero means nothing pending.
 constexpr u8 powerBudget=120;
 u8 pendingPower[previewSlots]{};
@@ -1424,6 +1425,7 @@ bool publishLayout(unsigned generation) {
 void openLayout(u32 key) {
     if (layout.key==key) return;
     layout={key,0,{}};
+    reachOrder.reset();
     dirty=layoutError=false;
     const auto inventory=storage();
     loadedStamp=playerStamp(inventory);
@@ -2026,6 +2028,8 @@ int reachSlot(u32 player,int original,u16& axis) {
     if (turn>=-4096 && turn<4096) return original;
     const u32 cell=origin.load();
     const auto pos=reinterpret_cast<const float*>(player+20);
+    int winner=-1;
+    u32 chosen=0;
     for (unsigned n=0;n<2;++n) {
         const auto candidate=outdoor::reachAxis(yaw,n!=0);
         if (!outdoor::reachFacing(yaw,candidate)) break;
@@ -2038,9 +2042,14 @@ int reachSlot(u32 player,int original,u16& axis) {
         if (outdoor::approachAt(delta.side,delta.depth)==outdoor::Approach::outside) continue;
         const auto param=parameters(&requests[slot].item);
         if (!param || (!outdoor::floorReach(param[17],param[23]&15) && !outdoor::supportMenu(param[17]))) continue;
+        if (winner>=0 && !reachOrder.newer(recordIndex[slot],recordIndex[winner])) continue;
+        winner=slot;
         axis=candidate;
-        destination=(u32(face.x)<<16)|u32(face.z);
-        return slot;
+        chosen=(u32(face.x)<<16)|u32(face.z);
+    }
+    if (winner>=0) {
+        destination=chosen;
+        return winner;
     }
     if (original>=0) {
         const auto param=parameters(&requests[original].item);
@@ -3992,6 +4001,7 @@ Event preview(u32 owner) {
     stream.invalidate();
     const auto param=parameters(&selected);
     pendingPower[index]=(param && outdoor::poseStates(param[17])) ? powerBudget : 0;
+    reachOrder.display(n);
     layout.pieces[n]={selected,u8(pos.x),u8(pos.z),pos.rotation,u8(slot),u8(shelf),u8(ground),0,0,support};
     dirty=true;
     publishActor(index,actor);

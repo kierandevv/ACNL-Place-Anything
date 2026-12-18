@@ -6,6 +6,22 @@
 
 using namespace outdoor;
 int main() {
+    ReachOrder<180> order{};
+    static_assert(sizeof(order)==180,"one byte per record");
+    order.reset();
+    assert(order.newer(179,0));
+    order.display(5);
+    order.display(170);
+    assert(order.newer(170,5) && order.newer(5,179));
+    order.display(5);
+    assert(order.newer(5,170) && order.newer(170,179));
+    for (unsigned i=0;i<720;++i) {
+        const auto slot=(i*17)%180;
+        order.display(slot);
+        for (unsigned j=0;j<180;++j) assert(order.newer(slot,j)==(slot!=j));
+    }
+    order.reset();
+    assert(order.newer(179,5));
     for (unsigned quarter=0;quarter<4;++quarter) {
         const uint16_t axis=quarter<<14;
         for (int side : {-1,1}) {

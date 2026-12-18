@@ -156,6 +156,23 @@ inline float contactDelta(float pos,unsigned first,unsigned end) {
     if (pos>high) return high-pos;
     return 0;
 }
+// A newly displayed piece wins when both adjacent faces accept A.
+// Keep a bounded permutation so removing and reusing a slot cannot let
+// the previous occupant's rank decide a later tap.
+template<unsigned N> struct ReachOrder {
+    static_assert(N>0 && N<=256,"reach rank must fit in one byte");
+    uint8_t rank[N];
+    void reset() {
+        for (unsigned i=0;i<N;++i) rank[i]=uint8_t(i);
+    }
+    void display(unsigned slot) {
+        const unsigned previous=rank[slot];
+        for (auto& n:rank) if (n>previous) --n;
+        rank[slot]=uint8_t(N-1);
+    }
+    bool newer(unsigned a,unsigned b) const { return rank[a]>rank[b]; }
+};
+
 // Test the two neighbouring axes in order of angular distance. The
 // lateral limit prevents a player at a tile corner reaching across it.
 inline uint16_t reachAxis(uint16_t yaw,bool alternate=false) {

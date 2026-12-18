@@ -65,7 +65,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Check [600 angled approaches](reach.md#diagonal-approaches) to the cradle and judge's bell across four faces. Restore the final turning step.
 - [x] Check [96 loaded furniture approaches](reach.md#finishing-the-lateral-step) from centre and 6, 10 and 14 units to either side. Correct the short drawer rebound and the stereo turn.
 - [x] Explain [14 strict differences](reach-distance.csv) with [contact controls and coordinate replays](reach.md#replaying-the-14-distance-differences).
-- [ ] Compare competing diagonal targets, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
+- [x] Match [competing diagonal A targets](reach.md#competing-diagonal-a-targets) for both placement orders and pickup followed by replacement.
+- [ ] Compare competing targets after a cold load, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
 - [ ] Check physical camera timing, stereoscopic captures and the photo booth.

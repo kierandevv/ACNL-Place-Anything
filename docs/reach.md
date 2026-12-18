@@ -120,3 +120,19 @@ Run `python tools/compare_reach_rounding.py A B C D` with the four capture direc
 * Four nine-poll reaches at ±14 and depths 31.18 and 31.25 differ by up to 0.001282 and 0.001343 units respectively. R1541 ran the approach calculation on separate copies at house (240, 336) and town (1296, 944) coordinates. The two predictions from each indoor setup reproduced every X and Z bit in the original recordings from poll 0 through 10. All later differences were within 0.001. Repeated single-precision steps at different world coordinates explain the drift.
 
 The new town runs encountered unrelated heading changes during standing action 15. They are excluded from the replay evidence. The original paired captures remain the comparison target. Keep the strict threshold and native movement calculation.
+
+## Competing diagonal A targets
+
+A player standing at an inside corner can be within 32 units of two faces. The two 60-degree reach cones overlap. On EUR Welcome amiibo 1.5, the house favored the last piece displayed in that overlap. Outside the overlap, only the reachable piece was eligible. Picking up the first piece and displaying it again gave it priority indoors even though its actor address was reused.
+
+The previous outdoor search took the closest heading first. This disagreed with the house in 112 of 320 trials, with a peak position difference of 0.700012 units. The updated search checks both eligible faces before committing the target cell and alignment axis. It keeps one byte of order per layout record (180 bytes). Only Display updates the order, with no new per-frame scan or allocation. Streaming keeps the order while the layout stays loaded. Opening a layout initializes priority from record order. The save format carries no placement history, so the reused-slot case after a cold load still needs a separate comparison.
+
+### Reproducing the corner test
+
+Run `python tools/compare_competing.py A B C D U V Y Z` with the private trace directories for the baseline and add `--run 1548` for the corrected town captures. Use the distance format, replacing words 6–8 with cradle X, Z and actor, word 9 with the bell actor, and words 13–14 with the bell and cradle switch bytes at +0x834.
+
+* Place the judge's bell 2B22 north and the cradle 2B39 east or west of house X 240 Z 368 or town X 1296 Z 976. Allow 260 updates per Display. R1544 uses that order, R1545 reverses it. R1546 puts the bell south instead, subtracting 32 from the starting Z. R1547 repeats R1544 with a Y pickup at 532 and a fresh bell Display starting at 660.
+* At 520 (920 for R1547) begin four sets of ten angles. Move zero or one unit toward the cradle, then repeat both positions one unit toward the bell. Turn from the bell toward the cradle by each entry in ANGLES. Allow 180 updates per pose and hold A at +12 through +16.
+* R1544 and R1546 use A/B for east and C/D for west, house first. R1545 and R1547 use U/V and Y/Z. R1548 repeats the four town pairs in order in A/B, C/D, U/V and Y/Z.
+
+R1548 matched all 320 pairs for the 168 polls starting at each tap. Both switch bytes, body clip and heading agreed. The peak X or Z difference was 0.000153 units. The runs include reaches without activation at depth 32. They cover stationary five-poll taps on this pair of models.
