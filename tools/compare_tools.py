@@ -184,6 +184,39 @@ def held_moves(folders, run, profiles, tools):
     print(f'R{run} held movement peaks {peaks}')
 
 
+def loaded_table(folders):
+    import numpy as np
+    from compare_pickup_pose import joints
+
+    for profile in 'UVYZ':
+        for t, row in enumerate(read(folders[profile]/'Pa1463.bin', 1600)):
+            tv = 260 <= t < 398 or t >= 1264
+            support = t < 138 or t >= 1421
+            net = t >= 530 and (profile in 'UV' or not 551 <= t < 1531)
+            if (row[2], row[6], row[13]) != (tv, support, net):
+                raise ValueError(f'{profile} TV, table or net pocket count at {t}')
+    for ref, town in ('AC', 'BD'):
+        a, b = [np.array(read(folders[n]/'Pa1462.bin', 1600), dtype='<u4') for n in (ref, town)]
+        active = slice(705, 1490)
+        # Indoors L still turns the support. Outside L selects the TV.
+        moving = 12 if town == 'C' else 8
+        if (np.any(a[active, [4, 5, 15]] != b[active, [4, 5, 15]])
+                or np.any(a[active, 8] != b[active, moving])
+                or a[900, 8] != 49152 or a[1100, 8] or b[1262, 4] != 166 or b[1422, 4] != 37
+                or not b[900, 7] or not b[900, 9] or b[1350, 9] or not b[1350, 7] or b[-1, 7]
+                or np.any(b[707:1171, 14]) or not b[700, 14]
+                or (town == 'C' and np.any(b[active, 8]))
+                or (town == 'D' and np.any(a[active, 12] != b[active, 12]))):
+            raise ValueError(f'{town} loaded turn or pickup failed')
+        x, y = [joints(np.array(read(folders[n]/'Arms1462.bin', 1600), dtype='<u4'))
+                for n in (ref, town)]
+        for lo, hi, limit in ((732, 780, .1), (952, 1000, .1), (1266, 1292, .001), (1426, 1448, .001)):
+            error = np.abs(x[lo:hi]-y[lo:hi]).max()
+            if not error < limit:
+                raise ValueError(f'{town} loaded pose at {lo}: {error}')
+            print(f'R1462 {town} at {lo}: {error:.6f}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
@@ -191,6 +224,7 @@ def main():
     folders = dict(zip('ABCDUVYZ', args.profiles))
     passive(folders)
     after_furniture(folders)
+    loaded_table(folders)
     held_moves(folders, 1460, "CD", TOOLS)
     held_moves(folders, 1461, "YZ", VARIANTS)
     for run in (1445, 1451):
