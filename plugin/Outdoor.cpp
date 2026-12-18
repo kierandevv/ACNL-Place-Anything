@@ -828,6 +828,8 @@ bool profile() {
         guard(0x6939F8,0xEBF2767C) &&
         guard(0x693924,0xEBFFFDA1) &&
         guard(0x69124C,0xEB000757) &&
+        guard(0x7635C0,0xE1D032BE) && guard(0x7635E8,0xEAFBACED) &&
+        guard(0x7635EC,0x41400000) && guard(0x316FAC,0xE92D41F0) &&
         guard(0x69168C,0xE92D41F0) && guard(0x691D34,0xEBFFFE54) &&
         guard(0x692FB0,0xE92D4010) &&
         guard(0x5C43E0,0xE92D47F0) &&
@@ -975,6 +977,7 @@ bool profile() {
         guard(0x68988C,0xE92D4FF0) &&
         guard(0x4E7A74,0xE590C098) &&
         guard(0x677D5C,0xEBFFA1FE) &&
+        guard(0x677C2C,0xE3A01018) && guard(0x677C34,0xEB001BE7) && guard(0x67EBD8,0xE92D40F8) &&
         guard(0x677D54,0xE58D4004) &&
         guard(0x69160C,0xEBFA3964) &&
         guard(0x51FBA4,0xE92D4010) &&
@@ -2074,6 +2077,24 @@ void finishWalkMotion() {
     if (traces[walkMotion.index].actor.load()==actor && registered(actor)) {
         const auto state=*reinterpret_cast<const u8*>(actor+0x5F8);
         if (state>=3 && state<=5) return;
+        // While the parent moves, its matrix carries the model. Commit
+        // the child's own pose only when the parent reaches idle.
+        if (state==2 && *reinterpret_cast<const u32*>(actor+0x62C)) {
+            const auto parent=actorIndex(actor);
+            for (auto bits=liveActors.occupied;bits;) {
+                const unsigned i=outdoor::ActiveSet::take(bits);
+                if (!requests[i].layer ||
+                    layout.pieces[recordIndex[i]].support!=recordIndex[walkMotion.index]+1) continue;
+                const auto child=readyActor(i);
+                acnl_outdoor::Placement area{};
+                if (!child || *reinterpret_cast<const u16*>(child+0x60C)!=parent ||
+                    !layout.upperBounds(recordIndex[i],surfaceShape,area)) continue;
+                auto pos=reinterpret_cast<float*>(child+0x14);
+                pos[0]=pos[3]=area.centerX();
+                pos[2]=pos[5]=area.centerZ();
+                *reinterpret_cast<u16*>(child+0x2E)=requests[i].rotation<<14;
+            }
+        }
     }
     walkMotion={};
     ++walkRevision;
@@ -2561,8 +2582,16 @@ bool input(u32 player) {
     return ok;
 }
 
-// Only the outdoor RequestPickUpAt call from TryStartPickUp. The original
-// path owns all other items, players, tools and check-only requests.
+// RequestPickUpAt checks the point twelve units forward. This can be
+// inside the player's tile even when the furniture search looks ahead.
+bool groundPickupFirst(u32 player) {
+    float point[3];
+    reinterpret_cast<void(*)(u32,float*)>(gameSite(0x7635C0))(player,point);
+    int x,z;
+    reinterpret_cast<void(*)(int*,int*,const float*)>(0x316FAC)(&x,&z,point);
+    return !clearGround(reinterpret_cast<void*>(Game::GetCurrentMap()),x,z);
+}
+
 int pickupTarget(u32 player,bool& far) {
     outdoor::Target ahead{};
     if (!liveActors.occupied || (progress.load()&15)!=15 || !inTown() ||
@@ -2573,15 +2602,19 @@ int pickupTarget(u32 player,bool& far) {
     const auto pos=reinterpret_cast<const float*>(player+0x14);
     const u16 yaw=*reinterpret_cast<const u16*>(player+0x2E);
     int support=-1,blocked=-1;
+    bool groundChecked=false;
     const int nearSlot=outdoor::pickupNear(x,z,pos[0],pos[2],yaw,[&](int tx,int tz,unsigned step,float squared) {
         const int floor=previews.cells.slotAt(tx,tz);
         // A far corner can be within its own 81.6-unit reach while
         // the intervening cell lies just outside the 49.6-unit radius.
         if (!step) support=floor;
         if (floor>=0 && outdoor::pickupRange(squared,true)) {
-            // Preserve native pickup on an occupied front tile.
-            if (step && support<0 && !clearGround(reinterpret_cast<void*>(Game::GetCurrentMap()),ahead.x,ahead.z))
-                return -2;
+            // Furniture directly ahead wins. Defer the ground query
+            // until a later candidate would actually intercept Y.
+            if (step && !groundChecked) {
+                if (groundPickupFirst(player)) return -2;
+                groundChecked=true;
+            }
             bool loaded=false;
             const auto child=layout.topAt(recordIndex[floor],tx,tz,surfaceShape,&loaded);
             if (child!=layoutSlots) {
@@ -2606,6 +2639,7 @@ int pickupTarget(u32 player,bool& far) {
         !previews.cells.get(support)->covers(tx,tz)) return blocked;
     const auto child=layout.topAt(recordIndex[support],tx,tz,surfaceShape);
     if (child==layoutSlots) return blocked;
+    if (!groundChecked && groundPickupFirst(player)) return -2;
     far=true;
     return liveSlot(child);
 }
@@ -2627,8 +2661,18 @@ bool pickup(u32 player,int x,int z,u32 a,u32 b,u32 checkOnly) {
     }
     if (pickupCue.actor || shrinking.actor) return true;
     const auto result=loans[i].checkReturn(storage());
+    if (result==outdoor::Return::full) {
+        // TryStartPickUp uses SysPlayer message 24. Keep ownership and
+        // attachment unchanged and let the game handle dismissal.
+        const float target[]={*reinterpret_cast<const float*>(actor+0x554),
+            *reinterpret_cast<const float*>(actor+0x564)+(requests[i].layer ? 0.f : 20.f),
+            *reinterpret_cast<const float*>(actor+0x574)};
+        using Message=bool(*)(u32,u8,u8,const float*);
+        if (!reinterpret_cast<Message>(0x67EBD8)(player,24,0,target)) event=PocketsFull;
+        return true;
+    }
     if (result!=outdoor::Return::ok) {
-        event=result==outdoor::Return::full ? PocketsFull : Changed;
+        event=Changed;
         return true;
     }
     const auto clip=outdoor::pickupClip(requests[i].layer!=0,far);

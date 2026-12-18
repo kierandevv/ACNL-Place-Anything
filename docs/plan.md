@@ -39,8 +39,9 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Compare [four successive turns](wide.md#consecutive-turns) from both ends of all large candidates. Restore the six-cell pivot change during a continuous grab.
 - [x] Restore [near Y pickup](wide.md#near-pickup-search) on rotated furniture. Compare 40 approaches and competing furniture targets.
 - [x] Compare [near and far tabletop pickup](table-pickup.md) in six layouts. Restore clip 167, the first shrink step and the player turn toward the model centre.
-- [ ] Verify ground items ahead of a diagonal piece, blocked corners and the two [forced pickup overlaps](wide.md#near-pickup-search). The strict heading check still fails on the latter.
-- [ ] Check Y after rotating and streaming a loaded table, cancellation with full pockets, and the audible mix during a far reach.
+- [x] Verify [ground pickup priority and blocked corners](pickup-priority.md) and native full-pocket refusal on the floor and across a table.
+- [x] Compare [loaded table turns and pickup after streaming](pickup-priority.md#turning-a-loaded-table) and synchronize the attached actors when the parent settles.
+- [ ] Check cold reload of this rotated layout, independent item movement after turning the support and the audible mix during a far reach. Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
 - [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, movement or pickup during a reaction, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [ ] Check audible playback on the twelve recovered switch effects and compare 2D66 and 2FF5 using output captures. Check camera use with both player animation banks loaded.
 - [ ] Compare active stereo background notes, record player effects, cake and fluorescent lamp sounds. Confirm remaining bank dependencies in both scenes before adding memory use.

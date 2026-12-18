@@ -1,0 +1,11 @@
+layout,first pickup
+feet-left,fruit
+feet-right,fruit
+edge,furniture
+close,fruit
+open,furniture
+closed,blocked
+full-top-east,message
+full-top-west,message
+full-floor-east,message
+full-floor-west,message

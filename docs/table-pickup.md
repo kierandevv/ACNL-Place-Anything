@@ -40,4 +40,4 @@ Use `python tools/compare_table_pickup.py` with each of the six flags below foll
 
 Each setup uses in-game Display from pocket 12, waiting 260 updates between placements. The disposable driver empties that pocket between successful pickups to reuse it. There is no save operation. Use house X 240 Z 368 and town X 1296 Z 976 for the starting placement, except X 1264 for the east approach in town. Hold Y for four input polls. A failed comparison is not a reason to remove the ownership or collision checks.
 
-These tests cover two table sizes in one orientation. Retest independently rotated items, streaming and reload, mixed obstructions and full pockets. Physical 3DS verification remains open.
+These tests cover two table sizes in one orientation. The later [loaded table tests](pickup-priority.md) cover parent rotation, streaming, blocked corners and full pockets. Independent child turns after rotating the support, cold reload and physical 3DS verification remain open.
