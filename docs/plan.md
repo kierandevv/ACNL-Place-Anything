@@ -16,7 +16,7 @@ A release remains blocked while any required edition lacks a verified executable
 
 | Work | Evidence needed before promotion |
 |---|---|
-| Interaction parity | Per-model Display, pickup and state comparisons. Follow through on differences in [storage and services](variants.md), audio, movement, seating, tabletop use and rewards. |
+| Interaction parity | Per-model Display, pickup and state comparisons. Check manual entry and return on a system with the reader installed and compare randomized wishes and tips by response. Follow through on differences in [storage and services](variants.md), audio, movement, seating, tabletop use and rewards. |
 | Save safety | Both save paths, rollback, changed and full pockets, multiple residents, streaming, room transitions and cold reloads on each supported profile. |
 | Performance | Repeat the same dense routes before and after changes. Compare delivered frames, allocation failures, peak usage and recovery. Preserve model detail and effects. |
 | Compatibility | Validate the eight current title revisions, localized interfaces and coexistence with VapeCord. Reject mismatched builds before patching. |
@@ -288,6 +288,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [drawer settling and cue gain](timing.md#matching-the-drawer-and-its-sound) on all seven dressers, including repeated opens. Track handle release separately.
 - [x] Sweep all 107 dresser IDs and compare the distinct class 26 door lengths. See [variant checks](variants.md).
 - [x] Dismiss all eight handheld variants, the Wii U, both banking machines, the manual, the stone, bamboo grass and the phone, then recover each from the ground.
+- [x] Compare [short taps, long taps and grabs](variants.md#short-taps-and-holds-on-dialogue-furniture) on 14 service models. Recheck manual cancellation with simulated reader availability and actual fallback.
 - [ ] Verify manual reader entry with the system applet present. Check remaining choices, physical audio output and other families separately.
 
 ## Automated comparisons

@@ -27,7 +27,7 @@ R381 compared the full dismissal sequence. R386 repeated it after giving the Wii
 
 R383 advanced the Gossip Stone with A. One room offered a secret while the other played the bouncing response. Both branches appeared outside across R381, R383 and R386. Different tip text or a different response can change the time to idle and the cue. The outdoor wish and phone dialogue also accepted A and returned to pockets.
 
-The manual has different prompts. The indoor read choice requested system title 00040030/00009802, which the test NAND lacks. Azahar stopped progressing on this path. The town description and the cancellation path work. Reader entry and return remain unverified. No replacement applet or game assets are distributed.
+The manual initially showed different prompts. See the [reader check](#manual-reader-and-fallback). The indoor read choice requested system title 00040030/00009802, which the test NAND lacks. Azahar stopped progressing on this path. The town description and the cancellation path work. Reader entry and return remain unverified. No replacement applet or game assets are distributed.
 
 
 ## Disposal
@@ -146,3 +146,40 @@ Run `python tools/compare_bank.py A B C D --cold first final S T`. A–D, S and 
 
 - A–D use 16 little-endian 32-bit words per update. Record item, tick, pocket 12, menu number, wallet, account, first live actor cue, injected buttons, coupons, pockets 14 and 15, debt, player clip, actor state at +834 hex, player action and pocket 13.
 - S and T replace the cue with the active mask and words 8–10 with matching record count, shelf or 999 and reserved item. Word 12 is the coupon count in the final cycle and the clip in the first. Word 13 is the menu result. Word 15 is the save request tick. Use 1,800 rows for saves at 1560, 2,240 for saves at 2000 and 3,000 for unsaved runs, including T's first R925 attempt.
+
+### Short taps and holds on dialogue furniture
+
+R929–931 tested the Lovely Phone, bamboo grass, a handheld, the Wii U, the manual and the Gossip Stone on the Bellpoint build. Each was displayed from slot 12. Hold A for 1, 5, 12, 17 and 18 updates, pressing B to dismiss dialogue between attempts. In the house, the first four inputs started an interaction and the last became a grab. In town the one-update tap kept the hand up too long, the five-update tap passed through idle and the 12- and 17-update inputs missed the service. All six could still be picked up.
+
+The menu handoff now covers these furniture classes. A tap lasts through the last input before a sustained grab. The game plays at least two reach updates. On release, recheck the facing tile and actor and use the first idle update for the standing handoff. The phone, bamboo grass and consoles retain their native effect sequence. The manual and stone join the Bellpoint at the input poll for the opening script. Storage retains its door-specific timing.
+
+R932–938 covered all eight handhelds, Wii U, the phone, bamboo grass, the manual, the stone and a Bellpoint control. All 56 taps reached standing on the same update as the room. None of the 14 sustained holds opened a service. All 14 outdoor displays returned to pocket 12. Check the release of B and the actor separately from the handoff.
+
+- The phone, Wii U, eight handhelds and Bellpoint matched player clips, return to idle, actor phases and sound starts throughout. On these 11 models the first live sound handle differed on 18 updates at release.
+- In R932 the bamboo wish stayed in phase 4 indoors one extra B interval on the five-update tap. The fifteen-update closing countdown and its final release agreed relative to that transition. The other three taps matched.
+- In R934 the Gossip Stone played its bouncing response on different attempts. The matched reach does not establish identical dialogue content. In R939 both scenes chose the same message index and returned to idle at 974 on the same input sequence.
+- In R934 the manual closed 46 updates earlier in town on every tap. R939 delayed the first B press until 960. The house asked whether to read and the outdoor version described the item. The message index was 49 hex in the house and 4C hex outdoors. The script entered the message on update 750 in both cases.
+
+### Manual reader and fallback
+
+R940 recorded query 1D followed by 61 on the manual's message interface. Query 61 tests the current room against two room predicates. The console asks 62 instead. R942 changed only the manual's room answer for one actor. All four profiles entered message 49 at 750 and returned to idle at 1086 after cancelling. R939's outdoor description had finished at 974.
+
+On manual use, ask APT about the NAND instruction manual applet (115 hex, flags 11 hex). Require success and a nonzero version. R941 returned D8A083FA with version zero on the test setup. A failed query alone cannot distinguish a missing applet from an unavailable service. In either case keep the original outdoor description. The capability check runs once per interaction. There is no new permanent hook or polling loop.
+
+When available, reuse the console's temporary message table after checking the actor, interface, header, query target and both instructions in its entry stub. Only intercept the selected actor's zero-argument room question after the native method succeeds. Restore the original interface before checking the resident and active loan again. The game still owns the text and choices.
+
+In R946 D, a diagnostic override simulated a positive capability result. The four cancellations matched house B on every measured update. In C the unmodified capability check kept the description and returned to idle at +118 instead of +164. Both paths allowed grabbing and pickup. R947 repeated the handheld 3015 and Wii U after sharing the callback. The handheld differed on three sound release samples. The Wii U matched. **Reader launch, real capability detection on a provisioned system and return from the applet are still untested.**
+
+### Random dialogue and response timing
+
+R943–945 and R948–950 repeated four taps and a sustained grab on the Gossip Stone and bamboo grass in each scene. The first set started dismissal at +80, the second at +240. No random choice was forced.
+
+- Indoor Stone responses included seven bounces and 17 tips. Town had eight bounces and 16 tips. In all 15 bounces the native phase and sound 01000128 started four updates after entering the standing pose. The message appeared 31 updates after the bounce began. All 33 direct tips skipped that sound and phase. Message index 1 identifies the tip branch but does not identify the text within it. Tips can still need different numbers of B presses.
+- In 48 wishes the sound started two updates into standing and stayed live for 17–18 updates. Phase 3 followed the first silent sample by one update. Once phase 4 ended, the timer counted from 15 to zero and the player was free on the following update. R948 had one differing handle sample. With early B, idle returned at +155 or +179 in both scenes. With late B each scene had ten returns at +315 and two at +339. Delaying dismissal did not remove the variation. The experiment did not match individual wishes by text.
+- Keep the native dialogue active until it completes. A fixed delay would interrupt some messages and hold the player after others.
+
+### Rechecking the private captures
+
+Run `python tools/compare_dialogue.py A B C D` with the four isolated Vapecord directories. B and A are room references, D and C are the corresponding town runs. R932–938 deliberately report the historical manual, stone and wish differences with a failing exit. Use `--follow-up` for R943–950 to check the stone by response, the wish by phase, the simulated manual prompt, the real fallback and both consoles. It prints raw differences alongside those checks. Add `--strict-audio` to fail on unequal live handles, including the known handheld release difference. These are actor traces, not recordings of the final mix.
+
+Each Pa file contains 3,520 rows of 16 little-endian 32-bit words. Record item, update, pocket 12, menu, actor bytes at 834 and 839 hex, first cue, buttons, bytes at 840, 848 and 8DC, second cue, player clip, actor byte at 5F8, player action and audio field 78. In the randomized follow-ups replace 8DC with the message word at F8. The actor scan stops at 3360. Inject the item at 330, open at 360, touch at 410, confirm at 465 and dismiss at 555. Begin A inputs at 640 with 540 updates between starts. Hold B for five updates every 24 from the indicated offset through +499. Pick up with Y at 3370 and require the original item at 3371. These tests do not save.

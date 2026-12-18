@@ -78,12 +78,13 @@ inline bool disposal(unsigned kind) { return kind==75 || kind==76; }
 inline bool fortune(unsigned kind) { return kind==49 || kind==54; }
 inline bool bellpoint(unsigned kind) { return kind==56; }
 inline bool consoleGame(unsigned kind) { return kind==79 || kind==80; }
+inline bool scripted(unsigned kind) { return bellpoint(kind) || kind==83 || kind==84; }
 // The two motorised bins ignore new taps until their own clip resets.
 inline bool compacting(unsigned kind,unsigned state) { return kind==76 && state==2; }
-// Bellpoints start at the input poll between the two service updates.
+// Scripted dialogue starts at the input poll between service updates.
 // Keep a fallback for frames where the game skips the input reader.
 inline unsigned serviceCueDelay(unsigned kind) {
-    if (disposal(kind) || bellpoint(kind)) return 2;
+    if (disposal(kind) || scripted(kind)) return 2;
     return consoleGame(kind) || fortune(kind) ? 1 : 0;
 }
 // New Nintendo 3DS opens over two script phases. Wii U uses a single phase.
@@ -91,15 +92,14 @@ inline bool consolePhase(unsigned kind,unsigned script,unsigned next) {
     if (kind==79) return (script==3 && next==0) || (script==4 && next==2);
     return kind==80 && script==2 && next<=1;
 }
-inline bool scripted(unsigned kind) { return bellpoint(kind) || kind==83 || kind==84; }
 // These services take over on the first idle update after release.
 // A tap can last through the poll before the sustained grab starts.
 inline bool releaseMenu(unsigned kind) {
-    return bellpoint(kind) || disposal(kind) || family(kind)==Family::Stereo;
+    return disposal(kind) || fortune(kind) || scripted(kind) ||
+           consoleGame(kind) || family(kind)==Family::Stereo;
 }
 inline bool menuGrip(unsigned kind) {
-    return disposal(kind) || fortune(kind) || scripted(kind) || consoleGame(kind) ||
-           family(kind)==Family::Dresser || family(kind)==Family::Stereo;
+    return releaseMenu(kind) || family(kind)==Family::Dresser;
 }
 // ModuleFtr's two switch callbacks warm the player's hands only
 // at the tiki torch, campfire and bonfire. The fireplace is separate.

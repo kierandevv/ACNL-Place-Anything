@@ -95,7 +95,7 @@ void openStorage(u32 player,unsigned slot,u32 actor) {
 // Only one resident service can own the standing pose. The engine runs
 // the dialogue, advances its timer and owns the item selection UI.
 struct SpecialService {
-    // The console embeds a secondary message interface. Keep the two header
+    // Consoles and the manual embed a secondary message interface. Keep the two header
     // words and all fourteen method slots, including the text callbacks.
     u32 dialogue[16]{}, original=0;
     u32 interface() const { return reinterpret_cast<u32>(dialogue+2); }
@@ -145,6 +145,12 @@ struct SpecialService {
             const u32 signal=base+(kind==56?0x1D720:kind==83?0xEB10:0x167D0);
             // Reject an incompatible animation method before starting a
             // script that would wait indefinitely for it to finish.
+            if (kind==83) {
+                const u32 script=base+0x29274,query=base+0x218B0;
+                if (!matches(script-8,0xFFFFFED4) || !matches(script+12,query) ||
+                    !matches(query,0xE2400F4B) || !matches(query+4,0xEAFFB64D) ||
+                    !matches(actor+0x12C,original?interface():script)) return false;
+            }
             if (kind==84) {
                 const u32 method=base+0x6D18;
                 if (!matches(table+0x98,method) || !matches(method,0xE92D4070) ||
@@ -175,14 +181,22 @@ struct SpecialService {
     }
 } special;
 
+// A missing system reader can leave the game waiting indefinitely.
+// Probe only on manual use and retain the town description on failure.
+bool readerInstalled() {
+    u16 version=0;
+    return R_SUCCEEDED(APT_GetAppletProgramInfo(APPID_INSTRUCTION_MANUAL,0x11,&version)) &&
+        version!=0;
+}
+
 // Let the native script handle all choices, checks and stage transitions.
-// Answer only its own-room question once, on the selected town console.
-u32 consoleQuery(u32 self,u32* answer,u32 message) {
+// Answer only its own-room question once, on the selected town actor.
+u32 serviceRoomQuery(u32 self,u32* answer,u32 message) {
     const auto query=*reinterpret_cast<const u32*>(special.original+12);
     const auto result=reinterpret_cast<u32(*)(u32,u32*,u32)>(query)(self,answer,message);
     const auto command=*reinterpret_cast<const u32*>(message+4);
     if (self==special.actor+0x12C && command &&
-        *reinterpret_cast<const u16*>(command+10)==0x62) {
+        *reinterpret_cast<const u16*>(command+10)==(special.kind==83?0x61:0x62)) {
         special.detach();
         if (result==1 && answer && *answer==1 &&
             !*reinterpret_cast<const u32*>(command+4) && inTown() && special.valid())
@@ -237,12 +251,12 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
     if (outdoor::disposal(kind)) {
         special.selection.before=*storage().bag;
         special.pickerPending=true;
-    } else if (outdoor::consoleGame(kind)) {
+    } else if (outdoor::consoleGame(kind) || (kind==83 && readerInstalled())) {
         auto& script=*reinterpret_cast<u32*>(actor+0x12C);
         special.original=script;
         const auto source=reinterpret_cast<const u32*>(script-8);
         for (unsigned i=0;i<16;++i) special.dialogue[i]=source[i];
-        special.dialogue[5]=reinterpret_cast<u32>(&consoleQuery);
+        special.dialogue[5]=reinterpret_cast<u32>(&serviceRoomQuery);
         script=special.interface();
     }
     // The room starts these actor cues one tick after the reach ends.
@@ -254,8 +268,8 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
 
 // Start after the first standing update and before the next input is
 // sampled. Starting in the actor update advances the greeting too soon.
-void beginBellpoint() {
-    if (!special.actor || special.startDelay!=1 || !outdoor::bellpoint(special.kind)) return;
+void beginScriptedDialogue() {
+    if (!special.actor || special.startDelay!=1 || !outdoor::scripted(special.kind)) return;
     if (!inTown() || !chestPlayer ||
         chestPlayer!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         *reinterpret_cast<const u8*>(chestPlayer+0x1A9)!=15 || !special.valid()) return;
