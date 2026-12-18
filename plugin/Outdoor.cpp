@@ -27,6 +27,12 @@ unsigned boxOwner=~0u;
 bool boxPaused=false;
 u32 reachPlayer=0;
 u16 reachYaw=0;
+struct ServiceTurn {
+    u32 player=0;
+    u16 yaw=0,axis=0;
+    unsigned age=0,steps=0;
+} serviceTurn;
+bool reachFinal=false;
 outdoor::ReactionEnd reactionEnd;
 unsigned switchSlot=0;
 // A single local grip can move one floor piece. A pickup may outlive
@@ -167,6 +173,7 @@ struct Grip {
     outdoor::GripWait startup{};
     bool waiting=false;
     bool simpleSwitch=false,releaseMenu=false,bin=false;
+    u16 axis=0;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
@@ -385,6 +392,7 @@ const StageInfo* moduleInfo(u32 stage) {
     for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
     reachPlayer=0;
+    serviceTurn={};
     reactionEnd={};
     used=0;
     for (auto& loan:loans) loan=outdoor::Loan{};
@@ -1420,12 +1428,14 @@ void unload(u32 anim) {
     reinterpret_cast<void(*)(u32)>(0x4EC598)(anim);
 }
 
-int facingPreview(u32 player) {
+int reachSlot(u32 player,int original,u16& axis);
+int facingPreview(u32 player,u16* axis=nullptr) {
     outdoor::Target target{};
     if ((progress.load()&15)!=15 || !inTown() ||
         player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         !facingCell(player,target)) return -1;
-    return previews.cells.slotAt(target.x,target.z);
+    const int slot=previews.cells.slotAt(target.x,target.z);
+    return axis ? reachSlot(player,slot,*axis) : slot;
 }
 
 using outdoor::ActorUse;
@@ -1791,7 +1801,7 @@ bool cornerExit(const u32* item) {
 bool usableSide(u32 player,const Arg& piece) {
     const auto indoor=reinterpret_cast<const u8*(*)(const u32*)>(0x535110)(&piece.item);
     return indoor && outdoor::interactionSide(indoor[4],piece.rotation,
-        *reinterpret_cast<const u16*>(player+0x2E));
+        grip.player==player ? grip.axis : *reinterpret_cast<const u16*>(player+0x2E));
 }
 
 // Outdoor A branch. Use the actor's own state transition with the same
@@ -1889,8 +1899,41 @@ int interactionTarget(u32 player,unsigned floor,outdoor::SurfaceUse* onPress=nul
     return use==outdoor::SurfaceUse::lower ? int(floor) : top;
 }
 
+// A uses the collision face even when the placement pointer aims at a
+// diagonal cell. Keep pickup, Display and seat probes independent.
+int reachSlot(u32 player,int original,u16& axis) {
+    const auto yaw=*reinterpret_cast<const u16*>(player+46);
+    axis=outdoor::reachAxis(yaw);
+    const int turn=s16(yaw-axis);
+    if (turn>=-4096 && turn<4096) return original;
+    const u32 cell=origin.load();
+    const auto pos=reinterpret_cast<const float*>(player+20);
+    for (unsigned n=0;n<2;++n) {
+        const auto candidate=outdoor::reachAxis(yaw,n!=0);
+        if (!outdoor::reachFacing(yaw,candidate)) break;
+        const auto face=outdoor::front(cell>>16,cell&65535,candidate);
+        const int slot=previews.cells.slotAt(face.x,face.z);
+        if (slot<0) continue;
+        const auto area=previews.cells.get(slot);
+        if (!area) continue;
+        const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],candidate);
+        if (outdoor::approachAt(delta.side,delta.depth)==outdoor::Approach::outside) continue;
+        const auto param=parameters(&requests[slot].item);
+        if (!param || (!outdoor::floorReach(param[17],param[23]&15) && !outdoor::supportMenu(param[17]))) continue;
+        axis=candidate;
+        destination=(u32(face.x)<<16)|u32(face.z);
+        return slot;
+    }
+    if (original>=0) {
+        const auto param=parameters(&requests[original].item);
+        if (param && (outdoor::floorReach(param[17],param[23]&15) || outdoor::supportMenu(param[17]))) return -1;
+    }
+    return original;
+}
+
 bool press(u32 player,u32 checkOnly) {
-    const int i=facingPreview(player);
+    u16 axis=0;
+    const int i=facingPreview(player,&axis);
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
     if (reactionEnd.busy()) return !checkOnly;
@@ -1900,6 +1943,7 @@ bool press(u32 player,u32 checkOnly) {
         grip.player=player;
         grip.actor=actor;
         grip.index=i;
+        grip.axis=axis;
         grip.hold=outdoor::Hold{};
         auto use=outdoor::SurfaceUse::upper;
         const int target=interactionTarget(player,i,&use);
@@ -1916,7 +1960,8 @@ bool press(u32 player,u32 checkOnly) {
         if (param && outdoor::gripOnPress(param[17],requests[target].layer!=0)) {
             // Instruments start with the reach. Other switches wait for release
             // so a drag cannot also toggle the furniture.
-            const bool align=target==i && outdoor::floorReach(param[17],param[23]&15);
+            const bool floorSwitch=target==i && outdoor::floorReach(param[17],param[23]&15);
+            const bool align=floorSwitch || target!=i || outdoor::supportMenu(param[17]);
             if (align) {
                 const auto approach=approachAtPress(player);
                 if (approach==outdoor::Approach::outside) {
@@ -1927,7 +1972,7 @@ bool press(u32 player,u32 checkOnly) {
             }
             grip.releaseMenu=outdoor::releaseMenu(param[17]);
             grip.bin=outdoor::disposal(param[17]);
-            grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
+            grip.simpleSwitch=floorSwitch || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (use==outdoor::SurfaceUse::strikeLower && readyActor(i)==actor) {
                 switchSlot=i;
@@ -2826,7 +2871,7 @@ bool input(u32 player) {
         if (grip.bin) prepareBinMap();
         grip.waiting=false;
     }
-    if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
+    if (!grip.hold.done && (facingPreview(player,grip.alignReach ? &grip.axis : nullptr)!=int(i) || readyActor(i)!=gripActor)) {
         grip=Grip{};
         return ok;
     }
@@ -2894,6 +2939,10 @@ bool input(u32 player) {
                 else if (*remaining==1) *remaining=0;
             }
             if (service && reaching) {
+                if (target==int(i) && outdoor::supportMenu(param[17]) && reachPlayer==player) {
+                    const unsigned steps=param[17]==23 ? 4 : param[17]==24 ? 7 : 0;
+                    serviceTurn={player,reachYaw,grip.axis,0,steps};
+                }
                 grip.pendingMenu=actor;
                 return ok;
             }

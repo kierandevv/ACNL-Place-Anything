@@ -156,6 +156,17 @@ inline float contactDelta(float pos,unsigned first,unsigned end) {
     if (pos>high) return high-pos;
     return 0;
 }
+// Test the two neighbouring axes in order of angular distance. The
+// lateral limit prevents a player at a tile corner reaching across it.
+inline uint16_t reachAxis(uint16_t yaw,bool alternate=false) {
+    const uint16_t nearest=(yaw+0x2000)&0xC000;
+    if (!alternate) return nearest;
+    return uint16_t(nearest+(int16_t(yaw-nearest)<0 ? -0x4000 : 0x4000));
+}
+inline bool reachFacing(uint16_t yaw,uint16_t axis) {
+    const int delta=int16_t(yaw-axis);
+    return delta>=-0x2AAA && delta<=0x2AAA;
+}
 struct ReachDelta {
     float side,depth;
 };
@@ -188,6 +199,18 @@ inline int gripFrames(unsigned kind) {
     if (menuGrip(kind) && family(kind)!=Family::Dresser)
         return 5;
     return 6;
+}
+// The first two standing updates turn at least 512 angle units. The
+// drawer then finishes the remaining arc over its opening hand pose.
+inline uint16_t serviceYaw(uint16_t yaw,uint16_t target,unsigned age,unsigned steps) {
+    const int delta=int16_t(target-yaw);
+    if (age>2 && steps) {
+        if (age>=steps+2) return target;
+        return uint16_t(yaw+delta/int(steps+3-age));
+    }
+    if (delta>=-512 && delta<=512) return target;
+    const int step=delta/4;
+    return uint16_t(yaw+(delta>0 ? (step<512 ? 512 : step) : (step>-512 ? -512 : step)));
 }
 struct DrawerMotion {
     uint16_t clip;

@@ -354,6 +354,7 @@ bool finishSpecial() {
     return true;
 }
 
+bool turningStereo(u32 player);
 void finishRegistration(u32 player);
 void resetRecords();
 void finishServiceMenu() {
@@ -551,9 +552,22 @@ bool musicUpdate() {
         const auto player=reachPlayer;
         reachPlayer=0;
         if (inTown() && player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
-            *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
-            *reinterpret_cast<const u16*>(player+0x8CA)==u16(outdoor::Motion::hold))
+            ((*reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+              *reinterpret_cast<const u16*>(player+0x8CA)==u16(outdoor::Motion::hold)) ||
+             (reachFinal && *reinterpret_cast<const u8*>(player+0x1A9)==6)))
             *reinterpret_cast<u16*>(player+46)=reachYaw;
+    }
+    if (serviceTurn.player) {
+        auto& turn=serviceTurn;
+        const auto player=turn.player;
+        if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+            (grip.pendingMenu==0 && chestPlayer!=player && !turningStereo(player))) {
+            turn={};
+        } else {
+            if (turn.age) turn.yaw=outdoor::serviceYaw(turn.yaw,turn.axis,turn.age,turn.steps);
+            *reinterpret_cast<u16*>(player+46)=turn.yaw;
+            if (turn.yaw==turn.axis || ++turn.age>12) turn={};
+        }
     }
     if (pickupTurn.player) {
         const u32 player=pickupTurn.player;
@@ -732,6 +746,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
 }
 
 #include "Playlist.inc"
+bool turningStereo(u32 player) { return panel.player==player; }
 void resetRecords() { panel.reset(); }
 
 void trackFinished(u32 mgr,const uint32_t* library) {

@@ -46,7 +46,8 @@ A release remains blocked while any required edition lacks a verified executable
 - [x] Verify [two cold starts with 32 pieces](cold-table.md), independent TV slides and turns after rotating the table, and near pickup after reload.
 - [ ] Check the audible mix during a far reach. Keep tracking the two [forced pickup overlaps](wide.md#near-pickup-search).
 - [x] Allow [walking and pickup during the bell reaction](reach.md#interrupting-the-judges-bell) while preserving the repeat boundary. Verify 96 paired inputs.
-- [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare diagonal approaches, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
+- [x] Check [600 angled approaches](reach.md#diagonal-approaches) to the cradle and judge's bell across four faces. Restore the final turning step.
+- [ ] Track [14 remaining differences](reach-distance.csv) including ten forced overlaps and four coordinate rounding cases. Compare competing diagonal targets, independent tabletop turns and use after streaming. Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [ ] Check camera use with both player animation banks loaded.
 - [x] Compare [all 26 player sound types, 11 record loops, cake and fluorescent light cues](stereo-mix.md#model-specific-music-and-record-noise). Verify sample dependencies, stage disposal and 32 ready actors over six returns on each profile.

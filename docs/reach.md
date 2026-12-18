@@ -75,3 +75,29 @@ R1135 compared one-poll and four-poll Y presses. All 32 pairs matched the indoor
 Run `python tools/compare_bell_interrupt.py A B C D` with private EUR Welcome amiibo 1.5 trace directories. Use 16 trials of 560 updates per profile. A/C and B/D are room/town pairs with lateral offsets +6 and −6. Display 2B22 north from X 240 Z 399 indoors and X 1296 Z 1007 outside. Apply the offset at 260. Press A at 272–276. Add the DELAYS in the reader to 272 for the interruption. R1135 uses Y, R1136 uses 12 polls of horizontal input at ±150, and R1137 uses five polls of A. Recenter at 464 and collect a remaining bell at 483. Record item, update, pocket 12, action, clip, yaw, player X and Z, delay, actor, variant, actor state, readiness, requested clip, remaining frames and buttons. Compare from 260, including cleanup.
 
 R1136 matched all 32 walking pairs with a maximum position difference of 0.000229. R1137 matched 32 repeated A pairs within 0.000153. Both directions and both lateral offsets preserved the 93-poll repeat boundary. These are separate inputs on a clear test strip. Simultaneous actions, tools, nearby villagers and physical hardware remain separate checks.
+
+## Diagonal approaches
+
+The placement pointer selects one of eight adjacent cells. Reusing it for A misses the furniture directly in front of a player who is turned partway toward the corner. R1143 tested 20 headings on the judge's bell 2B22 and cradle 2B39 from five positions. At each position the house reached at 18 headings and town at four. At some shallower angles the last turn stepped back toward the original heading as the reach returned to idle.
+
+R1145 narrowed the contact limit to 10922 binary angle units, approximately 60 degrees from straight on. At 10923 the room stayed idle. Use the nearer cardinal face first and consider only the adjacent axis within that angle. The existing distance and lateral clearance still apply. Use the contact axis for alignment and carry the last turn through the transition to idle. This first sweep covers the floor reach path. Display, Y and walking into seats still use their original probes.
+
+R1146 repeated the broad sweep and R1147 repeated the boundary sweep. All 400 paired trials matched clips, facing, readiness, switch state and pickup with a peak position difference of 0.000107 game units. The starting pose is assigned directly. This measures stationary A presses rather than turning the stick while walking.
+
+Use `python tools/compare_diagonal.py A B C D U V Y Z` with isolated EUR WA 1.5 trace folders. Use the bell interruption format with trial number and within-trial update in place of delay and variant. Display once per profile, facing north at X 240 Z 399 or X 1296 Z 1007. Wait 260 updates. Each of 100 windows lasts 170 updates. Place the player 31 units from the item with the indicated lateral offset and heading at update zero. Tap A at 12–16. Recenter at 17260 and collect at 17283.
+
+- R1146 pairs U/Y and V/Z for the bell and cradle. Run ANGLES once per offset in OFFSETS.
+- R1147 pairs A/C and B/D and uses EDGE with positive offsets for the bell and negative for the cradle.
+- R1148 uses U/Y and V/Z and tests SIDES from south, west, north and east at each lateral offset.
+
+R1148 matched all 200 additional pairs across four cardinal faces, including south-facing angles on both sides of zero. The largest measured error was again 0.000107 units. The six hundred comparisons cover two floor models with clear access and five-update taps. They do not establish priority between adjacent objects.
+
+### Approaching a loaded table, stereo or drawer
+
+Place an oil lamp on a ranch table, ranch dresser, kiddie stereo or safe. R1149 showed that a diagonal pointer could land on an empty half of a wide item. A player turned just beyond the reach boundary could even open the stereo. R1150 used the reachable face to select the cell and align to that axis. It still allowed the player to turn back toward the starting angle when the service replaced the hold animation. This could cancel the pending drawer.
+
+R1151 matched all 32 centred pairs, including the final yaw and the lamp, drawer and player clips. The stereo and drawer start their standing turn with a quarter of the remaining angle and a minimum step of 512 capped by the target. The dresser and safe finish their turns over four and seven steps respectively. The panel stays in the standing pose. Only a pending or active service may continue that turn.
+
+R1152 checked lateral offsets of six units and found remaining position and yaw differences. On a six-unit offset the outdoor safe could leave the player over 2.5 units from the centre after opening. The stereo could finish a quarter unit away from its indoor reference. Keep the off-centre run separate from the centred pass.
+
+Follow the [support procedure](tabletop-audit.md#support-test-procedure) with 16 trials per profile. Replace the three support height and lamp X/Z words with player yaw and player X/Z. R1151 uses U/Y and V/Z. R1152 uses A/C and B/D. Cycle through the four supports above in order, alternating columns. Apply the indicated turn from north at update 520. Use the heading and offset lists in `menu` in the comparator. The optional `--menus CENTER OFFSET` takes the two run numbers. R1152 is expected to fail.

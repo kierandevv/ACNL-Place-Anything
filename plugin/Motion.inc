@@ -27,7 +27,7 @@ outdoor::Approach approachAtPress(u32 player) {
     const auto pos=reinterpret_cast<const float*>(player+20);
     const auto area=previews.cells.get(grip.index);
     if (!area) return outdoor::Approach::outside;
-    const u16 axis=u16((*reinterpret_cast<const u16*>(player+46)+0x2000)&0xC000);
+    const u16 axis=grip.axis;
     const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],axis);
     return outdoor::approachAt(delta.side,delta.depth);
 }
@@ -51,9 +51,9 @@ void approachStep(float* pos,float dx,float dz,float weight) {
 void alignReach(u32 player,unsigned tick,bool last=false) {
     auto pos=reinterpret_cast<float*>(player+20);
     auto yaw=reinterpret_cast<u16*>(player+46);
-    const u16 axis=u16((*yaw+0x2000)&0xC000);
+    const u16 axis=grip.axis;
     const int turn=s16(axis-*yaw);
-    if (turn < -4096 || turn > 4096) return;
+    if (!outdoor::reachFacing(*yaw,axis)) return;
     const auto area=previews.cells.get(grip.index);
     if (!area) return;
     const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],axis);
@@ -76,6 +76,7 @@ void alignReach(u32 player,unsigned tick,bool last=false) {
     // the smaller indoor approach step after that action updates.
     if (turn) {
         reachPlayer=player;
+        reachFinal=last;
         reachYaw=*yaw+turn/int(tick<8 ? 8-tick : 1);
     }
 }
