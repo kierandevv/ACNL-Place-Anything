@@ -422,7 +422,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [four seasons with natural ambience](sound-banks.md#seasonal-ekg-checks). Compare EKG onset, shared voice occupancy and fan continuity.
 - [ ] Investigate the R1075 delay with two simultaneous ambient loops on hardware. Preserve environmental audio and the native channel limit.
 - [x] Fix [axe and shovel priority](engine.md#equipped-tools-and-furniture-priority) with the washer and bell. Verify the axe and shovel variants, pickup and free tool controls.
-- [ ] Compare equipped hand poses, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
+- [x] Match [equipped hand poses](engine.md#hand-poses-with-equipped-tools) for washer and bell contact, reaction and pickup. Verify subsequent free tool actions.
+- [ ] Compare startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 
 ## Tabletop progress
 

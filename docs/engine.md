@@ -1244,6 +1244,34 @@ Run 1,120 updates per trial. Display the item from pocket 12 at X 240 Z 399 or X
 
 R1163 repeated all 28 facing comparisons with the implementation restricted to axe and shovel families. R1164 repeated the 28 comparisons with the rental, silver and gold variants plus a regular shovel control. All passed. In the two runs the button, clip, yaw, actor state, ownership and pickup checks cover the furniture interaction windows. A tool in town left the pockets at 286 and returned at 651. The corresponding indoor tool stayed in its pocket. There was no saved equipment change. R1162 also passed all 14 control comparisons. This does not establish visual hand placement around the equipped tool.
 
+### Hand poses with equipped tools
+
+R1445 and R1446 repeated the R1163 and R1164 fixtures with hand joints. Even with matching clip IDs, the equipped arm could miss the indoor pose by 14.9852 units during contact or 14.8885 during pickup. A short blend alone left the right hand holding the net. Changing the arm animation alone still drew the net across the player.
+
+For a confirmed furniture action 196 and its requested clip, clear the equipment overlay through PlayerModel::PlayToolAnim with the empty item. Repeat when the bell reaction replaces the reach. Pass a false tool visibility argument to PlayerModel::Draw for that player and clip only. Leave the actual equipment, scale and outdoor flags alone. Normal animation changes restore the tool pose. The new draw sites are 68C4FC and 68C524 on EUR Welcome amiibo 1.5. Both require startup opcode checks.
+
+R1451 and R1452 passed 56 room/town pairs on Azahar. Alongside each Pa trace, record Arms with item, global update, tool, buttons, clip, player XYZ, two actor cues and both hand XYZ positions. Compare lateral offsets and distance between hands so the town's curvature does not skew the result. Peak differences in game units were
+
+| Window (inclusive) | Maximum |
+| --- | ---: |
+| Equipped contact 459–461 | 0.000184 |
+| Bell reaction 462–479 | 0.000252 |
+| Equipped pickup 464–481 | 0.000470 |
+| After stowing 824–849 | 0.000252 |
+| Later pickup 998–1016 | 0.000559 |
+
+These windows exclude the transition from and back to the outdoor equipped idle. The game keeps the indoor tool in pockets. All measured cue starts matched. Actor cue lifetimes differed by up to 15 updates.
+
+R1453 used four town profiles in order of washer A, bell A, washer Y and bell Y. Run 1,320 updates per tool in R1162 order. Face away at 625 and use the tool at 655, stow at 850, then approach at 988 and 1163 for A at 1020 and Y at 1190 if still present. All 28 free actions matched R1162 over 225 updates each for action, clip, yaw, tool, tool count, requested clip, arm flags and buttons. Each finished with one tool and one furniture item in pockets and no remaining actor.
+
+### Judge's bell decay
+
+R1452 had one 19-update outdoor cue handle against 34 indoors with shovel 335A. Both actors changed state at the same time. No recording exists for that particular strike. Keep this as an unexplained observation.
+
+R1454 recorded 24 strikes per profile at 32,728 Hz stereo. Repeat the same fixture with 335A in pocket 1. Press right at 285 on U and Y only. The tool leaves the pocket only on Y in town. Face north at 425 and every 150 updates for 24 approaches, then tap A for five updates starting 30 updates after each approach. Stow at 4055, approach at 4130 and pick up at 4180.
+
+Run `python tools/compare_bell.py local` with the four Arms and Pa traces plus a1454U/V/Y/Z PCM files. The test locates attacks by high-frequency energy and aligns each to the first room strike. Measure the partial near 1,987 Hz in 5,000-sample Hann windows. Fixture-specific thresholds distinguish the late ring from the residual background. Across the four profiles the median attack levels ranged from 2700.7 to 2701.8 and the median levels around 0.7 seconds ranged from 551.4 to 552.8. All 96 strikes had a detectable tail and faded by the final window. All started cue 01000805 six updates after A and retained it for 33–35 updates. No change to native playback. This measures one partial in a mixed recording and does not rule out voice contention elsewhere.
+
 ## In-game L+R photographs and player animation banks
 
 Hardware32 on EUR Welcome amiibo 1.5, four isolated Azahar profiles with 32 saved displays. These tests use the game's photo command and the JPEGs it writes to DCIM. They do not use emulator screenshots.

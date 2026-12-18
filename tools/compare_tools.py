@@ -77,12 +77,84 @@ def passive(folders):
     print('R1321 passed 24 passive trials and four bell controls')
 
 
+def sounds(rows):
+    starts = []
+    for t in range(455, 1090):
+        for cue in sorted(set(rows[t][8:10]) - {0} - set(rows[t-1][8:10])):
+            starts.append((t, cue))
+    return starts
+
+
+def hand_paths(folders, run, pairs, tools):
+    import numpy as np
+    from compare_pickup_pose import joints
+
+    peaks = {}
+    release = 0
+    for pair, item in zip(pairs, (0x2c40, 0x2b22)):
+        logs = [read(folders[n]/f'Pa{run}.bin', 14*SPAN) for n in pair]
+        poses = [read(folders[n]/f'Arms{run}.bin', 14*SPAN) for n in pair]
+        for i in range(14):
+            start, end = i*SPAN, (i+1)*SPAN
+            pickup = i >= 7
+            tool = tools[i % 7]
+            interactions(*(log[start:end] for log in logs), item, tool, pickup)
+            a, b = [pose[start:end] for pose in poses]
+            for pose, log in zip((a, b), logs):
+                if any(x[:5] != (item, start+t, tool, y[15], y[4])
+                       for t, (x, y) in enumerate(zip(pose, log[start:end]))):
+                    raise ValueError(f'R{run} {pair} tool samples out of sync')
+            if sounds(a) != sounds(b):
+                raise ValueError(f'R{run} {pair} tool {tool:04X} cue starts')
+            release = max(release, sum(set(x[8:10]) != set(y[8:10])
+                                       for x, y in zip(a[455:], b[455:])))
+            delta = np.abs(joints(np.array(a, dtype='<u4')) - joints(np.array(b, dtype='<u4')))
+            windows = [(464, 482)] if pickup else [(459, 462), (824, 850), (998, 1017)]
+            if not pickup and item == 0x2b22:
+                windows.append((462, 480))
+            for lo, hi in windows:
+                error = delta[lo:hi].max()
+                if not np.isfinite(error) or (run >= 1451 and error >= .001):
+                    raise ValueError(f'R{run} {pair} {tool:04X} hands at {lo}–{hi-1}: {error}')
+                peaks[lo] = max(peaks.get(lo, 0), float(error))
+    if run in (1445, 1446) and min(peaks[459], peaks[464]) < 5:
+        raise ValueError('Missing original arm conflict')
+    print(f'R{run} 28 tool pairs, peaks {peaks}, up to {release} different cue samples')
+
+
+def after_furniture(folders):
+    for profile in 'ABCD':
+        washer = profile in 'AC'
+        pickup = profile in 'CD'
+        log = read(folders[profile]/'Pa1453.bin', 7*1320)
+        native = read(folders['U' if washer else 'V']/'Pa1162.bin', 7*SPAN)
+        for i, tool in enumerate(CONTROL):
+            trial = log[i*1320:(i+1)*1320]
+            if (trial[457][4] != (37 if pickup else 159) or not trial[454][9]
+                    or trial[-1][9] or trial[-1][8] != 1):
+                raise ValueError(f'{profile} {tool:04X} missing interaction or pickup')
+            for t, row in enumerate(trial):
+                if (row[0] != (0x2c40 if washer else 0x2b22) or row[6] != tool
+                        or row[7] != int(265 <= t < 286 or t >= 851)):
+                    raise ValueError(f'{profile} {tool:04X} pocket at {t}')
+                if 625 <= t < 850:
+                    ref = native[i*SPAN+t-200]
+                    if (row[3:8] != ref[3:8] or row[13:] != ref[13:]
+                            or row[8] != pickup or bool(row[9]) == pickup):
+                        raise ValueError(f'{profile} {tool:04X} free action at {t}')
+    print('R1453 matched 28 native tool actions after furniture use or pickup')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
     args = parser.parse_args()
     folders = dict(zip('ABCDUVYZ', args.profiles))
     passive(folders)
+    after_furniture(folders)
+    for run in (1445, 1451):
+        hand_paths(folders, run, ('AC', 'BD'), TOOLS)
+        hand_paths(folders, run+1, ('UY', 'VZ'), VARIANTS)
     for run, pairs, tools, count in ((1161, ('AC', 'BD'), TOOLS, 14),
                                      (1163, ('AC', 'BD'), TOOLS, 14),
                                      (1164, ('UY', 'VZ'), VARIANTS, 14),

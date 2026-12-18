@@ -185,6 +185,9 @@ struct Grip {
 } grip;
 Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
 Hook bedInHook, bedOutHook, digHook;
+Hook drawPlayerHook, drawExchangeHook;
+u32 furniturePlayer=0;
+u16 furnitureClip=0;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
@@ -398,6 +401,7 @@ const StageInfo* moduleInfo(u32 stage) {
     untilPoll=1;
     for (auto& pending:pendingPower) pending=0;
     grip=Grip{};
+    furniturePlayer=0;
     reachPlayer=0;
     serviceTurn={};
     reactionEnd={};
@@ -1098,6 +1102,12 @@ bool profile() {
         guard(0x6CC8D0,0xE35400B4) &&
         guard(0x691228,0xEBF96CDA) &&
         guard(0x68CF20,0xE92D4FF0) &&
+        guard(0x68C4FC,0xEBED1A26) && guard(0x68C524,0xEBED1A1C) &&
+        guard(0x1D2D9C,0xE92D47F0) && guard(0x1D3104,0xE3580000) &&
+        guard(0x1CFFA0,0xE92D47F0) && guard(0x1CEBB4,0xEB0004F9) &&
+        guard(0x1D009C,0xE3A01002) && guard(0x1D00A4,0xEBFF6CCB) &&
+        guard(0x1D0160,0xE5C481BC) && guard(0x1AB3D8,0xE92D41F0) &&
+        guard(0x68C49C,0xE5D00174) && guard(0x68C4A8,0xE1A01FA0) &&
         guard(0x68D474,0xE5C6191C) &&
         guard(0x68D48C,0xE5C6891F) &&
         guard(0x56FD88,0xE1D01CB8) && guard(0x56FDB0,0xE59010FC) && guard(0x56FE54,0xE5902100) &&
@@ -2186,7 +2196,7 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             // Start the reach at frame zero so the hands meet on update four.
             const bool note=use==outdoor::SurfaceUse::quiet &&
                             outdoor::family(param[17])==outdoor::Family::Instrument;
-            const unsigned blend=note || outdoor::supportMenu(param[17]) ? 4 : 0;
+            const unsigned blend=note || grip.simpleSwitch || outdoor::supportMenu(param[17]) ? 4 : 0;
             if (playMotion(player,Motion::hold,frames,nullptr,blend)) {
                 if (align) {
                     grip.alignReach=true;
@@ -3161,7 +3171,7 @@ bool input(u32 player) {
             const auto top=parameters(&requests[target].item);
             if (base && top && outdoor::supportMenu(base[17]) &&
                 outdoor::family(top[17])==outdoor::Family::Instrument) {
-                quietReturn=player;
+                reachReturn=player;
                 if (outdoor::chest(base[17])) selectorReach=player;
             }
         }
@@ -3191,7 +3201,10 @@ bool input(u32 player) {
                 !outdoor::chest(param[17]) &&
                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
                 auto remaining=reinterpret_cast<u16*>(player+0x5C0);
-                if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
+                if (grip.simpleSwitch) {
+                    reachReturn=player;
+                    *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
+                }
                 // The menu replaces the hand pose on release, after
                 // at least two reach updates including the initial press.
                 else if (grip.stereoReach) *remaining=grip.hold.ticks ? 1 : 2;
@@ -4015,6 +4028,8 @@ void AddOutdoor(PluginMenu* menu) {
     prepareHook.Initialize(0x608660,reinterpret_cast<u32>(&prepareCommit)).SetFlags(USE_LR_TO_RETURN);
     prepareNetHook.Initialize(0x609C64,reinterpret_cast<u32>(&prepareCommit)).SetFlags(USE_LR_TO_RETURN);
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
+    drawPlayerHook.Initialize(0x68C4FC,reinterpret_cast<u32>(&drawFurniturePlayer)).SetFlags(USE_LR_TO_RETURN);
+    drawExchangeHook.Initialize(0x68C524,reinterpret_cast<u32>(&drawFurniturePlayer)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
     pickupYawHook.Initialize(0x678438,reinterpret_cast<u32>(&turnOnPickup)).SetFlags(USE_LR_TO_RETURN);
     digHook.Initialize(0x66389C,reinterpret_cast<u32>(&digRequest)).SetFlags(USE_LR_TO_RETURN);
@@ -4056,7 +4071,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedInHook,&bedOutHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
-                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+                   &drawPlayerHook,&drawExchangeHook,&effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {

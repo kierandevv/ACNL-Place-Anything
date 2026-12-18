@@ -81,6 +81,32 @@ void alignReach(u32 player,unsigned tick,bool last=false) {
     }
 }
 
+// Equipment has a separate arm animation. Ask PlayerModel::PlayToolAnim
+// to remove that layer for the furniture clip. The normal animation
+// change restores the equipped pose without transferring an inventory item.
+void freeHands(u32 player,u16 clip,float blend) {
+    if (*reinterpret_cast<const u8*>(player+0x1A9)!=196 ||
+        *reinterpret_cast<const u16*>(player+0x8CA)!=clip) return;
+    furniturePlayer=player;
+    furnitureClip=clip;
+    if (!*reinterpret_cast<const u8*>(player+0x370)) return;
+    const u32 empty=0x7FFE;
+    using ToolAnim=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,const u32*,bool,bool,float,bool,bool,bool);
+    reinterpret_cast<ToolAnim>(0x1CFFA0)(player+0x1B4,&empty,false,false,blend,false,false,false);
+}
+
+// Suppress only the tool argument on the two PlayerModel::Draw paths.
+// Do not change outdoor flags, the tool bank scale or the equipped item.
+bool drawFurniturePlayer(u32 model,bool showTool,bool skipExchange) {
+    if (furniturePlayer && model==furniturePlayer+0x1B4) {
+        if (*reinterpret_cast<const u8*>(furniturePlayer+0x1A9)==196 &&
+            *reinterpret_cast<const u16*>(furniturePlayer+0x8CA)==furnitureClip)
+            showTool=false;
+        else furniturePlayer=0;
+    }
+    return reinterpret_cast<bool(*)(u32,bool,bool)>(0x1D2D9C)(model,showTool,skipExchange);
+}
+
 // ModuleFtr +0x6E5C faces the player toward the interaction point.
 // The room action can enter this reaction directly. Our outdoor reach
 // already owns action 196, so start its replacement using the same pose.
@@ -101,7 +127,8 @@ void reactToTrigger(u32 actor) {
     using Start=bool (__attribute__((pcs("aapcs-vfp"))) *)(u32,u16,u8,const u16*,float,u8,s16,int);
     // Let the game's interruption check handle walking and pickup.
     // The A probe rejects a second furniture press during the reaction.
-    reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,1,0,-1);
+    if (reinterpret_cast<Start>(0x677D88)(player,id,4,&yaw,0.f,1,0,-1))
+        freeHands(player,id,0.f);
 }
 
 bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr,unsigned reachBlend=0) {
@@ -121,12 +148,13 @@ bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr,uns
     if (blend && *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==id)
         reinterpret_cast<PlayPose>(0x68D62C)(player,id,0,0,0.f,1.f,float(blend),6.f,6.f,15);
+    freeHands(player,id,3.f);
     return true;
 }
 
-// The indoor silent note returns to looping idle in three updates.
+// Silent notes and ordinary switches return to looping idle in three updates.
 // Never replace another action that interrupted the return.
-void returnFromNote(u32 player) {
+void returnFromReach(u32 player) {
     if (*reinterpret_cast<const u8*>(player+0x1A9)==6 &&
         *reinterpret_cast<const u16*>(player+0x5E2)==159)
         reinterpret_cast<PlayPose>(0x68D62C)(player,12,1,0,0.f,1.f,3.f,6.f,6.f,15);

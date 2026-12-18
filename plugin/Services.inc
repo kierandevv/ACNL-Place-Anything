@@ -4,8 +4,8 @@ Hook musicUpdateHook, musicExitHook;
 u32 chestPlayer=0;
 // A silent tabletop note can leave the next selector in the hand pose.
 // Keep the one-shot request separate from the short return to idle.
-u32 selectorReach=0,quietReturn=0;
-void returnFromNote(u32 player);
+u32 selectorReach=0,reachReturn=0;
+void returnFromReach(u32 player);
 outdoor::SongChoice songChoice{};
 bool selectingSong=false;
 uint32_t* songLibrary(outdoor::Storage s) {
@@ -592,15 +592,15 @@ bool musicUpdate() {
             if (++turn.age>limit) turn={};
         }
     }
-    if (quietReturn) {
-        const u32 player=quietReturn;
+    if (reachReturn) {
+        const u32 player=reachReturn;
         if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0))
-            quietReturn=0;
+            reachReturn=0;
         else if (*reinterpret_cast<const u8*>(player+0x1A9)!=196) {
-            quietReturn=0;
-            returnFromNote(player);
+            reachReturn=0;
+            returnFromReach(player);
         } else if (*reinterpret_cast<const u16*>(player+0x8CA)!=u16(outdoor::Motion::hold)) {
-            quietReturn=0;
+            reachReturn=0;
         }
     }
     if (pickupTurn.player) {
@@ -656,7 +656,7 @@ bool musicUpdate() {
     return musicActive() || reinterpret_cast<bool(*)()>(0x692FB0)();
 }
 bool musicExit() {
-    selectorReach=quietReturn=0;
+    selectorReach=reachReturn=0;
     pickupFade=reloadWait=recordResume=0;
     mixStereo(false);
     recordTail=0;
