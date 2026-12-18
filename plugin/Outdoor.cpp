@@ -910,6 +910,7 @@ bool profile() {
         guard(0x74FDCC,0xE5D01014) &&
         guard(0x571564,0xE5940300) &&
         guard(0x2C5420,0xE2840008) &&
+        guard(0x2D257C,0xE5D4108D) && guard(0x2D2588,0x05C45078) &&
         guard(0x324380,0xE2840008) &&
         guard(0x32D1A4,0xE2840008) &&
         guard(0x20B3F4,0xE5C01039) &&
@@ -1027,6 +1028,8 @@ bool profile() {
         guard(0x68D474,0xE5C6191C) &&
         guard(0x68D48C,0xE5C6891F) &&
         guard(0x56FD88,0xE1D01CB8) && guard(0x56FDB0,0xE59010FC) && guard(0x56FE54,0xE5902100) &&
+        guard(0x576F40,0xE3520000) && guard(0x576F4C,0xE5C017A2) &&
+        guard(0x576F50,0xE5C017A3) && guard(0x576F54,0xE12FFF1E) &&
         guard(0x570420,0xE92D4070) &&
         guard(0x571A18,0xE92D4070) && guard(0x571A30,0xEBFFE46E) &&
         guard(0x5738CC,0xE59035F0) && guard(0x5742BC,0xE92D41F0) &&
@@ -3116,7 +3119,7 @@ Event poolStatus() {
     }
     return None;
 }
-u32 spawn(size_t index,u32 player,Arg request) {
+u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     requests[index]=request;
     const auto param=parameters(&requests[index].item);
     visuals[index]=param ? outdoor::visualType(request.item&65535,param[17],param[27]) :
@@ -3130,6 +3133,21 @@ u32 spawn(size_t index,u32 player,Arg request) {
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
     if (!actor) previews.release(index);
+    else if (param && param[17]==63) {
+        // The village factory assumes these devices are on, even during
+        // an off Display. Seed both switch bits before stationary actors
+        // initialize. Display already created its sound object, so match
+        // its initial power before the first loop request as well.
+        const auto tv=tvTable.load();
+        if (outdoor::monitorActor(tv,*reinterpret_cast<const u32*>(actor))) {
+            reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(actor,power==2,0);
+            const auto audio=*reinterpret_cast<const u32*>(actor+0x300);
+            if (request.type && audio && (*reinterpret_cast<const u32* const*>(audio))[2]==0x2C53F4 &&
+                *reinterpret_cast<const u8*>(audio+8+0x8D)==0 &&
+                *reinterpret_cast<const u8*>(actor+0x834)==0)
+                *reinterpret_cast<u8*>(audio+8+0x78)=0;
+        }
+    }
     return actor;
 }
 Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=false) {
@@ -3172,7 +3190,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         if (!previews.reserve(p.pocket,bounds,field,index)) return Stored;
     }
     // PLACE_TYPE_DEFAULT builds a stationary actor with no pocket throw.
-    const u32 actor=spawn(index,player,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}});
+    const u32 actor=spawn(index,player,{p.item,p.x,p.z,p.rotation,u8(p.support!=0),0,{}},p.power);
     if (!actor) return Refused;
     auto& loan=loans[index];
     loan.owner=inventory.bag;

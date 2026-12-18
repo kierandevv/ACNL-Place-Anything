@@ -158,6 +158,10 @@ inline bool musicBoxMethod(uint32_t tv,uint32_t vt,uint32_t method) {
     return linkedTable(tv) && vt==base+0x2A268 && method==base+0x17834;
 }
 
+inline bool monitorActor(uint32_t tv,uint32_t vt) {
+    return linkedTable(tv) && vt==tv-0x2ACD4+0x268D0;
+}
+
 // Two-state TV, Switch and the class observed on the green lamp.
 // Offsets are relative to the relocated EUR ModuleFtr mapping.
 inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool trigger=false) {
@@ -173,7 +177,7 @@ inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool tri
     }
     if ((vtable==tv && method==base+0x1C954) ||
         (vtable==base+0x27620 && method==base+0x9B94) || // Theremin
-        (vtable==base+0x268D0 && method==base+0x6198) ||
+        (monitorActor(tv,vtable) && method==base+0x6198) ||
         (vtable==base+0x2B764 && method==base+0x1E434) ||
         (vtable==base+0x25BB4 && method==base+0x46FC)) return 2;
     if (vtable==base+0x26E08 && method==base+0x684C) return 3;
