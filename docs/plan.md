@@ -415,7 +415,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Restore [native playing and idle phases](selector.md#stereo-playback-animation) on 26 floor models and six tabletop trials.
 - [x] Match [stereo preparation](selector.md#preparing-a-stereo-before-a-load) across 32 pairs and registration during silence and playback.
 - [x] Check [Shuffle after Stop](selector.md#shuffle-after-stop), replay, changing rows and reopening across eight tabletop comparisons.
-- [ ] Check the stereo actor on saved playback and natural track changes.
+- [x] Check the [stereo actor on saved playback and natural track changes](selector.md#saved-stereo-state-and-natural-endings). Match Shuffle loading, playback and Stop animations.
+- [ ] Resolve the one-poll silent cancellation difference when pressing Stop during a Shuffle change. Test rapid reselection, pickup and streaming during the four-poll delay.
 - [ ] Compare prompt transitions, selector artwork, physical fonts and message tables outside Europe. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 

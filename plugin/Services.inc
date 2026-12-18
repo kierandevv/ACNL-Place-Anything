@@ -708,20 +708,34 @@ bool startMusicService() {
 // The shared player owns the sound handle. Let the stereo actor advance
 // from waiting (4) to playing (5) on its own update. During the synchronous
 // transition, mark the track as already bound to avoid a second load.
-enum class StereoPhase { idle, prepare, wait };
-void stereoPose(u32 actor,StereoPhase next) {
+enum class StereoPhase { idle, prepare, wait, advance };
+bool stereoPose(u32 actor,StereoPhase next) {
     if (!actor || !findPreview(actor) || !registered(actor) ||
         !matches(actor,0x8EA4A4) || !matches(0x8EA53C,0x18A190) ||
-        *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return;
+        *reinterpret_cast<const u8*>(actor+0x5F8)!=2) return false;
     const unsigned phase=*reinterpret_cast<const u8*>(actor+0x834);
     auto& bound=*reinterpret_cast<volatile u8*>(actor+0x8DC);
-    if (bound || (next==StereoPhase::idle ? phase<3 || phase>5 : phase!=0)) return;
+    if (bound) return false;
+    if (next==StereoPhase::idle) {
+        if (phase<3 || phase>7) return false;
+    } else if (phase!=(next==StereoPhase::advance ? 5u : 0u)) return false;
     if (!matches(0x18A190,0xE92D4070) || !matches(0x18A1A0,0xE354000B) ||
         !matches(0x18A1E0,0x15C54834) || !matches(0x83E70C,0x18A6A4) ||
         !matches(0x83E72C,0x18C534) || !matches(0x83E734,0x18B448) ||
         !matches(0x18C958,0xE5D008DC) || !matches(0x18C964,0xE3500000) ||
-        !matches(0x18C96C,0x1A000023)) return;
+        !matches(0x18C96C,0x1A000023)) return false;
     const auto change=reinterpret_cast<bool(*)(u32,u32,int,int)>(0x18A190);
+    if (next==StereoPhase::advance) {
+        // The house-only part of phase 5 starts the first transition.
+        // Phase 7 can then follow the shared player's completion flag
+        // itself, alternating with phase 6 while each new track loads.
+        if (!matches(0x83E73C,0x18B530) || !matches(0x83E744,0x18A780) ||
+            !matches(0x83E7A0,0x18B1FC) || !matches(0x83E7A8,0x18A31C) ||
+            !matches(0x18A3B0,0xE3A01006) || !matches(0x18B240,0xE3A01007) ||
+            !matches(0x18C7A8,0xE5D008DC) || !matches(0x18C7BC,0x0A000031) ||
+            !matches(0x18B578,0xEB0004F2) || !matches(0x18A3A0,0xEB0008FC)) return false;
+        return change(actor,7,-1,-1);
+    }
     if (next==StereoPhase::prepare) {
         // The indoor initializer reads the room's song choice. Town uses
         // the shared player instead. Leave the actor's song unset so the
@@ -729,19 +743,17 @@ void stereoPose(u32 actor,StereoPhase next) {
         if (!matches(0x83E724,0x18BCA4) || !matches(0x83E788,0x18B730) ||
             !matches(0x18BCC8,0xEB0FAC9C) || !matches(0x18BCE0,0xE5C418DD) ||
             !matches(0x18B778,0xE3A01004) || !matches(0x18C97C,0xE1560005) ||
-            !matches(0x18C980,0x2A00001E)) return;
-        if (change(actor,3,-1,-1))
-            *reinterpret_cast<u8*>(actor+0x8DD)=0xFF;
-        return;
+            !matches(0x18C980,0x2A00001E)) return false;
+        if (!change(actor,3,-1,-1)) return false;
+        *reinterpret_cast<u8*>(actor+0x8DD)=0xFF;
+        return true;
     }
-    if (next==StereoPhase::idle) {
-        change(actor,0,-1,-1);
-        return;
-    }
+    if (next==StereoPhase::idle) return change(actor,0,-1,-1);
     bound=1;
     const bool waiting=change(actor,4,-1,-1);
     bound=0;
     if (waiting) reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(actor,1,0);
+    return waiting;
 }
 
 // The room player shares one SoundObjFurnitureAudio across stereo sources.
@@ -844,6 +856,7 @@ bool turningStereo(u32 player) { return panel.player==player; }
 void resetRecords() { panel.reset(); }
 
 void trackFinished(u32 mgr,const uint32_t* library) {
+    if (shuffling() && stereoPose(musicSource,StereoPhase::advance)) return;
     if (shuffling() && shuffleRecord<outdoor::layoutSlots &&
         layout.pieces[shuffleRecord].song==currentSong+1) {
         outdoor::Playlist order;
@@ -864,7 +877,12 @@ void trackFinished(u32 mgr,const uint32_t* library) {
             dirty=true;
         }
     }
-    reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,currentSong);
+    // Consume the end signal with the selection. The room leaves four
+    // polls before binding. Stop or unloading cancels reloadWait.
+    if (shuffling()) {
+        *reinterpret_cast<u8*>(musicInstance+0x54)=0;
+        reloadWait=4;
+    } else reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,currentSong);
 }
 
 // The native instrument normally registers its chord tracker during
