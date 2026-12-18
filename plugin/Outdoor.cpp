@@ -45,6 +45,7 @@ struct WalkMotion {
     acnl_outdoor::Placement area;
     u32 compasses=0;
 } walkMotion{};
+acnl_outdoor::Placement landing{};
 Hook npcWalkHook;
 Hook choiceHook, labelHook, actionHook;
 constexpr u32 factory=0x68FFC4, manager=0x94F320, pool=0x98AF24, table=0x9C7A14;
@@ -396,6 +397,7 @@ const StageInfo* moduleInfo(u32 stage) {
     listenerReady=false;
     switchActor=0;
     walkMotion={};
+    landing={};
     pocketSound={};
     pickupTurn={};
     pickupCue=PickupCue{};
@@ -1915,7 +1917,11 @@ u32 __attribute__((pcs("aapcs-vfp"))) seatBlocked(const float* pos,u32 yaw,u32 s
     const int i=previews.cells.slotAt(x,z);
     if (i<0) return 0;
     const auto tile=outdoor::front(x,z,u16(yaw));
-    return !npcFree({requests[i].item,u16(tile.x),u16(tile.z),1,1,0});
+    const acnl_outdoor::Placement dest{requests[i].item,u16(tile.x),u16(tile.z),1,1,0};
+    if (!npcFree(dest)) return 1;
+    landing=dest;
+    ++walkRevision;
+    return 0;
 }
 
 // The class 18 special exit returns 3 before checking the floor. The
@@ -2558,7 +2564,8 @@ bool walkArrival(u32 action,u32 npc) {
     }
     if (!route) route=&routes[(npc>>4)&15];
     auto blocked=[](Point from,Point to) {
-        if ((walkMotion.actor && crosses(from,to,walkMotion.area)) ||
+        if ((landing.width && crosses(from,to,landing)) ||
+            (walkMotion.actor && crosses(from,to,walkMotion.area)) ||
             (shrinking.area.width && crosses(from,to,shrinking.area))) return true;
         for (auto bits=liveActors.occupied;bits;) {
             const auto p=previews.cells.get(outdoor::ActiveSet::take(bits));
@@ -2567,7 +2574,8 @@ bool walkArrival(u32 action,u32 npc) {
         return false;
     };
     auto occupied=[](int x,int z) {
-        return (walkMotion.actor && walkMotion.area.covers(x,z)) ||
+        return (landing.width && landing.covers(x,z)) ||
+               (walkMotion.actor && walkMotion.area.covers(x,z)) ||
                (shrinking.area.width && shrinking.area.covers(x,z)) ||
                previews.cells.slotAt(x,z)>=0;
     };
@@ -2976,6 +2984,12 @@ bool input(u32 player) {
     listenerReady=player && (liveActors.occupied || pickupFade || recordTail) && (progress.load()&15)==15 && !loading &&
         player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
     if (listenerReady) __builtin_memcpy(listener,reinterpret_cast<const void*>(player+0x14),sizeof(listener));
+    // Picking up the last piece can stop listener updates on the same tick.
+    if (landing.width && (!liveActors.occupied || (listenerReady &&
+        !outdoor::nav::keepLanding(landing,*reinterpret_cast<const u8*>(player+0x1A9),{listener[0],listener[2]})))) {
+        landing={};
+        ++walkRevision;
+    }
     if (ok && player && (progress.load()&15)==15) {
         entryFade=false;
         if (!loading) reconcile(player);

@@ -9,6 +9,11 @@ int main() {
     Route route{};
     Placement p{1,38,33,1,1,0};
     Point west=center(36,33),east=center(40,33),next{};
+    assert(keepLanding(p,125,west) && keepLanding(p,126,east));
+    assert(keepLanding(p,6,center(38,33)) && !keepLanding(p,6,east));
+    assert(!keepLanding(p,6,{0,0}));
+    const int released[]={13,124,127,196};
+    for (int state:released) assert(!keepLanding(p,state,center(38,33)));
     auto blocked=[&](Point a,Point b){ return crosses(a,b,p); };
     auto occupied=[&](int x,int z){ return p.covers(x,z); };
     int probes=0;

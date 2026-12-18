@@ -43,3 +43,22 @@ A separate 32-actor test put 15 pieces across X 32–46 at Z 29. The requested w
 ## Physical follow-up
 
 Start with the default cap. Repeat the aisle, dresser turn, pull and pickup near a walking villager. Confirm that the blocked move succeeds after the villager leaves and that the reopened tile can be crossed. Repeat after a building visit and streaming out and back. Check spontaneous schedules, conversations, special events and sustained frame times separately on console. Record the town location, model, build, active limit and direction for any stall.
+
+## Walking across a seat exit
+
+A check when the player starts to stand can miss a villager arriving during the animation. R1646 placed the walking villager one tile to the side at update 650 and aimed across the landing. The player finished standing on target but could slide afterwards without input. On the massage recliner X changed from 1296 to 1270.2 by update 730. R1647 started the walk two tiles away at 610 and reproduced the push on approaches already in progress.
+
+Reserve one cell for ordinary walking routes after a successful exit check. Reuse the existing route workspace and invalidate cached directions when the reservation starts and ends. Hold it through actions 125 and 126 and idle action 6 on the landing tile. Release on movement, other actions, room reset or the last active piece leaving. There is no change to the saved layout. In R1649 and R1650 the first implementation missed the last pickup because listener updates had stopped. The checker rejects all six stale reservations from R1649.
+
+### Azahar verification
+
+R1651 and R1652 repeated the two schedules in eight isolated EUR WA profiles each. Pair opposite approaches on the ranch chair, polka-dot stool, massage recliner and space captain's seat. Request an exit at 650, retry at 740 if seated, reposition for pickup at 835 and press Y at 855. The driver placed a villager once, then supplied a temporary crossing goal on native walk updates through 737. Native movement, collision and scheduling continued.
+
+| Run | Moving during first successful stand at 651 | Minimum separation | Largest idle displacement through 834 |
+|---|---:|---:|---:|
+| R1651 | 6 | 31.250 | 0.293 |
+| R1652 | 3 | 33.609 | 0.000 |
+
+Only count an active walk with an updated target and at least one unit of net movement during the stand. Five more initial exits succeeded without meeting that movement threshold. In R1652 C the player stood on retry. In D the walker stopped at X 1323.91, Z 1008.28, still within the 31.5-unit margin on both axes. Both attempts played refusal 127. Y left the occupied stool in place. All 15 successful exits ended in pickup and cleared the reservation by update 857.
+
+Use the [seat trace checker](floor-sweep.md#villagers-in-the-way) with the same profile order. In these two runs word 5 is the landing reservation width, 6 counts redirected goals, 7 and 10 are villager X and Z as float bits and 8 identifies the villager. The earlier 76 house and town pairs are historical controls. These tests do not establish behaviour for scripted movement or another resident sharing a seat.

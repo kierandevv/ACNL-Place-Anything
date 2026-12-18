@@ -99,6 +99,76 @@ def check_villagers(profiles):
     print('16 occupied approaches and exits, clear retries and pickups')
 
 
+def crossing(rows, item):
+    data = np.asarray(rows, dtype='<u4')
+    player = data[:, [11, 13]].copy().view('<f4')
+    npc = data[:, [7, 10]].copy().view('<f4')
+    if rows[650][0] != item or rows[650][15] != 124 or not rows[650][9]:
+        raise ValueError('Missing seat')
+    starts = np.flatnonzero(data[:, 15] == 125)
+    if len(starts) != 1 or starts[0] not in (651, 741):
+        raise ValueError('Missing or repeated stand')
+    start = int(starts[0])
+    if start == 741 and 127 not in data[651:740, 15]:
+        raise ValueError('Retry without refusal')
+    end = start + (43 if item == 0x2e51 else 28)
+    if np.any(data[start+1:end, 15] != 126) or np.any(data[end:835, 15] != 6):
+        raise ValueError('Wrong stand duration or idle')
+    if np.any(data[:start, 5]) or np.any(data[start:835, 5] != 1):
+        raise ValueError('Landing reservation timing')
+    if rows[856][2] != item or rows[-1][9] or np.any(data[857:, 5]):
+        raise ValueError('Failed to release landing after pickup')
+    drift = np.linalg.norm(player[end:835]-player[end], axis=1).max()
+    if not drift <= 1:
+        raise ValueError(f'Player moved {drift} after standing')
+    # A scheduled villager may stop walking or pass before the second attempt.
+    if start != 651 or rows[end][6] <= rows[650][6] or not rows[650][8]:
+        return None
+    if np.any(data[650:end+1, 8] != rows[650][8]):
+        raise ValueError('Villager changed')
+    if np.linalg.norm(npc[end]-npc[650]) < 1:
+        return None
+    delta = npc[650:end+1]-player[650:end+1]
+    gap = np.linalg.norm(delta, axis=1).min()
+    if not gap >= 29:
+        raise ValueError(f'Player and villager too close at {gap}')
+    return drift, gap
+
+
+def both_blocked(rows):
+    # The walker stopped inside the stool's clearance margin on retry.
+    for t in (650, 740):
+        pos = np.array([rows[t][7], rows[t][10]], dtype='<u4').view('<f4')
+        if (rows[t][3] != 0x80000000 or not rows[t][8] or
+                not np.all(np.abs(pos-[1296, 1008]) < 31.5) or
+                rows[t][15] != 124 or rows[t+1][15] != 127 or rows[t+38][15] != 124):
+            raise ValueError('Missing refusal with occupied landing')
+    if not rows[650][9] or any(r[5] or r[9] != rows[650][9] or r[2] != 0x7ffe or
+                              r[15] not in (124, 127) for r in rows[650:]):
+        raise ValueError('Stool or reservation changed on refusal')
+
+
+def check_crossings(profiles):
+    for run in (1651, 1652):
+        moving = []
+        for i, folder in enumerate(profiles):
+            path = folder/f'Pa{run}.bin'
+            try:
+                rows = read(path, TRIAL)
+                if run == 1652 and i == 3:
+                    both_blocked(rows)
+                    continue
+                result = crossing(rows, (0x29ef, 0x2a6a, 0x2f8d, 0x2e51)[i//2])
+            except ValueError as exc:
+                raise ValueError(f'{path} {exc}') from exc
+            if result is not None:
+                moving.append(result)
+        if not moving:
+            raise ValueError(f'R{run} had no moving villagers')
+        print(f'R{run} {len(moving)} active walks, worst drift {max(r[0] for r in moving):.3f}, '
+              f'minimum separation {min(r[1] for r in moving):.3f}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=8, type=Path, help='A B C D U V Y Z')
@@ -133,6 +203,7 @@ def main():
                 counts[result] += 1
                 worst = max(worst, error)
     check_villagers(args.profiles)
+    check_crossings(args.profiles)
     print(f'{sum(counts.values())} pairs {counts}, maximum axis error {worst:.6f}')
 
 
