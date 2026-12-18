@@ -93,7 +93,7 @@ def instruments(a, b, c, d):
         raise ValueError('Unexpected instrument list')
     items.append(items[0])
     for offset, (room, town) in enumerate(((b, d), (a, c))):
-        for run in (999, 1015):
+        for run in (999, 1015, 1603):
             name = f'Pa{run}.bin'
             attacks(read(room/name, 1800), read(town/name, 1800), (0x2ab7, 0x2be4)[offset], 1640)
         for batch in range(3):
@@ -102,7 +102,7 @@ def instruments(a, b, c, d):
             for slot in range(6):
                 i = 1040*slot
                 attacks(indoor[i:i+1040], outdoor[i:i+1040], items[12*batch+2*slot+offset], 940)
-    print('35 instruments verified across 244 paired attacks including the dispatcher retest')
+    print('35 instruments verified across 276 paired attacks including dispatcher and quiet HUD retests')
 
 
 def main():

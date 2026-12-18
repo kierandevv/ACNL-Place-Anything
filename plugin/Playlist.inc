@@ -690,7 +690,7 @@ void updateRecords() {
         if (change || key==Button::stop) {
             if (musicSource) {
                 fadeSelectedRecord(!change);
-                if (!change) event=MusicOff;
+                if (!change && renderDiagnostics) event=MusicOff;
             }
         } else if (key!=Button::back) {
             const auto skip=panel.skip==outdoor::noSong ? currentSong : panel.skip;

@@ -826,7 +826,9 @@ void report() {
                             actionTable.load(),actionMethod.load(),actionState.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
-    HUD::Notify(messages[code]);
+    // Routine audio changes are trace-only. Queued HUD notices can
+    // outlive the selector and cover the next villager conversation.
+    if (code!=MusicOn && code!=MusicOff && code!=Note) HUD::Notify(messages[code]);
 }
 
 bool profile() {

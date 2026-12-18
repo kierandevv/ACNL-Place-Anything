@@ -861,7 +861,7 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     else if (manual && *reinterpret_cast<const u8*>(musicInstance+0x19)==8)
         reloadWait=3;
     else bindTrack(mgr,song);
-    event=MusicOn;
+    if (renderDiagnostics) event=MusicOn;
     currentSong=song;
     pickupFade=0;
     musicSource=actor;
@@ -929,7 +929,8 @@ void playNote(u32 actor) {
     if (!matches(audio+0xA0,musicInstance+0x244)) { event=MusicBusy; return; }
     const u8 note=reinterpret_cast<u8(*)(u32)>(0x32C0A0)(audio);
     actionState=note;
-    event=matches(audio+0xA4,0) ? MusicBusy : Note;
+    if (matches(audio+0xA4,0)) event=MusicBusy;
+    else if (renderDiagnostics) event=Note;
 }
 
 // Use the native one-Bell operation only for the resident's own piggy bank.

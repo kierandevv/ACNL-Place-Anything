@@ -317,7 +317,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the [close window and first visible row](selector.md#rapid-track-changes-and-close-timing) on both tested stereo models.
 - [x] Compare [127 unobstructed A presses](selector.md#dispatching-a-near-a-villager) with the room action timeline and trace entry to the outdoor handler.
 - [x] Reproduce direct standing with native dialogue and verify playback after the path clears on both stereo models.
-- [ ] Investigate [three missed reaches](selector.md#replaying-the-fade-checks) during repeated reopening. Keep the failures visible until the intercepted input can be identified and accounted for.
+- [x] Replay [the three contested stereo presses](selector.md#reopening-beside-a-villager) with handler, selector and screen evidence. Check both clear and villager approaches. Suppress stale audio notices over dialogue.
+- [ ] Keep R846–848 visible as unexplained historical failures. Capture the input owner on any unforced recurrence. The controlled dialogue trials establish a possible cause only.
 
 ## Priority 5 • Furniture interactions and animation parity
 

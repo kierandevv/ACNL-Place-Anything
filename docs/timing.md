@@ -165,3 +165,7 @@ Run `python tools/compare_drawer_angles.py A B C D U V Y Z` on disposable traces
 R1534 and R1536 on 2C6E contained native action 58 or 15 at 11 approaches. Two more had a displaced player at the press. R1538 and R1540 repeated all 192 approaches for the 29E0 and 2C6E pair in fresh profiles, with handler flags in column 2 and nearest villager distance squared in column 13. All repeats passed. The comparator checks the original interruption or displacement at those 13 indices and requires clean repeats, without averaging away errors.
 
 Across all four drawer types there are 384 distinct paired approaches with a successful comparison. This includes 144 non-opening side or rear attempts and 240 front openings. Clips, yaw, drawer state, menu and cue starts agreed. The peak player coordinate difference was 0.0002442 game units over the 150 updates per approach. Each test recovered the furniture and stowed the tool. This checks a single unrotated footprint per drawer class in a controlled open area.
+
+### Instrument reporting retest
+
+R1603 repeated R1015 after [suppressing routine audio notifications](selector.md#audio-diagnostics). Include Pa1603.bin for each profile with the earlier recordings in `compare_world_audio.py --instruments`. The additional 32 attacks take the total across all runs to 276. Pitch and mixed speaker output remain separate checks.

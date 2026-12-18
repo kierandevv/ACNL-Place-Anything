@@ -485,3 +485,23 @@ Run `python tools/compare_stereo_interrupt.py A B C D U V Y Z` with the R1591 pr
 R1594 initially scheduled three completions after the stereo had already left range. R1595 included a delayed Stop instead of the intended early Stop on C/D. The reader uses the corrected schedules above. These comparisons verify handle presence and service state, not speaker output.
 
 R1600 repeated R1591 on the updated code with unmodified song lengths. Both Stop comparisons now pass, including the single silent cancellation update. Six uninterrupted changes occurred before pickup, with the same timing relative to completion as the room. The number of changes varies with the songs selected. Run `python tools/compare_stereo_end.py A B C D U V Y Z --run 1600 --cold Q R`. The optional cold check reuses the R1589 traces. This run did not create another save.
+
+### Reopening beside a villager
+
+R1601 and R1602 repeated the three specific opening schedules from R846 D, R847 A and R848 C. Use R857 fields with word 12 reporting selector ownership in bit 0 and visibility in bit 1. Collect 4,140 samples per profile. In each pair the first profile was left alone. The second placed the most recently walking villager 16 units right and 31 ahead from 24 polls before the contested press through the press itself. Capture the upper screen 85 polls later. This deliberately forces proximity and may overlap a model. It tests who gets A, without testing pathfinding.
+
+| Profiles | Item | A at | Standing in original | R1601 with villager | R1602 with villager |
+|---|---|---|---|---|---|
+| A/B | 2CFE | 3185 | 3186 | Dialogue | Dialogue |
+| C/D | 2C46 | 3435 | 3436 | Dialogue | Stereo |
+| U/V | 2CFE | 2735 | 2736 | Dialogue | Dialogue |
+
+Run `python tools/compare_reach_priority.py A B C D U V --run 1601` on the private capture folders and repeat with `--run 1602`. Each run had 32 clear approaches with timing matching the house. R1601 showed a speaking villager on all three nearby captures. The player went from idle to standing on exactly the original update. No furniture press reached the hook, the selector stayed closed and playback did not change. R1602 showed two conversations and one departing villager with a working stereo. The latter matched all nine reach timings in the house. A distance test alone cannot determine the input owner. Leave native conversation priority intact.
+
+The first standing intervals in the original traces lasted 378, 308 and 198 updates. The corresponding R1601 intervals lasted 558, 608 and 378. The new results establish a cause for the same onset and playback pattern. They cannot identify the historical speakers or prove the original cause because the old traces lack dispatch bits and screen captures. Keep the original three failures visible in `compare_fades.py`.
+
+### Audio diagnostics
+
+R1601 upper-screen captures showed old music status messages over villager dialogue. The plugin also opened the SD log with synchronous writes on each of these reports. Routine stereo starts, stops and instrument notes now bypass reporting unless the existing TraceFurniture.flag is enabled. Even with tracing they stay off the HUD. Errors, save status, installation checks and memory diagnostics keep their previous paths.
+
+Across the eight R1601 profiles the play and stop lines after Display accounted for 118 writes and 22,892 bytes. R1602 used the same schedules and had zero such lines, including the five unforced profiles with eight complete cycles each. The two recorded conversations showed no music message. R1603 repeated the two-instrument R1015 schedule. All 32 paired attacks matched, including first voice, clock, gain, player clip and pickup timing. Neither outdoor run logged a routine note. This measures avoided log traffic, not physical SD latency.
