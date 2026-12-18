@@ -74,7 +74,8 @@ inline void furnitureListener(float* relative,const float* world,const float* li
     relative[0]=dx;
     // The room uses a 35 degree projection. SoundObjBase adds 50 to
     // this coordinate, then multiplies negative depths by 1.7 in town.
-    const float depth=10.679f+0.57355f*dz+0.81917f*dy;
+    // Fit the level-floor projection to the room matrix at Z +/-63.
+    const float depth=10.679245f+0.5735331f*dz+0.81917f*dy;
     relative[1]=(depth<0 ? depth/1.7f : depth)-50.f;
 }
 inline int fixed(float f) {

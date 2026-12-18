@@ -875,6 +875,7 @@ bool profile() {
         guard(0x58CD50,0xE59F0018) &&
         guard(0x58CDA0,0xE59F1008) &&
         guard(0x331414,0xE2800008) &&
+        guard(0x331430,0xE5802794) &&
         guard(0x3313A8,0xE2800008) &&
         guard(0x32C00C,0xE2800008) &&
         guard(0x32C014,0xE5901098) &&

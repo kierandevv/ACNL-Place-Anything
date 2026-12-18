@@ -8,6 +8,7 @@ uint32_t* songLibrary(outdoor::Storage s) {
     return s.bag ? reinterpret_cast<uint32_t*>(reinterpret_cast<u32>(s.bag)-0x6BD0+0x8F9C) : nullptr;
 }
 u32 musicInstance=0, musicSource=0;
+bool stereoFadeChanged=false;
 unsigned currentSong=outdoor::noSong;
 // The track persists in the layout. Shuffle mode lasts for this session.
 u32 shuffleResident=0;
@@ -465,6 +466,7 @@ bool musicExit() {
     special.detach();
     special.actor=0;
     drawerPending=false;
+    stereoFadeChanged=false;
     chestActor=musicInstance=musicSource=chestPlayer=0;
     currentSong=outdoor::noSong;
     return active || reinterpret_cast<bool(*)()>(0x692FB0)();
@@ -485,10 +487,16 @@ bool startMusicService() {
     return *reinterpret_cast<const u8*>(musicInstance+0x18)!=0;
 }
 
+// The room player shares one SoundObjFurnitureAudio across stereo sources.
+// Town camera fades would attenuate its already indoor-relative depth again.
+// Keep the native distance curve, master volume, filters and track fades.
 void stopStereo(u32 actor) {
     if (actor!=musicSource || !musicActive()) return;
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (mgr) {
+        if (stereoFadeChanged && matches(musicInstance+0x794,mgr+0x724))
+            *reinterpret_cast<u8*>(mgr+0x724+0x39)=1;
+        stereoFadeChanged=false;
         reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,0);
         *reinterpret_cast<int*>(mgr+0x850)=-1;
         *reinterpret_cast<int*>(mgr+0x854)=-1;
@@ -529,6 +537,13 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     *reinterpret_cast<u32*>(mgr+0x854)=song;
     if (!continuing) {
         reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,song);
+        if (matches(musicInstance+0x794,mgr+0x724)) {
+            auto& fade=*reinterpret_cast<u8*>(mgr+0x724+0x39);
+            if (fade==1) {
+                fade=0;
+                stereoFadeChanged=true;
+            }
+        }
         event=MusicOn;
     }
     currentSong=song;

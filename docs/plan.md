@@ -243,7 +243,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify two native conga note starts with the stereo playing. Check that the same registered song resumes after a house visit.
 - [x] Register two songs through the native pocket picker. Cancel and test a duplicate, then compare the saved library and pockets.
 - [x] Test two robo stereos, a full English playlist, empty last-page rows, source changes, pickup during shuffle, a natural track change after pickup and the last stereo leaving the scene.
-- [ ] Check audible output and compare spatial behavior with two indoor players.
+- [x] Compare [source position, distance gain and stereo balance](stereo-mix.md) with one and two players. Check withdrawal, transfer and stop.
+- [ ] Verify music playback in output captures and on physical speakers. Check elevation and other stereo models.
 - [x] Check [blocked table and stereo restoration](ground-restore.md) after ground pickup and stepping away.
 - [x] Prevent [player displacement during restoration](ground-restore.md#player-clearance-on-return) at edges and corners. Verify the first eligible update and two dense routes.
 - [x] Restore after [weed pulling, hole filling, design removal and special pickups](field-actions.md). Check full-pocket cancellations and repeat with a free slot.

@@ -52,6 +52,8 @@ R365–366 traced a quiet centred motor to the camera projection. At 31 units th
 
 R369 sampled the [mixer values](mix.csv) in a town and a house. Start each case 31 units south of the pivot. The motor (2C3F) had full gain and zero pan. Moving 48 units left or right gave 0.94551 gain and opposite pan of magnitude 0.13333 in both scenes. The instrument (2AB7) and TV (2F28) also reached full gain. A rear wall constrained the house camera at tick 655. Before the storage fix (29E0, tick 2090), distance gain matched but the town fade reduced final gain to 0.787 versus 1 indoors. At tick 2100 the gains were 0.739 and 0.976. Both returned to 1 by tick 2170. Boosting all effects would also boost sounds outside this fade.
 
+For the music player camera fade and moving listener, see [stereo mixer comparisons](stereo-mix.md).
+
 The synchronized Azahar stereo captures cover about 120 seconds per scene at 32,728 Hz. With the whole soundtrack included, town RMS was −23.54 / −24.45 dBFS and house RMS was −26.95 / −27.43 dBFS. Neither capture reached full scale. These are mixed levels including ambient audio and music. They cannot establish isolated cue loudness or physical speaker output.
 
 ## Regression checks
