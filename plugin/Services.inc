@@ -252,6 +252,17 @@ void startSpecial(u32 player,unsigned slot,u32 actor,unsigned kind) {
     if (!special.startDelay) special.beginEffect();
 }
 
+// Start after the first standing update and before the next input is
+// sampled. Starting in the actor update advances the greeting too soon.
+void beginBellpoint() {
+    if (!special.actor || special.startDelay!=1 || !outdoor::bellpoint(special.kind)) return;
+    if (!inTown() || !chestPlayer ||
+        chestPlayer!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        *reinterpret_cast<const u8*>(chestPlayer+0x1A9)!=15 || !special.valid()) return;
+    special.startDelay=0;
+    special.beginEffect();
+}
+
 // Return true once the service can hand the pose back to the game.
 bool finishSpecial() {
     if (!inTown() || chestPlayer!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
@@ -556,7 +567,7 @@ bool musicUpdate() {
     if (recordResume) resumeRecordLoop();
     // The reach can end between input polls. Take over on the first
     // idle update, after the selector timer has already run.
-    if (grip.pendingMenu && grip.releaseMenu() && grip.player && inTown() &&
+    if (grip.pendingMenu && grip.releaseMenu && grip.player && inTown() &&
         grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
         *reinterpret_cast<const u8*>(grip.player+0x1A9)==6)
         finishMenuReach(grip.player);

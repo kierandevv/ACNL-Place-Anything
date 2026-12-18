@@ -73,7 +73,9 @@ int main() {
     for (unsigned k=0;k<256;k++) {
         assert(bool(drawerMotion(k).frames)==bool(drawerMotion(k).clip));
         assert(bool(drawerMotion(k).clip)==(k>=23 && k<=26));
-        assert(serviceCueDelay(k)==((k==75 || k==76) ? 2u : (k==49 || k==54 || k==79 || k==80) ? 1u : 0u));
+        assert(serviceCueDelay(k)==((k==56 || k==75 || k==76) ? 2u : (k==49 || k==54 || k==79 || k==80) ? 1u : 0u));
+        assert(releaseMenu(k)==(k==56 || k==75 || k==76 || family(k)==Family::Stereo));
+        if (releaseMenu(k)) assert(menuGrip(k));
         assert(consoleGame(k)==(k==79 || k==80));
         assert(scripted(k)==(k==56 || k==83 || k==84));
         assert(fortune(k)==(k==49 || k==54));

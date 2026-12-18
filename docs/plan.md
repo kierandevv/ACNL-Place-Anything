@@ -314,7 +314,11 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Dismiss both Bellpoint variants and verify the Gossip Stone gives a tip and can be picked up.
 - [x] Deposit and withdraw 123 Bells with the town Bellpoint using touch controls. Compare both balances after each transfer and recover the machine.
 - [x] Test a one-Bell deposit and withdrawal, cancellation after amount entry and an empty-account withdrawal on the in-store model.
-- [ ] Check bank balances after saving, the upper limit, payments and coupon exchange.
+- [x] Verify [Bellpoint deposits and withdrawals after a cold boot](variants.md#bellpoint-save-cycle) with 31 other pieces and pickup on both machines.
+- [x] Match [Bellpoint reaches and greeting input](variants.md#bellpoint-dialogue-timing) with both machines.
+- [x] Compare the [account limit](variants.md#bellpoint-comparisons-and-limits), a partial deposit, coupon exchange, withdrawal and no-transfer outcomes indoors and outdoors.
+- [x] [Save the coupon exchange](variants.md#bellpoint-persistence-after-the-timing-fix), withdraw the proceeds after restarting, pick up the Bellpoint and verify the final wallet, coupons and layout after a cold boot.
+- [ ] Measure the audible effect of the Bellpoint sound handle release differences. Check further resident and loan states for payments. Neither tested furniture menu offered a payment choice with 98,000 Bells of debt.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
 - [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.
 - [x] Escape Beginner 1, save and quit, then cold boot the same town. Check the leaderboard and all seven dresser reservations.

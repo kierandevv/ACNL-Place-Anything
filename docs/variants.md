@@ -93,3 +93,56 @@ Both towns loaded all 32 actors by sample 34 on each restart before pickup. The 
 Run `python tools/compare_bin_saves.py snapshots S-traces T-traces`. Under both `snapshots/S` and `snapshots/T`, keep `before`, `886`, `887`, `888` and `889` directories containing the closed save's garden_plus.dat, both layout slots and the pending file. Keep all captures private. The checker verifies the eight player checksums, building checksum, reservations, fallback slot, pending copy and complete pocket and dresser bytes at each stage.
 
 Trace folders contain Pa886.bin through Pa889.bin. Capture 1,800 rows per save and 2,300 on the final reload. Each row stores 16 little-endian 32-bit words in order. Record the bin ID, update, pocket 12, native menu, pockets 14 and 15, active actor mask, injected buttons, record count for this bin at its tile, shelf index or 999, reserved item or zero, pocket 13, selection mask, result, player action and the driver's save eligibility flag. The checker derives the expected inventory independently of that flag.
+
+### Bellpoint save cycle
+
+S and T continued from the final bin reload. In R899 the test replaced pocket 12 in memory with 2CA4 on S or 2ECA on T and used Display as in R886. Three successive Save and quit operations per profile used separate emulator processes. Input samples start at zero. The other 31 placements stayed in place.
+
+| Trial | Wallet | Account | Outdoor records |
+|---|---:|---:|---:|
+| Before Display | 63,658 | 0 | 31 |
+| R899 deposit | 63,535 | 123 | 32 |
+| R900 withdrawal | 63,658 | 0 | 32 |
+| R901 pickup | 63,658 | 0 | 31 |
+| R902 final reload | 63,658 | 0 | 31 |
+
+Read each balance through the game on every update. Both models retained the deposit through startup and only returned it to the wallet when the withdrawal completed. Debt stayed at 98,000. The machines used dresser index 159 and the two towns kept their original placement payloads after pickup. This run predates the reach timing change below.
+
+R899 presses A at 740, 850, 940 and 1060. R900 presses A at 740 and 850, Down at 910 and A at 960 and 1080. Type 123 at 1170, 1200 and 1230, then confirm at 1310. Use (102,153), (159,153), (217,153) and (260,219) for five updates each. Wallet and account change together at 1325. Press A at 1420 and 1520. R901 picks up at 740. Save at 1560 except R900 at 2000, then confirm at offsets 108 and 208. R902 has no input after loading.
+
+### Bellpoint dialogue timing
+
+A five-update tap on 2CA4 or 2ECA originally went from reaching to idle for one update before the standing pose. A one-update tap kept the player reaching too long. R906 held A for 1, 2, 3, 5, 8, 9, 12, 16, 17 and 18 updates in turn. Both machines missed every tested release between 9 and 17 outdoors. Indoors the machines accepted them and treated 18 as a sustained grab.
+
+The two machines now use the same release rule as stereos and bins. The opening script needs a separate timing check. R907 moved the player at the right time but started the actor and sound early. R908 matched the opening cue and still accepted B one update early. A sequence pressing B every 30 updates exposed this as a 30-update difference in the closing cue. R912–914 narrowed it to the first input.
+
+R915 sampled the actor's dialogue state. Press A at 740 for five updates. Both machines stood at 746 and started the opening sound at 747. The greeting script selected its message at 750 inside and 749 outside. Either A or B at 818 could then change the closing time. Delaying the entire effect in R916 delayed the sound. R917 tried the first input poll and started the sound too soon.
+
+R918 starts the effect at the next input poll after the first standing update. The existing game-thread reader checks the current resident, player pose, actor and dresser reservation first. There is a fallback on the next service update if input polling is skipped. No buttons are masked. The game owns the message, keypad and balance changes. On all four profiles the selected message changed at 750, the close cue began at 942 and idle resumed at 954. The comparison tracks live audio handle release separately from the cue start.
+
+### Bellpoint comparisons and limits
+
+R919–923 used B indoors and D outdoors for 2CA4, A indoors and C outdoors for 2ECA. Display at 360 as in R899. Each capture has 4,000 rows. Compare from 720, translating the indoor reach, grab and pickup actions to the outdoor action wrapper and checking the actual clip IDs separately.
+
+- R919 repeats the ten R906 holds starting at 740 at intervals of 300. Press B at offsets 85, 115, 145, 175 and 205. All 18 taps reached the machine. Both 18-update holds stayed out of the dialogue.
+- R920 repeats ten times with five-update holds on 2CA4 and twelve on 2ECA. Start B at offsets 74–83 and 80–89 respectively, repeating B four more times every 30 updates. The closing cue moved from 122 updates after the first B to 92 at offsets 79 and 86. All 20 pairs matched.
+- R921 requests a deposit of 123 with room for 123 or 99, respectively. Both balances reach 999,999,999 at 1325. Only the accepted amount leaves the wallet. Withdrawing 123 at 2725 leaves 999,999,876 in either account.
+- R922 starts with 12 coupons. Select Coupon exchange, enter three and confirm. At 1465 the account gains 9,000 Bells, the coupon total falls to nine and the wallet stays unchanged. Withdrawing 123 leaves 8,877 in the account. For R921 and R922 use the R900 withdrawal inputs shifted by 1,400. Pick up at 3800 in R919–922.
+- R923 chooses withdrawal with an empty account on 2CA4 and deposit with a full account on 2ECA. Both scenes showed the respective warning, skipped the keypad and preserved all three balances. Pick up at 2170. The two tested furniture menus offered Deposit, Withdrawal, Coupon exchange and Cancel. A payment option was absent even with debt outstanding. This does not establish the options in other loan states.
+
+All ten pairs matched the player actions and clips, actor state, picker, balances and cue starts. The first live cue handle differed on 59 samples at release. These profiles were muted. The comparison cannot establish whether those differences are audible. Only the diagnostic fixture set initial balances and coupon totals. Bellpoint transactions use the native transfer routines.
+
+### Bellpoint persistence after the timing fix
+
+R924–927 started with generation 21 and each machine in pocket 12. S repeated the 123-Bell deposit and withdrawal. T exchanged three of 14 coupons for 9,000 Bells. On restart the account contained 9,000 and 11 coupons remained. Withdrawing the proceeds raised the original wallet from 63,658 to 72,658. The first automated withdrawal on T did not save because the driver incorrectly expected the pre-exchange wallet. R928 restarted from the credited account and repeated the withdrawal with the corrected guard. T's snapshot for the R925 step is from R928. No debug balance changes were used during the saved exchange.
+
+Both machines returned to pocket 12 at 741 in R926. R927 restarted the two towns without any additional transfers. S had 63,658 Bells and 14 coupons. T had 72,658 Bells and 11 coupons. Both accounts were empty. Generation 23 restored the 31 original records and every dresser byte. The checks cover EUR Welcome amiibo 1.5 in muted Azahar, including Old emulation on T. They do not establish hardware timing.
+
+For the exchange press A at 740 and 850, Down at 900 and 940, A at 990, 1110 and 1250, touch (216,153) at 1370, then (260,219) at 1450. Advance at 1560 and 1650. Withdraw using the R900 sequence with (217,95) at 1160 and (159,181) at 1190, 1220 and 1250. Save at 2000 for the exchange and withdrawal. Otherwise use the R899–902 schedule.
+
+### Replay Bellpoint checks
+
+Run `python tools/compare_bank.py A B C D --cold first final S T`. A–D, S and T are the private Vapecord trace directories. The two snapshot roots each have S and T subdirectories with the [same closed files as the bin tests](#saving-and-reloading-bins). Use `before` and 899–902 in the first root, then `before` and 924–927 in the final root. Add `--strict-audio` to reject any live handle difference.
+
+- A–D use 16 little-endian 32-bit words per update. Record item, tick, pocket 12, menu number, wallet, account, first live actor cue, injected buttons, coupons, pockets 14 and 15, debt, player clip, actor state at +834 hex, player action and pocket 13.
+- S and T replace the cue with the active mask and words 8–10 with matching record count, shelf or 999 and reserved item. Word 12 is the coupon count in the final cycle and the clip in the first. Word 13 is the menu result. Word 15 is the save request tick. Use 1,800 rows for saves at 1560, 2,240 for saves at 2000 and 3,000 for unsaved runs, including T's first R925 attempt.

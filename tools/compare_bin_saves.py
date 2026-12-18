@@ -3,8 +3,7 @@ import argparse
 from pathlib import Path
 import struct
 
-from check_layout import check_buildings, decode, fingerprint
-from check_recovery import inventories
+from service_saves import snapshots
 from compare_bins import EMPTY
 from compare_eject import read
 
@@ -24,27 +23,6 @@ def expected_inventory(original, item, removed, outside):
     result['Player 1 pockets'] = bytes(pockets)
     result['Player 1 dresser'] = bytes(dresser)
     return result
-
-
-def snapshot(folder, key, generation):
-    garden = (folder/'garden_plus.dat').read_bytes()
-    inv = inventories(garden)
-    check_buildings(garden)
-    if fingerprint(garden[0x5646:0x5646+44]) != key:
-        raise ValueError('Resident changed')
-    prefix = folder/f'Outdoor-{key:08X}'
-    raw = Path(f'{prefix}-{generation % 2}.bin').read_bytes()
-    gen, pieces = decode(raw, key, generation % 2)
-    if gen != generation or len(pieces) != (32 if generation == 18 else 31):
-        raise ValueError(f'Unexpected layout in {folder}')
-    for shelf, record in pieces.items():
-        if struct.unpack_from('<I', inv['Player 1 dresser'], shelf*4)[0] != record[0]:
-            raise ValueError(f'Missing dresser reservation at {shelf}')
-    pending = prefix.with_suffix('.pending').read_bytes()
-    if (len(pending) != 1828 or pending[:1816] != raw
-            or fingerprint(pending[:-4]) != struct.unpack_from('<I', pending, 1824)[0]):
-        raise ValueError('Pending copy does not match published layout')
-    return garden, inv, raw, pending
 
 
 def live(rows, item, run):
@@ -75,37 +53,12 @@ def live(rows, item, run):
 
 
 def verify(directory, traces, item):
-    first = directory/'before'
-    key = fingerprint((first/'garden_plus.dat').read_bytes()[0x5646:0x5646+44])
-    previous, initial, baseline, journal = snapshot(first, key, 17)
-    payload = bytearray(baseline[12:-4])
     index, x = (1, 40) if item == 0x2bf5 else (5, 43)
-    if any(payload[index*10:index*10+10]):
-        raise ValueError('Fixture slot already occupied')
-    struct.pack_into('<I6B', payload, index*10, item, x, 27, 0, 12, 159, 112)
-    fallback = baseline
-    for run in range(886, 890):
-        folder = directory/str(run)
-        outside = run < 888
-        garden, inv, raw, pending = snapshot(folder, key, 18 if outside else 19)
-        if run == 888:
-            fallback = journal[:1816]
-        if (folder/f'Outdoor-{key:08X}-{int(outside)}.bin').read_bytes() != fallback:
-            raise ValueError(f'R{run} overwritten fallback')
+    for run, initial, inv, outside in snapshots(directory, item, index, x, 886, 17):
         removed = run != 886 or item == 0x2bf5
         if inv != expected_inventory(initial, item, removed, outside):
             raise ValueError(f'R{run} unexpected pocket or dresser change')
-        if raw[12:-4] != (payload if outside else baseline[12:-4]):
-            raise ValueError(f'R{run} changed layout')
-        if run < 889 and garden == previous:
-            raise ValueError(f'R{run} save did not change')
-        if run in (886, 888):
-            if pending[1816:1824] != garden[0xa0:0xa4] + garden[0x6c28:0x6c2c]:
-                raise ValueError(f'R{run} wrong pending stamp')
-        elif pending != journal:
-            raise ValueError(f'R{run} unexpected layout write')
         live(read(traces/f'Pa{run}.bin', 2300 if run == 889 else 1800), item, run)
-        previous, journal = garden, pending
 
 
 if __name__ == '__main__':

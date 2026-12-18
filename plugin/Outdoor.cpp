@@ -162,8 +162,7 @@ struct Grip {
     outdoor::Drag drag{};
     outdoor::GripWait startup{};
     bool waiting=false;
-    bool simpleSwitch=false,stereo=false,bin=false;
-    bool releaseMenu() const { return stereo || bin; }
+    bool simpleSwitch=false,releaseMenu=false,bin=false;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
@@ -1704,7 +1703,7 @@ bool press(u32 player,u32 checkOnly) {
                 }
                 grip.reachOnly=approach==outdoor::Approach::reach;
             }
-            grip.stereo=outdoor::stereo(param[17]);
+            grip.releaseMenu=outdoor::releaseMenu(param[17]);
             grip.bin=outdoor::disposal(param[17]);
             grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
@@ -2556,7 +2555,7 @@ bool input(u32 player) {
         }
         // A freshly streamed child may have become ready during the reach.
         const auto param=parameters(&requests[target].item);
-        grip.stereo=param && outdoor::stereo(param[17]);
+        grip.releaseMenu=param && outdoor::releaseMenu(param[17]);
         grip.bin=param && outdoor::disposal(param[17]);
         if (grip.bin) prepareBinMap();
         grip.waiting=false;
@@ -2583,7 +2582,7 @@ bool input(u32 player) {
         ++grip.hold.ticks;
         return ok;
     }
-    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.releaseMenu());
+    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.releaseMenu);
     itemId=requests[i].item&0xffff;
     // Every sustained grab uses the same final hold pose. Let go on
     // the release update, including after a completed slide or turn.
@@ -2618,9 +2617,9 @@ bool input(u32 player) {
                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
                 auto remaining=reinterpret_cast<u16*>(player+0x5C0);
                 if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
-                // The stereo or bin replaces the hand pose on release, after
+                // The menu replaces the hand pose on release, after
                 // at least two reach updates including the initial press.
-                else if (grip.releaseMenu()) *remaining=grip.hold.ticks ? 0 : 1;
+                else if (grip.releaseMenu) *remaining=grip.hold.ticks ? 0 : 1;
                 else if (*remaining==1) *remaining=0;
             }
             if (service && reaching) {
