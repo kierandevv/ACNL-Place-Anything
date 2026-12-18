@@ -161,7 +161,7 @@ struct Grip {
     outdoor::Drag drag{};
     outdoor::GripWait startup{};
     bool waiting=false;
-    bool simpleSwitch=false;
+    bool simpleSwitch=false,stereo=false;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
@@ -1700,6 +1700,7 @@ bool press(u32 player,u32 checkOnly) {
                 }
                 grip.reachOnly=approach==outdoor::Approach::reach;
             }
+            grip.stereo=outdoor::stereo(param[17]);
             grip.simpleSwitch=align || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (!grip.reachOnly && outdoor::family(param[17])==outdoor::Family::Instrument &&
@@ -1737,6 +1738,15 @@ int liveSlot(unsigned record) {
 unsigned surfaceShape(const u32* item) {
     const auto param=parameters(item);
     return param ? param[23]&15 : 16;
+}
+
+void finishMenuReach(u32 player) {
+    const unsigned i=grip.index;
+    const u32 floor=grip.actor,expected=grip.pendingMenu;
+    grip=Grip{};
+    if (facingPreview(player)!=int(i) || readyActor(i)!=floor) return;
+    const int target=surfaceTarget(i);
+    if (target>=0 && readyActor(target)==expected) interact(player,target,expected);
 }
 
 int surfaceTarget(unsigned floor) {
@@ -2510,12 +2520,8 @@ bool input(u32 player) {
         const auto action=*reinterpret_cast<const u8*>(player+0x1A9);
         if (action==196 && *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)
             && ++grip.menuWait<=8) return ok;
-        const auto expected=grip.pendingMenu;
-        grip=Grip{};
-        if (action==6 && facingPreview(player)==int(i) && readyActor(i)==gripActor) {
-            const int target=surfaceTarget(i);
-            if (target>=0 && readyActor(target)==expected) interact(player,target,expected);
-        }
+        if (action==6) finishMenuReach(player);
+        else grip=Grip{};
         return ok;
     }
     if (grip.waiting) {
@@ -2535,6 +2541,9 @@ bool input(u32 player) {
             consume();
             return ok;
         }
+        // A freshly streamed child may have become ready during the reach.
+        const auto param=parameters(&requests[target].item);
+        grip.stereo=param && outdoor::stereo(param[17]);
         grip.waiting=false;
     }
     if (!grip.hold.done && (facingPreview(player)!=int(i) || readyActor(i)!=gripActor)) {
@@ -2559,7 +2568,7 @@ bool input(u32 player) {
         ++grip.hold.ticks;
         return ok;
     }
-    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch);
+    const auto gesture=grip.hold.update(held,stamp[16],grip.simpleSwitch || grip.stereo);
     itemId=requests[i].item&0xffff;
     if (gesture==Gesture::cancel && grip.simpleSwitch && grip.hold.ticks>=outdoor::grabFrames &&
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
@@ -2592,6 +2601,9 @@ bool input(u32 player) {
                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
                 auto remaining=reinterpret_cast<u16*>(player+0x5C0);
                 if (grip.simpleSwitch) *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
+                // The stereo replaces the hand pose on release, after
+                // at least two reach updates including the initial press.
+                else if (grip.stereo) *remaining=grip.hold.ticks ? 0 : 1;
                 else if (*remaining==1) *remaining=0;
             }
             if (service && reaching) {

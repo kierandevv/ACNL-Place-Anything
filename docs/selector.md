@@ -12,20 +12,40 @@ The town selector waits for the standing pose and rechecks the resident and ster
 
 | House | Town | Input under test | Indoor result |
 | --- | --- | --- | --- |
-| R625 | R660 | A, B, pre-set flag and repeat visit | Reopen without guide |
-| R627 | R661 | Returning player taps song at 302–305 | Ignored |
-| R629 | R662 | Returning player taps song at 306–309 | Accepted |
-| R631 | R663 | Next at 420, OK at 456–459 | First accepted at 458 |
-| R640 | R664 | OK at 560, song at 586–589 | First accepted at 588 |
-| R641 | R665 | Next at 316–319 | All accepted. R639 rejected 315 |
+| R625 | R678 | A, B, pre-set flag and repeat visit | Reopen without guide |
+| R627 | R679 | Returning player taps song at 302–305 | Ignored |
+| R629 | R680 | Returning player taps song at 306–309 | Accepted |
+| R631 | R681 | Next at 420, OK at 456–459 | First accepted at 458 |
+| R640 | R682 | OK at 560, song at 586–589 | First accepted at 588 |
+| R641 | R683 | Next at 316–319 | All accepted. R639 rejected 315 |
 
-For each four-update range use B, A, D, C in order. Press A at 280. Use (160,187) for the guide and (160,73) for song 3. For R625 and R660 set the flag at 261 on B and D, then tap song 3 at 420. A presses B and C presses A at 420. Those two tap the guide at 560 and 660. Close at 760, reopen at 980, tap the song at 1170 and close at 1480. The shorter house runs stop at 900. For the first-page timing test send OK at 560. For the last-page test use Next at 420. Test song selection at 640 after either guide button test.
+For each four-update range use B, A, D, C in order. Press A at 280. Use (160,187) for the guide and (160,73) for song 3. For R625 and R678 set the flag at 261 on B and D, then tap song 3 at 420. A presses B and C presses A at 420. Those two tap the guide at 560 and 660. Close at 760, reopen at 980, tap the song at 1170 and close at 1480. The shorter house runs stop at 900. For the first-page timing test send OK at 560. For the last-page test use Next at 420. Test song selection at 640 after either guide button test.
 
-Run `python tools/compare_selector.py A B C D --guide` on the private captures. Use the same 16 words as R610 with the resident flag byte in word 13. R625 has 2,100 rows, the other house runs have 900 and the town runs have 1,600. Compare the common interval starting at 260. Check item transfer, library, first-use byte, playback state, handle presence and action after entry. The game uses action 98 indoors and 196 outdoors during entry. Outside, the standing pose starts one update later. The checker excludes only action comparisons around those two opening presses. The interface artwork, wording, opening motion and sound remain separate comparisons.
+Run `python tools/compare_selector.py A B C D --guide` on the private captures. Use the same 16 words as R610 with the resident flag byte in word 13. R625 has 2,100 rows, the other house runs have 900 and the town runs have 1,600. Compare the common interval starting at 260. Check item transfer, library, first-use byte, playback state, handle presence and action after entry. The game uses action 98 indoors and 196 outdoors during entry. The reach now hands off to standing at the same update. The checker compares actions throughout both opening presses, mapping house reach 98 to town reach 196. The interface artwork, wording, opening motion and sound remain separate comparisons.
 
 All 24 pairs passed these checks. R666 then opened the stereo at 360 in each 32-piece copy from generation 16, pressed A at 510 and 660, closed at 930 and used the R623 save sequence. The bit changed at 386 and survived a fresh boot. R667 opened at 360 and tapped the other song directly at 510. Both players switched at 533 and played at 549. B at 930 returned to idle at 954. The switch was in memory only. All pockets, dressers, library words, layout files and pending files stayed identical to the pre-guide copies. Both towns passed building and player checksum checks.
 
 Include `--cold Q R` with `--guide` to replay these two cases. Use the R606 format with the flag byte replacing the dresser item in word 13. R666 has 1,940 rows and R667 has 2,300. Older outdoor tests that assume immediate access to songs now require a resident who has already seen the guide.
+
+## Releasing A on music players
+
+The previous outdoor player waited for the next input poll after reaching idle. This left a single idle update between the reach and standing interaction. R668 moved the stereo handoff to the end of the game update, after the selector timer. Both visits matched the standing pose without advancing song playback or first-use input. The fallback input path uses the same check of the player, facing tile, floor actor and current tabletop target. A replaced target cancels the pending request.
+
+R674 and R675 varied the duration instead of assuming a five-update tap. The first three durations held the reach too long outside. Releasing after 9–17 updates never opened the selector because stereos shared the shorter service cutoff. Music players now accept release through 17 updates. The release ends the reach with a minimum of two updates including the press. The eighteenth update enters a grab. A release there must leave the player free without opening the player menu.
+
+R676 (house) and R677 (town) used 2C46 in A and B and 2CFE in C and D. The active animation comes from player offset 0x5E2. The earlier 0x8CA field belongs to the action and cannot identify the current rendered clip across scenes. Start at (240,367) indoors and (1296,1007) in town, facing north. Set the guide bit at 261 for these returning players. At 280 and every 170 updates thereafter press A for one more update, starting at one and ending at 18. Press B at age 90. Check 150 updates per trial.
+
+All 72 pairs matched clip, facing and relative X and Z across 10,800 paired updates. Clip 159 began at age 2. Standing began at age 3 for the first two durations and one update after the press duration for 3–17. Idle resumed at 114. The 18-update release skipped the selector, returned to idle at 20 and restored clip 12 at 21. The house uses actions 98 and 99 for reach and hold. Town uses 196 for both. Compare their timing and clip separately. The standing and idle actions are the same in both scenes.
+
+The duration reader runs under `--guide`. Each capture contains 3,460 rows of 16 little-endian words. Record item, update, clip, menu, X and Z as float bits, yaw, remaining action time, three library words, empty count, record with slot, guide byte, player action and pocket 12. The outdoor panel has no native menu ID. The reader checks the native menu window indoors and the player action in both scenes.
+
+## All 26 music players on the floor
+
+R684 used the same placement sequence for every item and opened the real selector in both scenes. Display from pocket 12, then set only the guide bit at 261 to test a returning player. Press A at 280 for one update, B at 335, A at 400 for 17 updates, tap (160,73) at 460 and close with B at 560. Return to the starting position at 620 and press Y at 630. The same two registered songs were available throughout.
+
+All 26 models reached standing at 283 and 418. Song 3 played by 493. Each stereo returned to pocket 12 at 631. Playback stopped by the end of every trial. Across updates 270–779 the two scenes matched on player clip, relative position, yaw, track, playback state, handle presence, library, guide byte and pocket 12. The outdoor clip player uses action 196 in place of indoor actions 98 for reach and 67 for pickup. The checker compares both sides of each action transition. This covers 13,260 paired updates. It does not compare audio waveforms, tabletop placement, the earlier placement animation or physical hardware.
+
+The `--guide` check reads Pa684.bin from B and D indoors and A and C outdoors. Each file has 13 trials of 780 updates with the update counter restarting at zero for each model. Use the duration format with word 7 replaced by selected song, word 11 by playback state and word 12 by the playback handle. The checker rejects missing, duplicate and unexpected models.
 
 ## Registration
 
@@ -80,4 +100,4 @@ All pockets, dressers, both layout slots and the pending file stayed identical a
 
 Run `python tools/compare_selector.py A B C D --cold Q R` with each local Vapecord directory. For A through D and R620 use the [ejection trace format](eject.md#repeat-the-comparison) with 2,100 rows except R611 (5,800), R617 (1,900) and R620 (1,800). R611 stores the change update in word 3. Word 13 holds the first layout song except R610 (pocket 15), R616 (pocket appearance) and R620 (same format as R606). Word indices start at zero.
 
-The outdoor selector still has its own English interface. These checks do not establish matching artwork, audible mix, other player models or physical hardware timing.
+The outdoor selector still has its own English interface. These checks do not establish matching artwork, audible mix or physical hardware timing.

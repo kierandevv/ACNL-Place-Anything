@@ -326,7 +326,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [registration and autoplay](selector.md) with and without music. Test duplicates, changed pockets, rapid paging, shuffle during removal and two 32-piece cold starts.
 - [x] [Save after registering the returned disc](selector.md#save-the-returned-disc-and-restart). Verify the selection on a second restart, then unload and reload all 32 actors.
 - [x] Match [first-use guide and input timing](selector.md#first-use-and-early-taps) on two models. Verify the resident flag after saving and restarting with 32 pieces.
-- [ ] Resolve the one-update difference in the standing pose at selector entry. Compare remaining controls, presentation and localization. Verify short notes in the mix and on hardware.
+- [x] Resolve the [standing pose delay](selector.md#releasing-a-on-music-players) and compare short taps, held presses and release into a grab on 2C46 and 2CFE.
+- [x] Compare [all 26 floor music players](selector.md#all-26-music-players-on-the-floor) for one- and 17-update presses, track selection, playback and pickup.
+- [ ] Repeat the selector tests on tabletop players. Compare remaining controls, presentation and localization. Verify short notes in the mix and on hardware.
 - [ ] Repeat with the normal build using placement, pickup, audio capture and persistence checks.
 
 ## Interaction families

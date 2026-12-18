@@ -1,7 +1,7 @@
 """Playback comparisons must catch stale prompts and early registration."""
 import unittest
 
-from compare_selector import EMPTY, guide, paging, registration, restart, shuffle
+from compare_selector import EMPTY, check_reach, guide, paging, registration, restart, shuffle
 
 
 class SelectorChecks(unittest.TestCase):
@@ -21,9 +21,25 @@ class SelectorChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             shuffle(rows, 2)
 
+    def test_stereo_reach(self):
+        house = [[0]*16 for _ in range(150)]
+        town = [[0]*16 for _ in range(150)]
+        for t, (a, b) in enumerate(zip(house, town)):
+            a[14] = 98 if 1 <= t < 18 else 15 if 18 <= t < 114 else 6
+            b[14] = 196 if a[14] == 98 else a[14]
+            a[2] = b[2] = 159 if 2 <= t < 19 else 12
+            a[3] = 98 if 21 <= t < 113 else 0
+            b[4], b[5] = 0x44840000, 0x44200000
+        check_reach(house, town, 17)
+        for tick, col in ((18, 14), (17, 2), (20, 4), (19, 6), (114, 14)):
+            town[tick][col] ^= 1
+            with self.subTest(tick=tick, col=col), self.assertRaises(ValueError):
+                check_reach(house, town, 17)
+            town[tick][col] ^= 1
+
     def test_guide(self):
         rows = [(0,)*16]*900
-        for tick, col in ((305, 13), (320, 4), (455, 7), (560, 8), (784, 14)):
+        for tick, col in ((286, 14), (305, 13), (320, 4), (455, 7), (560, 8), (784, 14)):
             town = rows.copy()
             town[tick] = tuple(int(i == col) for i in range(16))
             with self.subTest(tick=tick), self.assertRaises(ValueError):

@@ -407,6 +407,7 @@ void loadEffects() {
         ++soundQueue;
     } else { soundQueue=0; effectHeap=0; }
 }
+void finishMenuReach(u32 player);
 void updateRecords();
 void trackFinished(u32 mgr,const uint32_t* library);
 void finishSwitch();
@@ -516,6 +517,12 @@ bool musicUpdate() {
     const bool pickingRecord=selectingSong;
     finishServiceMenu();
     if (!pickingRecord) updateRecords();
+    // The reach can end between input polls. Take over on the first
+    // idle update, after the selector timer has already run.
+    if (grip.pendingMenu && grip.stereo && grip.player && inTown() &&
+        grip.player==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
+        *reinterpret_cast<const u8*>(grip.player+0x1A9)==6)
+        finishMenuReach(grip.player);
     // The native player signals natural completion after fade-out. Wait
     // until it has unloaded the old track, then repeat the saved selection.
     if (musicSource && musicActive() && currentSong<outdoor::songCount &&

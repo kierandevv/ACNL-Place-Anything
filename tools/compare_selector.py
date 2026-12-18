@@ -1,7 +1,9 @@
 """Compare EUR WA selector, pocket transfers and natural shuffle transitions."""
 import argparse
+import struct
 from pathlib import Path
 
+from compare_display import blocks
 from compare_eject import read
 
 EMPTY = 0x7ffe
@@ -85,9 +87,85 @@ def restart(rows, item, song):
         raise ValueError('Reopening or closing the restored stereo failed')
 
 
+def same_position(a, b):
+    for col, offset in ((4, 1056), (5, 640)):
+        x, y = struct.unpack('<ff', struct.pack('<II', a[col], b[col]))
+        if y - x != offset:
+            return False
+    return True
+
+
+def check_reach(house, town, length):
+    # Action 196 runs both the indoor reach (98) and hold (99) clips
+    # outside. The actor-specific action handlers are absent in town.
+    standing = max(2, length) + 1
+    for age in range(150):
+        a, b = house[age], town[age]
+        if length < 18:
+            expected = 98 if 1 <= age < standing else 15 if standing <= age < 114 else 6
+            menu = 98 if standing + 3 <= age < 113 else 0
+        else:
+            expected = 98 if 1 <= age < 19 else 99 if age == 19 else 6
+            menu = 0
+        if (a[14] != expected or a[3] != menu
+                or b[14] != (196 if expected in (98, 99) else expected)):
+            raise ValueError(f'Wrong reach or standing action at {length=}, {age=}')
+        if a[2] != b[2] or (age == 2 and a[2] != 159) or a[6] != b[6]:
+            raise ValueError(f'Clip or yaw mismatch at {length=}, {age=}')
+        if not same_position(a, b):
+            raise ValueError(f'Player moved at {length=}, {age=}')
+        if a[0] != b[0] or a[8:14] != b[8:14] or a[15] != b[15]:
+            raise ValueError(f'Item or resident changed at {length=}, {age=}')
+
+
+def reach_routes(folder, item):
+    house = read(folder / 'Pa676.bin', 3460)
+    town = read(folder / 'Pa677.bin', 3460)
+    for length in range(1, 19):
+        start = 280 + (length - 1) * 170
+        if house[start][0] != item:
+            raise ValueError('Wrong stereo in duration test')
+        check_reach(house[start:start+150], town[start:start+150], length)
+
+
+def player_models(profiles):
+    expected = {
+        0x2adb, 0x2b82, 0x2c47, 0x2c48, 0x2c4e, 0x2c4f, 0x2c50,
+        0x2cfe, 0x2d8a, 0x2dae, 0x2def, 0x2e94, 0x2a5e,
+        0x2a4b, 0x2a95, 0x2c49, 0x2c4a, 0x2c4b, 0x2c4c, 0x2c4d,
+        0x2d61, 0x2e18, 0x2e96, 0x30a0, 0x30c5, 0x2c46,
+    }
+    for indoor, outdoor in ((1, 0), (3, 2)):
+        left = list(blocks((profiles[indoor] / 'Pa684.bin').read_bytes()))
+        right = list(blocks((profiles[outdoor] / 'Pa684.bin').read_bytes()))
+        if len(left) != 13 or len(right) != 13:
+            raise ValueError('Missing music player trials')
+        for house, town in zip(left, right):
+            if len(house) != 780 or len(town) != 780:
+                raise ValueError('Incomplete music player trial')
+            item = house[0][0]
+            if item not in expected:
+                raise ValueError(f'Unexpected or repeated stereo {item:04X}')
+            expected.remove(item)
+            for t in range(270, 780):
+                a, b = house[t], town[t]
+                action = 196 if a[14] in (98, 67) else a[14]
+                if (a[0] != item or b[0] != item or not same_position(a, b)
+                        or a[2] != b[2] or a[6:12] != b[6:12]
+                        or bool(a[12]) != bool(b[12]) or a[13] != b[13] or b[14] != action
+                        or a[15] != b[15] or a[15] != (EMPTY if t < 631 else item)):
+                    raise ValueError(f'{item:04X} selector or pickup mismatch at {t}')
+                if t in (283, 418) and a[14] != 15:
+                    raise ValueError(f'{item:04X} did not enter standing interaction')
+                if t == 493 and (a[7] != 3 or a[11] != 7 or not a[12]):
+                    raise ValueError(f'{item:04X} failed to start playback')
+                if t == 779 and (a[11] or a[12] or a[14] != 6):
+                    raise ValueError(f'{item:04X} still active after pickup')
+
+
 def guide(house, town):
-    # The open action differs by scene. Compare the actual point where
-    # the resident sees the guide, input acceptance, music and exit.
+    # Compare the entire opening sequence, including the transition
+    # from the reach to standing interaction.
     for t in range(260, len(house)):
         a, b = house[t], town[t]
         if a[13] != b[13]:
@@ -95,15 +173,15 @@ def guide(house, town):
         if (a[0] != b[0] or a[4:6] != b[4:6] or bool(a[7]) != bool(b[7])
                 or a[8:13] != b[8:13] or a[2] != b[2]):
             raise ValueError(f'Guide input or inventory differs at {t}')
-        if not (280 <= t < 290 or 980 <= t < 990) and a[14] != b[14]:
-            raise ValueError(f'Guide exit differs at {t}')
+        if b[14] != (196 if a[14] == 98 else a[14]):
+            raise ValueError(f'Selector action differs at {t}')
 
 
 def guide_routes(folder):
     for route, source in enumerate((625, 627, 629, 631, 640, 641)):
         count = 2100 if route == 0 else 900
         house = read(folder / f'Pa{source}.bin', count)
-        town = read(folder / f'Pa{660+route}.bin', 1600)
+        town = read(folder / f'Pa{678+route}.bin', 1600)
         guide(house[:len(town)], town)
 
 
@@ -146,6 +224,7 @@ def main():
             return read(folder / f'Pa{run}.bin', count)
 
         if args.guide:
+            reach_routes(folder, 0x2c46 if i < 2 else 0x2cfe)
             guide_routes(folder)
         shuffle(capture(611, 5800), i)
         paging(capture(617, 1900), i)
@@ -169,7 +248,8 @@ def main():
         elif flags[1400][2] != EMPTY or flags[1400][8] != 11 or flags[1400][4:6] != (1, 7):
             raise ValueError('Valid record with upper bits did not play')
     if args.guide:
-        print('All 24 first-use and returning-player comparisons passed')
+        player_models(args.profiles)
+        print('72 press durations, 24 guide comparisons and 26 player models passed')
     print('Shuffle, last-page input, registration, cancellation and stale records passed')
 
 
