@@ -219,6 +219,34 @@ int main() {
         stream.refresh(town,40,30,40,30);
         assert(!stream.edgeCount && stream.nearby.has(0));
     }
+    {
+        GroundRemoval removal{};
+        RecordSet dormant{};
+        uint8_t data[]={41,30,0,0,40,29,0,1};
+        assert(!removal.finished(61,data,dormant) && !removal.x);
+        dormant.set(layoutSlots-1);
+        for (unsigned action:{61,64,82,93}) {
+            assert(!removal.finished(action,data,dormant));
+            const bool fill=action==82 || action==93;
+            assert(removal.x==(fill?41:40) && removal.z==(fill?30:29));
+            assert(removal.finished(6,data,dormant));
+            removal={};
+        }
+        data[7]=2; // ordinary full pockets
+        assert(!removal.finished(61,data,dormant) && !removal.x);
+        data[7]=1;
+        data[6]=1; // upper layer
+        assert(!removal.finished(61,data,dormant) && !removal.x);
+        for (uint8_t type:{3,4,5}) {
+            data[6]=type;
+            for (unsigned action:{65,66,62}) assert(!removal.finished(action,data,dormant));
+            assert(removal.finished(6,data,dormant)==(type==3));
+            assert(!removal.finished(63,data,dormant) && !removal.x);
+        }
+        data[4]=255;
+        assert(!removal.finished(64,data,dormant) && !removal.x);
+        assert(!removal.finished(83,data,dormant) && !removal.x); // burial
+    }
     // Retry only the exact dormant floor footprint after ground pickup,
     // including rotated anchors and the last partial record word.
     {

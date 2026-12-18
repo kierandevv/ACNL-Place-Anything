@@ -274,13 +274,47 @@ struct View {
 inline const Record& anchor(const Layout& layout,const Record& p) {
     return p.support ? layout.pieces[p.support-1] : p;
 }
+// EUR WA PlayerState action data. A temporarily empty tile during the
+// full-pocket prompt is not a successful removal.
+struct GroundRemoval {
+    uint8_t x=0,z=0;
+
+    bool finished(unsigned action,const uint8_t* data,const RecordSet& dormant) {
+        const uint8_t* tile=nullptr;
+        switch (action) {
+        case 61: // PICK_UP_MAIN: layer, then fgobj::PlaceType
+            if (!data[6] && data[7]==1) tile=data+4;
+            break;
+        case 64: // PULL_MAIN: weeds
+            tile=data+4;
+            break;
+        case 65: case 66: // PICK_UP_SHOW_OFF: exclude full and release
+            if (data[6]==3) tile=data+4;
+            break;
+        case 82: // SCOOP_FILL_HOLE
+        case 93: // FILL_HOLE_MAIN: kick a hole or erase a pattern
+            tile=data;
+            break;
+        case 62: return false; // PUT_AWAY follows a successful find.
+        case 63: break; // PUT_AWAY_FAIL
+        default: return x!=0;
+        }
+        if (!tile || tile[0]<16 || tile[0]>=96 || tile[1]<16 || tile[1]>=80) {
+            x=0;
+        } else if (!x && dormant.any()) {
+            x=tile[0];
+            z=tile[1];
+        }
+        return false;
+    }
+};
 struct Stream {
     View view{};
     RecordSet dormant{}, deferred{};
     RecordSet nearby{},retained{};
     unsigned audit=0;
     bool rebuild=true;
-    uint8_t pickupX=0,pickupZ=0;
+    GroundRemoval removal{};
 
     // A 30-unit diameter overlaps at most four distinct floor tiles.
     // Suppress blocked candidates until the player clears their edge or

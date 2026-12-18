@@ -246,7 +246,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Check audible output and compare spatial behavior with two indoor players.
 - [x] Check [blocked table and stereo restoration](ground-restore.md) after ground pickup and stepping away.
 - [x] Prevent [player displacement during restoration](ground-restore.md#player-clearance-on-return) at edges and corners. Verify the first eligible update and two dense routes.
-- [ ] Check restoration after clearing obstructions by actions other than ordinary pickup.
+- [x] Restore after [weed pulling, hole filling, design removal and special pickups](field-actions.md). Check full-pocket cancellations and repeat with a free slot.
+- [ ] Check full-pocket swaps and other map changes while a saved display is blocked.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
 - [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.
 - [ ] Verify physical SD removal and reinstall with the console powered off, and follow a complete public works construction sequence. Keep native backups for console trials.
