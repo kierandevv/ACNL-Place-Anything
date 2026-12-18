@@ -389,7 +389,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Reproduce the missing EKG under [fan and mole cricket contention](sound-banks.md#shared-loop-channels-in-town). Preserve a continuous fan and verify EKG audio in the mixed output.
 - [x] Measure two concurrent insect voices and the extra update when an insect wins a channel on the same tick.
 - [ ] Investigate the R1075 delay under two simultaneous ambient loops. Preserve environmental audio and the native channel limit. Check other seasons and physical playback.
-- [ ] Compare equipped-tool priority, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
+- [x] Fix [axe and shovel priority](engine.md#equipped-tools-and-furniture-priority) with the washer and bell. Verify the axe and shovel variants, pickup and free tool controls.
+- [ ] Compare equipped hand poses, startup sounds and other appliances after a house visit and a cold boot. Record individual exceptions in the [catalog](test.md#catalog-checklist).
 
 ## Tabletop progress
 

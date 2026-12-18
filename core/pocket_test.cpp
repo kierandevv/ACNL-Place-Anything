@@ -4,6 +4,8 @@
 
 int main() {
     using namespace outdoor;
+    for (unsigned i=0;i<65536;++i)
+        assert(heavyTool(i)==((i>=0x334c && i<=0x334f) || (i>=0x3358 && i<=0x335b)));
     for (unsigned kind : {23u,24u,39u}) {
         assert(surfaceUse(kind,true,45,true)==SurfaceUse::quiet);
         assert(surfaceUse(kind,true,2,true)==SurfaceUse::lower);

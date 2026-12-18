@@ -79,6 +79,10 @@ struct Retreat {
 struct Target { int x, z; uint8_t rotation; };
 // Decimal class IDs from the EUR WA item table.
 inline bool chest(unsigned kind) { return family(kind)==Family::Dresser; }
+// Rental, regular, silver and gold variants of the axe and shovel.
+inline bool heavyTool(uint16_t id) {
+    return (id&0xfffc)==0x334c || (id&0xfffc)==0x3358;
+}
 inline bool supportMenu(unsigned kind) {
     return chest(kind) || family(kind)==Family::Stereo;
 }

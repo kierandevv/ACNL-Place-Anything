@@ -179,7 +179,7 @@ struct Grip {
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
     bool upper=false;
 } grip;
-Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, chairLoopHook, benchLoopHook;
+Hook attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
 Hook chairExitHook, cornerExitHook, seatGridHook, seatItemHook, seatOffsetHook, seatEffectHook, chairInitHook;
 outdoor::SeatContact contactSeat;
 u32 sittingActor=0;
@@ -1077,6 +1077,8 @@ bool profile() {
         guard(0x570FB4,0xE5882014) &&
         guard(0x570FC4,0xE588101C) &&
         guard(0x67BA58,0xEB00378B) &&
+        guard(0x67BA40,0xE5D41370) && guard(0x67BB9C,0xEBFFB98D) &&
+        guard(0x66A1D8,0xE92D40F8) &&
         guard(0x5C4E40,0xE92D40F8) &&
         guard(0x6E5218,0xEBF04869) && guard(0x6E5238,0x886B44) && guard(0x886B44,0x40800000) &&
         guard(0x5C4EA0,0xEB02E6A8) &&
@@ -1933,11 +1935,31 @@ int reachSlot(u32 player,int original,u16& axis) {
     return original;
 }
 
+bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor);
+
 bool press(u32 player,u32 checkOnly) {
     u16 axis=0;
     const int i=facingPreview(player,&axis);
     const u32 actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
     if (!actor) return reinterpret_cast<bool(*)(u32,u32)>(0x68988C)(player,checkOnly);
+    return pressTarget(player,checkOnly,i,axis,actor);
+}
+
+// Left-arm tools bypass the usual structure probe. Let a live furniture
+// target take A at the last tool-use call, after higher priority actions.
+bool toolPress(u32 player,const u32* item,u32 checkOnly) {
+    using Use=bool(*)(u32,const u32*,u32);
+    const auto use=reinterpret_cast<Use>(0x66A1D8);
+    if (!player || !item || !(*reinterpret_cast<const u8*>(player+0x370)&1) ||
+        !outdoor::heavyTool(u16(*item))) return use(player,item,checkOnly);
+    u16 axis=0;
+    const int i=facingPreview(player,&axis);
+    const auto actor=i<0 ? 0 : readyActor(i,ActorUse::Reach);
+    if (actor && pressTarget(player,checkOnly,i,axis,actor)) return true;
+    return use(player,item,checkOnly);
+}
+
+bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
     if (reactionEnd.busy()) return !checkOnly;
     if (checkOnly) return true;
     if (topMotion.actor || pickupCue.actor) return true;
@@ -3649,6 +3671,7 @@ void AddOutdoor(PluginMenu* menu) {
     prepareNetHook.Initialize(0x609C64,reinterpret_cast<u32>(&prepareCommit)).SetFlags(USE_LR_TO_RETURN);
     commitHook.Initialize(0x60908C,reinterpret_cast<u32>(&committed)).SetFlags(USE_LR_TO_RETURN);
     inputHook.InitializeForMitm(0x68CF20,reinterpret_cast<u32>(&input));
+    toolHook.Initialize(0x67BB9C,reinterpret_cast<u32>(&toolPress)).SetFlags(USE_LR_TO_RETURN);
     pressHook.Initialize(0x67BA58,reinterpret_cast<u32>(&press)).SetFlags(USE_LR_TO_RETURN);
     unloadHook.Initialize(0x691228,reinterpret_cast<u32>(&unload)).SetFlags(USE_LR_TO_RETURN);
     pickupHook.Initialize(0x677D5C,reinterpret_cast<u32>(&pickup)).SetFlags(USE_LR_TO_RETURN);
@@ -3683,7 +3706,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&seatEffectHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
-                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+                   &effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&toolHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {
