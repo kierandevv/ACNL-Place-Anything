@@ -39,7 +39,22 @@ On 2BA0 the front tap opens storage in both scenes. R2494 U/Y remained in that m
 | R2495 ornament | Eleven ticks per running ornament from 560 to 710 at intervals of 15 updates. All 209 stereo bursts matched sample for sample, each lasting 1,889 frames. |
 | R2496 merry-go-round | All 20 ran from 444 through 713. Minimum correlation 0.99977. Maximum duration difference was 178 samples (5.4 ms). |
 
-For continuous sounds compare from first nonzero sample to one second before the shorter recording ends. Check total length separately. The merry-go-round recordings differ around pocket closing, especially 1.26–1.56 seconds after onset. The final gain field differed by at most 0.00000012 over updates 470–490. From seconds 2 to 5 only two channel samples across all 20 pairs differed, each by one signed PCM unit. Investigate the timing of the closing fade and the mixer tails before changing volume. These isolated recordings do not cover masking by ambient sound or console playback.
+For continuous sounds compare from first nonzero sample to one second before the shorter recording ends. Check total length separately. The merry-go-round recordings differ around pocket closing, especially 1.26–1.56 seconds after onset. The final gain field differed by at most 0.00000012 over updates 470–490. From seconds 2 to 5 only two channel samples across all 20 pairs differed, each by one signed PCM unit. The timing comparison below separates these changes from variation in elapsed game time. These isolated recordings do not cover masking by ambient sound or console playback.
+
+## Repeated motor timing
+
+Run `python tools/compare_motor_timing.py local` on the private captures. R2498 used support 300B for three mixer and three merry-go-round trials in each of eight Azahar profiles. Keep the R2494–97 inputs except for closing pockets 16 updates later in the final trial. R2500 delayed Y from 710 to 770, moved the base pickup to 880 and delayed the toy pocket close from 470 to 510. R2499 left pockets open during the mixer run and is excluded.
+
+For the mixer, compare the interval between first hold and shrink against elapsed stereo playback. In the earlier 19 pairs the two 710-sample differences included 16.7 ms more elapsed game time outdoors. After accounting for that, every pair differed by less than 5 ms. On 300B a 195,539-frame recording and a 194,829-frame recording both occurred in the same house. One outdoor repeat reached 196,407 frames with 5,699 ms of hold time. Total lengths still vary.
+
+For each R2498 trial, align the recording and its R2500 control at the first nonzero sample. Find the first difference over two signed sample units in either channel. Subtract elapsed game time from the first hold to shrink for the mixer or to the first gain increase for the toy. This compares durations with different starting points. A negative result does not mean the motor stopped before pickup.
+
+| Difference in milliseconds | House, 12 trials | Town, 12 trials |
+|---|---:|---:|
+| Mixer | −41.73 to −34.03 | −43.78 to −35.93 |
+| Merry-go-round | −39.22 to −30.11 | −40.06 to −34.18 |
+
+The toy gain rose from 0.3125 to 1 in eight equal steps starting 12 updates after B in both scenes, including delayed controls. The recordings vary within each scene and the ranges overlap. No consistent extra update was observed. Keep the native ramp and decay. These checks cover filtered Azahar playback only.
 
 ## Quarter turns
 
