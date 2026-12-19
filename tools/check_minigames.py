@@ -57,8 +57,8 @@ def check_gifts(before, after, player=1):
             raise ValueError(f'Expected one mailbox gift {item:04X} transferred to pockets')
 
 
-def coupon_values(data, player=1):
-    """Return the current balance and total of the five pending CAT Machine amounts."""
+def coupon_fields(data, player=1):
+    """Wallet followed by the five pending CAT Machine fields."""
     if player not in range(1, 5):
         raise ValueError('Expected player 1 to 4')
     inventories(data)
@@ -70,13 +70,24 @@ def coupon_values(data, player=1):
             raise ValueError('Invalid coupon value')
         rotated = word << (28-shift)
         values.append((rotated + (rotated >> 32) - salt - 0x8f187432) & 0xffffffff)
+    return values
+
+
+def coupon_values(data, player=1):
+    values = coupon_fields(data, player)
     return values[0], sum(values[1:])
 
 
-def check_claim(before, after, player=1):
+def check_claim(before, after, player=1, bonus=None):
     if records(before) != records(after) or puzzle(before) != puzzle(after):
         raise ValueError('Minigame progress changed during collection')
-    balance, pending = coupon_values(before, player)
+    fields = coupon_fields(before, player)
+    balance, pending = fields[0], sum(fields[1:])
+    if bonus is not None:
+        # Single-source EUR WA saves with the award named by the CAT Machine.
+        slot = {'island': 4, 'puzzle': 5}.get(bonus)
+        if slot is None or not pending or fields[slot] != pending:
+            raise ValueError('Expected only the selected minigame bonus')
     current, remaining = coupon_values(after, player)
     if not pending or remaining or current != balance + pending:
         raise ValueError('Expected the full pending amount to be credited once')
@@ -183,8 +194,12 @@ if __name__ == '__main__':
     parser.add_argument('after', type=Path)
     parser.add_argument('--player', type=int, default=1)
     parser.add_argument('--game', choices=('island', 'puzzle', 'claim', 'story', 'gifts', 'score', 'replay'), default='island')
+    parser.add_argument('--bonus', choices=('island', 'puzzle'),
+                        help='Require an isolated CAT Machine bonus from this game during claim')
     parser.add_argument('--mail', action='store_true', help='Also report increases in attached item counts')
     args = parser.parse_args()
+    if args.bonus and args.game != 'claim':
+        parser.error('--bonus requires --game claim')
     try:
         before, after = args.before.read_bytes(), args.after.read_bytes()
         if args.game == 'gifts':
@@ -201,8 +216,9 @@ if __name__ == '__main__':
             print(f'Story checkpoint advanced from {start} to {end}. Easy score {score} retained. '
                   f'{changed} Puzzle League bytes changed.')
         elif args.game == 'claim':
-            count = check_claim(before, after, args.player)
-            print(f'Player {args.player} collected {count} coupons. No pending balance. Both games unchanged.')
+            count = check_claim(before, after, args.player, args.bonus)
+            print(f"Player {args.player} collected {count} coupon{'' if count == 1 else 's'}. "
+                  "No pending balance. Both games unchanged.")
         elif args.game == 'puzzle':
             count = compare_puzzle(before, after)
             print(f'Puzzle League changed {count} bytes. Island records unchanged.')

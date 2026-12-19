@@ -49,9 +49,9 @@ class MinigameTest(unittest.TestCase):
             compare_puzzle(before, after)
 
     def test_coupon_collection(self):
-        def balance(wallet, pending):
+        def balance(wallet, pending, puzzle=0):
             data = fixture()
-            for slot, value in enumerate((wallet, 0, 0, 0, pending, 0)):
+            for slot, value in enumerate((wallet, 0, 0, 0, pending, puzzle)):
                 word = (0x8f187432 + value).to_bytes(4, 'little')
                 struct.pack_into('<4sHBB', data, 0x8dbc+8*slot, word, 0, 28, (sum(word)+0xba) & 255)
             struct.pack_into('<I', data, 0x6c28, crc32c(data[0x6c2c:0xa520]))
@@ -59,6 +59,12 @@ class MinigameTest(unittest.TestCase):
 
         before, after = balance(14, 2), balance(16, 0)
         self.assertEqual(check_claim(before, after), 2)
+        self.assertEqual(check_claim(before, after, bonus='island'), 2)
+        self.assertEqual(check_claim(balance(14, 0, 1), balance(15, 0), bonus='puzzle'), 1)
+        for source, saved in [('puzzle', before), ('island', balance(14, 0, 2)),
+                              ('puzzle', balance(14, 1, 1))]:
+            with self.assertRaisesRegex(ValueError, 'selected minigame'):
+                check_claim(saved, after, bonus=source)
         for wrong in (before, balance(16, 2), balance(18, 0)):
             with self.assertRaisesRegex(ValueError, 'pending'):
                 check_claim(before, wrong)

@@ -902,6 +902,10 @@ The Queenie checkpoint matched the on-disk town byte for byte before exiting the
 
 After defeating Kiki, the game showed a CAT Machine reward prompt and advanced to Cyrus. At (3, 7) the household still had 14 coupons and zero pending. Quit Game during the next stage and use Save and quit in town. The Puzzle League payload stayed identical and the wallet still held 14, with one coupon now pending. Check the town save before treating a missing pending coupon at the match checkpoint as lost.
 
+R1849 used the same save after a cold boot. At town hall, Receive Coupons identified a Puzzle League bonus of one. The wallet rose from 14 to 15. A second request showed no coupons. After Save and quit, `python tools/check_minigames.py pending.dat claimed.dat --game claim` verified one credit, zero pending and unchanged minigame progress. Generation 15 retained all seven placements. After another cold boot the CAT Machine showed 15 and still offered no coupons.
+
+For a single-source comparison, add `--bonus puzzle` to `--game claim`. The bonus was in the last of five pending fields at 0x8DE4 for player one. The earlier Desert Island Escape award used 0x8DDC and passed `--bonus island`. These checks reject mixed sources. Omit the bonus option to test a combined payout. After the coupon test, Continue resumed Cyrus with the extra panels. Clearing his match advanced (3, 7) to (4, 7) without changing the Easy scores, island records or seven reservations.
+
 ## Player and actor animation audit (EUR WA 1.5)
 
 A desktop TV (2F28) placed from pockets in the resident's house provided the first reference. Each update recorded the player's action, actual model clip, action frame, map position and yaw. A separate model callback recorded the actor state and world pivot. These are different clocks. Action 196 alone cannot identify a pose, and seeing a switch change state cannot establish that the player used the right clip.
