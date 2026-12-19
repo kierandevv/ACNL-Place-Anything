@@ -216,3 +216,25 @@ R1443 repeats that route with the final six words replaced by previous dispatch 
 In R1443 V/Z trial 9, the nearest recorded villager was 44.83 units away at 540. The town player changed from action 6 to 15 without reaching the furniture press handler. The indoor player performed the quiet note. The following town tap therefore had the ordinary five-update reach while the indoor stereo held the pose. The next tap matched again. Both pickups succeeded. The comparison excludes the interrupted tap and its dependent follow-up, verifies the actual town response to both, and counts the other 22 pairs. Distance alone does not identify the character or input recipient.
 
 R1444 repeats the sequence on A/C and B/D, pausing the test counter before A while a listed villager is within 80 units, up to 480 updates. The gameplay code never moves a villager or forces priority for A. Logs use the R1443 format. Run `python tools/compare_selector_reach.py A B C D U V Y Z` with the eight trace directories. All 24 R1444 pairs matched. All 24 outdoor presses reached the handler.
+
+## Hand height and release during slides
+
+R2077 compared the [west-end slide route](#sliding-two-cell-furniture) with A alone indoors and outdoors. Matching clip IDs hid two differences. For 12 of the 20 upper items, action 196 used its six-update transition instead of reaching the item in four. All 60 releases reached idle on time but lowered the hands too quickly. The largest difference on one coordinate during release was 4.175603 game units.
+
+The tabletop reach now takes four updates even for a passive item. After a sustained grab, the existing return to idle checks the player, action and last displayed clip before requesting an eleven-update visual transition. A silent note or short switch tap retains its three-update transition. This adds no input lock, bone sampling or per-item allocation to the normal plugin.
+
+R2079 tested transition lengths 9, 10, 11 and 12 on B, D, V and Z respectively for the first item in each column. Only 11 brought the first release below 0.003 units. R2081 and R2082 then repeated all 20 items on B/D/V/Z against R2077 A/C/U/Y on muted EUR Welcome amiibo 1.5 Azahar. Each push, pull and final push had its own grip. Both pickups and the existing actor, table cell and model path checks passed.
+
+| Peak absolute coordinate difference | Loaded table (A) | Upper item (L + A) |
+|---|---:|---:|
+| Hands during first four updates | 1.541022 | 1.541022 |
+| Hands from +4 through shared movement | 0.001599 | 0.062199 |
+| Vertical component of that hand measurement | 0.000508 | 0.017058 |
+| Feet over the same interval | 0.071423 | 0.071423 |
+| Hands during release (+82 through +95) | 0.000245 | 0.000245 |
+
+The shared interval ends at +81 for the whole table. For L + A it ends at +34 because the indoor player then steps with the table. During +35 through +81 the independent outdoor slide kept the root within 0.001 of the stationary player and each hand within 0.02 X, 0.21 Y and 0.61 Z of its hold position. The opening difference includes the idle pose after closing pockets. Check that transition separately, along with other supports, equipped tools, early releases and physical hardware.
+
+### Replaying the measurements
+
+Run `python tools/compare_slide_joints.py local`. Keep the Pa rows from the west-end route. Reach files contain 48 words per sample. Start with the 16 Glide fields, repeat item and sample, then store a validity mask, left and right hands, left and right feet and root XYZ, the 3×4 player projection matrix and two spare words. The private sampler reads bones through 70A7B0 with indices from player offsets 258–264 hex and root zero. For town, call 52D988 at the player's flat position and yaw zero. Subtract the projected origin and invert the measured basis, which has small rounding errors. Indoors subtract the flat player position. Compare on the original input timeline without shifting samples. The test checks the earlier failures separately from the fixed runs.

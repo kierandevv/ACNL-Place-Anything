@@ -188,10 +188,12 @@ void gripPose(u32 player,Motion motion,float blend,bool advance=true) {
 
 // Silent notes and ordinary switches return to looping idle in three updates.
 // Never replace another action that interrupted the return.
-void returnFromReach(u32 player) {
+// Releasing a sustained grip takes eleven updates. This changes
+// the visual transition only. The player can move immediately.
+void returnFromReach(u32 player,bool sustained) {
     if (*reinterpret_cast<const u8*>(player+0x1A9)==6 &&
         *reinterpret_cast<const u16*>(player+0x5E2)==159)
-        reinterpret_cast<PlayPose>(0x68D62C)(player,12,1,0,0.f,1.f,3.f,6.f,6.f,15);
+        reinterpret_cast<PlayPose>(0x68D62C)(player,12,1,0,0.f,1.f,sustained ? 11.f : 3.f,6.f,6.f,15);
 }
 
 // Indoor action 104 holds frame zero for the first update. Align the

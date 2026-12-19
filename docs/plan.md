@@ -568,6 +568,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [moved lamp and spray effects](timing.md#moving-effects-in-daylight-and-at-night) and loop timing indoors and outside by day and night. Track the one-sample snow stop difference.
 - [x] Compare [Ayers Rock on all 35 four-cell supports](tabletop-audit.md#ayers-rock-on-every-four-cell-support) through both pickups at 11 heights.
 - [x] Compare [independent and whole-table turns](tabletop-audit.md#turning-the-rock-and-turning-the-table) in both directions with Ayers Rock on all 35 four-cell supports.
+- [x] Correct [tabletop reach and sustained release](tabletop-audit.md#hand-height-and-release-during-slides). Verify 60 releases each for loaded tables and independent slides.
 - [x] Verify [cold pickups after an independent slide](cold-table.md#cold-pickups-after-an-independent-slide) for all 20 two-cell models. Check both pickup reaches, the reverse slide, dresser reservations and recovery files.
 - [x] Check [two-cell slides](tabletop-audit.md#sliding-two-cell-furniture) for all 20 models on the ranch table. Compare actor arrival, model paths, table cells, near and far pickup, and repeat interrupted moves.
 - [x] Compare [all 20 two-cell items from either end](tabletop-audit.md#two-cell-turns-from-either-end) on the ranch table. Check independent and whole-table turns, model paths, player clips and both pickups.

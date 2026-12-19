@@ -6,7 +6,12 @@ u8 drawerFrame=6;
 // A silent tabletop note can leave the next selector in the hand pose.
 // Keep the one-shot request separate from the short return to idle.
 u32 selectorReach=0,reachReturn=0;
-void returnFromReach(u32 player);
+bool returningGrip=false;
+void queueReachReturn(u32 player,bool sustained=false) {
+    reachReturn=player;
+    returningGrip=sustained;
+}
+void returnFromReach(u32 player,bool sustained);
 outdoor::SongChoice songChoice{};
 bool selectingSong=false;
 uint32_t* songLibrary(outdoor::Storage s) {
@@ -628,7 +633,7 @@ bool musicUpdate() {
             reachReturn=0;
         else if (*reinterpret_cast<const u8*>(player+0x1A9)!=196) {
             reachReturn=0;
-            returnFromReach(player);
+            returnFromReach(player,returningGrip);
         } else if (*reinterpret_cast<const u16*>(player+0x8CA)!=u16(outdoor::Motion::hold)) {
             reachReturn=0;
         }

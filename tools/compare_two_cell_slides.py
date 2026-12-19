@@ -40,7 +40,7 @@ def expected(t, far, independent, modifier):
     return buttons, clip, phase(t, 138, 1121)
 
 
-def check(rows, extra, item, centre, far, *, outside, independent):
+def check(rows, extra, item, centre, far, *, outside, independent, house_modifier=True):
     x, y, z = centre
     actors = rows[520][7:9]
     parent = extra[520][15]
@@ -53,7 +53,7 @@ def check(rows, extra, item, centre, far, *, outside, independent):
                   260 <= t < 398 or 1014 <= t < 1090 else 0x7ffe)
         base, top = phase(t, 138, 1121), phase(t, 398, 1014)
         if t >= 520:
-            buttons, clip, base = expected(t, far, independent, independent or not outside)
+            buttons, clip, base = expected(t, far, independent, independent or (not outside and house_modifier))
             if row[3:5] != (buttons, clip):
                 raise ValueError(f'Input or clip at {t}')
         if (row[2] != pocket or row[5:7] != (base, top) or

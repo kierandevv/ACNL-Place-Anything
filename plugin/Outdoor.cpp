@@ -2452,7 +2452,9 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             // Start the reach at frame zero so the hands meet on update four.
             const bool note=use==outdoor::SurfaceUse::quiet &&
                             outdoor::family(param[17])==outdoor::Family::Instrument;
-            const unsigned blend=note || grip.simpleSwitch || outdoor::supportMenu(param[17]) ? 4 : 0;
+            // The hand reaches a tabletop piece in four updates even
+            // when that item has no switch or menu.
+            const unsigned blend=target!=i || note || grip.simpleSwitch || outdoor::supportMenu(param[17]) ? 4 : 0;
             if (playMotion(player,Motion::hold,frames,nullptr,blend)) {
                 if (align) {
                     grip.alignReach=true;
@@ -3585,6 +3587,7 @@ bool input(u32 player) {
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
         auto remaining=reinterpret_cast<u16*>(player+0x5C0);
         if (*remaining==1) *remaining=0;
+        queueReachReturn(player,true);
     }
     if (gesture==Gesture::tap) {
         auto use=outdoor::SurfaceUse::upper;
@@ -3594,7 +3597,7 @@ bool input(u32 player) {
             const auto top=parameters(&requests[target].item);
             if (base && top && outdoor::supportMenu(base[17]) &&
                 outdoor::family(top[17])==outdoor::Family::Instrument) {
-                reachReturn=player;
+                queueReachReturn(player);
                 if (outdoor::chest(base[17])) selectorReach=player;
             }
         }
@@ -3634,7 +3637,7 @@ bool input(u32 player) {
                 *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
                 auto remaining=reinterpret_cast<u16*>(player+0x5C0);
                 if (grip.simpleSwitch) {
-                    reachReturn=player;
+                    queueReachReturn(player);
                     *remaining=outdoor::reachTail(grip.hold.ticks,!grip.reachOnly && outdoor::warmsHands(itemId));
                 }
                 // The menu replaces the hand pose on release, after
