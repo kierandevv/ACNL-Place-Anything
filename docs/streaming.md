@@ -24,6 +24,36 @@ Each controlled run reached all 80 endpoints in eight copies, saw all 48 models 
 
 Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsened the one-tile result with one pool. The extra rule allows an incoming piece ahead of the last short move to displace a piece five or six tiles away if the incoming piece is at least two tiles closer. A warp clears the direction. Normal eviction exclusions still protect occupied seats, held pieces and active music. R2281 reduced three-tile gaps by 77.7% against R2276 without increasing removals. These tests cover a straight corridor. Turns, physical frame delivery, render visibility and single-pool delays remain open.
 
+## Single-pool swap experiments
+
+[Per-copy traces summarized](single-walk.csv) · [Comparison checker](../tools/check_single_walk.py)
+
+Use the R2272 walking route with 48 saved pieces, an active cap of 32 and no secondary heap. Count ten endpoints per profile across ABCDUVYZ. At update 390 in each crossing, the original build had 22 active pieces at the west end and 32 at the east end. Check both the count and the endpoint position. The minimum active count during a crossing is a separate measurement. Repeated model refusals can remove several actors before the largest free block grows.
+
+R2284 and R2285 delayed new requests more than four tiles away when more than 32 records were inside the retention radius and the model opening dropped below 128 KiB. R2285 also enabled earlier directional swaps. R2288 and R2289 repeated these variants but expired the hold after two restore polls with no player tile change. A private event value of 200 in the low byte of word 62 records a hold. The fixed buffer left some end positions partially loaded. The temporary buffer restored endpoint coverage in R2288 without improving one-tile gaps.
+
+R2292 and R2293 instead gate only the early replacement of an actor five or six tiles away for a closer one ahead of the player. Require a full registry and check the largest contiguous opening before removing the actor. The driver marks a refused early replacement in bit 30 of word 62. R2292 uses the 96,000-byte request minimum and R2293 uses 112 KiB. Neither lowers the ordinary admission checks.
+
+R2297 and R2298 poll immediately on tile crossings. R2297 refuses all experimental early replacements, while R2298 combines the faster poll with the 112 KiB gate. R2302 removes the experimental gate and uses the final policy. Previously a crossing could wait two additional updates before reconsidering the next piece. The revised single-pool Hardware32 configuration at cap 32 runs the usual restore check on that crossing. This changes neither the one-transition budget per ordinary update nor the 12-update idle interval. Lower caps and configurations with a verified secondary-pool method retain the previous timing.
+
+Each row aggregates 80 crossings across eight isolated EUR Welcome amiibo 1.5 copies. Use the first-matrix definition above. Full east counts endpoints with 32 live actors out of 40. At each west endpoint only part of the cluster is in range. The trials use matching stick commands and endpoint targets. Exact player coordinates can vary with collision and the time at which an actor appears.
+
+| Run | One tile | Two tiles | Three tiles | Actor removals | Model refusals | Full east |
+|---|---:|---:|---:|---:|---:|---:|
+| 2272 | 1,707 | 3,285 | 15,462 | 1,865 | 1,242 | 40 |
+| 2273 | 1,969 | 2,571 | 10,127 | 1,838 | 1,254 | 39 |
+| 2284 | 1,724 | 3,237 | 15,328 | 1,732 | 1,134 | 30 |
+| 2285 | 2,026 | 2,605 | 10,555 | 1,758 | 1,156 | 29 |
+| 2288 | 1,770 | 3,280 | 15,415 | 1,795 | 1,186 | 40 |
+| 2289 | 1,960 | 2,588 | 10,220 | 1,801 | 1,226 | 39 |
+| 2292 | 2,179 | 3,023 | 12,116 | 1,847 | 1,268 | 40 |
+| 2293 | 1,976 | 3,197 | 13,901 | 1,841 | 1,235 | 40 |
+| 2297 | 1,464 | 2,926 | 14,119 | 1,883 | 1,288 | 40 |
+| 2298 | 1,633 | 2,835 | 12,689 | 1,854 | 1,266 | 40 |
+| 2302 | 1,464 | 2,926 | 14,119 | 1,883 | 1,288 | 40 |
+
+Prefer R2302 for the smaller number of adjacent gaps and full endpoint coverage. Compared with R2272, gaps fell 14.2% at one tile, 10.9% at two and 8.7% at three. Removals rose by 18 and model refusals by 46. A refusal counts a check, including retries. The worst active count still dipped to seven while walking. This change does not resolve fragmentation. All 40 final west stops retained 22 pieces. All 48 items received a matrix update during each final walk, inventories and layouts matched, and the checker found no active child without its table. These data cannot establish when a particular model became visible or whether console frame delivery improved.
+
 ## Limits and controls
 
 The offline EUR Welcome amiibo 1.5 build for Azahar now tracks up to **180 pieces per resident**. Each display holds one real regular dresser slot, including each tabletop piece. Clothes and other items already in the dresser reduce your available capacity. A resident with 52 other dresser items can display up to 128 pieces. No game save fields were expanded.

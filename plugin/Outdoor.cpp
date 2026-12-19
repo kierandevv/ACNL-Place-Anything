@@ -3363,10 +3363,15 @@ bool input(u32 player) {
         })) untilPoll=1;
         // Check a tile crossing promptly while walking. Standing still
         // keeps the 12-update poll, including for camera-only motion.
-        if (untilPoll>streamPoll && !loading && stream.view.x) {
+#ifdef OUTDOOR_HARDWARE32
+        const unsigned crossingPoll=actorLimit==32 && !poolMethod ? 1u : streamPoll;
+#else
+        constexpr unsigned crossingPoll=streamPoll;
+#endif
+        if (untilPoll>crossingPoll && !loading && stream.view.x) {
             const auto pos=reinterpret_cast<const float*>(player+0x14);
             const float dx=pos[0]-stream.view.x*32, dz=pos[2]-stream.view.z*32;
-            if (dx<0 || dx>=32 || dz<0 || dz>=32) untilPoll=streamPoll;
+            if (dx<0 || dx>=32 || dz<0 || dz>=32) untilPoll=crossingPoll;
         }
         if ((!grip.actor || grip.waiting) && --untilPoll==0) {
             untilPoll=idlePoll;
