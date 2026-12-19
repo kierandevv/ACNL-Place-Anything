@@ -86,6 +86,25 @@ R1305–06 and the recording repeats R1309–10 passed all 80 paired trials. Eac
 
 Run `python tools/compare_tv_programmes.py A B C D --audio local` with the four private trace directories in place of the letters. The 16 little-endian words are item, update, pocket, programme, clip, active, actor state, two cues, then source fields B4, B0, 18, 1C, 24, 30 and AC hex. Omit the audio option for trace checks alone. With PCM, the checker prints a comparison against the alternate schedule. In R1309 all 20 talk samples scored higher than their controls, though the correlations were weak (0.0423 to 0.0994). Football remained inconclusive. These mixed samples include environmental sounds. They cannot establish equal loudness at the speakers.
 
+## Football in the recorded mix
+
+R1310 starts all 20 models on cue A53. The sequence can vary pitch and gain before later cues diverge. Comparing one mixed recording directly with another missed the common samples. The new check looks for the game's own football waves in each recording independently.
+
+Run `python tools/compare_football.py local path/to/GardenSound.bcsar` with the private archive, aRUNPROFILE.pcm recordings and azdensePROFILE/user/sdmc/Vapecord/PaRUN.bin traces. Use stereo signed 16-bit PCM at 32,728 Hz. The reader checks the archive hash, decodes the five mono DSP ADPCM waves from group 28 bank 0x220 in memory, and tests wave zero at transpositions −2 through +2. No samples are exported.
+
+Repeat the R1310 inputs on four muted private profiles in town. R1776 A/C used even catalogue indices and B/D used odd indices, starting at zero. Initial clocks were 1797617107, 1797617114, 1797617121 and 1797617128. Discard the first attempt with programme 0. The corrected captures used programme 10 throughout all 40 stable windows. All 40 passed the original switch, source, pocket and indoor level comparisons. Stopping the emulator after the last trial left the video containers without final trailers. PCM extraction covered every measured window. The verifier rejects short windows.
+
+For trial i starting from zero take 11.7 seconds from 105 + 30.1i indoors or 76.2 + 30.1i outside. Compare the mono difference signal to each differenced template after whitening both with the mix spectrum. Multiply peak normalized correlation by the square root of template duration in seconds to reduce chance matches on short sounds. Use 0.10 as an empirical identification threshold. The last two columns use equal windows starting 14 seconds later, after power-off.
+
+| Recordings in verifier order | Detections |
+|---|---|
+| R1309 talk, house and town | 0/20 and 0/20 |
+| R1310 football, house and town | 20/20 and 17/20 |
+| R1776 football, town A/B and C/D | 17/20 and 15/20 |
+| R1776 after switch-off, town A/B and C/D | 0/20 and 0/20 |
+
+Each model had at least one current outdoor match. The lowest per-model best score was 0.1156. The highest talk and post-switch scores were 0.0632 and 0.0579 respectively. Eight individual current plays remain inconclusive. A low score alone cannot establish silence. The test identifies programme audio in Azahar and leaves exact speaker loudness, every randomized branch and uninterrupted playback open.
+
 ## Walking past a TV
 
 R1373 sent the player past the indoor camera limit and into a wall. In R1374–75 the westward walk still passed the camera limit before hitting the wall. R1376–77 let the player reverse direction twice without resetting the heading. The second turn took the indoor player to the edge of the room. The two paths diverged by up to 2.42 units in Z. These runs also included missed indoor inputs and a later pickup of an earlier TV. Do not use those sequences as evidence of equal sound or a successful inventory transfer.
