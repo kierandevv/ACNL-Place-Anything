@@ -188,12 +188,56 @@ def project(rows, i, run):
     print(f'R{run} hidden after {hide-start}, full count after {restore-1250}, linked after {linked-1250}')
 
 
+def wall(rows, i, run):
+    """Distinguish a wall present at admission from one added during play."""
+    mask = MASKS[i]
+    table = i >= 2
+    late = i % 2
+    start = 730 if late else 0
+    affected = 0x10c if table else 0x40
+    hidden = mask & ~affected
+    for t, row in enumerate(rows):
+        blocked = start <= t < 1250
+        if row[5] != int(blocked) or row[13] != (2 if blocked else 20):
+            raise ValueError(f'Unexpected wall or attribute at {t}')
+        if row[2] != EMPTY or row[7] != EMPTY or row[15]:
+            raise ValueError(f'Pocket, ground or input changed at {t}')
+    if late:
+        expect(rows, 80, start+1, mask)
+    elif any(row[6] & affected for row in rows[:1250]):
+        raise ValueError('Restored through an existing wall')
+    if run == 1854:
+        expect(rows, 80, 1700, mask if late else hidden)
+        if any(row[12] for row in rows[80:1700]):
+            raise ValueError('Unexpected baseline retry')
+    else:
+        expect(rows, start+80, 1250, hidden)
+        for row in rows[start+80:1250]:
+            if row[8] != (4 if table else 0x40) or not row[12] or (table and any(row[9:12])):
+                raise ValueError('Wrong group or retry state while wall present')
+        expect(rows, 1400, 1700, mask)
+        hide = next(t for t in range(start, 1250) if not rows[t][6] & affected)
+        back = next(t for t in range(1250, 1700) if rows[t][6] == mask)
+        print(f'R{run} hidden after {hide-start}, full count after {back-1250}')
+    expect(rows, 1920, 2000, 0)
+    expect(rows, 2300, 2400, mask)
+    for row in rows[2300:] + (rows[1400:1700] if run != 1854 else []):
+        if row[8] or row[12] or (table and (not row[9] or row[10:12] != (2, 2))):
+            raise ValueError('Wall recovery left dormant records or detached children')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='U V Y Z')
-    parser.add_argument('--projects', action='store_true', help='Check only the R1850-53 project trials')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--walls', action='store_true', help='Check only native wall changes')
+    group.add_argument('--projects', action='store_true', help='Check only the R1850-53 project trials')
     args = parser.parse_args()
     for i, folder in enumerate(args.profiles):
+        if args.walls:
+            for run in (1854, 1855):
+                wall(read(folder/f'Pa{run}.bin', 2400), i, run)
+            continue
         if args.projects:
             for run in range(1850, 1854):
                 project(read(folder/f'Pa{run}.bin', 2400), i, run)

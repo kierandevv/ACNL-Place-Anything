@@ -4,6 +4,10 @@ This is a candidate for physical testing. [Installation and rollback](hardware.m
 
 The [heavy furniture update](heavy.md) can replace the empty stage-backed model pool with a larger one after the buildings load. The figures below describe the initial allocation and earlier stress runs.
 
+## Public seating allowance
+
+The current Hardware32 test build reserves 36 work blocks for up to 32 displays and four public seats. See [bench trials and limits](developed.md#public-benches-and-fountains). Older measurements below predate this change.
+
 ## Memory layout
 
 At the same 32 actors the previous build kept one graphics descriptor heap in stage memory. The hardware trial shifts 16 KiB from the device transfer back to the offline parent at startup. This is one unit of the game's ARM subtraction instruction. All startup literals and both console branches still have to match before the change. The total root reservation, DLL size, audio memory and graphics areas stay fixed.

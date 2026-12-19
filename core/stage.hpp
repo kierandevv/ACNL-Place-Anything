@@ -19,9 +19,13 @@ constexpr unsigned previewSlots=32;
 #else
 constexpr unsigned previewSlots=24;
 #endif
-// One native town actor can use a work block without a layout record.
-// Trace masks remain limited to previewSlots.
+// Public seats share the village work pool, but never occupy display
+// indices. Keep the 32-bit trace masks and model/graphics budgets separate.
+#ifdef OUTDOOR_HARDWARE32
+constexpr unsigned nativeSlots=previewSlots+4;
+#else
 constexpr unsigned nativeSlots=previewSlots+1;
+#endif
 constexpr unsigned baselineSlots=3;
 constexpr uint32_t workBytes=2944, modelBytes=96000;
 
@@ -300,7 +304,9 @@ inline bool roomForModel(unsigned pending,uint32_t largest) {
 }
 
 inline bool townWorker(uint32_t vtable,uint32_t item,uint8_t state) {
-    return vtable==0x8F8120 && item==0x206B && state==2;
+    if (state!=2) return false;
+    return (vtable==0x8F8120 && item==0x206B) || // public hammock
+           (vtable==0x8EA738 && (item==0x2064 || item==0x2065)); // public benches
 }
 
 // BsFtrMgr::WorkPool hands out fixed blocks. The trace index can differ

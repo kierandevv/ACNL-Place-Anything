@@ -537,7 +537,7 @@ def verify(code, original=False):
     village, _, _, home = words(0x88919C, 4)
     if (block, village, home) != (2944, 38, 48):
         raise ValueError('Unexpected stage or work pool layout')
-    return f'{label} | town {village}, house {home}, block {block} B, work pool {block*25} B (Hardware32 {block*33} B), shared model heap {0x82000} or {0x8a000} B | graphics 2 x 168 KiB'
+    return f'{label} | town {village}, house {home}, block {block} B, work pool {block*25} B (Hardware32 {block*36} B), shared model heap {0x82000} or {0x8a000} B | graphics 2 x 168 KiB'
 
 
 if __name__ == '__main__':

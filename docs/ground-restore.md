@@ -111,3 +111,15 @@ The EUR Welcome amiibo 1.5 Azahar trials used four isolated Hardware32 profiles.
 All twelve patched runs recovered their original groups after the distance return. Town files changed during startup. Comparisons across the patched trials verified identical building lists, project records, pockets and dressers for every resident and valid checksums. The R1851 differences were confined to the header, NPC data, town checksum and time field at 0x6E292. The temporary changes were never saved as construction.
 
 Run `python tools/compare_ground_changes.py --projects U V Y Z` with the four private trace directories. Each Pa file has 2,400 rows in the R1683 format. Word 5 holds the regular structure ID, 7 the ground item and 13 and 14 the project state and ID. These trials isolate the anchor. The game still supplies collision for the rest of a structure. A complete player-directed construction sequence and physical timing remain open.
+
+## Wall changes beyond the anchor
+
+A structure can occupy more than its anchor tile. The initial placement check already rejected the game's wall attributes. The live scan and the test for a retry overlooked them. R1854 reproduced both failures on EUR Welcome amiibo 1.5 in Azahar. When the wall appeared during play, the furniture remained. When the wall was there first, the group stayed hidden even after the wall cleared, until it left and re-entered streaming range.
+
+R1855 uses the same native field check at 0x2FCA74 for these paths. If a height check rejects the site before reservation, check for a ground obstruction before giving up. Unobstructed uneven ground alone does not start retries. The live scan still visits one cell per eligible update, and the recovery poll still checks at most one watched footprint per interval. The added field lookup has no separate allocation. Physical frame cost remains unmeasured.
+
+Use the four R1850 profiles and target cells. In the disposable driver only, change the original field attribute from 14 hex to 02 at sample zero for U/Y or 730 for V/Z and restore it at 1250. Leave the building list, project and ground item alone. Word 5 records the native wall result, 13 the field attribute and 14 the original value at injection. Run `python tools/compare_ground_changes.py --walls U V Y Z` on the private trace directories.
+
+- U/Y never admitted the obstructed group. V/Z hid the single piece or table group after 10 updates.
+- Full counts returned after 71, 71, 61 and 71 updates in U/V/Y/Z. Both children linked one update after the full count. No trip out of range was needed. The later distance unload and return also passed.
+- Both runs retained the four residents' pockets and dresser contents, building list and project record. They simulate field changes independently of the donation and construction sequence.

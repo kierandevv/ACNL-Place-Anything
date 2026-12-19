@@ -90,6 +90,7 @@ int main() {
     constexpr auto stage=arenaBytes+extraModelBytes+4096;
 #ifdef OUTDOOR_HARDWARE32
     static_assert(previewSlots==32 && net==108*1024,"Hardware reserve");
+    static_assert(nativeSlots==36 && nativeSlots*workBytes==105984,"Public seating reserve");
     assert(modelBudget(32,true)==548864 && modelBudget(32,false)==503808);
     assert(useOffline(32,0) && useOffline(32,1));
 #endif
@@ -240,6 +241,14 @@ int main() {
     assert(index.lookup(last)==previewSlots-1);
     assert(index.block(last+workBytes)==nativeSlots);
     assert(townWorker(0x8F8120,0x206B,2));
+    for (unsigned item:{0x2064u,0x2065u}) {
+        assert(townWorker(0x8EA738,item,2));
+        assert(!townWorker(0x8EA738,item,1));
+        assert(!townWorker(0x8EA738,item|0x10000,2));
+        assert(!townWorker(0x8F8120,item,2));
+    }
+    assert(!townWorker(0x8EA738,0x206B,2));
+    assert(!townWorker(0x8EA738,0x2066,2));
     assert(!townWorker(0x8F8120,0x206B,6));
     assert(!townWorker(0x8F8120,0x1206B,2));
     assert(!townWorker(0,0x206B,2));

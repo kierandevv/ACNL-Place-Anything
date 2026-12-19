@@ -42,6 +42,8 @@ A clean export of 6ef422d and a fresh local clone of the pinned VapeCord commit 
 
 Use **Hardware32** only on a backed-up offline town. The [stress test](hardware32.md) covers EUR Welcome amiibo on Azahar. Physical performance and the original European executable remain unverified. The standard Hardware package retains its previous memory layout and maximum of 24. Do not combine plugins.
 
+If a town uses custom building files, read the [memory warning](developed.md#custom-building-warning) before testing. A densely developed test town with padded files produced memory errors even with plugins disabled. Use stock buildings for a control. Check that public benches and a nearby display remain usable after walking away and returning. The expanded work buffer has passed these distance checks on Azahar. Console testing is pending.
+
 For the European original cartridge, copy the contents of `local/Hardware32-Original/SD` to the card root or use the commands below. Substitute `Welcome` for the separate European Welcome amiibo edition. To capture timing windows, add `-Benchmark` to both installer commands and use the matching benchmark package.
 
 ```powershell

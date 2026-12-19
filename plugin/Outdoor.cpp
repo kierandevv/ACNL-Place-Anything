@@ -1406,10 +1406,14 @@ void setChoice(u32 menu,int index,const outdoor::Choice* source) {
     outdoor::remap(row);
     original(menu,index,&row);
 }
+// BsStrcMgr::FindStrcAt checks the field attribute before looking up the
+// structure. This covers wall cells beyond the project's anchor.
+bool fieldWall(int x,int z) {
+    return reinterpret_cast<bool(*)(int,int,int)>(0x2FCA74)(x,z,0);
+}
 bool clearGround(void* map,uint16_t x,uint16_t z) {
     if (!map || x<16 || x>=96 || z<16 || z>=80) return false;
-    // Same field-attribute predicate used by BsStrcMgr::FindStrcAt.
-    if (reinterpret_cast<bool(*)(int,int,int)>(0x2FCA74)(x,z,0)) return false;
+    if (fieldWall(x,z)) return false;
     auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
     return item && item->ID==0x7FFE && Game::GetLockedSpotIndex(x,z,0)==0xFFFFFFFF;
 }
@@ -1673,7 +1677,7 @@ bool launcherImpact(u32 actor) {
     int x,z;
     if (!outdoor::projectileTile(joint,frame,pivot[2],x,z)) return false;
     if (x<16 || x>=96 || z<16 || z>=80) return true;
-    return reinterpret_cast<bool(*)(int,int,int)>(0x2FCA74)(x,z,0);
+    return fieldWall(x,z);
 }
 // Some two-state toys use the five-argument variant. Preserve its
 // original calling convention for all other furniture and rooms.
@@ -3002,7 +3006,7 @@ void checkLiveGround(u32 player,const outdoor::Storage& inventory) {
     const int i=stream.groundScan.check(previews.cells,liveActors.occupied & ~previews.upper,
         [](unsigned x,unsigned z) {
             auto item=Game::GetItemAtWorldCoords(x,z,Game::GetCurrentMap());
-            if (item && item->ID!=0x7FFE) return true;
+            if ((item && item->ID!=0x7FFE) || fieldWall(x,z)) return true;
             const auto garden=townSave();
             return garden && reservedByTown(garden,x,z);
         });
@@ -3940,19 +3944,19 @@ Event poolStatus() {
     // The guarded game table is the same one used by registered().
     // A single local pass avoids 38 process-memory checks per spawn.
     const auto entries=reinterpret_cast<const u32*>(table);
-    bool worker=false;
+    unsigned workers=0;
     for (u32 i=0;i<38;++i) {
         const auto actor=entries[i];
         if (!actor) continue;
-        // A developed town can already own one block before our first
-        // restore. Only exempt the observed, settled, untracked actor.
+        // Native seats own work blocks but have no layout reservations.
+        // Count them separately, retaining their physical slots.
         const auto offset=actor-buffer;
-        if (!worker && offset<sizeof(workBuffer) && offset%size==0 &&
+        if (offset<sizeof(workBuffer) && offset%size==0 &&
             outdoor::townWorker(*reinterpret_cast<const u32*>(actor),
                                 *reinterpret_cast<const u32*>(actor+0x5E4),
                                 *reinterpret_cast<const u8*>(actor+0x5F8)) &&
             !findPreview(actor)) {
-            worker=true;
+            ++workers;
             continue;
         }
         ++occupied;
@@ -3963,7 +3967,7 @@ Event poolStatus() {
         ++reserved;
         pending+=trace.matrices.load()==0;
     }
-    if (occupied>=actorLimit || reserved>=actorLimit) return Full;
+    if (occupied+workers>=nativeSlots || occupied>=actorLimit || reserved>=actorLimit) return Full;
     if (occupied!=reserved) return Unready;
     if (!matches(0x952C48,arena.parent)) return Unready;
     const u32 first=mgr+outdoor::firstAllocator+4;
@@ -4080,7 +4084,7 @@ bool groundEmpty(const acnl_outdoor::Placement& area,void* map) {
     for (unsigned z=area.y;z<area.endY();++z)
         for (unsigned x=area.x;x<area.endX();++x) {
             auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
-            if (!item || item->ID!=0x7FFE ||
+            if (!item || item->ID!=0x7FFE || fieldWall(x,z) ||
                 reservedByTown(garden,x,z)) return false;
         }
     return true;
@@ -4128,7 +4132,11 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         if (probe) return Listed;
         if (!previews.reserveTop(index)) return Stored;
     } else {
-        if (!levelFootprint(bounds,p.height)) return Stored;
+        if (!levelFootprint(bounds,p.height)) {
+            // A wall can fail the height test before reserve checks the map.
+            if (!probe && !groundEmpty(bounds,field.context)) stream.watchGround(n);
+            return Stored;
+        }
         if (probe) {
             for (unsigned x=bounds.x;x<bounds.endX();++x)
                 for (unsigned z=bounds.y;z<bounds.endY();++z)
