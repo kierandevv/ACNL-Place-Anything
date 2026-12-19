@@ -15,6 +15,43 @@ int main() {
     newer.generation++;
     newer.pieces[0].x++;
     newer.pieces[23]={0x2A5E,32,31,3,15,162,112,0,91,0};
+    // A native save can change the pocket checksum without changing
+    // the layout. Refresh the stamp only for the same committed data.
+    {
+        PendingLayout pending{};
+        const SaveStamp first{12,34}, second{12,56};
+        Layout scratch{};
+        auto source=older;
+        --source.generation;
+        pending.encode(source,first);
+        const auto prior=pending;
+        assert(!pending.refresh(older,{},scratch));
+        assert(!pending.refresh(older,first,scratch));
+        assert(!pending.refresh(newer,second,scratch));
+        auto changed=older;
+        changed.pieces[0].power=1;
+        assert(!pending.refresh(changed,second,scratch));
+        changed=older;
+        ++changed.key;
+        assert(!pending.refresh(changed,second,scratch));
+        assert(pending.checksum==prior.checksum && pending.stamp==first);
+        pending.checksum^=1;
+        assert(!pending.refresh(older,second,scratch));
+        pending=prior;
+        assert(pending.refresh(older,second,scratch));
+        assert(!pending.decode(older.key,first,scratch));
+        assert(pending.decode(older.key,second,scratch) && sameLayout(older,scratch));
+        for (unsigned i=0;i<sizeof(pending.data);++i)
+            assert(pending.data.bytes[i]==prior.data.bytes[i]);
+        // A torn trailer never becomes an accepted hybrid stamp.
+        for (unsigned n=0;n<=12;++n) {
+            auto interrupted=prior;
+            const auto bytes=reinterpret_cast<const uint8_t*>(&pending);
+            for (unsigned i=sizeof(pending.data);i<sizeof(pending.data)+n;++i)
+                reinterpret_cast<uint8_t*>(&interrupted)[i]=bytes[i];
+            assert(interrupted.decode(older.key,second,scratch)==(n==12));
+        }
+    }
     // The older floor-only file must survive a torn first tabletop save.
     newer.pieces[2]={0x29E4,66,68,2,14,163,112,0,0,0};
     newer.pieces[0].support=3;

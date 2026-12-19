@@ -617,6 +617,13 @@ struct PendingLayout {
         stamp=target;
         checksum=digest();
     }
+    bool refresh(const Layout& current,SaveStamp target,Layout& scratch) {
+        if (!target.usable() || stamp==target ||
+            !decode(current.key,stamp,scratch) || !sameLayout(current,scratch)) return false;
+        stamp=target;
+        checksum=digest();
+        return true;
+    }
     bool decode(uint32_t key,SaveStamp expected,Layout& scratch) const {
         return expected.usable() && stamp==expected && checksum==digest() &&
                data.decodeInto(key,scratch,sizeof(data)) && scratch.generation;

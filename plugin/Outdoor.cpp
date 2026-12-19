@@ -1533,8 +1533,12 @@ struct StartStamp {
     u32 key;
     outdoor::SaveStamp stamp;
 } startStamps[4]{};
+// Save and Quit tears down a clean layout before the commit callback.
+// Remember only its identity. A subsequent session must choose its own.
+u32 unloadedKey=0,unloadedGeneration=0;
 bool startingGame=false;
 u32 startGarden() {
+    unloadedKey=0;
     startingGame=true;
     const auto garden=reinterpret_cast<u32(*)()>(0x2FAE78)();
     for (unsigned i=0;i<4;++i) {
@@ -1590,6 +1594,7 @@ void retryBeforeSwitch() {
     }
 }
 void openLayout(u32 key) {
+    unloadedKey=0;
     // Room transitions keep unsaved edits. A title-screen Continue runs
     // startGarden again, even when the same resident was selected.
     const bool cached=layout.key==key;
@@ -1671,6 +1676,26 @@ bool writeLayout() {
     dirty=false;
     return true;
 }
+// A native save can change the player's checksums without moving any
+// furniture. Renew only the verified copy of this exact generation.
+void refreshRecovery(outdoor::Storage inventory) {
+    if (!layout.generation || layoutError || !loadedStamp.usable() ||
+        Game::GetGameMode()!=Game::OFFLINE) return;
+    for (const auto& p:layout.pieces)
+        if (p.item && !outdoor::backed(p,inventory)) return;
+    const auto path=pendingPath(layout.key);
+    File file;
+    if (File::Open(file,path,File::RW|File::SYNC)!=File::SUCCESS ||
+        file.GetSize()!=sizeof(journal) ||
+        file.Read(&journal,sizeof(journal))!=File::SUCCESS ||
+        !journal.refresh(layout,loadedStamp,scratchLayout)) return;
+    constexpr auto offset=sizeof(journal.data);
+    const auto bytes=reinterpret_cast<const u8*>(&journal);
+    if (file.Seek(offset,File::SET)!=File::SUCCESS || file.Tell()!=offset ||
+        file.Write(bytes+offset,sizeof(journal)-offset)!=File::SUCCESS ||
+        file.Close()!=File::SUCCESS || !readPending(path,layout.key,loadedStamp) ||
+        !outdoor::sameLayout(layout,scratchLayout)) event=StageFailed;
+}
 // MinimumWait follows successful commit in both offline save sequences.
 void committed(u32 step) {
     if (layout.key) {
@@ -1685,9 +1710,20 @@ void committed(u32 step) {
                     committedDigest=journal.checksum;
                     retryCommitted=true;
                 }
-            }
+            } else refreshRecovery(inventory);
         } else if (dirty) event=SaveFailed;
     }
+    if (!layout.key && unloadedKey && !dirty && !startingGame) {
+        const auto inventory=storage();
+        if (resident(inventory)==unloadedKey &&
+            readLayout(layoutPath(unloadedKey,unloadedGeneration&1),unloadedKey,layout) &&
+            layout.generation==unloadedGeneration) {
+            loadedStamp=playerStamp(inventory);
+            refreshRecovery(inventory);
+        }
+        layout={};
+    }
+    unloadedKey=0;
     reinterpret_cast<void(*)(u32)>(gameSite(0x81C180))(step);
 }
 
@@ -1696,7 +1732,11 @@ void committed(u32 step) {
 void unload(u32 anim) {
     entryFade=false;
     loading=false;
-    if (!dirty) layout={};
+    if (!dirty && layout.key) {
+        unloadedKey=layoutError || !layout.generation ? 0 : layout.key;
+        unloadedGeneration=layout.generation;
+        layout={};
+    }
     reinterpret_cast<void(*)(u32)>(0x4EC598)(anim);
 }
 

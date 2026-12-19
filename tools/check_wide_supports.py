@@ -97,10 +97,10 @@ def capture(root, lab, run):
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = list(ROW.iter_unpack(path.read_bytes()))
     play = [r for r in rows if r[3] != 0xffffffff]
-    trials = 1 if run == 2157 else 10
-    span = 1240 if run in (2152, 2157) else 940
+    trials = 1 if run in (2157, 2158, 2159) else 10
+    span = 1240 if run in (2152, 2157, 2158, 2159) else 940
     col = 'ABCDUVYZ'.index(lab)
-    if (len(rows) != (3700 if run == 2157 else 15400 if span == 1240 else 12400) or
+    if (len(rows) != (3700 if trials == 1 else 15400 if span == 1240 else 12400) or
             any(r[0] != col or r[1] != i for i, r in enumerate(rows)) or
             len(play) < 260+trials*span or
             any(r[3] != t or r[2] != (3 if col < 4 else 0) for t, r in enumerate(play))):
