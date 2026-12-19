@@ -191,7 +191,26 @@ Run `python tools/check_forecast_timing.py local` for [per-profile timing](forec
 
 All 121 changed decisions were followed by an admission. R2526 followed R2520 and R2528 followed R2504 for all 4,300 samples in each copy, including actor membership, slot order, aligned opening, selection and player coordinates. Matrix timing is counted separately. R2528 simulated a busy lock by returning false before calling TryEnter. It checks fallback, not actual contention. No natural lock refusal occurred. The maximum per-profile 95th percentile for a synchronized choice was 0.0427 ms in Azahar. This gives no physical CPU or frame delivery guarantee.
 
-Two straight runs diverged from R2523. The comparison checks only the first 105 updates for identical decisions and positions in these two copies, while retaining all endpoint checks and timing samples. R2527 D slowed at 105 before the first changed choice at 221. At 390 it had only reached X 1080.94 instead of below 900. R2529 D passed, but V moved sideways from Z 912 to 911 at 105–106. Action 13, clip 14, facing 49152 and injected stick X −150 were unchanged from 100 through 179. V still reached the west endpoint. The movement trace does not identify a collision owner. Recheck the earlier R2400 V slowdown with a control for the same area.
+Two straight runs diverged from R2523. The comparison checks only the first 105 updates for identical decisions and positions in these two copies, while retaining all endpoint checks and timing samples. R2527 D slowed at 105 before the first changed choice at 221. At 390 it had only reached X 1080.94 instead of below 900. R2529 D passed, but V moved sideways from Z 912 to 911 at 105–106. Action 13, clip 14, facing 49152 and injected stick X −150 were unchanged from 100 through 179. V still reached the west endpoint. The movement trace does not identify a collision owner. See the winter controls below.
+
+#### Winter corridor controls
+
+R2530–33 used disposable EUR WA Azahar towns with the custom buildings, the single model pool and a 48-piece layout. The private probe moved villagers off the route. Half the copies suppressed village furniture restoration. The others had 32 active pieces at update 78. Start at X 1600, Z 912 and hold west from update 70 through 309 while X exceeds 874. All eight R2530 paths matched with the native snowballs left in their original locations.
+
+At update 78 in R2531, position the first native snowball at Y 112 after checking its actor type. Let the game handle motion and collision. Swap which towns load furniture in R2532. Coordinates below are game units. The first difference compares player X and Z to the clear route. The last columns show player X at update 390.
+
+| Snowball X, Z | First difference | Furnished | Empty |
+|---|---:|---:|---:|
+| 1456, 912 | 105 | 1080.94 | 862.10 |
+| 1360, 912 | 130 | 1037.72 | 861.92 |
+| 1456, 916 | 106 | 1085.83 | 860.61 |
+| 1456, 976 | None | 860.86 | 860.86 |
+
+At update 250 the three obstructing balls were within five units of the lane centre with furniture and over 20 units away without it. The first two furnished routes reproduced R2527 D and R2400 V respectively for all 420 player positions. The original traces lack snowball coordinates, so this establishes a mechanism without identifying the historical collision owner. The smaller sideways change on R2529 V remains unexplained. Keep native snowball collision in gameplay and separate obstructed runs from performance comparisons.
+
+R2532 C stopped before west input or relocation. Azahar logged unmapped reads at address 8 from PCs 0x006F7A60 and 0x006F7A84 with restoration suppressed. Both PCs are in the loop starting at 0x006F79F4. The logged PCs alone do not identify the invalid object. Retain this as an unresolved diagnostic failure. R2533 C repeated the empty control without unmapped reads and matched R2531 Y for all 420 positions.
+
+Run `python tools/check_snow_route.py local` against the archived captures. It checks eight baseline traces and eight pairs with swapped restoration, including R2533 C in place of the incomplete sample. All eight pairs matched throughout. The check also verifies input, actor identity, initial placement, lateral separation at update 250 and the two historical paths. No snowball handling was added to the packaged plugin.
 
 ## Smaller secondary pool
 
@@ -256,7 +275,7 @@ Run `python tools/check_continue_walk.py local` for the [per-copy measurements](
 | 128 KiB | 2402 | 256 KiB early | 48 | 0 / 0 | 0 / 0 |
 | 128 KiB | 2408 | 256 KiB with density check | 48 | 0 / 0 | 0 / 0 |
 
-On-demand trials waited for less than 96,000 bytes. Early trials switched below 128 KiB. R2400 V reached only X 1038 at its first west stop despite sustained input. The cause of that slowdown is unresolved. R2407 and R2408 use the earlier threshold only when the retained set exceeds the actor cap. Both kept at least 150,432 stage bytes free in the measured windows. Each still had 1,404 three-tile gaps and a minimum of 12 active pieces. The tests establish neither uninterrupted rendering nor physical frame rate. The 128 KiB reserve and 8 KiB overhead allowance are unchanged.
+On-demand trials waited for less than 96,000 bytes. Early trials switched below 128 KiB. R2400 V reached only X 1038 at its first west stop despite sustained input. The [winter controls](#winter-corridor-controls) reproduce that path. R2407 and R2408 use the earlier threshold only when the retained set exceeds the actor cap. Both kept at least 150,432 stage bytes free in the measured windows. Each still had 1,404 three-tile gaps and a minimum of 12 active pieces. The tests establish neither uninterrupted rendering nor physical frame rate. The 128 KiB reserve and 8 KiB overhead allowance are unchanged.
 
 R2412 repeated the [32-piece house route](fallback-house.csv) with the density check. All 32 rows matched R2362 apart from the run number, including the pool size, stage and structure openings, player position and ready count. No extra pool was allocated in A, B, C or V.
 
