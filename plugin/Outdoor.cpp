@@ -4326,7 +4326,11 @@ void restoreVillage(u32 player,bool entering) {
             cz=int(pos[2])/32;
         }
     }
+#ifdef OUTDOOR_HARDWARE32
+    stream.refresh(layout,px,pz,cx,cz,actorLimit==32 && !poolMethod);
+#else
     stream.refresh(layout,px,pz,cx,cz);
+#endif
     if (!entering && stream.groundDelay==1) {
         auto map=reinterpret_cast<void*>(Game::GetCurrentMap());
         stream.pollGround(layout,surfaceShape,[&](const acnl_outdoor::Placement& area) {

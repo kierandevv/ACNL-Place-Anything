@@ -186,6 +186,29 @@ int main() {
         stream.invalidate();
         stream.refresh(cluster,42,32,42,32);
         assert(stream.next(cluster,active,true)==1);
+        // Only a full single-pool cluster may bring the outer floor
+        // into the batch. The attachment must not block a lone request.
+        cluster.pieces[31].x=55;
+        stream.invalidate();
+        stream.refresh(cluster,42,32,42,32,true);
+        assert(stream.nearby.has(31) && stream.next(cluster,active,false)==31);
+        stream.deferred.set(31);
+        assert(stream.next(cluster,active,true)==1);
+        stream.invalidate();
+        stream.refresh(cluster,42,32,42,32);
+        assert(!stream.nearby.has(31));
+        stream.invalidate();
+        stream.refresh(cluster,41,32,41,32,true);
+        assert(!stream.nearby.has(31) && stream.next(cluster,active,true)==1);
+        cluster.pieces[100]={0x2D42,43,31,0,0,100,112,0,0,0};
+        stream.refresh(cluster,42,32,42,32,true);
+        assert(!stream.nearby.has(31) && stream.next(cluster,active,true)==1);
+        cluster.pieces[100]={};
+        cluster.pieces[30].x=54;
+        cluster.pieces[29].support=31;
+        stream.invalidate();
+        stream.refresh(cluster,42,32,42,32,true);
+        assert(!stream.nearby.has(31) && !stream.nearby.has(29));
     }
 #endif
     {

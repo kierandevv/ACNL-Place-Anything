@@ -349,6 +349,7 @@ struct Stream {
     // yet fail the next admission if that model moves earlier in the batch.
     RecordSet fitted{};
     uint8_t lastFit=layoutSlots;
+    uint8_t lastTop=layoutSlots;
     bool repeatFit=false;
     void rememberFit(unsigned n,const ActiveSet& active) {
         if (n>=layoutSlots || active.occupied!=0xffffffffu || !active.records.has(n)) return;
@@ -472,7 +473,7 @@ struct Stream {
         return ready;
     }
     void invalidate() { rebuild=true; lastFit=layoutSlots; repeatFit=false; }
-    void refresh(const Layout& layout,int x,int z,int cx,int cz) {
+    void refresh(const Layout& layout,int x,int z,int cx,int cz,bool singlePool32=false) {
         if (!view.update(x,z,cx,cz) && !rebuild) return;
         rebuild=false;
         edgeCount=0;
@@ -480,14 +481,33 @@ struct Stream {
         deferred={};
         nearby={};
         retained={};
+        lastTop=layoutSlots;
+        unsigned local=0, total=0;
+        bool distantTop=false;
         for (unsigned n=0;n<layoutSlots;++n) {
             const auto& p=layout.pieces[n];
             if (!p.item) { dormant.clear(n); continue; }
             const auto& base=anchor(layout,p);
-            if (view.range(base)>keepRadius) dormant.clear(n);
-            else retained.set(n);
-            if (view.near(base)) nearby.set(n);
+            const bool keep=view.range(base)<=keepRadius;
+            if (!keep) dormant.clear(n);
+            else {
+                retained.set(n);
+                if (singlePool32) ++total;
+            }
+            if (view.near(base)) {
+                nearby.set(n);
+                if (singlePool32) {
+                    ++local;
+                    if (p.support) lastTop=uint8_t(n);
+                }
+            } else if (singlePool32 && keep && p.support) distantTop=true;
         }
+        // For a full group, admit the outer floor pieces before the final
+        // attachment can consume their allocation margin. Only prefetch
+        // within the retention radius when all attachments and at least
+        // half the group are already near.
+        if (total==32 && local>=16 && lastTop<layoutSlots && !distantTop) nearby=retained;
+        else lastTop=layoutSlots;
         repeatFit=lastFit<layoutSlots;
         if (repeatFit) {
             for (unsigned w=0;w<(layoutSlots+31)/32;++w)
@@ -553,6 +573,7 @@ struct Stream {
     }
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false) {
         unsigned best=layoutSlots, score=~0u;
+        const unsigned tail=group && repeatFit ? lastFit : lastTop;
         // Iterate only eligible records. Ascending bits preserve ties.
         for (unsigned w=0;w<(layoutSlots+31)/32;++w) {
             auto bits=nearby.words[w]&~(active.records.words[w]|dormant.words[w]|deferred.words[w]);
@@ -560,7 +581,7 @@ struct Stream {
                 const unsigned n=w*32+ActiveSet::take(bits);
                 const auto& p=layout.pieces[n];
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
-                const unsigned cost=group && repeatFit && n==lastFit ? ~1u :
+                const unsigned cost=n==tail ? ~1u :
                     restoreRank(anchor(layout,p),group);
                 if (cost<score) { best=n; score=cost; }
             }

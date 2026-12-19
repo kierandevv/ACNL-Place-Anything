@@ -1,5 +1,27 @@
 # Developed towns and cold saves
 
+## Cold approach and house visits
+
+[Run measurements](door-approaches.csv) · [Verification script](../tools/check_door_approaches.py)
+
+A house transition clears the remembered last record. In the single-pool Hardware32 configuration at limit 32, an initial group of tables could load its high-cost appliances before smaller floor items. This left too little contiguous memory for the last requests. The earlier distance test had two villagers standing on the tables during initial loading, which changed the order.
+
+For a group with exactly 32 records in the retention area, at least 16 already in loading range and all its attachments in loading range, include the remaining floor records in the batch. Keep the final nearby attachment by record index behind other eligible requests unless the grouped loader already has a matching successful order. An attachment with no other eligible request can load immediately. This scheduling choice does not estimate individual asset sizes. Other combinations can still hit the memory limit. No radius beyond the existing 13-tile retention area is used. The normal limit, opt-in second pool and allocation guards are unchanged.
+
+### Private EUR Welcome amiibo 1.5 Azahar route
+
+Use the eight R2217 32-piece inputs with custom building replacements. Start stationary at X 1296 Z 892 with no forced NPC positioning. At update 530 position the player at the house entrance and use the stick and A to enter. Leave using downward stick input. Repeat for three complete house visits. After each exit, set the next starting position once the town has loaded. The first two returns use horizontal stick input starting at update 45, from X 1600 and X 1056 respectively at Z 912. The last repeats the stationary start. Check the room sequence and player displacement independently. The diagnostic positions the player at route endpoints. It does not walk the entire distance from the house.
+
+R2248 used X 1792 for the eastern start. The player stopped at X 1678 with only 18 pieces in range. Exclude it from paired results. R2252, R2256 and R2264 use the same open routes. The eastern approach stops near X 1486 and the western one near X 1310. Capture 6,000 rows of 64 words in the R2243 format. Word 3 packs the visit number above the local update and word 4 also contains held input. Inspect updates 420–519 on each visit for ready actors, correct attachments and power states. Validate the native inventory, resident, outdoor files and checksums after each boot.
+
+| Run | Policy | Full approaches | Model refusals through update 519 |
+|---|---|---:|---:|
+| R2252 | Previous order | 17/32 | 592 |
+| R2256 | Defer one attachment only when all 32 are already near | 24/32 | 302 |
+| R2264 | Include the remaining retained floor pieces | 32/32 | 0 |
+
+Each run covers eight launches, 24 house round trips and 16 directional approaches. Refusals include retries for the same record. No run evicted an actor under pressure. The smallest sampled structure opening was 398,812 bytes. Inventory and attachment checks passed. These trials did not measure the visual delay of the last attachment, long walks across terrain, larger groups crossing the active limit or physical hardware performance.
+
 ## Returning to a full cluster
 
 [Per-profile results](dense-returns.csv) · [Trace checker](../tools/check_dense_returns.py)
