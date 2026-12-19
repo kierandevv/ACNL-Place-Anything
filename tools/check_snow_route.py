@@ -3,7 +3,7 @@ from pathlib import Path
 import struct
 import sys
 
-from check_cluster_walk import ROW, pos
+from check_cluster_walk import ROW, check_recovery, pos
 
 SNOW = struct.Struct('<4I6f5I3f3I3f')
 STEPS = 420
@@ -82,5 +82,65 @@ def verify(root):
             print(first, second, 'furnished' if furnished else 'empty', delta, route[390])
 
 
+def check_wait(rows, samples, index, ball, x, z):
+    """Check the occupied interval and the release of one specific cushion."""
+    start = 12 + 6*ball
+    release = 85 + 55*ball
+    bit = 1 << index
+    actor = samples[0][start]
+    if not actor:
+        raise ValueError('Missing loose snowball')
+    for t in range(release+1):
+        s = samples[t]
+        if s[0] != t or s[start:start+3] != (actor, 0xc50570, 0xc484b0):
+            raise ValueError('Snowball changed before release')
+        expected = (x, 112, z) if t < release else (1456+96*ball, 112, 1072)
+        if s[start+3:start+6] != expected:
+            raise ValueError('Unexpected snowball position')
+    def first(lo, hi):
+        return next((t for t, r in enumerate(rows) if (r[lo] | r[hi] << 32) & bit), STEPS)
+    live = first(6, 8)
+    ready = first(12, 13)
+    if not release < live <= release+5 or first(10, 11) < live or ready != live+29:
+        raise ValueError('Unexpected restoration timing')
+    if any(index+1 in r[16:48] for r in rows[:live]):
+        raise ValueError('Slot assigned while waiting')
+    if any(index+1 not in r[16:48] for r in rows[live:ready+1]):
+        raise ValueError('Cushion lost before 30 matrix updates')
+    return live-release
+
+
+def verify_clearance(root):
+    delays = []
+    overlaps = 0
+    for n, lab in enumerate('ABCDUVYZ'):
+        for run in (2534, 2537 if lab == 'C' else 2535, 2536):
+            records = check_recovery(root, run, lab)
+            rows = field(root, run, lab)
+            samples = list(SNOW.iter_unpack(path(root, run, lab, 'Snow').read_bytes()))
+            count = 2 if run == 2536 else 1
+            if len(samples) != STEPS or any(r[60] >> 31 for r in rows):
+                raise ValueError('Missing samples or actor mismatch')
+            if run != 2534 and (rows[70][60] & 255 != count or
+                                rows[70][9].bit_count() != 32-count):
+                raise ValueError('Unexpected waiting list or active count')
+            for ball in range(count):
+                x, z = 44+n%4, 29 if (n < 4) != bool(ball) else 27
+                index, = (k for k, r in records.items() if r[:3] == (0x2d42, x, z))
+                cx, cz = x*32+16, z*32+16
+                if run == 2534:
+                    if (samples[70][15:18] == (cx, 112, cz) and
+                            (rows[70][12] | rows[70][13] << 32) & (1 << index)):
+                        overlaps += 1
+                else:
+                    delays.append(check_wait(rows, samples, index, ball, cx, cz))
+            if run == 2536 and (rows[180][9] != 0xffffffff or rows[180][60] & 255):
+                raise ValueError('Pair did not return to full occupancy')
+    if overlaps != 7:
+        raise ValueError('Failed to reproduce original overlap')
+    print(f'{overlaps} original overlaps, {len(delays)} releases in {min(delays)}-{max(delays)} updates')
+
+
 if __name__ == '__main__':
     verify(Path(sys.argv[1]))
+    verify_clearance(Path(sys.argv[1]))

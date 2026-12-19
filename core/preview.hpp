@@ -45,6 +45,13 @@ inline bool clearOfPlayer(const acnl_outdoor::Placement& area,nav::Point player)
     return dx*dx+dz*dz>=15.f*15.f;
 }
 
+// Match the town construction check for loose snowballs. The far edges
+// belong to the neighbouring tiles, including on a rotated footprint.
+inline bool coversSnowball(const acnl_outdoor::Placement& area,nav::Point ball) {
+    return ball.x>=area.x*32 && ball.x<area.endX()*32 &&
+           ball.z>=area.y*32 && ball.z<area.endY()*32;
+}
+
 // Read only the active entries. Never cache a villager across updates.
 template<class ReadPosition>
 bool clearOfVillagers(const acnl_outdoor::Placement& area,unsigned count,ReadPosition read) {

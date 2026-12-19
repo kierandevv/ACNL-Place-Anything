@@ -1461,9 +1461,27 @@ bool clearCell(void* map,uint16_t x,uint16_t z) {
     const auto garden=townSave();
     return garden && !reservedByTown(garden,x,z);
 }
-// BsNpcMgr::IsNpcAt collects ten positions into a stack array. Visit
-// the same vector directly once per footprint, without copying it.
-bool npcFree(const acnl_outdoor::Placement& area,bool* person=nullptr) {
+// Read only the two loose snowballs. Built snowmen already occupy map
+// cells. Never retain a seasonal actor or change the game's snowball state.
+bool snowballTable=false;
+bool snowballBlocks(const acnl_outdoor::Placement& area) {
+    if (!snowballTable || !*reinterpret_cast<const u32*>(0x9506A0)) return false;
+    const auto balls=reinterpret_cast<const u32*>(0x997C30);
+    for (unsigned i=0;i<2;++i) {
+        const u32 actor=balls[i];
+        if (actor<0x14000000 || actor>=0x40000000 || (actor&3)) continue;
+        u32 table=0;
+        // AcSnowBall's update and vtable relocate together in ModuleWinter.
+        if (!Process::Read32(actor,table) || table<0x100000 || table>=0x2000000 ||
+            (table&3) || !matches(table+0x24,table-0x80C0)) continue;
+        const auto pos=reinterpret_cast<const float*>(actor+0x14);
+        if (outdoor::coversSnowball(area,{pos[0],pos[2]})) return true;
+    }
+    return false;
+}
+bool actorsClear(const acnl_outdoor::Placement& area,bool* person=nullptr) {
+    if (snowballBlocks(area)) return false;
+    // Read the BsNpcMgr vector directly once per footprint.
     const auto mgr=*reinterpret_cast<const u32*>(0x950154);
     if (!mgr) return false;
     const auto vector=reinterpret_cast<const u32*>(mgr+0xEB54);
@@ -2165,7 +2183,7 @@ bool landingBlocked(u32 player,u32 yaw) {
     if (i<0) return 0;
     const auto tile=outdoor::front(x,z,u16(yaw));
     const acnl_outdoor::Placement dest{requests[i].item,u16(tile.x),u16(tile.z),1,1,0};
-    if (!npcFree(dest)) return 1;
+    if (!actorsClear(dest)) return 1;
     landing=dest;
     ++walkRevision;
     return 0;
@@ -2827,7 +2845,7 @@ Event turnPiece(unsigned i,u32 actor,int delta) {
     if (!param || !validPivot(i,*bounds,pos) ||
         !outdoor::footprint(piece.item,param[23],x,z,next,px,pz,rotated) ||
         !outdoor::reserveTurn(pending,i,rotated,px,pz,field,
-            [&](const acnl_outdoor::Placement& swept) { return storedClear(swept) && npcFree(swept) && levelFootprint(swept,pos[1]); }))
+            [&](const acnl_outdoor::Placement& swept) { return storedClear(swept) && actorsClear(swept) && levelFootprint(swept,pos[1]); }))
         return MoveBlocked;
     u16 old=*target;
     *target=next<<14;
@@ -2938,14 +2956,14 @@ Event slide(unsigned i,u32 actor,int dx,int dz,bool pull) {
     // the center of the occupied cells. Translate only verified pivots.
     if (!validPivot(i,*bounds,pos) ||
         !storedClear(*pending.get(i)) ||
-        !npcFree(*pending.get(i)) || !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
+        !actorsClear(*pending.get(i)) || !levelFootprint(*pending.get(i),pos[1])) return MoveBlocked;
     if (pull) {
         // Recheck the retreat after the wind-up. The translated furniture
         // footprint alone says nothing about the space behind the player.
         const int rx=grip.retreat.x+dx, rz=grip.retreat.z+dz;
         const acnl_outdoor::Placement retreat{1,u16(rx),u16(rz),1,1,0};
         if (rx<16 || rz<16 || rx>=96 || rz>=80 || !storedClear(retreat) ||
-            !npcFree(retreat) || !levelTile(rx,rz,pos[1]) ||
+            !actorsClear(retreat) || !levelTile(rx,rz,pos[1]) ||
             pending.slotAt(rx,rz)>=0 || !clearGround(field.context,rx,rz))
             return MoveBlocked;
     }
@@ -3271,7 +3289,7 @@ void walkToSeat(u32 player) {
     outdoor::SeatEntry entry;
     if (!outdoor::seatHeightAllowed(param[17],param[23]&15,height) ||
         !entry.resolve(param[17],param[23]&15,target,cell>>16,cell&65535) ||
-        !npcFree({piece.item,u16(target.x),u16(target.z),1,1,0})) return;
+        !actorsClear({piece.item,u16(target.x),u16(target.z),1,1,0})) return;
     using Sit=bool(*)(const float*,u32,u32,u32);
     itemId=piece.item&0xffff;
     event=reinterpret_cast<Sit>(0x5C4E40)(pos,entry.angle,entry.side,0) ? Seat : SeatBusy;
@@ -3384,7 +3402,7 @@ bool input(u32 player) {
             if (stream.playerMoved({pos[0],pos[2]})) untilPoll=1;
         }
         if (stream.visitorMoved([](const acnl_outdoor::Placement& area) {
-            return npcFree(area);
+            return actorsClear(area);
         })) untilPoll=1;
         // Check a tile crossing promptly while walking. Standing still
         // keeps the 12-update poll, including for camera-only motion.
@@ -4293,7 +4311,7 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
     } else {
         // Only a floor piece adds a walking obstacle. Like pocket Display,
         // a mount or tabletop item uses its validated support's collision.
-        if (!npcFree(bounds)) {
+        if (!actorsClear(bounds)) {
             stream.waitForVisitor(n,bounds);
             return Waiting;
         }
@@ -4554,7 +4572,7 @@ Event preview(u32 owner) {
                 [&](const acnl_outdoor::Placement& bounds) {
                     if (!storedClear(bounds) || !levelFootprint(bounds,ground) ||
                         !previews.reserve(slot,bounds,field,index)) return false;
-                    if (npcFree(bounds,&person)) return true;
+                    if (actorsClear(bounds,&person)) return true;
                     previews.release(index);
                     return false;
                 },pos.x,pos.z)) return person ? PersonInWay : Blocked;
@@ -4604,6 +4622,10 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     const bool accepted=memoryReady && profile() && outdoor::budgetReady(matches);
+    // Optional on unverified revisions. Do not disable the entire profile.
+    snowballTable=accepted && matches(0x225F28,0xE59F1028) &&
+        matches(0x225F38,0xE59F101C) && matches(0x225F3C,0xE7910100) &&
+        matches(0x225F58,0x9506A0) && matches(0x225F5C,0x997C30);
 #ifndef OUTDOOR_WALL_TRIAL
     placeMounts=accepted && File::Exists("E:/Vapecord/OutdoorWalls.flag")==1;
 #endif

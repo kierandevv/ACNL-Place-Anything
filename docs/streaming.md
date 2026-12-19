@@ -210,7 +210,22 @@ At update 250 the three obstructing balls were within five units of the lane cen
 
 R2532 C stopped before west input or relocation. Azahar logged unmapped reads at address 8 from PCs 0x006F7A60 and 0x006F7A84 with restoration suppressed. Both PCs are in the loop starting at 0x006F79F4. The logged PCs alone do not identify the invalid object. Retain this as an unresolved diagnostic failure. R2533 C repeated the empty control without unmapped reads and matched R2531 Y for all 420 positions.
 
-Run `python tools/check_snow_route.py local` against the archived captures. It checks eight baseline traces and eight pairs with swapped restoration, including R2533 C in place of the incomplete sample. All eight pairs matched throughout. The check also verifies input, actor identity, initial placement, lateral separation at update 250 and the two historical paths. No snowball handling was added to the packaged plugin.
+Run `python tools/check_snow_route.py local` against the archived captures. It checks eight baseline traces and eight pairs with swapped restoration, including R2533 C in place of the incomplete sample. All eight pairs matched throughout. The check also verifies input, actor identity, initial placement, lateral separation at update 250 and the two historical paths. The position overrides exist only in the private probe.
+
+#### Waiting for snowballs during restoration
+
+R2534 placed the first loose snowball on the centre of a saved cushion before restoration. Test columns 44–47 on both sides of the lane, rows 27 and 29. At update 70 seven of eight copies showed a snowball at the same centre as a cushion with at least 30 matrix updates. In C the actor disappeared before that sample. None reproduced the smaller R2529 V displacement.
+
+The plugin now checks the two loose snowball centres before accepting a floor footprint. It follows the tile boundaries in the [decompiled town construction check](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Bs/dBsSnowBallMgr.cpp#L163-L179). It leaves the ball and saved record alone and uses the existing visitor queue to retry. The check runs on footprint requests and queued retries. It adds no per-piece state or frame scan. On EUR WA the instructions at 0x225F28, 0x225F38 and 0x225F3C and their literals identify the manager and array. Check the relative ModuleWinter method address before reading an actor. A mismatch skips the optional check. Verify the original cartridge separately. Built snowmen use the ordinary field item check.
+
+R2535 moved the first ball clear at update 85. C ended with the same unmapped read signature as R2532 C. Its last complete trace block precedes the first town sample. R2537 C completed the separate repeat. R2536 put both balls on opposite cushions and moved the second clear at 140. Only the diagnostic driver relocates them. Run the winter checker above for these results and the 48-record layout, pending recovery, inventory, building and town checks.
+
+| Test | Copies | Active at 70 | Pieces held back | Updates from clearance to actor |
+|---|---:|---:|---:|---:|
+| One loose ball | 8 | 31 | 8 | 2–5 |
+| Two loose balls | 8 | 30 | 16 | 2–5 |
+
+All 24 pieces reached 30 matrix updates 29 updates after first appearing. Each two-ball copy had all 32 slots occupied at 180. Matrix counts do not prove on-screen visibility. Test natural rolling, pocket placement and moves beside a snowball on hardware. The two C failures remain open. Neither is proof that the winter check caused the error, since R2532 predates it.
 
 ## Smaller secondary pool
 

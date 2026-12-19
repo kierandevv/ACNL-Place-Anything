@@ -51,7 +51,7 @@ def distance(record, x, z):
     return max(a-x, b-z, x-a-span, z-b-span, 0)
 
 
-def check(root, run, n, lab):
+def check_recovery(root, run, lab):
     folder = root/f'dense2203{lab}'
     data, files = extend((folder/'garden_plus.dat').read_bytes(), layout_files(folder))
     if run != 2268:
@@ -76,6 +76,11 @@ def check(root, run, n, lab):
     if (actual != files or len(records) != 48 or journal[:1816] != prev[:1816]
             or not candidate or candidate[:2] != (42, records)):
         raise ValueError('Recovery mismatch')
+    return records
+
+
+def check(root, run, n, lab):
+    records = check_recovery(root, run, lab)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = list(ROW.iter_unpack(path.read_bytes()))
     play = [r for r in rows if r[3] != 0xffffffff]

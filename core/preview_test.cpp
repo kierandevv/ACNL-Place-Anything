@@ -59,6 +59,14 @@ int main(int argc,char** argv) {
         assert(footprint(1,shape,40,29,turn,-1,-1,p));
         const float cx=p.centerX(),cz=p.centerZ();
         assert(!clearOfPlayer(p,{cx,cz}));
+        assert(coversSnowball(p,{cx,cz}));
+        const float left=p.x*32,top=p.y*32,right=p.endX()*32,bottom=p.endY()*32;
+        assert(coversSnowball(p,{left,top}));
+        assert(coversSnowball(p,{right-.01f,bottom-.01f}));
+        assert(!coversSnowball(p,{right,cz}));
+        assert(!coversSnowball(p,{cx,bottom}));
+        assert(!coversSnowball(p,{left-.01f,cz}));
+        assert(!coversSnowball(p,{cx,top-.01f}));
         for (int sx:{-1,1}) for (int sz:{-1,1}) {
             const float x=32*(sx<0 ? p.x : p.endX());
             const float z=32*(sz<0 ? p.y : p.endY());

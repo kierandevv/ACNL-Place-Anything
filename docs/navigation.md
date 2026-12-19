@@ -11,6 +11,10 @@ The game still owns walking, collision, animation and the requested destination.
 - **Clearance.** Read current villager positions once per footprint check. Apply the same 15.5 world units of clearance used by walking collision, including the player's retreat tile for a pull. Do not retain pointers into the villager list.
 - **Route changes.** Invalidate cached directions at both ends of a move or shrink. Skip an unnecessary return to the centre when the villager is already aligned within half a unit of the next leg. A room reset drops the temporary bounds.
 
+## Loose snowballs
+
+If a saved piece is missing in winter, check for a snowball on its tiles. Roll it clear to let the piece return. The mod keeps the furniture stored while the tile is occupied. A snowball can also block a new placement or move. The check uses the centre of the snowball and applies when the game profile supports it. See the [winter tests](streaming.md#waiting-for-snowballs-during-restoration).
+
 ## Placement refusals
 
 When **Display** cannot place a floor item because a villager is too close, the message reads **Someone is in the way**. Wait for the villager to pass, then select Display again. If a second position fits, the game uses it immediately. **Clear the tile ahead** still applies to terrain and ground items.
