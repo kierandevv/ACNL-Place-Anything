@@ -23,8 +23,15 @@ function Copy-OutdoorVerified([string]$Source,[string]$Target) {
 if ($Action -eq 'Package') {
     if ($SD) {throw 'Package writes only under local. Use Install for an SD card.'}
     if ((Get-OutdoorDigest "$repo/tools/localization/language.bin") -ne $language) {throw 'Wrong language data'}
+    # Optional startup marker. A normal copy of SD must leave the trial off.
+    if (Test-Path -LiteralPath "$package/Vapecord/OutdoorWalls.flag") {
+        throw 'Move OutdoorWalls.flag outside the package SD folder before packaging.'
+    }
     $dest="$package/luma/plugins/$id"
     New-Item -ItemType Directory -Force $dest,"$package/Vapecord" | Out-Null
+    if (!(Test-Path -LiteralPath "$package/../OutdoorWalls.flag" -PathType Leaf)) {
+        New-Item -ItemType File -Path "$package/../OutdoorWalls.flag" | Out-Null
+    }
     Copy-Item -LiteralPath "$repo/assets/Vapecord/Data" -Destination "$package/Vapecord" -Recurse -Force
     Copy-OutdoorVerified "$repo/tools/localization/language.bin" "$package/Vapecord/Data/language.bin"
     Copy-OutdoorVerified $artifact "$dest/Vapecord_Public.3gx"

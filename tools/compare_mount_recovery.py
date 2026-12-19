@@ -102,6 +102,51 @@ def single_mount(rows, i, dual):
         raise ValueError(f'{item:04X} wrong final pockets or stale actors')
 
 
+def opt_in(root):
+    for i in range(4):
+        folder = root/f'azdense{i}/user/sdmc/Vapecord'
+        off = read(folder/'Pa1923.bin', 1600)
+        if any(r[0] or r[3] != off[0][3] or r[5] or r[7] or r[10] for r in off):
+            raise ValueError('Unexpected mount, transfer or save without opt-in')
+        for run, fixture in ((1924, 1184), (1925, 1199)):
+            bag, gen, records, mounts = snapshot(root/f'wallSaves/{i}/{fixture}')
+            panel, item = struct.unpack_from('<II', bag['Player 1 pockets'], 48)
+            if records or mounts or (run == 1924 and off[0][2:4] != (panel, item)):
+                raise ValueError('Unexpected fixture')
+            rows = read(folder/f'Pa{run}.bin', 1200)
+            for t, r in enumerate(rows):
+                if r[0] != 1 or r[2:4] != (panel if t < 138 else EMPTY, item if t < 398 else EMPTY):
+                    raise ValueError(f'Unexpected Display transfer at {t}')
+            if any(not r[6] or not r[7] or r[8] != item + int(run == 1925)
+                   or r[10] != 1 for r in rows[630:960]):
+                raise ValueError('Missing support or wrong mounted model')
+            if rows[960][4:6] != (8, 960) or rows[1068][4] != 1:
+                raise ValueError('Missing mount save')
+            stored, version, pieces, links = snapshot(root/f'mount{run}{i}/post')
+            child, = links
+            parent = links[child]
+            if (version != gen+1 or len(pieces) != 2 or pieces[child][0] != item
+                    or pieces[parent][0] != panel or pieces[parent][1:3] != pieces[child][1:3]):
+                raise ValueError('Wrong saved item or support')
+            expected = dict(bag)
+            for part, slots in (('pockets', ((12, EMPTY), (13, EMPTY))),
+                                ('dresser', ((parent, panel), (child, item)))):
+                key = f'Player 1 {part}'
+                data = bytearray(expected[key])
+                for slot, value in slots:
+                    struct.pack_into('<I', data, slot*4, value)
+                expected[key] = bytes(data)
+            if stored != expected:
+                raise ValueError('Unexpected inventory changes')
+            cold = read(folder/f'Pa{run+2}.bin', 1360)
+            single_mount(cold[:1100], i, dual=run == 1925)
+            if cold[1130][3] != 8 or cold[1238][3] != 1:
+                raise ValueError('Missing pickup save')
+            if snapshot(root/f'mount{run+2}{i}/post') != (bag, gen+2, {}, {}):
+                raise ValueError(f'Inventory or layout failed to round trip in {run}, profile {i}')
+    print('Four opt-out controls, eight opt-in saves and eight cold pickup saves passed')
+
+
 def compare(root):
     for i in range(4):
         folder = root/f'azdense{i}/user/sdmc/Vapecord'
@@ -120,4 +165,6 @@ def compare(root):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    compare(parser.parse_args().root)
+    parser.add_argument('--opt-in', action='store_true', help='Check R1923-27 instead')
+    args = parser.parse_args()
+    (opt_in if args.opt_in else compare)(args.root)

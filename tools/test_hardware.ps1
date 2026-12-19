@@ -16,6 +16,9 @@ function Assert-OutdoorRefusal([scriptblock]$Attempt,[string]$Expected) {
 foreach ($edition in 'Original','Welcome') {
     $id=if ($edition -eq 'Original') {'0004000000086400'} else {'0004000000198F00'}
     & $installer Package -Edition $edition -Hardware32 | Out-Null
+    $pack="$root/local/Hardware32-$edition"
+    if (!(Test-Path -LiteralPath "$pack/OutdoorWalls.flag" -PathType Leaf) -or
+        (Test-Path -LiteralPath "$pack/SD/Vapecord/OutdoorWalls.flag")) {throw 'Wall opt-in packaged incorrectly'}
     foreach ($existing in $true,$false) {
         $sd=Join-Path $base "$edition-$existing"
         $dir="$sd/luma/plugins/$id"
@@ -24,11 +27,16 @@ foreach ($edition in 'Original','Welcome') {
         $marker="$file.outdoor-sha256"
         New-Item -ItemType Directory -Path $dir,"$sd/Vapecord" | Out-Null
         Set-Content -LiteralPath "$sd/Vapecord/Outdoor-test.pending" -Value 'preserve'
-        if ($existing) {Set-Content -LiteralPath $file -Value 'previous'}
+        $walls="$sd/Vapecord/OutdoorWalls.flag"
+        if ($existing) {
+            Set-Content -LiteralPath $file -Value 'previous'
+            Set-Content -LiteralPath $walls -Value 'preserve'
+        }
         $options=@{Edition=$edition; SD=$sd; Hardware32=$true}
         & $installer Install @options | Out-Null
         & $installer Install @options | Out-Null
         & $installer Check @options | Out-Null
+        if ((Test-Path -LiteralPath $walls) -ne $existing) {throw 'Install changed wall opt-in'}
         $digest=(Get-FileHash -LiteralPath $file).Hash
         if ($existing) {
             Rename-Item -LiteralPath $prior -NewName 'previous.saved'
@@ -52,6 +60,8 @@ foreach ($edition in 'Original','Welcome') {
         if ((Get-Content -LiteralPath "$sd/Vapecord/Outdoor-test.pending") -ne 'preserve') {
             throw 'Changed companion file'
         }
+        if ((Test-Path -LiteralPath $walls) -ne $existing -or
+            ($existing -and (Get-Content -LiteralPath $walls) -ne 'preserve')) {throw 'Changed wall opt-in'}
         Write-Output "$edition prior plugin $existing passed"
     }
 }

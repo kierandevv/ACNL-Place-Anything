@@ -1,6 +1,6 @@
 # Wall mounting experiments
 
-New wall placement requires the wall trial. Current standard and Hardware32 builds can restore existing mounts. Experimental profiles use a disposable EUR Welcome amiibo 1.5 town in Azahar. Only the dedicated cold-boot profiles save. The player's inventory path remains **Pockets → furniture → Display**. Any support must be a real placed object. A mount needs a free spot, its own dresser reservation and a verified way to remove it before the support.
+Standard and Hardware32 builds check for `Vapecord/OutdoorWalls.flag` on the SD card once at startup. [Opt in](hardware.md#optional-wall-placement) to place new mounts. Existing mounts restore with or without the flag. The dedicated wall trial always enables placement. Experimental profiles use a disposable EUR Welcome amiibo 1.5 town in Azahar. Only the dedicated cold-boot profiles save. The player's inventory path remains **Pockets → furniture → Display**. Any support must be a real placed object. A mount needs a free spot, its own dresser reservation and a verified way to remove it before the support.
 
 Build with `./build.ps1 -WallTrial` for a separate `local/WallTrial.3gx`. Use a disposable offline Azahar profile with a copy of both the town and its matching Outdoor files. Keep your normal plugin and save together in their original profile. To stop testing, return to that profile. Avoid older builds that lack mount recovery. Back up the town, both layout slots and pending file together before switching.
 
@@ -8,9 +8,15 @@ See [dense panel layouts](panel-density.md) for the separate 32-actor allocator 
 
 ## Recovering saved wall items
 
-If you switch from a wall trial to the current standard or Hardware32 build, approach the panel and wait for the mounted item to appear. Press **Y** once to recover the mount, then again to recover the panel. After pickup, placing the wall item back onto a panel requires a wall trial. A dual-use item can still be displayed on the floor where normally supported. Keep a separate backup before testing. Do not transfer an experimental save to a console for these checks.
+If you switch from a wall trial to the current standard or Hardware32 build, approach the panel and wait for the mounted item to appear. Press **Y** once to recover the mount, then again to recover the panel. After pickup, placing the wall item back onto a panel requires the flag or the dedicated trial. A dual-use item can still be displayed on the floor where normally supported. Keep a separate backup before testing. Do not transfer an experimental save to a console for these checks.
 
 Previously the panel restored without its lamp. The hidden record still owned the attachment slot, so Y could recover neither piece. The restore path now accepts a saved wall model only with an existing matching support, correct orientation and valid footprint. It keeps the pocket ID, dresser reservation, power, attachment offsets and wall interaction clips. The existing actor and memory limits still apply. A distant panel can appear before its attachment. No save format change or second model pool is required.
+
+### Startup flag and saved inventory
+
+R1923–27 used four isolated EUR Welcome amiibo 1.5 Azahar profiles with Hardware32 diagnostics at cap 16. Four controls without the flag displayed a panel, cancelled the second selection and kept the wall item. With the flag present, four wall-only items and four dual-use items mounted through Display across both support widths. The panel left pocket 12 at update 138 and the item left pocket 13 at 398. Dual-use models displayed the wall variant and stored the original pocket ID.
+
+All eight saves retained the linked dresser reservations. After removing the flag and restarting, Y returned the mounted item first and the panel second. Another Save and Quit restored the original inventory bytes with an empty layout in all eight cases. Run `python tools/compare_mount_recovery.py local --opt-in` with the private traces and snapshots to check both saves. The installer and rollback checks covered both European packages with and without a prior plugin. Console memory and scripted movement remain open.
 
 ### Switching builds in Azahar
 

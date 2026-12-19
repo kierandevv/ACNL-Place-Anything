@@ -1368,12 +1368,12 @@ outdoor::WallMount mountFor(const u32* item) {
     const auto param=parameters(item);
     return param ? outdoor::wallMount(param[25]>>4,param[23]&15) : outdoor::WallMount{};
 }
-// A saved mount must remain usable and removable after switching builds.
-// The trial flag gates only new wall placements from pockets.
+// Restoring an existing mount is always allowed. New mounts require
+// the dedicated trial or an explicit opt-in at startup.
 #ifdef OUTDOOR_WALL_TRIAL
 constexpr bool placeMounts=true;
 #else
-constexpr bool placeMounts=false;
+bool placeMounts=false;
 #endif
 Event eligible(const u32* item,u8* shape=nullptr,bool allowMount=placeMounts) {
     if (!item || !outdoor::placeableId(*item&0xffff)) return Invalid;
@@ -4022,7 +4022,6 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     if (actor && param && outdoor::family(param[17])==outdoor::Family::Instrument)
         for (unsigned i=0;i<effectsData::instrumentCount;++i)
             if (effectsData::instruments[i].item==u16(request.item)) instrumentQueue|=1u<<i;
-#ifdef OUTDOOR_WALL_TRIAL
     if (actor && param && request.layer && request.type) {
         const auto mount=outdoor::wallMount(param[25]>>4,param[23]&15);
         if (mount.panel) {
@@ -4030,7 +4029,6 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
             *reinterpret_cast<float*>(actor+0x618)+=mount.forward;
         }
     }
-#endif
     if (!actor) previews.release(index);
     else if (param && param[17]==7 && !request.type && (param[25]>>4)<4) {
         // Seed the native switch before the first stationary update. A late
@@ -4331,17 +4329,17 @@ Event preview(u32 owner) {
     if (!(ground>=0 && ground<=248) || ground!=u8(ground)) return Blocked;
     const int base=previews.cells.slotAt(pos.x,pos.z);
     u8 support=0;
-#ifdef OUTDOOR_WALL_TRIAL
     // Only the request uses the wall model. The loan still owns selected.
-    const u32 model=base<0 ? selected : outdoor::panelModel(selected,u16(requests[base].item));
-    if (model!=selected) {
-        if (eligible(&model,&shape)!=Listed) return Invalid;
-        item=&model;
+    const u32 model=placeMounts && base>=0 ? outdoor::panelModel(selected,u16(requests[base].item)) : selected;
+    if (placeMounts) {
+        if (model!=selected) {
+            if (eligible(&model,&shape)!=Listed) return Invalid;
+            item=&model;
+        }
+        const auto mount=mountFor(item);
+        if (mount.panel && (base<0 || !mount.fits(u16(requests[base].item),
+                requests[base].rotation,pos.rotation))) return Blocked;
     }
-    const auto mount=mountFor(item);
-    if (mount.panel && (base<0 || !mount.fits(u16(requests[base].item),
-            requests[base].rotation,pos.rotation))) return Blocked;
-#endif
     if (base>=0) {
         const auto nBase=recordIndex[base];
         if (layout.pieces[nBase].height!=ground || !canSupport(base,item)) return Blocked;
@@ -4401,6 +4399,9 @@ void PrepareOutdoorMemory() {
 void AddOutdoor(PluginMenu* menu) {
     menu->Callback(report);
     const bool accepted=memoryReady && profile() && outdoor::budgetReady(matches);
+#ifndef OUTDOOR_WALL_TRIAL
+    placeMounts=accepted && File::Exists("E:/Vapecord/OutdoorWalls.flag")==1;
+#endif
 #if defined(OUTDOOR_HARDWARE) || defined(OUTDOOR_CAPACITY_TRIAL) || defined(OUTDOOR_POOL_TRIAL)
 #ifdef OUTDOOR_CAPACITY_TRIAL
     actorLimit=16;
@@ -4427,10 +4428,10 @@ void AddOutdoor(PluginMenu* menu) {
     constexpr auto prefix="Outdoor HW1";
 #endif
     const auto& first=failures.entries[0];
-    auto line=Utils::Format("%s | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
+    auto line=Utils::Format("%s | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X | walls %u\n",
         prefix,u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
         newer ? "New" : "Old",actorLimit,edition.audio,edition.stats,edition.late,
-        unsigned(memoryReady),unsigned(accepted),first.site,first.expected,first.observed);
+        unsigned(memoryReady),unsigned(accepted),first.site,first.expected,first.observed,unsigned(placeMounts));
     for (unsigned i=1;i<failures.count;++i) {
         const auto& miss=failures.entries[i];
         line+=Utils::Format("Outdoor guard %u | mismatch %08X expected %08X read %08X\n",

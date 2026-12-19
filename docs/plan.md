@@ -357,6 +357,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Observe [ordinary walks and compare the floor index](navigation.md#floor-index-and-ordinary-walking) with the original collision checks.
 - [x] Check [additional schedules and walking after conversations](panel-density.md#ordinary-schedules-and-conversations-beside-panels) around 16 lit panels.
 - [x] Fix [saved wall mount recovery](wall.md#recovering-saved-wall-items) in standard and Hardware32 configurations on Azahar. Verify eight dense cold saves and both support widths, including all four dual-use models.
+- [x] Make new wall placement optional at startup. Verify [eight saves and eight cold pickups](wall.md#startup-flag-and-saved-inventory) after removing the flag, including all four dual-use models. Check both European installers preserve the choice.
 - [ ] Verify scripted routes outside the ordinary walking callback and physical memory before enabling wall items by default.
 - [ ] Audit every furniture ID against its indoor behavior. Track chairs, beds, audio, clocks, lights, storage, tables and supported objects, wall-mounted pieces and special interactions separately. Verify layered placements. Require per-item evidence before claiming full coverage.
 - [ ] Port by matched functions, data and revision guards across all eight titles. Test both environments and document known conflicts for each. Keep multiplayer disabled until synchronization and unmodified clients are addressed.

@@ -4,6 +4,12 @@
 
 The [32-slot capacity trial](density.md) is for an isolated Azahar profile. The separate [Hardware32 trial](#experimental-32-piece-hardware-test) supports an explicit 32-piece override. Keep 12 on Old or 16 on New for the first physical run.
 
+### Optional wall placement
+
+The Hardware32 packages include an empty `OutdoorWalls.flag` beside the SD folder. Installing the package leaves your existing choice alone. To try new mounts, back up your town and matching layout files, power off and copy the flag to `SD:/Vapecord/OutdoorWalls.flag`. Restart and check the Outdoor HW32 line in PlaceAnything.log for `walls 1`. Only the file's presence matters. Keep the usual device limit.
+
+Place a simple panel or wide glass partition, face its front and choose **Display** on a compatible item in pockets. Press **Y** to take the mounted item before the panel. To disable new mounts, move the flag off the card with the console off and restart. Check for `walls 0`. Existing mounts remain recoverable on this build. Collect them and save before downgrading. Physical memory and scripted NPC routes still need testing.
+
 See [dense villager navigation](navigation.md) for the movement and pickup checks.
 
 ## First test on the European original
