@@ -448,13 +448,37 @@ Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-mo
 
 | Contiguous stage opening | Secondary heap |
 |---|---:|
-| Below 376 KiB | None |
+| Below 352 KiB | None |
+| 352 to under 376 KiB | 216 KiB |
 | 376 to under 392 KiB | 240 KiB |
 | 392 to under 512 KiB | 256 KiB |
 | 512 to under 552 KiB | 376 KiB |
 | At least 552 KiB | 396 KiB |
 
-For either smaller fallback, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the existing full-pool routing policy for free banks on both smaller fallbacks. Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
+For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the existing full-pool routing policy for free banks on all three smaller fallbacks. Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
+
+### Tight stage at 32 active pieces
+
+The optional 216 KiB fallback covers a stage opening from 360,448 through 385,023 bytes. It preserves the same 128 KiB reserve and 8 KiB allowance. Existing larger options still take precedence. The total model pool is 983,040 bytes when this fallback activates. Without the flag or verified allocator method the single-pool behavior is unchanged.
+
+R2600–2602 used the European Welcome amiibo 1.5 Hardware32 driver on eight private Azahar towns with 48 saved pieces, 318 building model overrides and a temporary 176 KiB native stage allocation. The measured opening was 367,776 bytes before the extra pool. R2600 used the previous thresholds with the flag enabled. R2601 added the 216 KiB option. Both routes used the same scripted villager relocation. The comparison covers the 12 turns per town at updates 1260–3539.
+
+| Measurement | R2600 | R2601 |
+|---|---:|---:|
+| Stops with 32 active | 79/96 | 96/96 |
+| First 12 records at 30 matrix updates | 94/96 | 96/96 |
+| Lowest active count on turns | 7 | 22 |
+| Updates below 16 | 387 | 0 |
+| Model refusals / resulting removals | 1,559 / 1,212 | 0 / 0 |
+| Missing matrix samples at 1 / 2 / 3 tiles | 2,359 / 3,998 / 18,206 | 0 / 0 / 1,524 |
+
+R2602 reached all 80 alternating straight stops with the expected exact masks, 32 east and 22 west. No model refusals occurred in R2601 or R2602. The [slot checker](../tools/check_slot_wait.py) checks the complete private traces. Word 13 adds the stage fixture bit at 16, native link and power error bits at 17 and 18, and secondary size in KiB at bits 22–30. The error bits check ready devices against their live supports and expected switch states. Matrix counts cannot prove screen visibility or delivered frame rate.
+
+R2603 and R2604 did not open the save menu. The private input driver supplied a pad event but VapeCord reads Start directly. R2605 also supplied the simulated key to the private controller reader. That reader was restored after compilation. The test switched the tabletop device at record 4, picked up one cushion and used native Save and Continue. R2606 started fresh emulator processes from the eight saved towns without issuing new interactions. All 48 pre-save and Continue crossings and 24 cold crossings matched expected records, links and power. The picked-up cushion stayed in the pocket. Both layout copies, pending journal, native checksums and inventories passed. The smallest sampled stage opening on these crossings was 146,336 bytes. Run `python tools/check_continue_walk.py local --tight` for the save and restart checks.
+
+The temporary allocation and test input are absent from packaged plugins. Physical 3DS testing is still needed. Keep the flag optional. The result does not change the single-pool dips on dense routes.
+
+### Earlier fallback measurements
 
 The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.
 

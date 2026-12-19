@@ -47,7 +47,11 @@ int main() {
     assert(extraBudget(32,minModels,reserve)==secondaryBytes);
     constexpr auto fallback=fallbackBytes+secondaryReserve+poolAllowance;
     constexpr auto small=smallFallbackBytes+secondaryReserve+poolAllowance;
-    assert(!extraBudget(32,maxModels,small-1));
+    constexpr auto tight=tightFallbackBytes+secondaryReserve+poolAllowance;
+    assert(!extraBudget(32,maxModels,tight-1));
+    assert(!extraBudget(32,maxModels-8192,tight));
+    assert(extraBudget(32,maxModels,tight)==tightFallbackBytes);
+    assert(extraBudget(32,maxModels,small-1)==tightFallbackBytes);
     assert(extraBudget(32,maxModels,small)==smallFallbackBytes);
     assert(extraBudget(32,maxModels,fallback-1)==smallFallbackBytes);
     for (unsigned cap=24;cap<32;++cap)
@@ -56,7 +60,7 @@ int main() {
         const auto bytes=extraBudget(32,maxModels,opening);
         assert(bytes==smallFallbackBytes && opening-bytes>=secondaryReserve+poolAllowance);
     }
-    for (auto bytes : {smallFallbackBytes,fallbackBytes}) {
+    for (auto bytes : {tightFallbackBytes,smallFallbackBytes,fallbackBytes}) {
         unsigned probes=0;
         auto crowded=[&](){ ++probes; return true; };
         assert(needsExtra(bytes,modelBytes-1,crowded));

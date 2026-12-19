@@ -1,6 +1,6 @@
 import unittest
 
-from check_slot_wait import (Queue, check_delay, checked_request, close_windows,
+from check_slot_wait import (Queue, check_delay, check_tight_pool, checked_request, close_windows,
                              first_retry_difference, gap_phase, percentile, pressure_streaks)
 
 
@@ -81,6 +81,19 @@ class SlotWait(unittest.TestCase):
             bad = row.copy()
             bad[index] = value
             self.assertEqual(checked_request(old, bad, records), bad[10])
+
+    def test_small_stage_fallback(self):
+        def row(flags=0, stage=367776):
+            return (0,)*12 + (stage, flags, 0, 0)
+
+        prefix = [row()]*3 + [row(1 << 16)]
+        flags = (216 << 22) | (1 << 20) | (1 << 16)
+        active = row(flags, 131072)
+        self.assertEqual(check_tight_pool(prefix + [active], 216)[-1][13], 0)
+        for bad in (row(flags, 131071), row(flags | (1 << 17)), row(flags | (1 << 18)),
+                    row(1 << 16), row(flags ^ (1 << 22))):
+            with self.assertRaises(ValueError):
+                check_tight_pool(prefix + [active, bad], 216)
 
     def test_model_pressure_runs(self):
         def row(mask, old=0, status=53):

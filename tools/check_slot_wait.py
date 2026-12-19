@@ -289,6 +289,32 @@ def check_control(root):
                 matched = False
 
 
+def check_tight_pool(rows, kib):
+    """Validate the private 176 KiB stage allocation, device flags and fallback lifetime."""
+    allocated = False
+    for t, row in enumerate(rows):
+        flags = row[13]
+        size = flags >> 22 & 511
+        if flags & 0x80060000 or bool(flags & (1 << 16)) != (t >= 3):
+            raise ValueError('Stage fixture, model, link or power mismatch')
+        if size:
+            if size != kib or not flags & (1 << 20) or row[12] < 128*1024:
+                raise ValueError('Unexpected fallback size or reserve')
+            allocated = True
+        elif allocated or flags & (3 << 20) or (t >= 3 and row[12] != 367776):
+            raise ValueError('Unexpected stage opening or lost pool')
+        ready = row[14]
+        for k in range(4, 12):
+            if ready >> k & 1 and not ready >> ((k-4)//2) & 1:
+                raise ValueError('Ready child without ready support')
+        if kib and row[10] & 255 == 53:
+            raise ValueError('Model refusal with tight fallback')
+    if allocated != bool(kib):
+        raise ValueError('Missing fallback')
+    # Leave the player and visitor counters for the common route checks.
+    return [r[:13] + (r[13] & 65535,) + r[14:] for r in rows]
+
+
 def straight(root, run):
     gaps = Counter()
     low = stops = 0
@@ -298,6 +324,8 @@ def straight(root, run):
         rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
         if len(rows) != 4200 or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
             raise ValueError('Straight route length or memory error')
+        if run == 2602:
+            rows = check_tight_pool(rows, 216)
         for t, row in enumerate(rows):
             leg, tick = divmod(t, 420)
             east = (mode+leg) % 2 == 0
@@ -326,6 +354,8 @@ def straight(root, run):
                 if not reached or live != expected or ready != expected:
                     raise ValueError(f'Straight stop mismatch {run} {lab} {t}')
                 stops += 1
+    if run == 2602 and any(gaps[d] for d in range(3)):
+        raise ValueError('Close gap on tight straight route')
     print('Straight', run, stops, minimum, low, [gaps[d] for d in range(4)])
 
 
@@ -342,6 +372,8 @@ def verify(root, run):
         if b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
             raise ValueError('Emulator memory error')
         rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
+        if run in (2600, 2601):
+            rows = check_tight_pool(rows, 216 if run == 2601 else 0)
         queue, metrics, missed = inspect(rows, mode, records, gaps)
         streaks.update(pressure_streaks(rows))
         close.update(end-start for _, start, end in close_windows(rows, records))
@@ -377,6 +409,9 @@ def verify(root, run):
               sum(t in TURN for t, _, _ in queue.transfers))
     if sum(length*n for length, n in close.items()) != sum(gaps.values()):
         raise ValueError('Missing matrix totals disagree')
+    if run == 2601 and (stops != 96 or at_limit != 96 or low or
+                        any(v for (d, phase), v in gaps.items() if d <= 2)):
+        raise ValueError('Tight pool turn regression')
     print('Longest close gap, windows over 60, excess samples', max(close, default=0),
           sum(n for length, n in close.items() if length>60),
           sum((length-60)*n for length, n in close.items() if length>60))
@@ -390,9 +425,9 @@ def verify(root, run):
 
 
 if __name__ == '__main__':
-    for run in (2598, 2599):
+    for run in (2598, 2599, 2602):
         straight(Path(sys.argv[1]), run)
     check_control(Path(sys.argv[1]))
     check_obstructed_retries(Path(sys.argv[1]))
-    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590), 2594, 2595, 2596, 2597):
+    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590), 2594, 2595, 2596, 2597, 2600, 2601):
         verify(Path(sys.argv[1]), run)

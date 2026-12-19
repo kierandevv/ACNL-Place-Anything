@@ -77,6 +77,10 @@ def check(root, run, n, lab, directional=False):
     first, back = [[r for r in g if r[3] != 0xffffffff]
                    for room, g in groupby(rows, key=lambda r: r[2]) if room == 0]
     pressure = 128 if run in (2396, 2402, 2403, 2408, 2459) else 148
+    if run == 2605:
+        pressure = 176
+        if len(back) < 1260:
+            raise ValueError('Missing Continue crossing')
     if any(r[14] != pressure*1024 for r in first[70:1260]):
         raise ValueError('Unexpected pressure fixture')
     if (any(r[3] != i or r[60] >> 31 for visit in (first, back) for i, r in enumerate(visit))
@@ -87,12 +91,35 @@ def check(root, run, n, lab, directional=False):
         raise ValueError('Incorrect restoration or transfer')
     for visit, (play, records) in enumerate(((first, original), (back, saved))):
         metrics = measure(play, n, records, directional)
-        if run in (2407, 2408, 2458, 2459):
+        if run in (2407, 2408, 2458, 2459, 2605):
             stops, pool, stage, refusals, evictions, minimum, *gaps = metrics
-            if (stops != 3 or pool != (240 if pressure == 148 else 256)
+            if (stops != 3 or pool != {128: 256, 148: 240, 176: 216}[pressure]
                     or refusals or evictions or any(gaps[:3])):
                 raise ValueError(f'Crowded fallback regression R{run} {lab} visit {visit}')
         yield [run, lab, visit]+metrics
+
+
+def cold(root, n, lab, directional=False):
+    files, inv, _, shelf = expected(root/f'open2269{lab}', n, True)
+    saved = decode(files[f'{PREFIX}-1.bin'], KEY, 1)[1]
+    check_files(root/f'mount2606{lab}/post', files, inv)
+    path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa2606.bin'
+    rows = list(ROW.iter_unpack(path.read_bytes()))
+    rooms = [room for room, _ in groupby(rows, key=lambda r: r[2])]
+    play = [r for r in rows if r[3] != 0xffffffff]
+    if (len(rows) != 3600 or rooms != [94, 99, 0]
+            or any(r[:2] != (n, i) for i, r in enumerate(rows))
+            or any(r[3] != i or r[60] >> 31 or shelf+1 in r[16:48]
+                   for i, r in enumerate(play))):
+        raise ValueError(f'Unexpected cold route {lab}')
+    for run in (2605, 2606):
+        if b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
+            raise ValueError('Emulator memory error')
+    metrics = measure(play, n, saved, directional)
+    stops, pool, stage, refusals, evictions, minimum, *gaps = metrics
+    if stops != 3 or pool != 216 or refusals or evictions or any(gaps[:3]):
+        raise ValueError(f'Cold fallback regression {lab} {metrics}')
+    return [2606, lab, 1]+metrics
 
 
 if __name__ == '__main__':
@@ -103,6 +130,10 @@ if __name__ == '__main__':
                     + (['gap4', 'gap5', 'gap3_not_ahead', 'removals'] if directional else []))
     runs = (2407, 2416, 2417, 2418, 2423, 2458, 2459) if directional else (
         2393, 2394, 2395, 2396, 2400, 2402, 2403, 2407, 2408)
+    if '--tight' in sys.argv:
+        runs = (2605,)
     for run in runs:
         for n, lab in enumerate('ABCDUVYZ'):
             writer.writerows(check(Path(sys.argv[1]), run, n, lab, directional))
+            if run == 2605:
+                writer.writerow(cold(Path(sys.argv[1]), n, lab, directional))
