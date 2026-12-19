@@ -64,12 +64,21 @@ constexpr uint32_t arenaBytes=0x82000, extraModelBytes=0x8000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
 // Optional second model heap for dense towns. The game
 // records ownership per bank, independently of the actor slot number.
-constexpr uint32_t secondaryBytes=396*1024, secondaryReserve=128*1024;
-// Leave one native request plus about 50 KiB of headroom for replacement
-// before the primary is fragmented into smaller reusable holes.
-constexpr uint32_t switchAt=144*1024;
-constexpr bool canAddModels(unsigned limit,uint32_t stage) {
-    return limit>24 && limit<=32 && stage>=secondaryBytes+secondaryReserve+8192;
+constexpr uint32_t secondaryBytes=396*1024, compactBytes=376*1024;
+constexpr uint32_t secondaryReserve=128*1024, poolAllowance=8*1024;
+constexpr uint32_t switchAt=144*1024, compactSwitch=136*1024;
+
+// Keep an extra 20 KiB in a tight stage when the primary reached its
+// maximum. A smaller primary may already be short of model memory.
+inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
+    if (limit<=24 || limit>32) return 0;
+    constexpr auto keep=secondaryReserve+poolAllowance;
+    if (primary==maxModels && stage<secondaryBytes+keep+(secondaryBytes-compactBytes))
+        return stage>=compactBytes+keep ? compactBytes : 0;
+    return stage>=secondaryBytes+keep ? secondaryBytes : 0;
+}
+constexpr uint32_t switchThreshold(uint32_t bytes) {
+    return bytes==compactBytes ? compactSwitch : switchAt;
 }
 
 // BankTable<FtrModelBank,50>::IsAllocated reads the bitmap at +0x3f4.
@@ -95,7 +104,8 @@ uint32_t verifiedBitmap(unsigned late,Match match) {
 
 struct ModelRouting {
     uint32_t extra=0;
-    bool secondary=false;
+    bool secondary=false,compact=false;
+    uint32_t bytes() const { return compact ? compactBytes : secondaryBytes; }
     uint8_t previous[(nativeSlots+7)/8]{};
 
     // Compare the last admission snapshot with the current bitmap.
@@ -118,7 +128,8 @@ struct ModelRouting {
         if (!occupied && mainBytes>=modelBytes) return false;
         if (mainBytes<modelBytes && extraBytes>=modelBytes) return true;
         if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
-        return preferExtra || (mainBytes<switchAt && extraBytes>=switchAt);
+        const auto threshold=switchThreshold(bytes());
+        return preferExtra || (mainBytes<threshold && extraBytes>=threshold);
     }
 
     // Validate all pointers and the complete bitmap count before writing.
@@ -222,12 +233,13 @@ struct ModelArena {
 // plus space for holes and the free tail, even at maximum occupancy.
 constexpr uint32_t graphicsSlot[2]={20500,5500};
 constexpr uint32_t graphicsBytes[2]={168*1024,168*1024};
-// Only the emulator pool trial may take a larger child. Check each
-// physical area separately and leave space for later town resources.
-constexpr uint32_t denseGraphics=256*1024, graphicsReserve=384*1024;
-constexpr uint32_t trialGraphics(unsigned limit,unsigned area,uint32_t block) {
-    return limit>24 && limit<=32 && block>=denseGraphics+graphicsReserve+4096
-        ? denseGraphics : graphicsBytes[area];
+// Check each parent separately. Only the dedicated emulator trial uses
+// the 256 KiB tier. Hardware32 can take a smaller fragmentation allowance.
+constexpr uint32_t denseGraphics=256*1024, balancedGraphics=192*1024, graphicsReserve=384*1024;
+constexpr uint32_t trialGraphics(unsigned limit,unsigned area,uint32_t block,bool emulatorTrial=true) {
+    return limit>24 && limit<=32 &&
+           block>=(emulatorTrial ? denseGraphics : balancedGraphics)+graphicsReserve+4096
+        ? (emulatorTrial ? denseGraphics : balancedGraphics) : graphicsBytes[area];
 }
 // A 1,000-byte native descriptor heap budgets 15 blocks. Under arbitrary
 // pickup order, each live block can have a gap before it plus one tail.
@@ -296,7 +308,7 @@ constexpr unsigned graphicsArea(unsigned bank,unsigned channel) {
     return (bank&1)^channel;
 }
 struct GraphicsArena {
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
     uint32_t bytes=0;
 #endif
     uint32_t heap=0,parent=0;

@@ -780,6 +780,9 @@ bool makeBank(u32 alloc,u32 size,u32 parent,u32 name,u32 direction,u32 locked) {
 }
 // These two calls immediately follow makeBank in the same native loop.
 // The last model attach ends arena.building before either graphics call.
+#ifdef OUTDOOR_HARDWARE32
+u32 poolMethod=0;
+#endif
 template<unsigned channel>
 u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
     const auto create=reinterpret_cast<u32(*)(u32,u32,u32,u32,u32)>(0x566698);
@@ -794,11 +797,16 @@ u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
     if (!bank && meta!=stage && !matches(0x952CA8,meta))
         return 0;
     auto bytes=outdoor::graphicsBytes[area];
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
     if (!bank) {
-        if (actorLimit>24 && matches(parent,0x906014)) {
+        if (poolMethod && actorLimit>24 && matches(parent,0x906014)) {
+#ifdef OUTDOOR_POOL_TRIAL
+            constexpr bool emulatorTrial=true;
+#else
+            constexpr bool emulatorTrial=false;
+#endif
             const auto largest=reinterpret_cast<u32(*)(u32,int)>(gameSite(0x74FB2C));
-            bytes=outdoor::trialGraphics(actorLimit,area,largest(parent,outdoor::graphicsAlignment));
+            bytes=outdoor::trialGraphics(actorLimit,area,largest(parent,outdoor::graphicsAlignment),emulatorTrial);
         }
         g.bytes=bytes;
     }
@@ -810,7 +818,7 @@ u32 makeGraphics(u32 size,u32 name,u32 parent,u32 metadata,u32 stage) {
 }
 bool graphicsSpace(unsigned channel,u32& bytes) {
     const auto& g=graphics[channel];
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
     const auto bytesExpected=g.bytes;
 #else
     const auto bytesExpected=outdoor::graphicsBytes[channel];
@@ -833,7 +841,6 @@ bool initWork(u32 p,unsigned count) {
 }
 #ifdef OUTDOOR_HARDWARE32
 outdoor::ModelRouting routing{};
-u32 poolMethod=0;
 #endif
 bool finishBanks(u32 mgr) {
     // The native finalizer skips the stage free when the buffer is null.
@@ -3891,8 +3898,11 @@ void expandModelPool(u32 mgr) {
 // borrow part of that space when a settled request nears the reserve.
 bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage) {
     using namespace outdoor;
-    if (!poolMethod || !arena.structureParent || (!routing.extra && (pending || models>=switchAt ||
-        !canAddModels(actorLimit,stage)))) return true;
+    if (!poolMethod || !arena.structureParent) return true;
+    // Select only on creation. Stage space drops after the allocation.
+    const auto bytes=routing.extra ? routing.bytes() :
+        extraBudget(actorLimit,modelPoolBytes.load(),stage);
+    if (!routing.extra && (pending || !bytes || models>=switchThreshold(bytes))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
     if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
         !matches(modelTable+8,poolMethod)) return false;
@@ -3906,22 +3916,23 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
                            bits,bank)) return false;
         u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
         const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
-        if (!create(u32(temp),secondaryBytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])
+        if (!create(u32(temp),bytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])
             return true;
         const u32 next=temp[1];
         stage=largestBlock(arena.parent);
-        if (!matches(next,expHeapType) || !matches(next+32,secondaryBytes) ||
+        if (!matches(next,expHeapType) || !matches(next+32,bytes) ||
             !matches(next+36,arena.parent) || !matches(next+usedCountOffset,0) ||
             stage<secondaryReserve) {
             reinterpret_cast<void(*)(u32)>(0x55DE3C)(next);
             return true;
         }
-        selectSmallestFit(actorLimit,secondaryBytes,secondaryBytes,expHeapType,0,
+        selectSmallestFit(actorLimit,bytes,bytes,expHeapType,0,
                           *reinterpret_cast<u8*>(next+modeOffset));
         routing.extra=next;
-        modelPoolBytes+=secondaryBytes;
+        routing.compact=bytes==compactBytes;
+        modelPoolBytes+=bytes;
     }
-    if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,secondaryBytes) ||
+    if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||
         !matches(routing.extra+36,arena.parent)) return false;
     const auto available=largestBlock(routing.extra);
     routing.secondary=routing.choose(occupied,pending,models,available,routing.reuse(bits,bank));

@@ -2,6 +2,8 @@
 
 EUR Welcome amiibo 1.5 on muted, offline Azahar with the Old 3DS setting. The original measurements used this profile. The hardware build also offers a provisional original European game profile. [Raw sample summary](graphics.csv) · [Optimisation plan](optimisation.md)
 
+The [opt-in Hardware32 replacement trials](panel-density.md#balancing-stage-and-graphics-memory) now allow 192 KiB per area above cap 24 on verified profiles with sufficient parent space. The default build and the measurements below retain 168 KiB per area.
+
 ## Decision
 
 Pool the available space by physical memory area. Keep individual graphics allocations, materials, model instances and cleanup independent. Native animation, texture quality, lighting and audio settings are unchanged. Leave the resident file and the 24 active slots unchanged.

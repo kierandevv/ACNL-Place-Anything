@@ -40,9 +40,15 @@ int main() {
     }
     // A density trial may borrow from the stage only after the primary
     // has moved out. Keep the original admission margin and a page buffer.
-    constexpr auto reserve=secondaryBytes+secondaryReserve+8192;
-    assert(!canAddModels(24,reserve) && !canAddModels(33,reserve));
-    assert(!canAddModels(32,reserve-1) && canAddModels(32,reserve));
+    constexpr auto reserve=secondaryBytes+secondaryReserve+poolAllowance;
+    constexpr auto delta=secondaryBytes-compactBytes;
+    assert(!extraBudget(24,maxModels,reserve) && !extraBudget(33,maxModels,reserve));
+    assert(!extraBudget(32,minModels,reserve-1));
+    assert(extraBudget(32,minModels,reserve)==secondaryBytes);
+    assert(!extraBudget(32,maxModels,reserve-delta-1));
+    assert(extraBudget(25,maxModels,reserve-delta)==compactBytes);
+    assert(extraBudget(32,maxModels,reserve+delta-1)==compactBytes);
+    assert(extraBudget(32,maxModels,reserve+delta)==secondaryBytes);
     {
         constexpr uint32_t main=100, extra=200;
         uint32_t banks[nativeSlots]{};
@@ -56,6 +62,12 @@ int main() {
         assert(!route.valid(main,nativeSlots,0,bits,bank));
         banks[1]=main;
         route.extra=extra;
+        route.compact=true;
+        assert(route.bytes()==compactBytes);
+        assert(!route.choose(21,0,compactSwitch,compactBytes,false));
+        assert(route.choose(21,0,compactSwitch-1,compactBytes,false));
+        assert(route.choose(21,0,compactSwitch,compactBytes,true));
+        route.compact=false;
         assert(!route.choose(21,0,switchAt,secondaryBytes,route.secondary));
         assert(route.choose(21,0,switchAt-1,secondaryBytes,route.secondary));
         assert(!route.choose(21,1,0,secondaryBytes,route.secondary));
@@ -215,6 +227,11 @@ int main() {
     assert(!roomForGraphics(previewSlots,~0u,~0u));
     constexpr auto minimum=denseGraphics+graphicsReserve+4096;
     for (unsigned channel:{0u,1u}) {
+        constexpr auto balanced=balancedGraphics+graphicsReserve+4096;
+        assert(trialGraphics(24,channel,minimum,false)==graphicsBytes[channel]);
+        assert(trialGraphics(32,channel,balanced-1,false)==graphicsBytes[channel]);
+        assert(trialGraphics(32,channel,balanced,false)==balancedGraphics);
+        assert(trialGraphics(32,channel,minimum,false)==balancedGraphics);
         assert(trialGraphics(24,channel,minimum)==graphicsBytes[channel]);
         assert(trialGraphics(32,channel,minimum-1)==graphicsBytes[channel]);
         assert(trialGraphics(32,channel,minimum)==denseGraphics);

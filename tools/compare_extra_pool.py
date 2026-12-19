@@ -12,7 +12,7 @@ EXTRA = 396 * 1024
 RESERVE = 128 * 1024
 
 
-def check(rows, run):
+def check(rows, run, extra=EXTRA, *, initial_pairs=16):
     enabled = run in (1965, 1966, 1967)
     doors = run == 1966
     cap = 16 if run == 1969 else 32
@@ -23,7 +23,7 @@ def check(rows, run):
         if r[4] > cap or r[14].bit_count() > cap:
             raise ValueError(f'Actor limit exceeded at {t}')
         if r[10]:
-            if not enabled or r[9] != PRIMARY + EXTRA or r[11] < RESERVE:
+            if not enabled or r[9] != PRIMARY + extra or r[11] < RESERVE:
                 raise ValueError(f'Unexpected allocation or stage pressure at {t}')
         elif r[15] or r[9] > PRIMARY:
             raise ValueError(f'Unowned second heap at {t}')
@@ -34,7 +34,9 @@ def check(rows, run):
         if not doors and r[12:14] != (1328, 976):
             raise ValueError(f'Wrong return position at {t}')
         if enabled:
-            if r[4:7] != (32, 16, 16) or r[14] != 0xffffffff or not r[10]:
+            pairs = initial_pairs if n == 0 else 16
+            if (r[4:7] != (2*pairs, pairs, pairs) or
+                    r[14] != (1 << (2*pairs))-1 or not r[10]):
                 raise ValueError(f'Incomplete dense layout at {t}')
         elif cap == 32:
             if r[4:7] != (24, 12, 12) or r[7] >= 96000 or r[9] != PRIMARY:
@@ -52,7 +54,7 @@ def check(rows, run):
     return min((r[11] for r in rows if r[10]), default=None)
 
 
-def check_building_run(root, profile, run, start, post):
+def check_building_run(root, profile, run, start, post, advances=None):
     log = (root/f'wall{run}{profile}.log').read_text(errors='replace')
     prefix = 'LayeredFS replacement file in use for /Strc/'
     paths = {line.split(prefix, 1)[1] for line in log.splitlines() if prefix in line}
@@ -62,7 +64,8 @@ def check_building_run(root, profile, run, start, post):
     saved = (post/'garden_plus.dat').read_bytes()
     # Native startup writes even without Save and Quit. These fixtures
     # advance once on opening, twice with a save and again on cold boot.
-    advances = (1, 1, 2, 3)[run-1970]
+    if advances is None:
+        advances = (1, 1, 2, 3)[run-1970]
     if int.from_bytes(saved[:4], 'little') != int.from_bytes(seed[:4], 'little') + advances:
         raise ValueError('Unexpected native save counter')
     records = saved[0x4be88:0x4bf50]

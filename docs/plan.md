@@ -10,6 +10,12 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 
 See the [optimisation plan and measurements](optimisation.md) for memory, frame time and active furniture limits.
 
+## How close is outdoor furniture to indoor behavior?
+
+On EUR Welcome amiibo 1.5 in Azahar, we have indoor comparisons for Display and pickup on [1,654 floor models](floor-sweep.md#complete-floor-display-and-pickup-comparison) and reach and pickup on [119 wall models](wall.md#indoor-interaction-baseline). New wall placement requires the optional setting. [442 tabletop items](tabletop-audit.md) passed growth and pickup on a ranch table. They overlap the floor catalogue. The tests span multiple builds.
+
+These counts describe the actions tested. The floor sweep found the player returned to idle two or three updates later outdoors, also seen when closing ordinary pockets. Check [the behavior checklist](parity.md) for separate requirements such as precise contact during movement, audio mixing and light spill, combined supports, customizations, service dialogue and persistent rewards. Keep physical tests and other executable profiles separate from the European emulator results.
+
 ## Release readiness
 
 A release remains blocked while any required edition lacks a verified executable profile, a supported item can lose data, or hardware and interaction checks remain open. Keep private dumps, saves, recordings and diagnostic builds out of Git. Keep multiplayer off and test both with and without the optional VapeCord Move Furniture feature.
@@ -147,6 +153,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Test [three developed layouts](developed.md) with custom building models, both save options and cold reloads. Reserve space for the observed native town actor.
 - [x] Verify [optional Hardware32 model memory](panel-density.md#hardware32-with-regular-graphics-sizes) on Azahar without increasing graphics heaps. Validate all bank owners before allocation, compare flag off and on, test failed method checks, low caps, streaming, 12 house returns and four cold saves.
 - [x] Test [extra model memory and custom buildings](developed.md#extra-model-pool-with-custom-buildings) across three layouts and both emulated console types. Check 18 house returns, six cold saves, 24 distance returns and the remaining stage margin.
+- [x] [Balance model and graphics space](panel-density.md#balancing-stage-and-graphics-memory) after mixed lamps ran out of graphics space. Verify 192 replacements and four saved layouts at cap 32 on Azahar.
+- [ ] Trace the [intermittent missing panel and lamp](panel-density.md#intermittent-incomplete-opening) at initial load. All 18 house exits and six subsequent cold starts loaded all 32.
 - [ ] Confirm the optional model bitmap method and stage headroom on physical European cartridges, both device types and custom building layouts. Keep this option off by default.
 - [ ] Check physical timing, unrelated towns, other model sets and live building changes before changing standard limits.
 

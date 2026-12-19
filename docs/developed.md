@@ -27,7 +27,7 @@ Run `python tools/compare_extra_pool.py local --buildings` with the private snap
 
 All six single-pool controls stopped at 24 pieces. With the extra pool all six reached 32, including 16 lit mounts. All 18 house returns, six cold starts and 24 distance returns with the flag enabled restored the full group. Each resident retained the expected inventory. The 50 normal building entries, outdoor generation, support links and saved placement records matched their starting values. The 24 logs reported 318 distinct replacement paths each and no unmapped accesses or application exceptions.
 
-The minimum sampled stage opening after allocating the extra pool was 139,424 bytes in A and B and 189,748 bytes in C. A and B had only 8,352 bytes above the 128 KiB guard at that checkpoint. C differs in layout as well as asset padding, so the gap cannot be attributed to compaction alone. These samples do not measure total free memory, unsampled loading spikes or performance on a physical console. Keep the extra pool optional.
+The [later memory balance trials](panel-density.md#balancing-stage-and-graphics-memory) repeat these checks after mixed lamp replacements. In the original trial the minimum sampled stage opening after allocating the extra pool was 139,424 bytes in A and B and 189,748 bytes in C. A and B had only 8,352 bytes above the 128 KiB guard at that checkpoint. C differs in layout as well as asset padding, so the gap cannot be attributed to compaction alone. These samples do not measure total free memory, unsampled loading spikes or performance on a physical console. Keep the extra pool optional.
 
 ## Two independent failures in C
 

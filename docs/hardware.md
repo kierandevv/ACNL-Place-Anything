@@ -46,14 +46,14 @@ A clean export of 6ef422d and a fresh local clone of the pinned VapeCord commit 
 
 ## Optional extra model memory
 
-Hardware32 can borrow **396 KiB** from the town stage for a second model pool. This is experimental. Start with a backed-up offline town and keep the default cap for your first test. No console has verified this option yet. Keep stock buildings for the first comparison.
+Hardware32 can borrow **376 or 396 KiB** from the town stage for a second model pool. With a full-size primary pool, tight stages use the smaller allocation. This is experimental. Start with a backed-up offline town and keep the default cap for your first test. No console has verified this option yet. Keep stock buildings for the first comparison.
 
 1. Follow the Hardware32 setup below. Verify the same layout first without the flag. A cap of 25–32 is required for the extra pool.
 2. Power off and copy the empty `OutdoorPool.flag` from beside the package SD folder to `SD:/Vapecord/OutdoorPool.flag`. This setting is shared between the European editions and independent of the wall placement flag.
-3. Restart. Check the newest HW32 line and the following **Outdoor extra model pool** line in `Vapecord/PlaceAnything.log`. A method of `00000000` means the extra pool is disabled for that executable. A nonzero method means the startup check passed. The game allocates the extra pool only under model pressure if there is enough contiguous memory. A **Model pool bytes** value above 761856 confirms the extra allocation.
+3. Restart. Check the newest HW32 line and the following **Outdoor extra model pool** line in `Vapecord/PlaceAnything.log`. A method of `00000000` means the extra pool is disabled for that executable. A nonzero method means the startup check passed. The game allocates the extra pool only under model pressure if there is enough contiguous memory. A **Model pool bytes** value above 761856 confirms the extra allocation. With the largest primary pool, expect 1146880 for the compact option or 1167360 for the full option.
 4. Check nearby furniture, lights and ordinary buildings after leaving and returning, then enter and leave the house several times. Record any missing pieces, slowdowns or crashes. Stop without saving if something goes wrong. Power off and remove the flag to return to one pool. The installer leaves existing flags in place.
 
-This option leaves graphics sizing, models and the save format unchanged. A dense layout can exceed the available memory after disabling the option. Collect extra pieces before intentionally reducing the cap.
+The same flag allows each 168 KiB graphics heap to grow to 192 KiB when its parent has at least 580 KiB contiguous. The model pool and graphics checks use separate memory areas. Model detail, effects and the save format are unchanged. A dense layout can exceed the available memory after disabling the option. Collect extra pieces before intentionally reducing the cap.
 
 ## Experimental 32-piece hardware test
 
