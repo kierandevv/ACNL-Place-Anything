@@ -81,3 +81,29 @@ Use `python tools/compare_table_pairs.py AUDIO ROOT A B C D U V Y Z`. Letter arg
 - Start from the right-turn R511 layout, replacing only items 3 and 8 and their backing reservations in private copies. Set turn 0 and the initial states listed in the checker. Use X 1296 or 1328 on Z 1007. Tap left at 530 and right at 960. Press Start at 1420 and confirm at 1528 on the first two boots. On the third boot use Y at 1380 instead. Capture 1,660 updates per boot.
 - R1091 uses the right item of B and a restart of V after the second save. Tap every 241 updates starting at 810 for nine taps. Record 3,060 updates.
 - The 16 words are active mask, update, pocket 12, player action, player clip, two poses, two primary cue IDs, two saved powers, two secondary cue IDs, save tick, player X and input mask. In the indoor and R1091 rows substitute actor readiness for saved power. Compare cue IDs across both handles because the pocket throw can occupy the first handle.
+
+## Cold pickups after an independent slide
+
+R2067–75 use the [two-cell slide reference](tabletop-audit.md#sliding-two-cell-furniture) on a ranch table in EUR Welcome amiibo 1.5. Each group of eight saves has two independent restarts from the same files. The first restart tests reaching across the table with Y. The second tests pulling the item back before pressing Y. Neither pickup is saved.
+
+### Test setup
+
+Use disposable copies only. On the save run the diagnostic clears the old in-memory placements, leaves existing dresser contents intact and supplies the table and then the upper item in pocket 12. This replaces a fixture item on U and V. The game handles Display, the slide and Save and Quit. On both restarts the normal layout loader runs without clearing placements or seeding pockets. The driver positions the player at X 1296 (1264 on D), Z 1007 facing north after 140 ready town updates. Timing below starts at that repositioning and does not measure the door fade.
+
+| Save and Quit | Far pickup | Pull and near pickup | Two-cell items in catalogue order |
+|---|---|---|---|
+| R2067 | R2068 | R2069 | 1–8 |
+| R2070 | R2071 | R2072 | 9–16 |
+| R2073 | R2074 | R2075 | 17–20 and controls 1–4 |
+
+Open pockets at 15 and 275, touch the item 50 updates later and confirm Display after another 55. Hold the independent grip from 540 through 619, with stick input from 567 through 575. Push on the save run. Press Start at 750 and confirm at 858 and 958. On the pickup runs press Y at 710, with the grip and reverse stick input only on the second restart.
+
+### Verification
+
+Run `python tools/check_cold_slides.py local` with the private captures. Use `mount2006{lab}/pre` for seeds, `mount{run}{lab}/post` for snapshots and `azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin` for 3,400 rows per boot in ABCDUVYZ order. Each row has 16 little-endian words covering item, tick, room, gameplay sample, buttons, pocket 12, player clip, layout generation, placement result, both actor pointers, upper XYZ, table Z and parent index.
+
+The verifier checks the previous generation, the new layout and its recovery copy against the native player checksums. It checks the two dresser reservations and all four residents' remaining inventory bytes against the prepared fixture. On restart the game writes other native data, so compare resident identity, inventories and player, building and town checksums, plus both layout slots and the pending file byte for byte. This experiment measures actor positions, attachments, input, clips and inventory. It does not capture the rendered transform, sound or power response after restart.
+
+### Results
+
+All 20 models plus four repeats passed 24 Save and Quit operations and 48 cold pickups. Each slide committed at sample 597. On restart the table actor appeared at sample 3, the upper actor at 4 with the correct far Z of 944 and the attachment index at 5. The pull moved only the upper item back to Z 976. Table Z stayed at 960. Y at 710 started clip 167 across the table or 166 on the near side at 712. Pocket 12 received the upper item at 714. Its actor disappeared at 721 and the table remained. All inventory, checksum and layout comparisons passed. No gameplay change was needed for these cases.

@@ -48,7 +48,8 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Exercise both ends of an exotic table with separate upper items, switch the TV and activate the tiger.
 - [x] Exercise independent rotation and cold boot on the flat-screen TV and Ayers Rock.
 - [x] Slide a two-cell TV, verify a blocked destination and cold boot after the slide.
-- [ ] Compare upper-item hand height, slide timing, other two-cell items and multi-table recovery with indoor behavior.
+- [x] Compare [two-cell slide timing and paths](tabletop-audit.md#sliding-two-cell-furniture) on the ranch table for all 20 models.
+- [ ] Compare hand height through the grip and slide. Check recovery on adjacent tables with multiple upper items, including a rotated support and both pickup distances.
 - [ ] Validate every seat approach and full power-state coverage.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
