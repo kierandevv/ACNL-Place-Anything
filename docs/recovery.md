@@ -181,3 +181,21 @@ Seed generations 39 and 40 with turn zero, height 112 and saved pose 1. Recomput
 Capture 4,400 rows of 64 words in Pa files. Use the eight leading fields from the adjacent-table test, followed by seven groups of item, class, native pose, saved pose, actor state, pending budget and actor XZ. Two-cell furniture can switch pivot ends on approach. During collection the driver appended these traces to R2092–94. Preserve the joined recordings privately, check both consecutive zero-based tick sequences and separate after the original 3,600 rows. Both suites passed again after separation.
 
 All 24 Save and Quit operations passed. Each of 56 placements including three repeats changed from pose 1 to 2, back to 1 on the next launch, then to 2 again. The 50 [indoor references](appliances.csv) matched transition duration in both directions. For 2C1B, 301D and 2BF4 the check covers the observed state sequence and persistence only. The metronome passes through state 1 while stopping. Each previous layout stayed intact and the updated payload changed only generation, saved pose bits and checksum. All pocket and dresser bytes stayed unchanged. These tests do not measure sound, screen contents, startup appearance before update 250 or hardware performance.
+
+## Neighbouring floor lights across restarts
+
+R2107–09 exercise the 66 non-wall class 1 light candidates from the EUR Welcome amiibo 1.5 catalogue on muted Azahar. Use `python tools/check_group_lights.py local` with the private captures. The first trial, R2106, used rows 25, 28 and 31. No actor appeared in the sixth position (45,28) across eight town copies. B also entered action 15 at 741. The recordings do not identify the obstruction or caller. Keep that trial out of the successful counts.
+
+### Setup
+
+Use eight copies of the cleared A town from the adjacent-table test. In order ABCDUVYZ, take every eighth item starting at that profile's zero-based index from the ordered list in the checker. Wrap around for six repeats. Arrange nine models at X 39, 42 and 45 on each of Z 25, 29 and 32 in row order. Give each the corresponding pocket and dresser index, turn zero and height 112. Alternate saved poses 1 and 2 by profile plus index parity. Prepare resident checksums and layout generations 39 and 40 in `litSeed{lab}`.
+
+Use the [floor pose route](#cold-starts-for-floor-appliances-and-opening-poses) with 140 updates between taps. Start from the previous save for each new boot. In Pa records, follow the eight leading fields with nine groups of item ID, native power at 834 hex, shade flag at 7A3 hex, saved power and pending restore counter. Words 53–60 contain point light enable, falloff, light XYZ, player XZ and light pointer.
+
+### What the test measures
+
+The village uses a single point light. From update 250 through 1649 the verifier checks the source against the nearest eligible switched-on piece using player position at the preceding poll. Either source is valid on a tie. Item 2A14 is switchable but excluded by the plugin's point-light rule. The check also covers the initial fade to 100 in ten steps and rejects a saved-off source during startup. It measures state flags, light placement and falloff. It cannot establish the rendered shade, brightness on scenery or physical GPU performance.
+
+R2109 A entered action 15 at 881 and returned to idle at 1174. Lamps 4–6 (zero-based) missed their changes. The rest switched normally. The verifier checks the interruption and all nine saved values separately. R2110 repeats A from the unmodified R2108 result. There is no input-owner trace for the interruption.
+
+Across 24 completed sequences, all 216 taps changed the targeted switch and shade flag at +6. Other switches retained their previous values. The nearest light check passed through every settled movement and tap, including the additional interrupted sequence. All 25 saves passed player, building and town checksums, resident inventory comparisons, previous generation checks and pending recovery comparisons.
