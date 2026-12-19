@@ -159,9 +159,22 @@ def main():
         data = args.catalog.read_bytes()
         compare.validate(compare.cases(), data)
         rows = catalog.audit(data)
-        if args.indoor:
-            check_seats(data, args.indoor.read_bytes())
         details = list(catalog.checklist(data, rows))
+        if args.indoor:
+            indoor = args.indoor.read_bytes()
+            check_seats(data, indoor)
+            supports = {r[0]: indoor[5*(int(r[0], 16)-0x2000)+3]
+                        for r in details if r[6] == 'support candidate'}
+            with (ROOT / 'docs/support-turns.csv').open(newline='') as src:
+                samples = list(csv.DictReader(src))
+            if any(supports.get(r['support']) != int(r['height']) for r in samples):
+                raise ValueError('Support or height differs from ItemIndoor')
+            expected = {(run, tick, height) for run in (2482, 2483)
+                        for tick in (566, 646) for height in set(supports.values())}
+            measured = {(int(r['run']), int(r['tick']), int(r['height'])) for r in samples}
+            if measured != expected or len(samples) != len(expected):
+                raise ValueError('Missing or repeated support height trial')
+            print(f'{len(samples)} turns across {len(set(supports.values()))} support heights verified')
         with (ROOT / 'docs/floor-catalog.csv').open(newline='') as src:
             measured = list(csv.DictReader(src))
         floor = sorted(r[0] for r in details if r[1] != 'wall')
