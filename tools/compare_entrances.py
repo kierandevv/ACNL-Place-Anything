@@ -1,4 +1,4 @@
-"""Check the isolated R1691–93 doorway trials against recorded inputs."""
+"""Check the isolated R1691–98 doorway trials against recorded inputs."""
 import argparse
 from pathlib import Path
 
@@ -15,7 +15,48 @@ def captures(root, run, ids, count):
         yield lab, rows
 
 
+def round_trip(lab, rows, room, sample=189, extra=0):
+    entry = rows[sample]
+    x, z = entry[5]*32+16, entry[6]*32+64+extra
+    if (not entry[3] & 1 or abs(value(entry[11])-x) > 1 or
+            abs(value(entry[13])-z) > 18):
+        raise ValueError(f'Missed approach in {lab}')
+    sequence = [r[2] for i, r in enumerate(rows) if not i or r[2] != rows[i-1][2]]
+    if sequence != [0, room, 0]:
+        raise ValueError(f'Wrong rooms {sequence} in {lab}')
+    exits = [r for r in rows if r[15] == 72]
+    if not exits or rows[-1][15] != 6:
+        raise ValueError(f'Missing exit or idle in {lab}')
+    for r in (exits[0], rows[-1]):
+        if abs(value(r[11])-x) > 0.1 or abs(value(r[13])-z) > 0.1:
+            raise ValueError(f'Exit off centre in {lab}')
+
+
+def check_variants(root):
+    for lab, rows in captures(root, 1695, range(8, 16), 1000):
+        if lab in ('A', 'Y'):
+            round_trip(lab, rows, 27 if lab == 'A' else 33)
+    variants = (0x51, 0x52, 0x53, 0x55, 0x56, 0x57, 0x4C, 0x4E)
+    for lab, rows in captures(root, 1696, variants, 1000):
+        if lab in 'DUV':
+            round_trip(lab, rows, 2)
+        if lab in 'YZ':
+            round_trip(lab, rows, 48 if lab == 'Y' else 50)
+            if not all(r[8] & 4 and not r[9] & 4 for r in rows[26:28]):
+                raise ValueError(f'Expected open cells before fix in {lab}')
+    variants = (0x51, 0x52, 0x53, 0x4C, 0x4D, 0x4E, 0x4C, 0x4E)
+    for lab, rows in captures(root, 1697, variants, 1000):
+        if lab in 'DUVYZ':
+            round_trip(lab, rows, rows[0][0]-0x4C+48)
+            if any(r[8] & 4 or not r[9] & 4 for r in rows[26:28]):
+                raise ValueError(f'Unprotected approach after fix in {lab}')
+    variants = (0x51, 0x52, 0x53)*2 + (0x50, 0x50)
+    for lab, rows in captures(root, 1698, variants, 1000):
+        round_trip(lab, rows, 38, sample=182, extra=0 if lab in 'YZ' else 32)
+
+
 def compare(root):
+    check_variants(root)
     blocked = placed = 0
     public = (0x50, 0x54, 0x58)
     for run, homes in [(1691, (0, 8, 9, 10, 11)), (1692, (12, 13, 14, 15, 16))]:
@@ -50,7 +91,7 @@ def compare(root):
                 raise ValueError(f'Room round trip failed in {lab}')
     if (blocked, placed) != (31, 13):
         raise ValueError(f'Unexpected counts {blocked}, {placed}')
-    print(f'{blocked} aligned refusals, {placed} placements with pickup, 4 room returns')
+    print(f'{blocked} aligned refusals, {placed} placements with pickup, 24 room returns')
 
 
 if __name__ == '__main__':

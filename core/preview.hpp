@@ -12,14 +12,16 @@ struct Structure {
 };
 static_assert(sizeof(Structure)==4,"Unexpected structure entry size");
 // Preserve the front corridor from the anchor to the exit position.
-// Home, town hall, station and Re-Tail entrances use the centre column.
+// Homes, police stations, cafe, town hall, station and Re-Tail use the centre.
 // Do not reserve a corridor for mailboxes or unrelated public works.
 inline bool houseAccess(const Structure* entries,unsigned count,int x,int z) {
     for (unsigned i=0;i<count;++i) {
         const auto& b=entries[i];
-        if (x!=b.x || z<b.z || z>b.z+2) continue;
+        if (x!=b.x || z<b.z || z>b.z+3) continue;
         const unsigned id=b.id&255;
-        if (id<4 || (id>=8 && id<=0x11) || (id>=0x50 && id<=0x58)) return true;
+        // Renovated town halls exit one tile farther south than classic.
+        if (z==b.z+3 && (id<0x51 || id>0x53)) continue;
+        if (id<4 || (id>=8 && id<=0x11) || (id>=0x4C && id<=0x58 && id!=0x4F)) return true;
     }
     return false;
 }
