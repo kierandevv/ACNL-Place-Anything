@@ -47,6 +47,20 @@ Record 16 little-endian words per update. Use support ID, running sample, pocket
 - R2049 repeated the outdoor sequence and followed the retiring actor while it owned its native slot. Move D to X 1264 for the same relative approach as indoors. In trial 7 on D, Display refused support 2E84 and kept it in pockets. The driver then substituted the rock. It landed directly on the ground and returned at 711 with clip 37. Check that refusal separately. The trace did not identify what blocked the tile.
 - R2050 repeated 2E84 on B, D, V and Z. All four paired against the original indoor reference, including D at X 1264. Across all 16 disposable boots, the saved pocket and dresser bytes and resident layout files stayed unchanged.
 
+### Turning the rock and turning the table
+
+Hold **L + A** outdoors to turn Ayers Rock on the spot. Hold **A** alone to turn the table with it. Indoors both inputs turn the loaded table. The independent outdoor control is an extra feature, so its rotation reference is the indoor table's arc.
+
+R2051–53 exercised all 35 four-cell supports on EUR Welcome amiibo in Azahar. On each support, both outdoor controls completed a right turn followed by a left turn. The player held still and the centres, attachment height, pickup clips and pickup turns matched the indoor references. The independent turn left the base stationary. During whole-table turns, the child kept its relative angle and its world yaw changed at the end. These checks cover sampled transforms and player clips. They do not measure rendered joints, audio or hardware performance.
+
+Repeat R2048 with profile D at X 1264 as in R2049. After both placements, start the two grips at updates 540 and 620. Hold for 52 updates each. Send horizontal stick +150 for the first turn and −150 for the second from +25 through +33. Keep both Y pickups. R2051 uses L + A in both scenes. R2052 repeats the outdoor sequence with A alone.
+
+- The turning actor entered phase 3 at +26. Player clip 159 began at +2, switched to 164 or 165 at +27, resumed at +51 and ended at +54. The first yaw change was at +29 and the quarter turn completed at +41. The reverse turn restored the original heading.
+- R2051 profile D trial 6 (2DEC) and Z trial 9 (29F0) retained the support in pockets until the driver substituted the rock. The rock went on the ground and used floor pickup clip 37. The recordings do not identify what prevented the placements. Check those attempts separately. R2053 repeated 2DEC on B/D and 29F0 on V/Z. All four passed. The paired checker uses D and Z for the replacements.
+- All 16 disposable boots retained the original on-disk pocket and dresser bytes and resident layouts.
+
+Run the same four-cell checker. Alongside each Pa file record an Arc file with 16 little-endian words per update. Record support item, sample, support yaw, rock yaw, relative yaw, player XYZ, action, buttons, clip, rock local XYZ, player yaw and parent index. XYZ entries are float bits. The checker validates the grip and both actor phases, requires a stable parent and compares player and actor headings through pickup. Outdoor action 196 can drive the same clips as the indoor grip actions.
+
 ## Which object gets A?
 
 R1120 reproduced an outdoor targeting bug. Put an oil lamp on the ranch dresser, safe, minifridge or kiddie stereo. Facing the front, the room opened storage or the music panel. Outside, the lamp switched off. R1121 showed that from the back the lamp did switch indoors on the ranch dresser, safe and stereo. The minifridge absorbed the rear tap without opening.

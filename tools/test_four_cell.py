@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from compare_four_cell import SPAN, verify
+from compare_four_cell import SPAN, turn_sample, verify
 
 
 def fixture():
@@ -29,6 +29,40 @@ def fixture():
 
 
 class FourCellTests(unittest.TestCase):
+    def test_turn_timing_and_reversal(self):
+        self.assertEqual(turn_sample(565), (0x10000001, 159, False, 0))
+        self.assertEqual(turn_sample(566), (0x10000001, 159, True, 0))
+        self.assertEqual(turn_sample(574), (1, 164, True, 8190))
+        self.assertEqual(turn_sample(581), (1, 164, False, 16384))
+        self.assertEqual(turn_sample(654), (1, 165, True, 8194))
+        self.assertEqual(turn_sample(661), (1, 165, False, 0))
+        self.assertEqual(turn_sample(674), (0, 12, False, 0))
+
+    def test_independent_turn_requires_stationary_support(self):
+        rows = fixture()
+        angles = [(0,)*16]*SPAN
+        for t in range(520, 710):
+            held, clip, moving, yaw = turn_sample(t)
+            held |= 512 if held else 0
+            r = list(rows[t])
+            r[3:5] = held, clip
+            r[6] = 2+int(moving)
+            r[15] = 32768
+            rows[t] = tuple(r)
+            angles[t] = struct.unpack('<16I', struct.pack(
+                '<5I3f3I3f2I', r[0], t, 0, yaw, yaw, 1296, 112, 1007,
+                196, held, clip, 0, 24, 0, 32768, 0))
+        args = rows, 0x29f0, (1312, 112, 960), 24
+        verify(*args, angles=angles, independent=True, modifier=True)
+        for field in (2, 3, 4, 5, 11, 15):
+            with self.subTest(field=field):
+                changed = angles.copy()
+                row = list(changed[574])
+                row[field] ^= 1
+                changed[574] = tuple(row)
+                with self.assertRaises(ValueError):
+                    verify(*args, angles=changed, independent=True, modifier=True)
+
     def test_pickup_and_attachment(self):
         rows = fixture()
         args = 0x29f0, (1312, 112, 960), 24
