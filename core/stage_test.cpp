@@ -19,6 +19,25 @@ int main() {
         mode=2;
         assert(!selectSmallestFit(32,bytes,bytes,expHeapType,0,mode) && mode==2);
     }
+    for (unsigned shift:{0u,40u}) {
+        const auto entry=bitmapMethod+shift;
+        constexpr uint32_t code[]={0xe3510032,0xe2800ffd,0x23a00000,0x2a000003,
+            0xe7d001a1,0xe2011007,0xe1a00130,0xe2000001,0xe12fff1e};
+        unsigned fault=0;
+        auto match=[&](uint32_t addr,uint32_t value) {
+            if (addr==fault) return false;
+            if (addr==modelTable+8) return value==entry;
+            return addr>=entry && addr-entry<sizeof(code) && !(addr&3) &&
+                   value==code[(addr-entry)/4];
+        };
+        assert(verifiedBitmap(40,match)==entry);
+        assert(verifiedBitmap(0,match)==(shift?0:entry));
+        assert(!verifiedBitmap(4,match));
+        fault=modelTable+8;
+        assert(!verifiedBitmap(40,match));
+        for (fault=entry;fault<entry+sizeof(code);fault+=4)
+            assert(!verifiedBitmap(40,match));
+    }
     // A density trial may borrow from the stage only after the primary
     // has moved out. Keep the original admission margin and a page buffer.
     constexpr auto reserve=secondaryBytes+secondaryReserve+8192;
@@ -31,6 +50,11 @@ int main() {
         auto bank=[&](unsigned i)->uint32_t& { return banks[i]; };
         for (auto& b:banks) b=main;
         ModelRouting route{};
+        assert(route.valid(main,nativeSlots,0,bits,bank));
+        assert(!route.route(main,nativeSlots,0,bits,bank));
+        banks[1]=extra;
+        assert(!route.valid(main,nativeSlots,0,bits,bank));
+        banks[1]=main;
         route.extra=extra;
         assert(!route.choose(21,0,switchAt,secondaryBytes,route.secondary));
         assert(route.choose(21,0,switchAt-1,secondaryBytes,route.secondary));

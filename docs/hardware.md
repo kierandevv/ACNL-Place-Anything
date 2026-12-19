@@ -44,6 +44,17 @@ After building Hardware32 run `./tools/test_hardware.ps1` in PowerShell 7. It pa
 
 A clean export of 6ef422d and a fresh local clone of the pinned VapeCord commit reproduced both existing plugin files byte for byte. SHA-256 for the standard Azahar build was `D210B4750FD8ED54AC54E7289466006E6256A35416D0A96EBC8E83F7CB10DCFE`. Hardware32 was `C6CBC6A5BDD1C4ED88FC8474F5FF36DBD225910017423E85AB310115FE93C485`. This comparison used the same Windows toolchain for both builds.
 
+## Optional extra model memory
+
+Hardware32 can borrow **396 KiB** from the town stage for a second model pool. This is experimental. Start with a backed-up offline town and keep the default cap for your first test. No console has verified this option yet. Keep stock buildings for the first comparison.
+
+1. Follow the Hardware32 setup below. Verify the same layout first without the flag. A cap of 25–32 is required for the extra pool.
+2. Power off and copy the empty `OutdoorPool.flag` from beside the package SD folder to `SD:/Vapecord/OutdoorPool.flag`. This setting is shared between the European editions and independent of the wall placement flag.
+3. Restart. Check the newest HW32 line and the following **Outdoor extra model pool** line in `Vapecord/PlaceAnything.log`. A method of `00000000` means the extra pool is disabled for that executable. A nonzero method means the startup check passed. The game allocates the extra pool only under model pressure if there is enough contiguous memory. A **Model pool bytes** value above 761856 confirms the extra allocation.
+4. Check nearby furniture, lights and ordinary buildings after leaving and returning, then enter and leave the house several times. Record any missing pieces, slowdowns or crashes. Stop without saving if something goes wrong. Power off and remove the flag to return to one pool. The installer leaves existing flags in place.
+
+This option leaves graphics sizing, models and the save format unchanged. A dense layout can exceed the available memory after disabling the option. Collect extra pieces before intentionally reducing the cap.
+
 ## Experimental 32-piece hardware test
 
 Use **Hardware32** only on a backed-up offline town. The [stress test](hardware32.md) covers EUR Welcome amiibo on Azahar. Physical performance and the original European executable remain unverified. The standard Hardware package retains its previous memory layout and maximum of 24. Do not combine plugins.

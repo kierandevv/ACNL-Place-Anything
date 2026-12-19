@@ -7,6 +7,23 @@ import verify
 
 
 class ProfileTests(unittest.TestCase):
+    def test_optional_pool(self):
+        for address in (0x82D144, 0x82D16C, 0x82D148):
+            code = list(verify.BITMAP_WORDS)
+
+            def words(site, count=1):
+                if site == 0x8F90B0:
+                    return (address,)
+                self.assertEqual(site, address)
+                return tuple(code[:count])
+
+            self.assertEqual(verify.bitmap_method(words, False), address if address == 0x82D144 else 0)
+            self.assertEqual(verify.bitmap_method(words, True), address if address != 0x82D148 else 0)
+            for i in range(len(code)):
+                code[i] ^= 1
+                self.assertEqual(verify.bitmap_method(words, True), 0)
+                code[i] ^= 1
+
     def test_original_cartridge_call(self):
         # New 3DS EUR 00086400, shifts 0/40/40, observed on two boots.
         self.assertEqual(verify.translate(0x58CEFC, 0xEB049E25, 0, 40),

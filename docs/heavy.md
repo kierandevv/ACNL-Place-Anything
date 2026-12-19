@@ -2,6 +2,8 @@
 
 [Developed towns and cold saves](developed.md) · [Measurements](heavy.csv) · [Hardware setup](hardware.md#experimental-32-piece-hardware-test) · [Earlier allocation results](hardware32.md#fragmentation-follow-up)
 
+The [optional second model pool](panel-density.md#hardware32-with-regular-graphics-sizes) can add 396 KiB after this primary pool has moved into structure memory. The measurements below use only the primary pool.
+
 Hardware32 at a configured limit of 25–32 can now use a **640–744 KiB model pool** when the town has sufficient space. The previous 536 KiB pool could fit 23 of 32 items with seven fans and 21 with eight. Those measurements used a desktop TV, green lamp and ordinary cushions in the other positions. Keeping all 32 records and replacing fans with cushions worked around that limit. This test keeps the fans in place.
 
 ## Where the memory comes from

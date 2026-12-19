@@ -489,6 +489,17 @@ def translate(address, value, audio, stats):
     return site(address), value
 
 
+BITMAP_WORDS = (0xE3510032, 0xE2800FFD, 0x23A00000, 0x2A000003, 0xE7D001A1,
+                0xE2011007, 0xE1A00130, 0xE2000001, 0xE12FFF1E)
+
+
+def bitmap_method(words, original):
+    method, = words(0x8F90B0)
+    if method != 0x82D144 and not (original and method == 0x82D16C):
+        return 0
+    return method if words(method, len(BITMAP_WORDS)) == BITMAP_WORDS else 0
+
+
 def verify(code, original=False):
     digest = hashlib.sha256(code).hexdigest()
     if not original and digest != SHA256:
@@ -517,9 +528,10 @@ def verify(code, original=False):
         if audio > stats:
             raise ValueError('Inconsistent original EUR code boundary')
         label = f'EUR original candidate | offsets {audio}/{stats}/40 | SHA-256 {digest}'
-    if not original:
-        # The model bank experiment has no original-edition address map.
-        guards.update({0x8F90B0: 0x0082D144, 0x82D148: 0xE2800FFD, 0x82D154: 0xE7D001A1})
+    method = bitmap_method(words, original)
+    if not method and not original:
+        raise ValueError('Unexpected model bank method')
+    label += f' | extra model pool method {method:08X}'
     for address, value in guards.items():
         if original:
             address, value = translate(address, value, audio, stats)

@@ -1,8 +1,29 @@
 # Dense panel layouts
 
-This Azahar experiment targets European Welcome amiibo 1.5. The normal plugin and Hardware32 still use one model pool. See [wall mounting](wall.md) for placement and [heavy combinations](heavy.md) for the primary pool.
+This Azahar experiment targets European Welcome amiibo 1.5. The normal plugin and default Hardware32 configuration use one model pool. Hardware32 now supports [opt-in extra model memory](hardware.md#optional-extra-model-memory) with regular graphics sizes. See [wall mounting](wall.md) for placement and [heavy combinations](heavy.md) for the primary pool.
 
 Build with `./build.ps1 -PoolTrial -WallTrial` to produce `local/WallPoolTrial.3gx`. Omit `-WallTrial` for floor tests in `local/PoolTrial.3gx`. Use only a disposable emulator profile. The default active limits remain 12 and 16. Write the two ASCII digits `32` to the test profile's `sdmc/Vapecord/OutdoorLimit.txt` to repeat the pressure test.
+
+## Hardware32 with regular graphics sizes
+
+R1964–67 used the Hardware32 configuration, a cap of 32 and the regular 168 KiB graphics areas. Four isolated European Welcome amiibo 1.5 Azahar profiles in New 3DS mode loaded the same town with the R1917 starting layouts. Two used repeated lights and two used mixed lights. New wall placement stayed disabled. The diagnostic plugin sampled the restored actors and drove the player. It supplied no items or layout changes.
+
+| Checkpoint | Single pool | Extra pool enabled |
+|---|---:|---:|
+| Initial load, four profiles | 24 each | 32 each |
+| First and second distance returns, eight checks | 24 each | 32 each |
+| Three house exits per profile | Not measured here | 32 on all 12 |
+| Save and Quit followed by a cold start | Not measured here | 32 on all four |
+
+Without the flag, each 744 KiB primary pool had only 72,504–89,420 contiguous bytes left at the final checkpoint. Another request needed 96,000. With the flag, total model capacity reached 1,167,360 bytes. All 16 lights were on. The smallest sampled free stage block with both pools present was 189,860 bytes. Four Save and Quit cycles and four fresh launches preserved every pocket, dresser, generation, placement and support link. These are capacity and ownership measurements. They do not establish physical frame pacing, console headroom or the same result in another town.
+
+The runtime verifies the model table entry and nine instructions that read the bank bitmap. European Welcome amiibo must match 0082D144. For European original the table can also point 40 bytes later if the entire sequence matches. That second address is a candidate covered by synthetic tests only. An unrecognized method leaves the base display profile active without the second heap. Before allocation the plugin checks all 36 bank owners and the occupancy count, then checks again before redirecting free banks. No extra graphics memory is requested by this option.
+
+R1968 forced the method check at 0082D154 to fail in the diagnostic plugin. All four profiles reported method zero and matched the 24-piece baseline. R1969 supplied the flag with a cap of 16. All four stayed at 16 and allocated no extra pool. The installer and rollback tests covered both European packages on disposable SD directories.
+
+Run `python tools/compare_extra_pool.py local` on the private traces and save copies. Start beside the panels at (1328,976), move to (2096,2144) at 330 and 910 and return at 580 and 1160. For R1966 instead visit the house at 340, 660 and 980, returning to the panels each time. Use START at 1350 and confirm at 1458. R1967 boots the R1966 saves. R1964–65 used the same diagnostic binary with the flag absent then present.
+
+Each row has 16 little-endian words. Record verified method, sample, cap, record count, ready actors, panels, lit mounts, last admission model and stage openings, total model capacity, extra heap pointer, current stage opening, player X and Z, live slot mask and secondary selection. R1966 substitutes completed house visits and held buttons for X and Z. Traces contain 1,600 rows or 1,580 for Save and Quit.
 
 ## What ran out
 
@@ -10,7 +31,7 @@ Sixteen simple panels (2FE3) with one light apiece need 32 actors. R1243 ran out
 
 The experimental allocator waits until the [expanded primary pool](heavy.md) has moved into structure memory and all previous model requests have settled. When the largest primary opening falls below 144 KiB it can create one 396 KiB child in the stage, requiring an opening of at least 532 KiB and checking that 128 KiB remains afterwards. The original model, stage and graphics checks still apply. There is no model simplification or sharing of animation state.
 
-The game chooses the next model bank independently of the outdoor actor index. R1246 showed the occupied mask advancing from 0x7E to zero to 0xFC0 across a distance trip. The trial checks the EUR table signature, owning heaps, slot count and allocation bitmap before changing **free** bank allocator pointers. Occupied banks keep the heap that owns their memory. Before native teardown one bank owns each heap and all other aliases are cleared. The routing scan is bounded by 33 banks and runs on admission.
+The game chooses the next model bank independently of the outdoor actor index. R1246 showed the occupied mask advancing from 0x7E to zero to 0xFC0 across a distance trip. The trial checks the EUR table signature, owning heaps, slot count and allocation bitmap before changing **free** bank allocator pointers. Occupied banks keep the heap that owns their memory. Before native teardown one bank owns each heap and all other aliases are cleared. The routing scan runs on admission and covers the configured bank count, currently 36 in Hardware32 including the four slots reserved for public seats.
 
 ## Emulator results
 

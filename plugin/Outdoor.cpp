@@ -831,8 +831,9 @@ bool initWork(u32 p,unsigned count) {
     if (work.count || work.buffer || !original(p,0)) return false;
     return work.bind(reinterpret_cast<u32>(workBuffer));
 }
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
 outdoor::ModelRouting routing{};
+u32 poolMethod=0;
 #endif
 bool finishBanks(u32 mgr) {
     // The native finalizer skips the stage free when the buffer is null.
@@ -848,7 +849,7 @@ bool finishBanks(u32 mgr) {
     auto bank=[mgr](unsigned n)->u32& {
         return *reinterpret_cast<u32*>(mgr+outdoor::firstAllocator+4+n*outdoor::bankStride);
     };
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
     if (routing.extra && mgr && mgr==arena.owner) {
         routing.finalize(arena.heap,bank);
         arena={};
@@ -3885,18 +3886,24 @@ void expandModelPool(u32 mgr) {
 }
 #endif
 
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
 // The expanded pool returned its original block to the stage. Only
 // borrow part of that space when a settled request nears the reserve.
 bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage) {
     using namespace outdoor;
-    if (!arena.structureParent || (!routing.extra && (pending || models>=switchAt ||
+    if (!poolMethod || !arena.structureParent || (!routing.extra && (pending || models>=switchAt ||
         !canAddModels(actorLimit,stage)))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
-    if (!matches(mgr+0x14,0x8F90A8) || !matches(mgr+0x18,nativeSlots) ||
-        !matches(0x8F90B0,0x82D144) || !matches(0x82D148,0xE2800FFD) ||
-        !matches(0x82D154,0xE7D001A1)) return false;
+    if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
+        !matches(modelTable+8,poolMethod)) return false;
+    auto bank=[mgr](unsigned i)->u32& {
+        return *reinterpret_cast<u32*>(mgr+firstAllocator+4+i*bankStride);
+    };
+    const auto bits=reinterpret_cast<const u8*>(mgr+0x408);
     if (!routing.extra) {
+        // Reject an inconsistent allocator table before taking any stage space.
+        if (!routing.valid(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),
+                           bits,bank)) return false;
         u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
         const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
         if (!create(u32(temp),secondaryBytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])
@@ -3917,10 +3924,6 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,secondaryBytes) ||
         !matches(routing.extra+36,arena.parent)) return false;
     const auto available=largestBlock(routing.extra);
-    auto bank=[mgr](unsigned i)->u32& {
-        return *reinterpret_cast<u32*>(mgr+firstAllocator+4+i*bankStride);
-    };
-    const auto bits=reinterpret_cast<const u8*>(mgr+0x408);
     routing.secondary=routing.choose(occupied,pending,models,available,routing.reuse(bits,bank));
     if (routing.secondary) models=available;
     return routing.route(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),bits,bank);
@@ -3972,7 +3975,7 @@ Event poolStatus() {
     if (occupied!=reserved) return Unready;
     if (!matches(0x952C48,arena.parent)) return Unready;
     const u32 first=mgr+outdoor::firstAllocator+4;
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
     if (!routing.owns(arena.heap,*reinterpret_cast<const u32*>(first))) return Unready;
 #else
     if (!matches(first,arena.heap)) return Unready;
@@ -3985,7 +3988,7 @@ Event poolStatus() {
     u32 a,b;
     auto models=largestBlock(arena.heap);
     auto stage=occupied>=outdoor::baselineSlots ? largestBlock(arena.parent) : 0;
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_HARDWARE32
     // Never borrow stage space for a request already blocked by graphics.
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
     if (outdoor::roomForGraphics(pending,a,b) && outdoor::roomOnStage(occupied,stage) &&
@@ -3995,7 +3998,7 @@ Event poolStatus() {
     stageRoom=stage;
     if (!outdoor::roomForModel(pending,models)) return pending ? WaitForActor : ModelFull;
     if (!outdoor::roomOnStage(occupied,stage)) return LowMemory;
-#ifndef OUTDOOR_POOL_TRIAL
+#ifndef OUTDOOR_HARDWARE32
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
 #endif
 #ifdef OUTDOOR_HARDWARE
@@ -4426,6 +4429,14 @@ void AddOutdoor(PluginMenu* menu) {
         if (n && n<=sizeof(limit) && config.Read(limit,n)==File::SUCCESS)
             actorLimit=outdoor::testLimit(limit,n,actorLimit,previewSlots);
     }
+#ifdef OUTDOOR_HARDWARE32
+#ifdef OUTDOOR_POOL_TRIAL
+    const bool requestPool=actorLimit>24;
+#else
+    const bool requestPool=actorLimit>24 && File::Exists("E:/Vapecord/OutdoorPool.flag")==1;
+#endif
+    poolMethod=accepted && requestPool ? outdoor::verifiedBitmap(edition.late,matches) : 0;
+#endif
 #ifdef OUTDOOR_POOL_TRIAL
     const auto line=Utils::Format("Outdoor pool trial | cap %u | profile %u\n",actorLimit,unsigned(accepted));
 #elif defined(OUTDOOR_CAPACITY_TRIAL)
@@ -4442,6 +4453,9 @@ void AddOutdoor(PluginMenu* menu) {
         prefix,u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
         newer ? "New" : "Old",actorLimit,edition.audio,edition.stats,edition.late,
         unsigned(memoryReady),unsigned(accepted),first.site,first.expected,first.observed,unsigned(placeMounts));
+#ifdef OUTDOOR_HARDWARE32
+    if (requestPool) line+=Utils::Format("Outdoor extra model pool | method %08X\n",poolMethod);
+#endif
     for (unsigned i=1;i<failures.count;++i) {
         const auto& miss=failures.entries[i];
         line+=Utils::Format("Outdoor guard %u | mismatch %08X expected %08X read %08X\n",

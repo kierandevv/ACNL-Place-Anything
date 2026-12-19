@@ -62,7 +62,7 @@ inline uint32_t expandedModelBytes(unsigned cap,uint32_t space) {
 // it, retaining their own allocator object, graphics allocations and model data.
 constexpr uint32_t arenaBytes=0x82000, extraModelBytes=0x8000;
 constexpr uint32_t bankStride=20, firstAllocator=0x24;
-// Temporary second model heap for the expanded Azahar trial. The game
+// Optional second model heap for dense towns. The game
 // records ownership per bank, independently of the actor slot number.
 constexpr uint32_t secondaryBytes=396*1024, secondaryReserve=128*1024;
 // Leave one native request plus about 50 KiB of headroom for replacement
@@ -70,6 +70,27 @@ constexpr uint32_t secondaryBytes=396*1024, secondaryReserve=128*1024;
 constexpr uint32_t switchAt=144*1024;
 constexpr bool canAddModels(unsigned limit,uint32_t stage) {
     return limit>24 && limit<=32 && stage>=secondaryBytes+secondaryReserve+8192;
+}
+
+// BankTable<FtrModelBank,50>::IsAllocated reads the bitmap at +0x3f4.
+// Validate the table entry and the whole leaf function once before use.
+// Only the original European profile can propose the later code address.
+constexpr uint32_t modelTable=0x8f90a8, bitmapMethod=0x82d144;
+template<class Match>
+uint32_t verifiedBitmap(unsigned late,Match match) {
+    if (late && late!=40) return 0;
+    uint32_t method=bitmapMethod;
+    if (!match(modelTable+8,method)) {
+        if (!late || !match(modelTable+8,method+late)) return 0;
+        method+=late;
+    }
+    constexpr uint32_t words[]={0xe3510032,0xe2800ffd,0x23a00000,0x2a000003,
+        0xe7d001a1,0xe2011007,0xe1a00130,0xe2000001,0xe12fff1e};
+    for (auto word:words) {
+        if (!match(method,word)) return 0;
+        method+=4;
+    }
+    return method-sizeof(words);
 }
 
 struct ModelRouting {
@@ -103,15 +124,21 @@ struct ModelRouting {
     // Validate all pointers and the complete bitmap count before writing.
     // Free banks can be reused in a different order after each pickup.
     template<class HeapAt>
-    bool route(uint32_t main,unsigned size,unsigned used,const uint8_t* bits,HeapAt heapAt) {
-        if (!main || !extra || extra==main || size!=nativeSlots || !bits) return false;
+    bool valid(uint32_t main,unsigned size,unsigned used,const uint8_t* bits,HeapAt heapAt) const {
+        if (!main || extra==main || size!=nativeSlots || !bits) return false;
         auto allocated=[bits](unsigned i){ return bits[i/8]&(1u<<(i%8)); };
         unsigned count=0;
         for (unsigned i=0;i<size;++i) {
             if (!owns(main,heapAt(i))) return false;
             count+=bool(allocated(i));
         }
-        if (count!=used || count==size) return false;
+        return count==used && count<size;
+    }
+
+    template<class HeapAt>
+    bool route(uint32_t main,unsigned size,unsigned used,const uint8_t* bits,HeapAt heapAt) {
+        if (!extra || !valid(main,size,used,bits,heapAt)) return false;
+        auto allocated=[bits](unsigned i){ return bits[i/8]&(1u<<(i%8)); };
         for (unsigned i=0;i<sizeof(previous);++i) previous[i]=bits[i];
         for (unsigned i=0;i<size;++i) {
             auto& bank=heapAt(i);

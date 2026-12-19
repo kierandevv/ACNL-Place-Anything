@@ -22,7 +22,7 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 [Heavy furniture capacity](docs/heavy.md) describes the optional Hardware32 model pool, how it fits in town memory and when the original allocation stays active.
 
-The optional [Hardware32 test](docs/hardware.md#experimental-32-piece-hardware-test) accepts a 32-piece override. [Stress measurements](docs/hardware32.md) cover the emulator. The regular packages keep their existing limits. [Fragmentation tests](docs/hardware32.md#fragmentation-follow-up) cover heavy-item swaps and recovery in place.
+The optional [Hardware32 test](docs/hardware.md#experimental-32-piece-hardware-test) accepts a 32-piece override. [Stress measurements](docs/hardware32.md) cover the emulator. The regular packages keep their existing limits. [Extra model memory](docs/hardware.md#optional-extra-model-memory) is a separate opt-in for Hardware32 above 24 pieces. [Fragmentation tests](docs/hardware32.md#fragmentation-follow-up) cover heavy-item swaps and recovery in place.
 
 [Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. A player confirmed startup on a European original cartridge after the two profile corrections. Save and reload, interaction coverage and sustained performance still need console verification. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.
 

@@ -17,8 +17,11 @@ foreach ($edition in 'Original','Welcome') {
     $id=if ($edition -eq 'Original') {'0004000000086400'} else {'0004000000198F00'}
     & $installer Package -Edition $edition -Hardware32 | Out-Null
     $pack="$root/local/Hardware32-$edition"
-    if (!(Test-Path -LiteralPath "$pack/OutdoorWalls.flag" -PathType Leaf) -or
-        (Test-Path -LiteralPath "$pack/SD/Vapecord/OutdoorWalls.flag")) {throw 'Wall opt-in packaged incorrectly'}
+    $flags='OutdoorWalls.flag','OutdoorPool.flag'
+    foreach ($flag in $flags) {
+        if (!(Test-Path -LiteralPath "$pack/$flag" -PathType Leaf) -or
+            (Test-Path -LiteralPath "$pack/SD/Vapecord/$flag")) {throw "Incorrect packaging of $flag"}
+    }
     foreach ($existing in $true,$false) {
         $sd=Join-Path $base "$edition-$existing"
         $dir="$sd/luma/plugins/$id"
@@ -27,16 +30,17 @@ foreach ($edition in 'Original','Welcome') {
         $marker="$file.outdoor-sha256"
         New-Item -ItemType Directory -Path $dir,"$sd/Vapecord" | Out-Null
         Set-Content -LiteralPath "$sd/Vapecord/Outdoor-test.pending" -Value 'preserve'
-        $walls="$sd/Vapecord/OutdoorWalls.flag"
         if ($existing) {
             Set-Content -LiteralPath $file -Value 'previous'
-            Set-Content -LiteralPath $walls -Value 'preserve'
+            foreach ($flag in $flags) {Set-Content -LiteralPath "$sd/Vapecord/$flag" -Value 'preserve'}
         }
         $options=@{Edition=$edition; SD=$sd; Hardware32=$true}
         & $installer Install @options | Out-Null
         & $installer Install @options | Out-Null
         & $installer Check @options | Out-Null
-        if ((Test-Path -LiteralPath $walls) -ne $existing) {throw 'Install changed wall opt-in'}
+        foreach ($flag in $flags) {
+            if ((Test-Path -LiteralPath "$sd/Vapecord/$flag") -ne $existing) {throw "Install changed $flag"}
+        }
         $digest=(Get-FileHash -LiteralPath $file).Hash
         if ($existing) {
             Rename-Item -LiteralPath $prior -NewName 'previous.saved'
@@ -60,8 +64,10 @@ foreach ($edition in 'Original','Welcome') {
         if ((Get-Content -LiteralPath "$sd/Vapecord/Outdoor-test.pending") -ne 'preserve') {
             throw 'Changed companion file'
         }
-        if ((Test-Path -LiteralPath $walls) -ne $existing -or
-            ($existing -and (Get-Content -LiteralPath $walls) -ne 'preserve')) {throw 'Changed wall opt-in'}
+        foreach ($flag in $flags) {
+            if ((Test-Path -LiteralPath "$sd/Vapecord/$flag") -ne $existing -or
+                ($existing -and (Get-Content -LiteralPath "$sd/Vapecord/$flag") -ne 'preserve')) {throw "Changed $flag"}
+        }
         Write-Output "$edition prior plugin $existing passed"
     }
 }
