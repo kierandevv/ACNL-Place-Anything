@@ -226,6 +226,19 @@ int main() {
     assert(approachAt(0,0)==Approach::outside);
     assert(approachAt(NAN,31)==Approach::outside);
     assert(approachAt(0,NAN)==Approach::outside);
+    assert(followReach({15,33}) && followReach({-15,30}));
+    assert(!followReach({15.01f,31}) && !followReach({0,33.01f}));
+    assert(!followReach({NAN,31}) && !followReach({0,NAN}));
+    for (unsigned t=1;t<=6;++t) {
+        const float remaining=float(10-t);
+        assert(smallReachStep({0,31+.031f*remaining},t));
+        assert(!smallReachStep({0,31+.032f*remaining},t));
+    }
+    assert(!smallReachStep({.25f,31.25f},1));
+    assert(reachContact({14,31},false,0x8000,0x8000));
+    assert(!reachContact({15,31},true,0x8000,0x8000));
+    assert(!reachContact({0,31.5f},false,0x8000,0x8000));
+    assert(!reachContact({0,31},true,0x4000,0x8000));
     assert(std::abs(reachShift(14,0)-1.22034f)<0.0001f);
     for (float start:{-6.f,-3.f,0.f,3.f,6.f}) {
         float x=start;

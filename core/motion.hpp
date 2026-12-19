@@ -226,6 +226,20 @@ inline Approach approachAt(float side,float depth) {
     if (gap<=0 || side*side+gap*gap<=0.1f) return Approach::use;
     return Approach::reach;
 }
+// Only an established grip may follow a small displacement beyond the
+// initial contact envelope. Never use this to acquire a new target.
+inline bool followReach(ReachDelta delta) {
+    return delta.side>=-15.f && delta.side<=15.f && delta.depth>=30.f && delta.depth<=33.f;
+}
+inline bool smallReachStep(ReachDelta delta,unsigned tick) {
+    const float left=float(tick<10 ? 10-tick : 1);
+    const float gap=delta.depth-31.f;
+    return delta.side*delta.side+gap*gap<=.001f*left*left;
+}
+inline bool reachContact(ReachDelta delta,bool small,uint16_t yaw,uint16_t axis) {
+    return delta.side>=-14.f && delta.side<=14.f && (delta.depth<=31.f || small)
+        && reachFacing(yaw,axis);
+}
 inline float reachShift(float lateral,unsigned tick) {
     if (!lateral || tick>=13 || !(lateral>-16.f && lateral<16.f)) return 0;
     // At the end of interpolation the player settles only when the

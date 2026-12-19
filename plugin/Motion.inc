@@ -48,12 +48,13 @@ void approachStep(float* pos,float dx,float dz,float weight) {
     pos[0]+=dx*weight;
     pos[2]+=dz*weight;
 }
-void alignReach(u32 player,unsigned tick,bool last=false) {
+void alignReach(u32 player,unsigned tick,bool last=false,bool held=false) {
     auto pos=reinterpret_cast<float*>(player+20);
     auto yaw=reinterpret_cast<u16*>(player+46);
     const u16 axis=grip.axis;
     const int turn=s16(axis-*yaw);
-    if (!outdoor::reachFacing(*yaw,axis)) return;
+    const bool facing=outdoor::reachFacing(*yaw,axis);
+    if (!grip.simpleSwitch && !facing) return;
     const auto area=previews.cells.get(grip.index);
     if (!area) return;
     const auto delta=outdoor::reachDelta(*area,pos[0],pos[2],axis);
@@ -62,22 +63,33 @@ void alignReach(u32 player,unsigned tick,bool last=false) {
     const float sign=(axis&0x8000) ? -1.f : 1.f;
     const float gap=delta.depth-31.f;
     const float lateral=delta.side;
-    // Decide on press. A wide approach does not change to linear
-    // interpolation when its final steps get close to the centre.
+    const u16 nextYaw=*yaw+turn/int(tick<8 ? 8-tick : 1);
+    // Keep the original interpolation for an uninterrupted approach.
+    // Re-evaluate only after a correction outside our previous step.
     if (!tick) grip.linearReach=gap>0 || lateral*lateral<=0.1f;
-    if (grip.linearReach && gap>=0 && gap<=1.f && lateral>=-14.f && lateral<=14.f) {
+    else if (grip.simpleSwitch && (pos[0]!=grip.nextX || pos[2]!=grip.nextZ || !facing))
+        grip.shifted=true;
+    if (grip.shifted) {
+        const bool small=outdoor::smallReachStep(delta,tick);
+        grip.linearReach=gap>0 || small;
+        // Release completes alignment but cannot change the last held decision.
+        if (held) grip.reachOnly=!outdoor::reachContact(delta,small,nextYaw,axis);
+    }
+    if (grip.linearReach && gap>=0 && gap<=(grip.shifted ? 2.f : 1.f) && lateral>=-14.f && lateral<=14.f) {
         const float weight=1.f/float(tick<10 ? 10-tick : 1);
         const float depth=sign*gap;
         approachStep(pos,side ? depth : lateral,side ? lateral : depth,weight);
         if (last) pos[forward+3]=pos[forward];
     } else pos[side]+=outdoor::reachShift(lateral,tick);
     if (last && lateral) pos[side+3]=pos[side];
+    grip.nextX=pos[0];
+    grip.nextZ=pos[2];
     // Action 196 quantizes its own target in steps of 256. Finish
     // the smaller indoor approach step after that action updates.
     if (turn) {
         reachPlayer=player;
         reachFinal=last;
-        reachYaw=*yaw+turn/int(tick<8 ? 8-tick : 1);
+        reachYaw=nextYaw;
     }
 }
 

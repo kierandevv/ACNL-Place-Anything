@@ -46,7 +46,7 @@ def check_save(root, lab, x, z, direction, first):
         raise ValueError('Restart changed layout or storage')
 
 
-def compare(root, cold):
+def compare(root, cold, stream_run=1764):
     def folder(lab):
         return root/f'azdense{lab}/user/sdmc/Vapecord'
 
@@ -64,7 +64,7 @@ def compare(root, cold):
             check_save(root/'coldMotor1753', lab, x, z, sign, first)
         origin = (32*x+16, 32*z+16)
         offsets = (origin[0]-240, origin[1]-368)
-        town = list(windows(folder(lab), 1766 if cold else 1764, first, sign, True,
+        town = list(windows(folder(lab), 1766 if cold else stream_run, first, sign, True,
                             cold, corner=origin, setup_run=1765))
         for group in (expected, 1-expected):
             ref = ('UVYZ' if group else 'ABCD')[0 if sign == 1 else 2]

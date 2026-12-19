@@ -161,3 +161,22 @@ Run `python tools/compare_reach_blocks.py local` with the private R1544, R1545 a
 - R1765 began with the R1611 generation 16 fixture in U, V, Y and Z. Use the same placement inputs. Request Save and Quit at 960 and confirm at 1068. Check both new cells, their orientation, the two dresser reservations and the previous generation. R1766 restarted the game and began the approaches at 920. In all four layouts the later block contained the piece displayed **first**. V puts the bell north of the player but in a later X block than the cradle. This distinguishes block order from a simple row sort.
 
 All 320 streamed pairs and 160 restart pairs matched both switch bytes, heading and body clip for 168 updates per tap. Peak player position error was 0.0001832 world units or less. All four saves retained the other 20 placements. The second boot left the committed layout, pending journal and inventories unchanged. The original test profiles were restored. This check covers stationary approaches to these two floor models in EUR WA Azahar.
+
+## Contact changes during a reach
+
+The outdoor switch used the distance at the first press even if the player moved during the reach. In the house, moving from depth 31 to 31.5 while holding A could prevent activation. Moving the other way could allow it. A correction on release or later did not change the decision in the five-poll tests.
+
+The plugin now tracks the expected next position on the current grip. For the first ten updates a simple switch can retain its original face within depth 30–33 and lateral offset ±15. The actor must still be ready. This does not widen initial selection. After displacement, each held step checks the new heading after turning, offset within ±14 and contact at depth 31 or closer. For a positive gap, the squared gap plus squared lateral offset must be at most 0.001 times the remaining step count squared, with at least one step. Release finishes alignment. These bounds fit the measured approaches. The two coordinates and displacement flag live on the single grip and require no per-model allocation or save change.
+
+Run `python tools/compare_reach_change.py local` with private EUR Welcome amiibo Azahar recordings. Use the R445 trace format. Display at 120, start each trial at 260 + 180 times its index, press A twelve updates later and compare 140 samples from the press. Force one change of position or heading at +1 through +6. The reader lists the twelve changes and six finer depth offsets from two starting distances. Check clip, heading, switch byte and relative player position within 0.001 units.
+
+| Capture | Result |
+|---|---|
+| R1767, bell and cradle before correction | 116 of 144 pairs differed. The switch byte differed in 60. |
+| R1770 against R1767 and R1768 house, five polls | All 288 matched, including 140 activations. |
+| R1771 against R1772 and R1768 house, nine polls | All 288 matched, including 112 activations. Peak position error across both holds was 0.000123 units or less. |
+| R1774 after streaming | All 320 competing approaches matched the R1544–45 house controls with peak error below 0.000184. |
+
+R1773 compared the stationary grid with the previous **town** traces R445 A and C. Eleven of 320 trials diverged in profile V. In cases 13 and 14 the player was already at depth 31 instead of 31.25 at the press and the switch result changed. Three other approaches changed action or clip. The source of the movement is unknown. The reader checks these differences separately. This regression check cannot establish indoor parity for the earlier stationary differences or identify what displaced the player.
+
+R1775 repeated the full grid with a fixed initial clock in all eight profiles. All 320 matched the earlier town recording for the checked fields across 140 samples each.

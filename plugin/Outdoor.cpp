@@ -189,6 +189,8 @@ struct Grip {
     bool braced=false;
     u8 holdBlend=0;
     bool alignReach=false,finishReach=false,reachOnly=false,linearReach=false;
+    float nextX=0,nextZ=0;
+    bool shifted=false;
     bool drawer=false;
     bool upper=false;
 } grip;
@@ -3311,7 +3313,17 @@ bool input(u32 player) {
         if (grip.bin) prepareBinMap();
         grip.waiting=false;
     }
-    if (!grip.hold.done && (facingPreview(player,grip.alignReach ? &grip.axis : nullptr)!=int(i) || readyActor(i)!=gripActor)) {
+    // During a short switch reach, keep the original face through contact
+    // corrections. A sustained grab still needs a fresh facing check.
+    bool following=false;
+    if (!grip.hold.done && grip.alignReach && grip.simpleSwitch && grip.hold.ticks<10 &&
+        listenerReady && inTown()) {
+        const auto p=reinterpret_cast<const float*>(player+20);
+        const auto area=previews.cells.get(i);
+        following=area && outdoor::followReach(outdoor::reachDelta(*area,p[0],p[2],grip.axis));
+    }
+    if (!grip.hold.done && ((!following && facingPreview(player,grip.alignReach ? &grip.axis : nullptr)!=int(i)) ||
+                            readyActor(i)!=gripActor)) {
         grip=Grip{};
         return ok;
     }
@@ -3355,7 +3367,7 @@ bool input(u32 player) {
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))
         alignReach(player,grip.hold.ticks+1,
-                   !held && outdoor::warmsHands(requests[i].item&0xffff));
+                   !held && outdoor::warmsHands(requests[i].item&0xffff),held);
     // Keep the two-poll minimum reach even on a one-poll tap.
     if (!held && (grip.simpleSwitch || grip.drawer) && !grip.hold.ticks) {
         ++grip.hold.ticks;
