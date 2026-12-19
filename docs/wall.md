@@ -18,6 +18,14 @@ R1923–27 used four isolated EUR Welcome amiibo 1.5 Azahar profiles with Hardwa
 
 All eight saves retained the linked dresser reservations. After removing the flag and restarting, Y returned the mounted item first and the panel second. Another Save and Quit restored the original inventory bytes with an empty layout in all eight cases. Run `python tools/compare_mount_recovery.py local --opt-in` with the private traces and snapshots to check both saves. The installer and rollback checks covered both European packages with and without a prior plugin. Console memory and scripted movement remain open.
 
+### Floor and tabletop controls
+
+R1928 and R1929 ran the same Hardware32 diagnostic plugin at cap 16 with the startup flag absent and present respectively. Four isolated EUR Welcome amiibo Azahar profiles used temporary pocket fixtures without saving. In each, face north at (1296, 1007), display the ranch table 29F0 at 120 and its top item at 380, tap A at 650, then use Y at 760 and 930. At 1040 replace the recovered table in the test pocket with the floor fixture. Display at 1160, tap A at 1350 and use Y at 1460.
+
+The three clocks 3057, 305A and 3067 kept their original models on both surfaces. The fourth profile used desktop TV 2F28 on the table and wide TV 3064 on the ground. All four profiles transferred items at 138, 398 and 1178, and returned them at 764, 931 and 1461. The desktop TV changed from 0 to 1 at 656. Across 1,600 updates per pair the sampled player clips, actions, live slots and two upper actor offsets matched. These checks compare the two outdoor settings. They do not measure the clock hands, wide TV picture or audio.
+
+Use `python tools/compare_mount_recovery.py local --ordinary` with the private traces. The checker requires the expected non-wall IDs and transfer times independently in each run so a shared placement failure cannot pass.
+
 ### Switching builds in Azahar
 
 Run `python tools/compare_mount_recovery.py local` on the private EUR Welcome amiibo 1.5 trials. Start with 16 simple panels carrying lights, from the four [panel density profiles](panel-density.md). Approach (40,29) or (43,29) from the south. The target lamps in order are 2A0A, 2A0A, 2D77 and 2D0A. The 16 trace words are local record count, sample, pocket 12, input, ready actors, simple panels, lit attachments, support and upper model IDs, upper state, total record count, player clip, pocket 13, player X/Z and player action.

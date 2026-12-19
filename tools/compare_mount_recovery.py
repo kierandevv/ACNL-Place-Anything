@@ -147,6 +147,29 @@ def opt_in(root):
     print('Four opt-out controls, eight opt-in saves and eight cold pickup saves passed')
 
 
+def ordinary(root):
+    """Compare non-panel Display with the startup flag off and on."""
+    table = 0x29f0
+    for i, floor in enumerate((0x3057, 0x3064, 0x305a, 0x3067)):
+        top = 0x2f28 if floor == 0x3064 else floor
+        folder = root/f'azdense{i}/user/sdmc/Vapecord'
+        off, on = (read(folder/f'Pa{run}.bin', 1600) for run in (1928, 1929))
+        for t, (a, b) in enumerate(zip(off, on)):
+            if a[0] or b[0] != 1 or a[4] != b[4] or a[11:16] != b[11:16]:
+                raise ValueError(f'Flag, input, offset, clip or action differs at {i}/{t}')
+            base = table if 138 <= t < 931 else floor if 1178 <= t < 1461 else 0
+            child = top if 398 <= t < 764 else 0
+            pocket = table if t < 1040 else floor
+            for r in (a, b):
+                if r[2:4] != (EMPTY if base else pocket, EMPTY if child else top):
+                    raise ValueError(f'Wrong pocket transfer at {i}/{t}')
+                if (r[6], bool(r[7]), r[8], r[15]) != (base, bool(child), child, bool(base)+2*bool(child)):
+                    raise ValueError(f'Wrong model or live slots at {i}/{t}')
+                if top == 0x2f28 and 620 <= t < 760 and r[9] != int(t >= 656):
+                    raise ValueError(f'Desktop TV switch failed at {t}')
+    print('Four paired tabletop and four paired floor trials passed')
+
+
 def compare(root):
     for i in range(4):
         folder = root/f'azdense{i}/user/sdmc/Vapecord'
@@ -165,6 +188,13 @@ def compare(root):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    parser.add_argument('--opt-in', action='store_true', help='Check R1923-27 instead')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--ordinary', action='store_true', help='Check R1928-29 instead')
+    mode.add_argument('--opt-in', action='store_true', help='Check R1923-27 instead')
     args = parser.parse_args()
-    (opt_in if args.opt_in else compare)(args.root)
+    if args.ordinary:
+        ordinary(args.root)
+    elif args.opt_in:
+        opt_in(args.root)
+    else:
+        compare(args.root)
