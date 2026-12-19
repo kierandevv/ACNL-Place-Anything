@@ -318,6 +318,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [wall changes](ground-restore.md#wall-changes-beyond-the-anchor) before and after restoration and the native fountain footprint.
 - [x] Restore furniture around [all eight public benches](developed.md#public-benches-and-fountains). Verify 32 displays alongside four public seats on Hardware32 in Azahar.
 - [x] Repeat with compact custom buildings and two distance returns. Check block ownership, table links, inventories and logs.
+- [x] Compare [32 public bench approaches and exits](developed.md#sitting-on-public-benches) with and without restored displays. Track the one-update metal bench handle difference.
+- [ ] Compare audible bench cue duration, side approaches and occupied exits.
 - [ ] Repeat bench coexistence, seating, memory and both save paths on hardware.
 - [ ] Verify a player-directed project over active and dormant displays, including collision beyond the anchor.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.

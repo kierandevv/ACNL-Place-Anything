@@ -108,12 +108,68 @@ def check_public_seats(root):
             print(f'R{run} {name} seats {seats}, displays {rows[-1][0]}')
 
 
+def compare_sitting(root):
+    """Check public bench interaction with and without restored displays."""
+    for i, name in enumerate('UVYZ'):
+        folder = root / f'azdense{name}/user/sdmc/Vapecord'
+        for control in (1867, 1869):
+            ref, live = (read(folder/f'Pa{run}.bin', 1280) for run in (control, control+1))
+            kind = (0xa8 if control == 1867 else 0xac) + i
+            mask = MASKS[i] & ~0x80
+            if any(r[5] for r in ref) or any(r[5] != mask for r in live[63:]):
+                raise ValueError(f'{kind:02X} wrong display coverage')
+            differences = []
+            for j in range(4):
+                start = 320*j
+                reference = ref[start:start+320]
+                trial = live[start:start+320]
+                item = 0x2064 if kind in (0xaa, 0xaf) else 0x2065
+                x = 1360 + 32*(j%2)
+                for t, row in enumerate(trial):
+                    other = reference[t]
+                    stick = 0x40000000 if 40 <= t < 84 else 0x80000000 if 210 <= t < 230 else 0
+                    if row[3] != stick:
+                        raise ValueError(f'{kind:02X} run {j} unexpected input at {t}')
+                    if row[:5] != other[:5] or row[6:9] != other[6:9] or row[11:] != other[11:]:
+                        raise ValueError(f'{kind:02X} run {j} difference at {t}')
+                    if row[0] != j or row[2] != i+1 or row[8] != item:
+                        raise ValueError(f'{kind:02X} wrong seat or trial')
+                for t, z, clip, action in ((40, 1080, 12, 6), (150, 1015, 174, 124),
+                                           (319, 1039, 12, 6)):
+                    r = trial[t]
+                    pos = struct.unpack('<3f', struct.pack('<3I', *r[11:14]))
+                    if pos != (x, 112, z) or r[4] != clip or r[15] != action:
+                        raise ValueError(f'{kind:02X} failed approach or landing at {t}')
+                if trial[65][4] != 171 or trial[213][4] != 175:
+                    raise ValueError('Missing entry or exit')
+                expected = 0x1000959 if item == 0x2064 else 0x1000957
+                for cue, onset in ((expected, 80), (0x1000958, 213)):
+                    ends = []
+                    for frames in (reference, trial):
+                        times = [t for t, r in enumerate(frames) for value in r[9:11] if value == cue]
+                        if not times or times != list(range(onset, times[-1]+1)):
+                            raise ValueError(f'{kind:02X} missing or interrupted cue {cue:X}')
+                        ends.append(times[-1])
+                    if ends[0] != ends[1]:
+                        differences.append((j, hex(cue), *ends))
+                for frames in (reference, trial):
+                    if any(v not in (0, expected, 0x1000958) for r in frames for v in r[9:11]):
+                        raise ValueError('Unexpected bench cue')
+            if differences:
+                print(f'{kind:02X} last active sample differences (trial, cue, control, loaded) {differences}')
+            print(f'{kind:02X} matched movement and cue starts on four approaches and exits with {mask.bit_count()} displays')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    parser.add_argument('--seats', action='store_true', help='Check R1858-65 native seats and walls')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--sitting', action='store_true', help='Compare R1867-70 public bench entry and exit')
+    mode.add_argument('--seats', action='store_true', help='Check R1858-65 native seats and walls')
     args = parser.parse_args()
-    if args.seats:
+    if args.sitting:
+        compare_sitting(args.root)
+    elif args.seats:
         check_public_seats(args.root)
     else:
         compare(args.root)

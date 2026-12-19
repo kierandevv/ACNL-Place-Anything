@@ -61,10 +61,20 @@ R1856–65 used the isolated EUR Welcome amiibo 1.5 U/V/Y/Z layouts from the [gr
 R1859 captured invisible seats 2064 and 2065 at vtable 8EA738 in settled state 2. The game uses one work block for each public bench. Exclude only recognized, settled, untracked actors aligned inside the work buffer from the count that needs matching layout records. Count every occupied block against actual capacity. Keep the existing hammock check. Unknown actors still prevent admission when the counts disagree.
 
 - R1858 used stock models. The fountain B7 at (42,30) blocked a three-by-three area, including an off-centre display in U and a display plus the three-piece table group in Y. The yellow bench A8 at (42,29) prevented all restoration in V and Z. R1859 reproduced the bench failure for A8 through AB.
-- R1860 and R1861 covered all eight public benches A8 through AF. Each blocked one stored piece. U/V restored 29 of 30 and Y/Z restored 31 of 32, including both children linked to their table. These trials check coexistence, not sitting on every variant.
+- R1860 and R1861 covered all eight public benches A8 through AF. Each blocked one stored piece. U/V restored 29 of 30 and Y/Z restored 31 of 32, including both children linked to their table. See the [sitting trials](#sitting-on-public-benches) for interaction checks.
 - R1862 replaced existing buildings starting at slot 19 with two, three, one and four benches respectively, away from the display area. The 33-block pool restored 30, 30, 32 and 29 displays. R1864 repeated the same stock-model trial with 36 blocks. All 30, 30, 32 and 32 displays loaded. In Z all 36 blocks had distinct actors.
 - R1865 repeated R1864 with the compact static building files for 2,400 updates. Move away at 800 and 1700, returning at 1100 and 2000. All four profiles unloaded every display twice, retained their native seats and regained 30, 30, 32 and 32 displays after each return. Both tables had two linked children. All sampled work offsets were distinct and aligned. No unmapped accesses or exceptions appeared in the logs. Pockets and dressers stayed unchanged across the four residents. This trial did not save a new layout.
 - The standard build retains 25 blocks. Hardware32 now allocates 36 blocks of 2,944 bytes (105,984 bytes, an increase of 8,832). Up to four public seats can coexist with 32 displays if other resources allow. Additional seats can reduce available space. The selectable limit, display masks, model and graphics budgets are unchanged. Physical results remain open.
+
+### Sitting on public benches
+
+R1867–70 tested the eight public benches A8 through AF in four muted EUR Welcome amiibo 1.5 Azahar towns with stock buildings. Place the bench at (42,31) in slot 55. R1867 and R1869 disabled display restoration in the test driver. R1868 and R1870 loaded the usual layouts. The bench footprint excluded record 7, leaving 29 displays in U/V and 31 in Y/Z. R1866 at row 34 was discarded because the player returned to the house before the approach.
+
+For each style, approach both ends twice. Start at X 1360 or 1392, Y 112, Z 1080 facing north. Hold north on updates 40–83 and south on 210–229 of each 320-update trial. All 32 pairs matched on player position, heading, action and clip for every sample. Entry clip 171 appeared at 65, rest 174 at 90 and exit 175 at 213. The player sat at Z 1015, stood at Z 1039 and kept the chosen X.
+
+Wood and Zen benches used invisible seat 2064 and cue 01000959. The other six used 2065 and 01000957. All entry cues started at 80 and all exits used 01000958 at 213. On the first metal bench approach the last active entry handle sample was 84 in the control and 83 with displays. This is a handle timing measurement. Audible duration and console playback remain open.
+
+Run `python tools/compare_projects.py local --sitting` with the private traces. Each row records trial, sample, profile, input, clip, display mask, two player cues, native seat item, two seat cues, XYZ, yaw and action. The comparison checks both endpoints, reports handle duration differences separately and rejects missing or interrupted cues. Pockets and dressers were unchanged. None of the 16 logs contained an unmapped access or exception. These checks cover front entry and forward exit only.
 
 ### Custom building warning
 
