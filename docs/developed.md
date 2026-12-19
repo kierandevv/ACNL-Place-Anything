@@ -72,9 +72,31 @@ R1867–70 tested the eight public benches A8 through AF in four muted EUR Welco
 
 For each style, approach both ends twice. Start at X 1360 or 1392, Y 112, Z 1080 facing north. Hold north on updates 40–83 and south on 210–229 of each 320-update trial. All 32 pairs matched on player position, heading, action and clip for every sample. Entry clip 171 appeared at 65, rest 174 at 90 and exit 175 at 213. The player sat at Z 1015, stood at Z 1039 and kept the chosen X.
 
-Wood and Zen benches used invisible seat 2064 and cue 01000959. The other six used 2065 and 01000957. All entry cues started at 80 and all exits used 01000958 at 213. On the first metal bench approach the last active entry handle sample was 84 in the control and 83 with displays. This is a handle timing measurement. Audible duration and console playback remain open.
+Wood and Zen benches used invisible seat 2064 and cue 01000959. The other six used 2065 and 01000957. All entry cues started at 80 and all exits used 01000958 at 213. On the first metal bench approach the last active entry handle sample was 84 in the control and 83 with displays. This is a handle timing measurement. See the [recorded duration comparison](#public-bench-audio) below. Console playback remains open.
 
 Run `python tools/compare_projects.py local --sitting` with the private traces. Each row records trial, sample, profile, input, clip, display mask, two player cues, native seat item, two seat cues, XYZ, yaw and action. The comparison checks both endpoints, reports handle duration differences separately and rejects missing or interrupted cues. Pockets and dressers were unchanged. None of the 16 logs contained an unmapped access or exception. These checks cover front entry and forward exit only.
+
+### Public bench side entry and blocked exits
+
+R1871–76 used the same profiles and 16-word samples as the front-entry test. Each file contains four 360-update trials. Hold the approach direction at 40–83, request an exit at 210–225 and try the alternate direction at 280–292. Check with `python tools/compare_projects.py local --exits`.
+
+| Runs | Setup and result |
+|---|---|
+| R1871 and R1874 | With display restoration disabled at (42,31), approach from the front at both ends and exit west or east. Then enter from each side and exit south. |
+| R1872 and R1875 | Restore 29 or 31 pieces. Entry from the west and exit to the west matched the controls through the landing. The east landing at (44,31) held a display. Both attempts per style returned to sitting and allowed a south exit. |
+| R1873 and R1876 | Move the bench to (42,30) and restore 30 or 32 pieces. Enter from the east. All four attempts per style to stand south onto (43,31) were refused. The east exit worked on retry. |
+
+All 48 blocked attempts started cue 01000547 at 211, showed clip 178 and action 127 at 212, then returned to seated clip 174 at 249. No player centre entered the occupied tile. The south retry played 01000958 at 283. The east retry played 01000954 at 282 and 01000958 at 298. This covers stationary furniture, not villagers moving in mid-animation.
+
+After an unobstructed west exit the player was standing at (1328,1008) by 255. The separate walk south at 280 diverged in U/V at 283, beside the piece at (40,31). Y/Z matched the control throughout. Compare the west exit through 279 and the west approach through 359.
+
+### Public bench audio
+
+R1877 and R1879 repeated the front approaches without restoring displays. R1878 and R1880 loaded 29 or 31 displays. All 64 entry and exit cues across A8–AF were 1.5937 to 1.6793 dB louder with displays. The furniture listener was also projecting public seats into indoor sound space. R1881 traced both sound calls to the seat position at actor offset 0x2E0. For a matching work block and public seat type, keep the game's outdoor transform at sound start and update. This check also covers the public hammock, which needs its own recording.
+
+R1882 and R1883 repeated the loaded runs after the change. All 64 active durations matched the controls, with gain differences from −0.0223 to +0.0218 dB and minimum channel correlation 0.9999933. Metal bench entry lasted 2,803 samples in all three conditions. The earlier handle observation did not predict a cut in these recordings.
+
+Run `python tools/compare_bench_audio.py local` with NumPy and the private traces and stereo files. The muted Azahar recording build isolated cues 01000957 through 01000959 by silencing unrelated sources. Extract the 32,728 Hz audio with FFmpeg `-map 0:a:0 -c:a copy -f s16le`. Stopping after capture left incomplete container tails. Check all eight bursts and trailing silence per file and compare input and player positions across 1,280 updates. These measurements exclude the full mix and physical speakers. R1871–83 passed building and town checks with unchanged inventories and no logged unmapped accesses or exceptions.
 
 ### Custom building warning
 

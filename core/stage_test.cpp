@@ -240,6 +240,18 @@ int main() {
     index.bind(last,previewSlots-1);
     assert(index.lookup(last)==previewSlots-1);
     assert(index.block(last+workBytes)==nativeSlots);
+    for (unsigned i=0;i<nativeSlots;++i) {
+        const auto actor=base+i*workBytes;
+        assert(soundOwner(base,actor+0x2E0)==actor);
+        assert(!soundOwner(base,actor+0x2DC));
+        assert(!soundOwner(base,actor+0x2E4));
+    }
+    assert(!soundOwner(0,0x2E0));
+    assert(!soundOwner(base,base-1));
+    assert(!soundOwner(base,base+0x14));
+    assert(!soundOwner(base,last+workBytes+0x2E0));
+    assert(!soundOwner(base,0xffffffff));
+    assert(!publicSeat(0x8EA738,0x2A6A));
     assert(townWorker(0x8F8120,0x206B,2));
     for (unsigned item:{0x2064u,0x2065u}) {
         assert(townWorker(0x8EA738,item,2));

@@ -1755,15 +1755,22 @@ u32 holdLoop(u32 obj,u32 id) {
     return reinterpret_cast<u32(*)(u32,u32)>(gameSite(0x820658))(obj,id);
 }
 Hook tvAudioHook,ftrStartHook,ftrUpdateHook,instStartHook,instUpdateHook,stereoStartHook,stereoUpdateHook,orgelStartHook,orgelUpdateHook;
+// Public benches and the hammock share the furniture sound methods.
+// Preserve the game's village projection for them, even mid-animation.
+bool publicSeatAudio(const float* world) {
+    const auto actor=outdoor::soundOwner(reinterpret_cast<u32>(workBuffer),reinterpret_cast<u32>(world));
+    return actor && outdoor::publicSeat(*reinterpret_cast<const u32*>(actor),
+                                       *reinterpret_cast<const u32*>(actor+0x5E4));
+}
 void startFurnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
     // A first Display can precede publication of the first live slot.
-    if (listenerReady || creating<previewSlots)
+    if ((listenerReady || creating<previewSlots) && !publicSeatAudio(world))
         outdoor::furnitureListener(relative,world,listener,20.f);
 }
 void furnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
-    if (listenerReady) outdoor::furnitureListener(relative,world,listener);
+    if (listenerReady && !publicSeatAudio(world)) outdoor::furnitureListener(relative,world,listener);
 }
 // SoundTvHandle::Update projects one shared source. Once projected
 // into room space it must not also receive the village idle-camera fade.

@@ -303,10 +303,22 @@ inline bool roomForModel(unsigned pending,uint32_t largest) {
     return pending<previewSlots && largest>=(pending+1)*modelBytes;
 }
 
-inline bool townWorker(uint32_t vtable,uint32_t item,uint8_t state) {
-    if (state!=2) return false;
+inline bool publicSeat(uint32_t vtable,uint32_t item) {
     return (vtable==0x8F8120 && item==0x206B) || // public hammock
            (vtable==0x8EA738 && (item==0x2064 || item==0x2065)); // public benches
+}
+
+inline bool townWorker(uint32_t vtable,uint32_t item,uint8_t state) {
+    return state==2 && publicSeat(vtable,item);
+}
+
+// The furniture sound calls pass the actor's world position at +0x2E0.
+// Other sources can pass stack vectors or shared objects.
+inline uint32_t soundOwner(uint32_t buffer,uint32_t world) {
+    constexpr uint32_t position=0x2E0;
+    if (!buffer || world<buffer || world-buffer<position) return 0;
+    const uint32_t offset=world-buffer-position;
+    return offset<nativeSlots*workBytes && offset%workBytes==0 ? buffer+offset : 0;
 }
 
 // BsFtrMgr::WorkPool hands out fixed blocks. The trace index can differ

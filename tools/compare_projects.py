@@ -160,14 +160,92 @@ def compare_sitting(root):
             print(f'{kind:02X} matched movement and cue starts on four approaches and exits with {mask.bit_count()} displays')
 
 
+def bench_path(rows, index, item, keys, cues, poses):
+    trial = rows[index*360:(index+1)*360]
+    for t, row in enumerate(trial):
+        key = keys[0] if 40 <= t < 84 else keys[1] if 210 <= t < 226 else keys[2] if 280 <= t < 293 else 0
+        if row[0] != index or row[3] != key or row[8] != item:
+            raise ValueError(f'Bench trial {index} wrong input or actor at {t}')
+    starts = [(t, r[k]) for t, r in enumerate(trial) for k in (6, 7, 9, 10)
+              if r[k] and (not t or r[k] != trial[t-1][k])]
+    if starts != cues:
+        raise ValueError(f'Bench trial {index} wrong sound starts {starts}')
+    for t, clip, action, x, z in poses:
+        r = trial[t]
+        pos = struct.unpack('<3f', struct.pack('<3I', *r[11:14]))
+        if (r[4], r[15]) != (clip, action) or pos != (x, 112, z):
+            raise ValueError(f'Bench trial {index} wrong pose at {t}')
+    return trial
+
+
+def check_refusal(trial, blocked):
+    if (trial[212][4], trial[212][15], trial[249][4]) != (178, 127, 174):
+        raise ValueError('Expected refusal and return to the seated pose')
+    for row in trial[210:]:
+        x, _, z = struct.unpack('<3f', struct.pack('<3I', *row[11:14]))
+        if (int(x//32), int(z//32)) == blocked:
+            raise ValueError('Player entered the occupied landing tile')
+
+
+def compare_exits(root):
+    north, east, south, west = 0x40000000, 0x10000000, 0x80000000, 0x20000000
+    for i, name in enumerate('UVYZ'):
+        folder = root / f'azdense{name}/user/sdmc/Vapecord'
+        for run in (1871, 1874):
+            control, side, front = (read(folder/f'Pa{n}.bin', 1440) for n in range(run, run+3))
+            kind = (0xa8 if run == 1871 else 0xac) + i
+            item = 0x2064 if kind in (0xaa, 0xaf) else 0x2065
+            entry = 0x1000959 if item == 0x2064 else 0x1000957
+            if (any(r[2] != i+1 for rows in (control, side, front) for r in rows) or
+                    any(r[5] for r in control) or any(r[5] != (MASKS[i] & ~0x80) for r in side[63:]) or
+                    any(r[5] != MASKS[i] for r in front[80:])):
+                raise ValueError(f'{kind:02X} incorrect display coverage')
+            for j in (0, 1):
+                x = 1360+32*j
+                args = ((north, east if j else west, south),
+                        [(80, entry), (212, 0x1000954), (228, 0x1000958)],
+                        [(150, 174, 124, x, 1015), (255, 12, 6, 1424 if j else 1328, 1008)])
+                ref = bench_path(control, j, item, *args)
+                if not j:
+                    live = bench_path(side, j, item, *args)
+                    # At 280 the player starts a separate walk past adjacent furniture.
+                    if any(a[4] != b[4] or a[11:] != b[11:] for a, b in zip(ref[:280], live)):
+                        raise ValueError('Clear west exit diverged')
+                bench_path(control, 2+j, item, (west if j else east, south, south),
+                           [(69, entry), (213, 0x1000958)],
+                           [(150, 174, 124, x, 1015), (255, 12, 6, x, 1039)])
+            left = bench_path(side, 2, item, (east, south, south), [(69, entry), (213, 0x1000958)],
+                              [(150, 174, 124, 1360, 1015), (255, 12, 6, 1360, 1039)])
+            if any(a[4] != b[4] or a[11:] != b[11:] for a, b in zip(control[720:1080], left)):
+                raise ValueError('West approach diverged')
+            for j in (1, 3):
+                trial = bench_path(side, j, item, (north, east, south),
+                                   [(80, entry), (211, 0x1000547), (283, 0x1000958)],
+                                   [(150, 174, 124, 1392, 1015), (260, 174, 124, 1392, 1015),
+                                    (340, 12, 6, 1392, 1039)])
+                check_refusal(trial, (44, 31))
+            for j in range(4):
+                trial = bench_path(front, j, item, (west, south, east),
+                                   [(69, entry), (211, 0x1000547), (282, 0x1000954), (298, 0x1000958)],
+                                   [(150, 174, 124, 1392, 983), (260, 174, 124, 1392, 983),
+                                    (340, 12, 6, 1424, 976)])
+                check_refusal(trial, (43, 31))
+                if trial[283][4] != 177:
+                    raise ValueError('Missing side retry')
+            print(f'{kind:02X} clear routes, two blocked side exits and four blocked front exits passed')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--exits', action='store_true', help='Compare R1871-76 blocked bench exits')
     mode.add_argument('--sitting', action='store_true', help='Compare R1867-70 public bench entry and exit')
     mode.add_argument('--seats', action='store_true', help='Check R1858-65 native seats and walls')
     args = parser.parse_args()
-    if args.sitting:
+    if args.exits:
+        compare_exits(args.root)
+    elif args.sitting:
         compare_sitting(args.root)
     elif args.seats:
         check_public_seats(args.root)
