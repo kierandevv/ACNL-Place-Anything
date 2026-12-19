@@ -8,7 +8,7 @@ from check_stream_order import devices_match
 
 
 SINGLE_RUNS = (2504, 2505, 2506, 2507)
-HEAP_RUNS = (2508, 2509)
+HEAP_RUNS = (2508, 2509, 2510, 2511)
 PRESSURE_MIN = {2506: 24, 2507: 28}
 
 

@@ -98,6 +98,18 @@ R2509 changed the next poll countdown from one to two after retirement for model
 
 Keep the normal countdown. The delay reduced time below 16 actors, but missed the same number of device targets and made nearby gaps worse. The idle interval had no removals in either run. The control still had 300 two-tile gaps at rest, compared with zero in R2509. Investigate how live allocations divide the heap before changing victim selection. Keep the 96,000-byte check and measure both walking and resting coverage.
 
+### Which allocations split the heap?
+
+R2510 repeated R2508 with a private snapshot of the free list whenever it changed. Run `python tools/check_heap_map.py local` for the snapshots and `python tools/check_walk_turns.py local --heap` for the [route checks](heap-turns.csv). Each Map2510 snapshot stores six little-endian 32-bit words (update, heap start modulo 4096, capacity, free count, used count and header offset), then each free block's header offset and payload size. The probe only reads the model heap. The normal build contains no list traversal or recording.
+
+The checker reconstructed all 34,400 native opening measurements across eight profiles. It selects the largest raw free block that can fit four aligned bytes and subtracts its page padding. In six samples another block offered slightly more space after alignment. None could satisfy the 96,000-byte request. Changing the query alone would not resolve this route.
+
+On D at 1316 the Nabiru ornament (record 11, 309C) joined its table. Over two updates the used count rose by 59. Two ranges became occupied, offsets [111184, 171128) and [219792, 221412), totaling 61,564 bytes including allocator overhead. Both stayed occupied through 2291. These are two regions containing multiple allocations. Attribution is based on the isolated admission, lifetime and release, without native allocation owner tags.
+
+At 2291 the actor left the registry. At 2292 both ranges were free and three holes had merged into [58724, 269232). The aligned opening grew from 89,308 to 206,988 bytes. The same update admitted cushion 17, consuming 9,996 bytes elsewhere. This explains one seven-actor dip. It does not justify evicting that ornament whenever space runs low.
+
+R2511 tried loading the higher numbered sibling first during walking when both were eligible, preserving grouped entry and special tail priority. Device targets fell from 95/96 to 80/96. D missed all twelve targets and V missed four. During turns two-tile gaps increased from 3,897 to 7,124 and time below 16 actors rose from 606 to 1,185 updates. Keep ascending order. Neither run reduced the reserve or changed model detail.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
