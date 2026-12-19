@@ -79,6 +79,25 @@ At update 2960 in R2504 V the player reached X 1471 with 11 live pieces and a 93
 
 Keep reuse experimental. R2506 eliminated adjacent gaps on the turn legs but more than doubled three-tile gaps. All candidates reduced the number of full stops. A follow-up should measure whether the largest aligned opening actually grows after each retirement and prioritize maintaining coverage when stationary. No changes to shipped allocation policy or limits.
 
+### Free space after removal
+
+Run `python tools/check_walk_turns.py local --heap` with the [R2508 and R2509 captures](heap-turns.csv). These private EUR WA Azahar builds repeat the single-pool turns at cap 32. The native heap methods are identified by checking the ExpHeap type and its vtable entries. Slot 0x3C measures total free bytes. Slot 0x40 measures the largest allocation available with 4,096-byte alignment. Both are needed to distinguish fragmentation from a shortage of total memory.
+
+For removals marked by bit 31 in word 62, record total free bytes immediately before and after retirement in words 14 and 15, and aligned openings in word 63 and the low 24 bits of word 4. Word 61 is the normal aligned opening at the input poll. The direction bits are unchanged. Reject any secondary pool or victim that does not disappear from the active set. Position and slot checks still use the normal trace fields.
+
+R2508 reproduced all 32 phase rows of R2504 across the shared metrics. No immediate change in either heap measurement occurred during any of 2,016 pressure removals. Of those, 1,432 followed a model refusal and the rest followed a full registry. Of the 1,432, **1,419 had at least 96,000 free bytes in total** but no aligned block that large. By the following input sample, 175 had a larger opening and 100 reached the admission threshold.
+
+In 1,201 cases another pressure removal followed on the next update. All 1,201 showed increased total free space before that second removal. Only 67 showed a larger aligned opening. On D at 2258–2271 total free space grew from 166,680 to 368,576 bytes while the opening stayed at 91,708 bytes. At 2291 only seven actors remained. The heap had 513,656 free bytes and an 89,308-byte opening. The measurements show fragmentation but cannot identify the individual allocations separating the free blocks.
+
+R2509 changed the next poll countdown from one to two after retirement for model pressure only. Ordinary movement can still request a poll sooner. The 33 consecutive removals remaining in R2509 show why this is a delay preference. All totals below cover the turn legs only.
+
+| Run | Device targets | Full stops | Minimum live | Updates below 16 | Gaps at 1 / 2 / 3 tiles |
+|---|---:|---:|---:|---:|---|
+| 2508 control | 95/96 | 73 | 7 | 606 | 2713 / 3897 / 19408 |
+| 2509 delayed retry | 95/96 | 63 | 7 | 416 | 3959 / 4568 / 24060 |
+
+Keep the normal countdown. The delay reduced time below 16 actors, but missed the same number of device targets and made nearby gaps worse. The idle interval had no removals in either run. The control still had 300 two-tile gaps at rest, compared with zero in R2509. Investigate how live allocations divide the heap before changing victim selection. Keep the 96,000-byte check and measure both walking and resting coverage.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.

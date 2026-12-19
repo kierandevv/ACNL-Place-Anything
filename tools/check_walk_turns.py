@@ -8,6 +8,7 @@ from check_stream_order import devices_match
 
 
 SINGLE_RUNS = (2504, 2505, 2506, 2507)
+HEAP_RUNS = (2508, 2509)
 PRESSURE_MIN = {2506: 24, 2507: 28}
 
 
@@ -30,8 +31,40 @@ def handoff(prev, row, pieces, run):
     return True
 
 
+def removal_stats(play, start, stop):
+    count = fragmented = grew = recovered = consecutive = freed = larger = 0
+    for t in range(start, stop):
+        r = play[t]
+        if not r[62] >> 31:
+            if r[14] or r[15]:
+                raise ValueError('Unexpected pool or heap sample')
+            continue
+        prior, following = play[t-1], play[t+1]
+        victim = ((r[62] >> 16) & 255)-1
+        live = r[6] | r[8] << 32
+        previous = prior[6] | prior[8] << 32
+        if victim < 0 or previous ^ live != 1 << victim or live & (1 << victim):
+            raise ValueError('Unexpected retirement')
+        before, after = r[63], r[4] & 0xffffff
+        if (not 0 < before <= r[14] or before != after or r[14] != r[15] or after != r[61]):
+            raise ValueError('Recheck synchronous model heap changes')
+        if r[62] & 255 != 53:
+            continue
+        if before >= 96000:
+            raise ValueError('Unexpected model refusal')
+        count += 1
+        fragmented += r[14] >= 96000
+        grew += following[61] > after
+        recovered += following[61] >= 96000
+        if following[62] >> 31:
+            consecutive += 1
+            freed += following[14] > r[15]
+            larger += following[63] > after
+    return [count, fragmented, grew, recovered, consecutive, freed, larger]
+
+
 def measure(root, run, n, lab):
-    single = run in SINGLE_RUNS
+    single = run in SINGLE_RUNS or run in HEAP_RUNS
     # Reuse the layout, inventory, checksum and active set checks. The
     # original ten endpoint positions don't apply to this shorter route.
     check(root, run, n, lab)
@@ -41,7 +74,7 @@ def measure(root, run, n, lab):
     play = [r for r in ROW.iter_unpack(trace.read_bytes()) if r[3] != 0xffffffff]
     pressure = 128 if run in (2442, 2443) else 148
     if single:
-        if len(play) < 4300 or any(r[14] or r[15] for r in play):
+        if len(play) < 4300 or (run not in HEAP_RUNS and any(r[14] or r[15] for r in play)):
             raise ValueError('Expected single pool with no test allocation')
     elif (len(play) < 4300 or any(r[14] != pressure*1024 or r[63] < 128*1024 for r in play[70:])
             or any(r[15] != (256 if pressure == 128 else 240)*1024 for r in play[1260:4300])):
@@ -98,10 +131,12 @@ def measure(root, run, n, lab):
                min(r[9].bit_count() for r in rows), removed, refused, *gaps]
         if single:
             transfers = sum(handoff(play[t-1], play[t], pieces, run) for t in range(start, end))
-            if run == 2504 and transfers:
+            if (run == 2504 or run in HEAP_RUNS) and transfers:
                 raise ValueError('Transfer in control')
             result.extend([transfers, sum(r[9].bit_count() < 16 for r in rows),
                            full_stops if phase == 'turn' else ''])
+        if run in HEAP_RUNS:
+            result.extend(removal_stats(play, start, end))
         yield result
 
 
@@ -109,9 +144,15 @@ if __name__ == '__main__':
     writer = csv.writer(sys.stdout, lineterminator='\n')
     header = ['run', 'profile', 'phase', 'matched', 'minimum', 'removals',
               'model_refusals', 'gap0', 'gap1', 'gap2', 'gap3', 'gap4']
-    single = sys.argv[2:] == ['--single']
-    writer.writerow(header + (['transfers', 'under16', 'full_stops'] if single else []))
+    heap = sys.argv[2:] == ['--heap']
+    single = heap or sys.argv[2:] == ['--single']
+    if single:
+        header.extend(['transfers', 'under16', 'full_stops'])
+    if heap:
+        header.extend(['model_removals', 'fragmented', 'grew', 'recovered',
+                       'consecutive', 'more_free', 'larger_opening'])
+    writer.writerow(header)
     runs = SINGLE_RUNS if single else (2427, 2429, 2430, 2440, 2441, 2442, 2443, 2447, 2448, 2453, 2454)
-    for run in runs:
+    for run in (HEAP_RUNS if heap else runs):
         for n, lab in enumerate('ABCDUVYZ'):
             writer.writerows(measure(Path(sys.argv[1]), run, n, lab))
