@@ -25,6 +25,22 @@ The support refreshed its child loop immediately before the transfer. R2490 trac
 
 R2492 C/D/Y/Z returned the toy at update 1264 with seven shrink updates. In A/B/U/V the diagnostic filled pockets at 1262. The motor stayed active continuously from 444 through 1423. Seconds 25–29 of motor playback matched uninterrupted stereo sample for sample. After freeing one pocket at 1380 the second Y returned the toy at 1424. These are EUR WA Azahar tests of a merry-go-round on a fireplace. Console listening remains open.
 
+## Motors on different supports
+
+Run `python tools/compare_table_motors.py local` with the private EUR WA Azahar recordings. R2493 repeated the fireplace route with a mixer (2C2A) and Nabiru ornament (309C). A at 705 started the upper item. The fireplace handle stayed active from 184 through 1420. Its isolated stereo audio matched exactly from second 34 up to second 41 of playback, spanning pickup of either upper item. The whole fireplace recordings had correlations above 0.9998 but differed around other events including removal of the base.
+
+R2494–97 used five 960-update trials per pair in the [support height order](../tools/compare_support_turns.py). Display the support then the upper item 260 updates later. Tap A at 540 for the mixer and ornament. Leave the merry-go-round running. Use Y at 710 and 840. The upper item entered shrink at 714 and the base at 841. Both original item words returned to separate pockets in all 60 pairs.
+
+On 2BA0 the front tap opens storage in both scenes. R2494 U/Y remained in that menu, invalidating the following trial. Use R2497 U/Y for this mixer column. R2495 and R2497 sent B at 610 and 660 on 2BA0. The closed menu allowed both pickups and the next trial. Count this support as a storage priority check for the two initially idle items.
+
+| Recording | Paired output |
+|---|---|
+| R2494 and R2497 mixer | All 19 running mixers held the motor from 546 through 713. Seventeen compared windows matched exactly. Maximum duration difference was 710 samples (21.7 ms). |
+| R2495 ornament | Eleven ticks per running ornament from 560 to 710 at intervals of 15 updates. All 209 stereo bursts matched sample for sample, each lasting 1,889 frames. |
+| R2496 merry-go-round | All 20 ran from 444 through 713. Minimum correlation 0.99977. Maximum duration difference was 178 samples (5.4 ms). |
+
+For continuous sounds compare from first nonzero sample to one second before the shorter recording ends. Check total length separately. The merry-go-round recordings differ around pocket closing, especially 1.26–1.56 seconds after onset. The final gain field differed by at most 0.00000012 over updates 470–490. From seconds 2 to 5 only two channel samples across all 20 pairs differed, each by one signed PCM unit. Investigate the timing of the closing fade and the mixer tails before changing volume. These isolated recordings do not cover masking by ambient sound or console playback.
+
 ## Quarter turns
 
 [R2474–76 results](turn-audio.csv) cover 88 paired stick inputs across 39 models on EUR WA Azahar. All 84 successful turns started cue 010007DA once at the same update indoors and outside. The isolated stereo recordings lasted 14,206–14,208 frames at 32,728 Hz. Each matched its reference duration and 71 matched sample for sample. Maximum peak error was 23 and maximum RMS error was 1.5343 in signed 16-bit units. No half-turn cue appeared.
