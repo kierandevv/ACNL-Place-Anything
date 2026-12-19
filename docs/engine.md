@@ -884,6 +884,14 @@ The save made after reopening the outdoor handheld and checking the replay promp
 
 A second cold boot confirmed the completion letter on screen. We read it and left the cushion attached with the carried letter slots full. After saving again the mailbox held exactly one 30A2, the Puzzle League payload was byte-for-byte unchanged and all seven outdoor reservations passed validation.
 
+### R1848 Score Attack
+
+In an isolated EUR Welcome amiibo 1.5 Azahar town, launch Puzzle League from the restored outdoor New Nintendo 3DS (3015). Easy runs scored 8,866, 1,690 and 16,941. The results screen and saved leaderboard agreed on 16,941, 8,866, 3,270, 1,690 and 0. Read five little-endian scores at 0x52C9C with stride 8. The intervening words can change.
+
+Run `python tools/check_minigames.py before.dat after.dat --game score --mail` with the save just before the winning run. It checks a new first place, the four retained scores, Story markers and island records. Inspect the reported mail changes separately. The minigame checkpoint and first Save and quit had no new attachment. After a cold boot and another Save and quit without replaying, the mailbox gained one Flower Fairy dress (26EC). The shared pool had no increase. This does not establish a minimum score or delay.
+
+Story stayed at (0, 7). Both town saves passed `check_layout.py` at generation 15 with seven reservations including the tabletop item and handheld. All eight player checksums passed.
+
 ## Player and actor animation audit (EUR WA 1.5)
 
 A desktop TV (2F28) placed from pockets in the resident's house provided the first reference. Each update recorded the player's action, actual model clip, action frame, map position and yaw. A separate model callback recorded the actor state and world pivot. These are different clocks. Action 196 alone cannot identify a pose, and seeing a switch change state cannot establish that the player used the right clip.

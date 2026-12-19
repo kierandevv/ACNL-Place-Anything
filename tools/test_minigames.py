@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from check_minigames import check_claim, check_gifts, check_story, checksum, compare, compare_puzzle, new_attachments, records
+from check_minigames import check_claim, check_gifts, check_score, check_story, checksum, compare, compare_puzzle, new_attachments, records
 from check_recovery import crc32c
 
 
@@ -80,6 +80,22 @@ class MinigameTest(unittest.TestCase):
                         story(0, 6, 3270), story(7, 7, 3270), story(8, 8, 3270)):
             with self.assertRaises(ValueError):
                 check_story(old, invalid)
+
+    def test_easy_leaderboard_shift(self):
+        def result(*scores, stage=7):
+            data = fixture()
+            struct.pack_into('<I', data, 0x52c38, stage)
+            for i, score in enumerate(scores):
+                struct.pack_into('<II', data, 0x52c9c+8*i, score, i*11)
+            struct.pack_into('<I', data, 0x52c30, checksum(data[0x52c34:0x53424]))
+            return data
+
+        before = result(3270)
+        self.assertEqual(check_score(before, result(8866, 3270)), (3270, 8866))
+        for invalid in (result(3270, 3270), result(8866), result(8866, 3270, stage=6),
+                        result(8866, 3270, 4300), result(8866, 3270, 0, 0, 1)):
+            with self.assertRaises(ValueError):
+                check_score(before, invalid)
 
     def test_mail_counts_ignore_reordering(self):
         def mail(*items):

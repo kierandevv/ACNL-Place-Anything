@@ -108,6 +108,26 @@ def check_story(before, after):
     return start[1], end[1], score, changed
 
 
+def easy_scores(data):
+    """Five displayed Easy scores. Ignore the variable word after each score."""
+    puzzle(data)
+    scores = tuple(struct.unpack_from('<I', data, 0x52c9c+8*i)[0] for i in range(5))
+    if scores != tuple(sorted(scores, reverse=True)):
+        raise ValueError('Unsorted Easy leaderboard')
+    return scores
+
+
+def check_score(before, after):
+    """Require one new first-place result with no change to Story or island data."""
+    compare_puzzle(before, after)
+    if before[0x52c34:0x52c3c] != after[0x52c34:0x52c3c]:
+        raise ValueError('Story checkpoint changed during Score Attack')
+    old, new = easy_scores(before), easy_scores(after)
+    if new[0] <= old[0] or new[1:] != old[:-1]:
+        raise ValueError('Expected a new high score and retained earlier results')
+    return old[0], new[0]
+
+
 def compare_puzzle(before, after):
     if records(before) != records(after):
         raise ValueError("Island data changed during Puzzle League test")
@@ -149,7 +169,7 @@ if __name__ == '__main__':
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
     parser.add_argument('--player', type=int, default=1)
-    parser.add_argument('--game', choices=('island', 'puzzle', 'claim', 'story', 'gifts'), default='island')
+    parser.add_argument('--game', choices=('island', 'puzzle', 'claim', 'story', 'gifts', 'score'), default='island')
     parser.add_argument('--mail', action='store_true', help='Also report increases in attached item counts')
     args = parser.parse_args()
     try:
@@ -157,6 +177,9 @@ if __name__ == '__main__':
         if args.game == 'gifts':
             check_gifts(before, after, args.player)
             print('Fruit-panel wall and floor collected once each. Both games unchanged.')
+        elif args.game == 'score':
+            old, new = check_score(before, after)
+            print(f'Easy high score {old} to {new}. Story and island records unchanged.')
         elif args.game == 'story':
             start, end, score, changed = check_story(before, after)
             print(f'Story checkpoint advanced from {start} to {end}. Easy score {score} retained. '
