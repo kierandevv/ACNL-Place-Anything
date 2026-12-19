@@ -152,6 +152,12 @@ int main() {
     assert(expandedModelBytes(32,threshold,true)==singlePoolLimit);
     assert(expandedModelBytes(31,threshold,true)==maxModels);
     assert(expandedModelBytes(32,threshold,false)==maxModels);
+    constexpr auto roomy=roomySinglePool+structureReserve+4096;
+    assert(expandedModelBytes(32,roomy-1,true,true)==singlePoolLimit);
+    assert(expandedModelBytes(32,roomy,true,true)==roomySinglePool);
+    assert(expandedModelBytes(32,roomy,false,true)==maxModels);
+    assert(expandedModelBytes(31,roomy,true,true)==maxModels);
+    assert(expandedModelBytes(32,~0u,true,true)==roomySinglePool);
     assert(expandedModelBytes(32,~0u,true)==singlePoolLimit);
     assert(expandedModelBytes(32,~0u)==maxModels);
     for (unsigned bytes=opening;bytes<=opening+256*1024;bytes+=127) {

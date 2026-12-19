@@ -55,10 +55,14 @@ constexpr uint32_t minModels=640*1024, maxModels=744*1024;
 // At 32 actors a single extra aligned page can keep the last request
 // above the 96,000-byte admission threshold. Keep both reserves intact.
 constexpr uint32_t singlePoolLimit=maxModels+4096;
-inline uint32_t expandedModelBytes(unsigned cap,uint32_t space,bool singlePool=false) {
+// A delayed table can need four more pages when both attachments are
+// last. Reserve them only if the full structure margin is still available.
+constexpr uint32_t roomySinglePool=singlePoolLimit+16*1024;
+inline uint32_t expandedModelBytes(unsigned cap,uint32_t space,bool singlePool=false,bool fullCluster=false) {
     const auto keep=structureReserve+4096;
     if (cap<=24 || cap>32 || space<keep+minModels) return 0;
-    if (singlePool && cap==32 && space>=keep+singlePoolLimit) return singlePoolLimit;
+    if (singlePool && cap==32 && space>=keep+singlePoolLimit)
+        return fullCluster && space>=keep+roomySinglePool ? roomySinglePool : singlePoolLimit;
     const auto bytes=(space-keep)&~8191u;
     return bytes>maxModels ? maxModels : bytes;
 }

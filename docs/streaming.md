@@ -273,6 +273,18 @@ All 3,206 buffered arrivals had a matrix on the following update. With periodic 
 
 R2550 U departed from the clear westbound route at update 138 and stopped at X 1025.30. R2552 positioned a native snowball at X 1328, Y 112, Z 912 at update 78 in A, B, U and V. Those four missed the first endpoint. B and U matched R2550 U for all 420 X and Z samples, one with periodic writes and one without. A and V followed different paths. The original run did not record the obstruction. The checker retains the five misses separately and rejects additional missed legs.
 
+#### Single-pool check with 48 records
+
+The [late table fix](developed.md#single-pool-recovery-after-a-late-table) also ran on eight EUR WA Azahar copies walking between groups of furniture. Each reached all 12 turn endpoints. The first column of results checks the same 12 records at each stop. Matrix counts measure readiness, not screen visibility.
+
+| Hardware32 run | All 12 at 30 matrices | 32 active at stop | Updates below 16 | Minimum active |
+|---|---:|---:|---:|---:|
+| R2553 control | 95/96 | 73/96 | 606 | 7 |
+| R2577 wider pool also allowed with 48 records | 90/96 | 76/96 | 826 | 8 |
+| R2579 wider pool restricted to 32 records | 95/96 | 78/96 | 680 | 7 |
+
+Keep the smaller budget for larger layouts. R2579 and R2553 matched active masks on A, B, U and V. On C, D, Y and Z the first different admission involved the same requested record with a different allocator result at 31, 24, 17 and 23 active respectively. None was a sibling tie at 30. Initial openings varied by up to 532 bytes. The extra 74 low-occupancy updates in R2579 warrant repeat runs with matched allocator conditions. The moving route remains open.
+
 #### Waiting for a slot on turns
 
 R2553 repeated the single-pool control and R2554 used the synchronized equal-distance forecast. The private Hardware32 probes buffered 4,200 field updates per town before writing. They retained the R2504 inputs, layout copies, building overrides and villager relocation. No deliberate snowball intervention. The private buffers triggered a plugin heap size warning. Neither buffer ships in the normal plugin.

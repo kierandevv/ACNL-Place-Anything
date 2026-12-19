@@ -181,6 +181,48 @@ int main() {
             cluster.pieces[i]={0x2D42,uint8_t(40+i%8),uint8_t(30+i/8),0,0,uint8_t(i),112,0,0,0};
             active.add(i,i,false);
         }
+        assert(!cluster.singleGroupWithTops());
+        cluster.pieces[0].item=cluster.pieces[3].item=0x29F0;
+        cluster.pieces[1].support=cluster.pieces[2].support=1;
+        cluster.pieces[4].support=4;
+        assert(cluster.singleGroupWithTops());
+        cluster.pieces[179]=cluster.pieces[31];
+        assert(!cluster.singleGroupWithTops());
+        cluster.pieces[31]={};
+        assert(cluster.singleGroupWithTops());
+        cluster.pieces[179]={};
+        assert(!cluster.singleGroupWithTops());
+        cluster.pieces[31]={0x2D42,47,33,0,0,31,112,0,0,0};
+        active.remove(1,1);
+        active.remove(2,2);
+        stream.refresh(cluster,42,32,42,32,true);
+        assert(stream.lastTop==4 && stream.next(cluster,active,true)==2);
+        assert(stream.next(cluster,active,false)==1);
+        stream.deferred.set(2);
+        assert(stream.next(cluster,active,true)==1);
+        stream.deferred.clear(2);
+        active.remove(31,31);
+        assert(stream.next(cluster,active,true)==1);
+        active.add(31,31,false);
+        active.add(1,1,false);
+        active.add(2,2,false);
+        stream.rememberFit(2,active);
+        active.remove(1,1);
+        active.remove(2,2);
+        stream.refresh(cluster,43,32,43,32,true);
+        assert(stream.repeatFit && stream.next(cluster,active,true)==1);
+        stream.invalidate();
+        stream.refresh(cluster,42,32,42,32,false);
+        assert(stream.next(cluster,active,true)==1);
+    }
+    {
+        Layout cluster{key,42,{}};
+        ActiveSet active{};
+        Stream stream{};
+        for (unsigned i=0;i<32;++i) {
+            cluster.pieces[i]={0x2D42,uint8_t(40+i%8),uint8_t(30+i/8),0,0,uint8_t(i),112,0,0,0};
+            active.add(i,i,false);
+        }
         cluster.pieces[0].item=0x29F0;
         cluster.pieces[1]={0x2A28,41,30,0,0,1,112,1,0,1};
         stream.rememberFit(1,active);

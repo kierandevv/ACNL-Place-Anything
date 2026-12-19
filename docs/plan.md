@@ -624,7 +624,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] [Replay the R2556 V approach](streaming.md#cushion-40-on-the-return-walk) with and without reuse. Compare seat ownership, animation, exit and retry after snowball clearance.
 - [x] [Observe both loose snowballs without relocation](streaming.md#passive-winter-observations) with scripted and free villagers.
 - [x] [Recheck the R2239 Y returns](developed.md#delayed-table-and-model-pressure) and replay delayed player clearance with the single and optional pools.
-- [ ] Isolate the A and C collision failures if they recur. Address the single-pool dip to seven live pieces during continuous swaps and the late table removals on D and Z. Check turns and actual screen visibility of the final attachment. Measure simultaneous villager waits and CPU cost on physical hardware.
+- [x] Resolve the D and Z late table removals on the forced [single-pool return route](developed.md#single-pool-recovery-after-a-late-table). R2578 reached 32 on all 96 returns in EUR WA Azahar.
+- [ ] Isolate the A and C collision failures if they recur. Address the single-pool dip to seven live pieces during continuous swaps. Check turns and actual screen visibility of the final attachment. Measure simultaneous villager waits and CPU cost on physical hardware.
 - [x] Compare [30 tabletop appliances and two wide TVs](cold-table.md#appliance-poses-and-sound-timing-after-cold-loads) with fresh indoor traces across 80 taps, 40 pickups and 24 outdoor saves. Record one-update cue differences separately.
 - [x] Reproduce [pre-tap movement](navigation.md#sideways-movement-before-a-tabletop-tap) with and without the tables. Check the target against player position at the press.
 - [x] Verify [wall appliance 2CD6](wall.md#wall-appliance-power-after-a-cold-start) against a fresh indoor reference, six cold loads and three pickup saves.

@@ -164,6 +164,7 @@ def verify(root, run):
     refused = Counter()
     frames = Counter()
     gaps = Counter()
+    stops = at_limit = low = 0
     for mode, lab in enumerate('ABCDUVYZ'):
         records = check_recovery(root, run, lab)
         if b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
@@ -175,6 +176,9 @@ def verify(root, run):
             raise ValueError(f'Unexpected missed endpoints R{run} {lab} {missed}')
         if missed:
             print('Disturbed walk', run, lab, missed)
+        stops += sum(r[14] & 0xfff == 0xfff for r in rows[1440:3540:190])
+        at_limit += metrics[2]
+        low += metrics[1]
         refused.update(queue.refused)
         frames.update(queue.frames)
         turns = [(a, b, a+b) for t, k, a, b in queue.closed if t in TURN]
@@ -185,6 +189,7 @@ def verify(root, run):
             check_delay(rows)
         print(run, lab, *metrics, len(turns), len(queue.cancelled), len(queue.near),
               sum(t in TURN for t, _, _ in queue.transfers))
+    print('Twelve records at 30 matrices, full stops, updates below 16', stops, at_limit, low)
     for d in range(4):
         print('Distance', d, *(gaps[d, phase] for phase in ('outside', 'unselected', 'requested', 'matrix')))
     print('Turn admissions', len(delays), 'refusals', dict(refused), 'all matrices', dict(frames))
@@ -193,5 +198,5 @@ def verify(root, run):
 
 
 if __name__ == '__main__':
-    for run in range(2553, 2559):
+    for run in (*range(2553, 2559), 2577, 2579):
         verify(Path(sys.argv[1]), run)

@@ -4021,7 +4021,9 @@ void expandModelPool(u32 mgr) {
         !Process::Read32(structureSite,parent) || parent<0x14000000 || parent>=0x40000000 ||
         (parent&3) || !matches(parent,expHeapType) || !matches(parent+32,structureBytes) ||
         !matches(parent+36,arena.parent)) return;
-    const u32 expandedModels=expandedModelBytes(actorLimit,largestBlock(parent),!poolMethod);
+    const bool fullCluster=!poolMethod && actorLimit==32 && stream.lastTop<layoutSlots &&
+        !stream.rebuild && layout.singleGroupWithTops();
+    const u32 expandedModels=expandedModelBytes(actorLimit,largestBlock(parent),!poolMethod,fullCluster);
     if (!expandedModels) return;
 
     // Use the same native factory, lock and bank name. A temporary

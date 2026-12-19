@@ -62,6 +62,16 @@ The table and its children stayed absent during the forced overlap. The table jo
 In R2574 the extra pool was live on seven copies by town update 983. B completed without allocating it. All empty primary openings stayed at 760,520 or 761,052 bytes according to alignment. All 96 returns had 32 ready pieces by +152 including the 120-update hold. This is an emulator result for the opt-in configuration. Keep the physical hardware limits and defaults unchanged.
 
 
+#### Single-pool recovery after a late table
+
+R2575 and R2576 reached 96/96 with up to 24 and 16 KiB extra respectively and a narrower ordering rule. When the usual last attachment and any remembered tail are already active, Hardware32 breaks a tie between two siblings at 30 active pieces in favor of the higher record. This preserves the initial loading order when the usual last piece is still waiting.
+
+R2578 limits the [extra 16 KiB](heavy.md#single-pool-clearance-at-32-pieces) to a single 32-record group with attachments at heap creation. A, C, D and U qualified. B, V, Y and Z kept the smaller pool. The minimum structure opening was 398,812 bytes. Each of the eight EUR WA Azahar copies completed 12 forced returns. Table 0 joined at +121, child 5 at +122 and child 4 at +123. D and Z still had 101,064 and 101,596 contiguous bytes respectively before the last admission. All 32 reached 30 matrix updates by +152. No pressure removals occurred in the 220-update return windows. Inventory, layout recovery, attachment and power checks passed. This test deliberately clears the player after 120 updates. Other obstructions can still delay restoration.
+
+See the [48-record control](streaming.md#single-pool-check-with-48-records) for moving between groups.
+
+#### Earlier return series
+
 Across 384 post-change returns, 381 reached 32. All 40 boots including the baseline preserved expected inventories and outdoor files. Each profile returned to the same empty aligned model opening on every trip, either 764,616 or 765,148 bytes. The smallest sampled structure opening was 398,812 bytes. These checks do not establish physical console performance, unrestricted capacity or absence of leaks in other heaps.
 
 ## Original developed town fixtures

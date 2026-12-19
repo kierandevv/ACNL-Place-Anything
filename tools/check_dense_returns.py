@@ -109,6 +109,14 @@ def check(root, run, n, lab):
                 raise ValueError('Premature table or missing player refusal')
             if not near[121][4] & 4 or not near[121][6] & 1:
                 raise ValueError('Table did not return on release')
+            if run in (2575, 2576, 2578):
+                # The waiting support is the last floor actor. Its two children
+                # must both arrive without retiring anything already present.
+                if ([r[6] for r in near[120:124]] !=
+                        [0xffffffce, 0xffffffcf, 0xffffffef, 0xffffffff]
+                        or any(r[62] >> 31 for r in near)
+                        or any(r[6] != 0xffffffff for r in near[123:])):
+                    raise ValueError('Unexpected late sibling order or pressure removal')
             if run == 2573:
                 length = 5 if lab == 'D' else 9
                 if (near[123][62] != 0xc00c0535 or not near[123][4] & 64
@@ -157,6 +165,11 @@ def check(root, run, n, lab):
                 if row[6] != 0xffffffce or row[61] != 158408:
                     raise ValueError('Unexpected R2239 Y gap')
             attached(row, records)
+    if run in (2575, 2576, 2578):
+        added = 24576 if run == 2575 else 16384
+        expected_open = 764616 + added if lab in 'ACDU' else 765148
+        if empty != {expected_open}:
+            raise ValueError('Unexpected single pool size')
     if run == 2574:
         # The opt-in primary pool is one page smaller than the single pool.
         expected_open = 760520 if lab in 'ACDU' else 761052
@@ -183,7 +196,7 @@ if __name__ == '__main__':
     writer = csv.writer(sys.stdout, lineterminator='\n')
     writer.writerow(['run', 'profile', 'styles', 'min_structure', 'empty_model',
                      'min_ready', 'full_returns', 'slowest_full_updates'])
-    for run in (2233, 2238, 2239, 2243, 2244, 2570, 2571, 2572, 2573, 2574):
+    for run in (2233, 2238, 2239, 2243, 2244, 2570, 2571, 2572, 2573, 2574, 2575, 2576, 2578):
         for n, lab in enumerate('ABCDUVYZ'):
             if run != 2573 or lab in 'DZ':
                 writer.writerow(check(Path(sys.argv[1]), run, n, lab))

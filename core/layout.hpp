@@ -21,6 +21,18 @@ struct Layout {
     uint32_t key, generation;
     Record pieces[layoutSlots];
 
+    // Called once when sizing the empty model heap. More than one
+    // registry of pieces needs the walking budget even at a full stop.
+    bool singleGroupWithTops() const {
+        unsigned count=0;
+        bool tops=false;
+        for (const auto& p:pieces) if (p.item) {
+            if (++count>32) return false;
+            if (p.support) tops=true;
+        }
+        return count==32 && tops;
+    }
+
     using ShapeOf=unsigned (*)(const uint32_t*);
     bool upperBounds(unsigned n,ShapeOf shape,acnl_outdoor::Placement& out) const {
         const auto& p=pieces[n];
@@ -597,7 +609,16 @@ struct Stream {
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
                 const unsigned cost=n==tail ? ~1u :
                     restoreRank(anchor(layout,p),group);
+                // With a late table, the usual final attachment can already
+                // be live. Reverse only the final sibling tie. Never override
+                // a remembered order that still has an outstanding tail.
                 if (cost<score) { best=n; score=cost; }
+#ifdef OUTDOOR_HARDWARE32
+                else if (cost==score && group && p.support && best<layoutSlots &&
+                         layout.pieces[best].support==p.support && lastTop<layoutSlots &&
+                         active.records.has(lastTop) && active.records.has(tail) &&
+                         __builtin_popcount(active.occupied)==30) best=n;
+#endif
             }
         }
         if (best==layoutSlots) deferred={};
