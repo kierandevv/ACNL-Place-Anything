@@ -155,7 +155,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Test [extra model memory and custom buildings](developed.md#extra-model-pool-with-custom-buildings) across three layouts and both emulated console types. Check 18 house returns, six cold saves, 24 distance returns and the remaining stage margin.
 - [x] [Balance model and graphics space](panel-density.md#balancing-stage-and-graphics-memory) after mixed lamps ran out of graphics space. Verify 192 replacements and four saved layouts at cap 32 on Azahar.
 - [x] Check [temporary panel obstruction](panel-density.md#temporary-panel-obstruction) with 32 forced waits and 32 free approaches on Azahar. All recovered without a room change.
-- [ ] Trace the [intermittent missing panel and lamp](panel-density.md#intermittent-incomplete-opening) at initial load. All 18 house exits and six subsequent cold starts loaded all 32.
+- [x] [Check natural villager waits](panel-density.md#villager-scans-during-restoration) and skip duplicate scans on supported items. One sustained obstruction reproduced the missing pair, which recovered on return.
+- [ ] Trace any clear-tile recurrence of the [intermittent missing panel and lamp](panel-density.md#intermittent-incomplete-opening) at initial load. All 18 house exits and six subsequent cold starts loaded all 32.
 - [ ] Confirm the optional model bitmap method and stage headroom on physical European cartridges, both device types and custom building layouts. Keep this option off by default.
 - [ ] Check physical timing, unrelated towns, other model sets and live building changes before changing standard limits.
 

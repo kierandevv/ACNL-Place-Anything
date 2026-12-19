@@ -4120,8 +4120,6 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         stream.waitForPlayer(n,bounds);
         return Waiting;
     }
-    if (!npcFree(bounds)) return Waiting;
-    const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
     size_t index;
     if (p.support) {
         const int base=liveSlot(p.support-1);
@@ -4136,6 +4134,10 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         if (probe) return Listed;
         if (!previews.reserveTop(index)) return Stored;
     } else {
+        // Only a floor piece adds a walking obstacle. Like pocket Display,
+        // a mount or tabletop item uses its validated support's collision.
+        if (!npcFree(bounds)) return Waiting;
+        const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
         if (!levelFootprint(bounds,p.height)) {
             // A wall can fail the height test before reserve checks the map.
             if (!probe && !groundEmpty(bounds,field.context)) stream.watchGround(n);

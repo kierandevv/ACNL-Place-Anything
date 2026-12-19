@@ -38,6 +38,18 @@ All 32 control approaches reached 32 ready actors by update 63. All 32 blocked a
 
 Use `python tools/compare_restore_wait.py local` on the private captures. Each of 4,000 rows holds 16 little-endian words. Record pool method, sample, cap, layout size, ready actors, panels, lit lamps, cumulative villager waits, player edge waits, dormant decisions, memory or cap pressure, last villager cell (X high, Z low), player X and Z, occupied slot mask and missing parent slot waits. Readiness requires 30 matrix samples and actor phase 2. The checks cover actor state and saved ownership. They cannot establish the exact first visible frame.
 
+### Villager scans during restoration
+
+Only the floor piece reserves walking space. Restoring a lamp to a panel or an item to a tabletop now uses the same collision rule as Display. Check that the support exists and is ready, accepts the item and has room. Keep player clearance and all floor obstruction tests. Skip the second villager list scan and map lookup for the attachment.
+
+R1989 measured the previous behavior on the four R1983 saves and R1990 repeats the route with floor-only scans. Use 16 cycles per profile of 600 updates each. Approach at (1328, 976) at 0 and leave for (2096, 2144) at 400. Use the emulator time offsets 4, 7, 10 and 13 hours respectively. Leave villager movement under game control. Each profile includes the 318 building files and uses the optional extra pool.
+
+Run `python tools/compare_restore_scans.py local` with the private traces. Use the R1987 row format with zero-based word 2 replaced by the cumulative villager scan count and word 15 by the last blocking position in eighths of a world unit (X high, Z low). Check the blocker against the 15.5-unit clearance, allowing for quantization. Compare ready counts, lit lamps and active masks every update on clear approaches, excluding the first return from the incomplete layout.
+
+- R1989 made 2,048 scans in 64 approaches. All reached 32 at update 63. R1990 made 1,061 scans including 38 waits. Clear approaches used 16 scans instead of 32. This halves the scan count for these pairs, with no measured change to frame time implied. The 60 directly comparable cycles matched every update. Pockets, dresser, pieces and links matched on all eight unsaved runs.
+- R1990 profile 1, Old mode, recorded three natural obstructions. Cycle 3 waited once at (40,27) and reached 32 at update 78. In cycle 4 a villager occupied the exact centre of (44,31) at all 25 checks from 25 through 393. Only 15 panel and lamp pairs appeared before departure. All 16 returned at 61 in cycle 5. Cycle 6 waited 12 times at (44,29) and reached 32 at 243 without leaving.
+- This reproduces the 30-piece symptom with a confirmed occupied tile. R1984 has no position evidence for the villager. Keep investigating any missing pair on a verified clear tile. Never force a floor piece through an occupant.
+
 ## Hardware32 with regular graphics sizes
 
 R1964–67 used the Hardware32 configuration, a cap of 32 and the regular 168 KiB graphics areas. Four isolated European Welcome amiibo 1.5 Azahar profiles loaded the same town with the R1917 starting layouts. Profiles 0 and 2 used New 3DS mode and 1 and 3 used Old 3DS mode. Two used repeated lights and two used mixed lights. New wall placement stayed disabled. The diagnostic plugin sampled the restored actors and drove the player. It supplied no items or layout changes.
