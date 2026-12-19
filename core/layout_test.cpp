@@ -3,6 +3,16 @@
 #include <initializer_list>
 using namespace outdoor;
 int main() {
+    {
+        RecordSet retained{};
+        assert(!retained.exceeds(0));
+        for (unsigned i=0;i<32;++i) retained.set(i*5);
+        assert(retained.exceeds(31) && !retained.exceeds(32));
+        retained.set(179);
+        assert(retained.exceeds(32));
+        retained.clear(0);
+        assert(!retained.exceeds(32));
+    }
     uint8_t id[44]={1};
     assert(!residentKey(id));
     id[22]=1;

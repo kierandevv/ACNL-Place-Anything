@@ -46,14 +46,35 @@ int main() {
     assert(!extraBudget(32,minModels,reserve-1));
     assert(extraBudget(32,minModels,reserve)==secondaryBytes);
     constexpr auto fallback=fallbackBytes+secondaryReserve+poolAllowance;
-    assert(!extraBudget(32,maxModels,fallback-1));
+    constexpr auto small=smallFallbackBytes+secondaryReserve+poolAllowance;
+    assert(!extraBudget(32,maxModels,small-1));
+    assert(extraBudget(32,maxModels,small)==smallFallbackBytes);
+    assert(extraBudget(32,maxModels,fallback-1)==smallFallbackBytes);
+    for (unsigned cap=24;cap<32;++cap)
+        assert(!extraBudget(cap,maxModels,fallback-1));
+    for (auto opening : {396448u,396192u}) {
+        const auto bytes=extraBudget(32,maxModels,opening);
+        assert(bytes==smallFallbackBytes && opening-bytes>=secondaryReserve+poolAllowance);
+    }
+    for (auto bytes : {smallFallbackBytes,fallbackBytes}) {
+        unsigned probes=0;
+        auto crowded=[&](){ ++probes; return true; };
+        assert(needsExtra(bytes,modelBytes-1,crowded));
+        assert(!needsExtra(bytes,128*1024,crowded));
+        assert(probes==0);
+        assert(needsExtra(bytes,128*1024-1,crowded) && probes==1);
+        assert(needsExtra(bytes,modelBytes,crowded) && probes==2);
+        assert(!needsExtra(bytes,modelBytes,[]{return false;}));
+    }
     assert(!extraBudget(31,maxModels,reserve-delta-1));
     assert(!extraBudget(32,maxModels-8192,reserve-delta-1));
     assert(extraBudget(32,maxModels,fallback)==fallbackBytes);
     assert(extraBudget(32,maxModels,reserve-delta-1)==fallbackBytes);
-    assert(allocationThreshold(fallbackBytes)==modelBytes);
-    assert(allocationThreshold(compactBytes)==compactSwitch);
-    assert(allocationThreshold(secondaryBytes)==switchAt);
+    for (auto bytes : {compactBytes,secondaryBytes}) {
+        const auto threshold=switchThreshold(bytes);
+        assert(!needsExtra(bytes,threshold,[]{return true;}));
+        assert(needsExtra(bytes,threshold-1,[]{return false;}));
+    }
     assert(extraBudget(25,maxModels,reserve-delta)==compactBytes);
     assert(extraBudget(32,maxModels,reserve+delta-1)==compactBytes);
     assert(extraBudget(32,maxModels,reserve+delta)==secondaryBytes);

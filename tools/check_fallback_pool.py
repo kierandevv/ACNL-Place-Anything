@@ -43,9 +43,9 @@ def walk(root, run, n, lab):
     return result+[first, play[first][61], min(stage)]
 
 
-def house(root, n, lab):
-    rows = samples(root, 2362, lab)
-    for visit_info in check_house(root, 2362, n, lab):
+def house(root, n, lab, run=2362):
+    rows = samples(root, run, lab)
+    for visit_info in check_house(root, run, n, lab):
         visit = visit_info[2]
         play = [r for r in rows if r[3] >> 16 == visit][:520]
         if visit_info[4] != 32 or any(not r[61] >> 31 for r in play[100:]):
@@ -53,6 +53,8 @@ def house(root, n, lab):
         sizes = [(r[61] >> 20) & 1023 for r in play]
         if sorted(sizes) != sizes or set(sizes) - {0, 256}:
             raise ValueError('Unexpected allocation change')
+        if run == 2412 and sizes[-1] != (256 if lab in 'DUYZ' else 0):
+            raise ValueError(f'Allocation changed from R2362 {lab} visit {visit}')
         stage = min(r[61] & 0xfffff for r in play[100:])
         if stage < 128*1024:
             raise ValueError('Stage reserve lost')
@@ -65,8 +67,9 @@ if __name__ == '__main__':
     if '--house' in sys.argv:
         writer.writerow(['run', 'profile', 'visit', 'end_x', 'ready', 'model_refusals',
                          'pressure_evictions', 'extra_kib', 'min_stage', 'min_structure'])
-        for n, lab in enumerate('ABCDUVYZ'):
-            writer.writerows(house(root, n, lab))
+        for run in (2362, 2412):
+            for n, lab in enumerate('ABCDUVYZ'):
+                writer.writerows(house(root, n, lab, run))
     else:
         writer.writerow(FIELDS+['missed', 'latest_settle', 'below16', 'longest_below16',
                                'activation', 'primary_at_activation', 'min_stage'])

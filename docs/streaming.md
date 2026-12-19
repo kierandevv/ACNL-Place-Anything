@@ -26,9 +26,19 @@ Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsen
 
 ## Smaller secondary pool
 
-Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. When the stage has 392 to under 512 KiB contiguous, wait for a settled request with less than 96,000 aligned model bytes available. Allocate a 256 KiB child only if the stage can also cover 128 KiB of reserve and 8 KiB for overhead. Check the actual remaining opening before accepting it. Remember the size until teardown. Once allocated, use the existing full-pool routing policy for free banks. Never redirect a live bank. Larger stage openings retain the previous 376 and 396 KiB policies. The default single pool is unchanged.
+Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
 
-The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. Keep the later allocation to avoid reserving a second heap when every request still fits.
+| Contiguous stage opening | Secondary heap |
+|---|---:|
+| Below 376 KiB | None |
+| 376 to under 392 KiB | 240 KiB |
+| 392 to under 512 KiB | 256 KiB |
+| 512 to under 552 KiB | 376 KiB |
+| At least 552 KiB | 396 KiB |
+
+For either smaller fallback, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the existing full-pool routing policy for free banks on both smaller fallbacks. Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
+
+The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.
 
 R2358 and R2367 used a temporary 128 KiB native child heap in the stage after the primary moved into structure memory. This left a measured 416,928-byte opening. The driver released the temporary child at bank teardown. R2358 used the new selection logic. R2367 kept the old minimum opening of 512 KiB. The artificial allocation and simulated controls are absent from the packaged builds.
 
@@ -58,6 +68,28 @@ The checker constructs generation 43 from generation 42 by zeroing the selected 
 - R2388 started with fresh copies from R2387 for A/B/U/V and R2389 for C/D/Y/Z. In each copy flip the low bit of the final checksum byte in slot 1, leaving generation 42 and the journal intact. All eight recovered generation 43 byte for byte, restored all 47 remaining pieces over the walk and kept the cushion in pockets. The six copies using the fallback at the table and the two without it (B and C) all responded to the second A press at 2150. The switch reversed by 2260 without another save.
 
 The three initial pairs used 4,800 samples per boot. R2387–89 used 5,400. Every cold restart passed the inventory and layout checks. The recovery result applies to a damaged newest slot with a matching journal on EUR WA Azahar. It does not cover simultaneous journal loss or physical SD faults.
+
+### Walking after Save and Continue
+
+R2389 B and C lost 20,480 bytes of aligned stage space at updates 507 and 133 respectively. Neither sample recorded a furniture admission. The opening fell from 416,928 to 396,448 bytes. The original allocator responsible remains unidentified. A separate failure appeared in R2376 after Continue even with the secondary heap active. Both heaps could fall below 96,000 aligned bytes. R2394 V reproduced this with 94,636 bytes in the primary and 89,008 in the secondary at update 129.
+
+Run `python tools/check_continue_walk.py local` for the [per-copy measurements](continue-walk.csv). Use the same EUR WA corridor, 48 saved records and 32 active slots. Reserve a 148 KiB temporary stage child to reproduce the smaller opening, or 128 KiB for the previous case. Three 420-update crossings precede the switch, pickup and Save and Continue sequence from R2376. Repeat three crossings after returning to the village. Verify the 47 remaining records, inventory, journal, links and power. After east-side pickup an additional distant record may fill the free slot. Require every other expected record and 32 ready actors there. West-side pickup reduces the west count to 21.
+
+| Stage test allocation | Run | Secondary policy | Matched stops / 48 | Refusals before / after | Gaps at 1 / 2 tiles combined |
+|---|---|---|---:|---:|---:|
+| 148 KiB | 2393 | Previous minimum, no pool | 48 | 321 / 390 | 598 / 1,692 |
+| 148 KiB | 2394 | 240 KiB on demand | 48 | 0 / 12 | 0 / 81 |
+| 148 KiB | 2395 | 248 KiB on demand | 48 | 0 / 11 | 0 / 86 |
+| 148 KiB | 2400 | 240 KiB early | 47 | 0 / 0 | 0 / 0 |
+| 148 KiB | 2407 | 240 KiB with density check | 48 | 0 / 0 | 0 / 0 |
+| 128 KiB | 2396 | 264 KiB on demand | 48 | 0 / 5 | 0 / 80 |
+| 128 KiB | 2403 | 256 KiB on demand | 48 | 0 / 8 | 0 / 86 |
+| 128 KiB | 2402 | 256 KiB early | 48 | 0 / 0 | 0 / 0 |
+| 128 KiB | 2408 | 256 KiB with density check | 48 | 0 / 0 | 0 / 0 |
+
+On-demand trials waited for less than 96,000 bytes. Early trials switched below 128 KiB. R2400 V reached only X 1038 at its first west stop despite sustained input. The cause of that slowdown is unresolved. R2407 and R2408 use the earlier threshold only when the retained set exceeds the actor cap. Both kept at least 150,432 stage bytes free in the measured windows. Each still had 1,404 three-tile gaps and a minimum of 12 active pieces. The tests establish neither uninterrupted rendering nor physical frame rate. The 128 KiB reserve and 8 KiB overhead allowance are unchanged.
+
+R2412 repeated the [32-piece house route](fallback-house.csv) with the density check. All 32 rows matched R2362 apart from the run number, including the pool size, stage and structure openings, player position and ready count. No extra pool was allocated in A, B, C or V.
 
 ## Checking which pieces return
 

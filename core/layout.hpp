@@ -196,6 +196,14 @@ inline unsigned distance(int x,int z,const Record& other) {
 static_assert(previewSlots<=32 && layoutSlots<=180,"Review actor and shelf indices");
 struct RecordSet {
     uint32_t words[(layoutSlots+31)/32]={};
+    bool exceeds(unsigned limit) const {
+        unsigned count=0;
+        for (auto word:words) {
+            count+=__builtin_popcount(word);
+            if (count>limit) return true;
+        }
+        return false;
+    }
     bool any() const {
         for (auto word:words) if (word) return true;
         return false;

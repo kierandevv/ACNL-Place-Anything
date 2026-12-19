@@ -12,7 +12,7 @@ Run `python tools/check_single_pool.py local` on the private traces. Use R2217 i
 
 [Developed towns and cold saves](developed.md) · [Measurements](heavy.csv) · [Hardware setup](hardware.md#experimental-32-piece-hardware-test) · [Earlier allocation results](hardware32.md#fragmentation-follow-up)
 
-The [optional second model pool](panel-density.md#balancing-stage-and-graphics-memory) can add 376 or 396 KiB after this primary pool has moved into structure memory. A [256 KiB fallback](streaming.md#smaller-secondary-pool) is available at cap 32 in tighter stages. The measurements below use only the primary pool.
+The [optional second model pool](panel-density.md#balancing-stage-and-graphics-memory) can add 376 or 396 KiB after this primary pool has moved into structure memory. [240 and 256 KiB fallbacks](streaming.md#smaller-secondary-pool) are available at cap 32 in tighter stages. The measurements below use only the primary pool.
 
 The original Hardware32 expansion at limits of 25–32 used a **640–744 KiB model pool** when the town has sufficient space. The previous 536 KiB pool could fit 23 of 32 items with seven fans and 21 with eight. Those measurements used a desktop TV, green lamp and ordinary cushions in the other positions. Keeping all 32 records and replacing fans with cushions worked around that limit. This test keeps the fans in place.
 
