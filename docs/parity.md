@@ -57,6 +57,7 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Check both [saved poses on 53 floor models](recovery.md#cold-starts-for-floor-appliances-and-opening-poses) and compare transition duration for 50.
 - [x] Compare [2CD6 wall appliance timing](wall.md#wall-appliance-power-after-a-cold-start) with the room. Check both resting poses, the loop handle and pickup saves.
 - [x] Test [66 floor light candidates](recovery.md#neighbouring-floor-lights-across-restarts) in mixed on/off groups. Verify nearest-source selection and persistence.
+- [x] Check [16 mounted lights and effects](wall.md#mixed-wall-and-floor-lights-after-restart) with a floor lamp through two switch cycles, cold reloads and pickup.
 - [ ] Validate every seat approach and remaining power states. Compare rendered light spill and mixed device effects.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.

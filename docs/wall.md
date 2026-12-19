@@ -200,3 +200,14 @@ Run `python tools/check_wall_appliance.py local` with private Pa traces, waseed 
 - R2104 starts from those three saves. Tap once at 560 and save again. R2105 starts from the second saves. Pick up the appliance at 960 and the support at 1080. Save the empty layout.
 
 The six outdoor taps matched the indoor timing. Clip 168 began at +2, the state and switch cue changed at +10 and the resting pose arrived at +91. Cue 010008BD stopped the loop and 010008BC started it. Handle 010008BE changed on the following update. Across six cold loads the mounted item returned with the expected pose and loop status. Clip 169 returned the item at +4. Each final save had the appliance in pocket 12 and the partition in pocket 0. All nine outdoor saves passed the layout, recovery and inventory checks. This verifies sound handles, not audible mixing or physical speaker output.
+
+## Mixed wall and floor lights after restart
+
+Run `python tools/check_wall_lights.py local` on private EUR Welcome amiibo 1.5 Azahar captures. R2111–13 use eight separate towns cloned from the same save (beamA/B/C/D/U/V/Y/Z). Seed two simple panels at X 40 and 44, Z 29, with a green lamp between them. Each pair from LIGHTS starts mounted with opposing rotations. Alternate the initial power across the three devices. Start each subsequent run from the preceding Save and Quit.
+
+- R2111 and R2112 each switch both wall devices and then the floor lamp at samples 310, 510 and 710. Across 48 switches the wall devices used clip 168 and changed at +10. The floor lamp used 159 and changed at +5. The nearest enabled source followed the previous player position at height 148 for mounts and 136 for the floor. When all three were off, strength fell to zero over ten updates and rose over ten when switched back on.
+- R2113 picks up both mounts, the lamp and both panels in that order, starting at 310 with 200 updates between inputs. Fifteen mounts used clip 169 and transferred at +4. Item 2FCB used 170 and transferred at +1. Floor items used 37 and transferred at +1. All 40 items returned to their original slots. All 24 saves passed resident, inventory, layout, previous generation and recovery journal checks.
+
+Each Pa trace contains 4,000 rows of 64 little-endian words. Words 0–7 record lab, tick, room, gameplay sample, input, clip, player action and generation. Five nine-word groups hold item, pose, flag, saved power, pending restore count, pivot XYZ in hundredths and native parent index. Words 53–62 hold light enable, strength, XYZ, player XZ, light pointer, pocket mask and yaw.
+
+These are outdoor state checks with pre-mounted furniture. Compare rendered light spill separately. They do not test fresh placement or physical hardware.
