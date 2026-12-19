@@ -5,7 +5,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 | Target | Azahar | Physical 3DS |
 |---|---|---|
 | EUR Welcome amiibo 1.5 | 17 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Music identified in Azahar output for all 26 music players | Pending |
-| EUR original 1.5 | Provisional map, actual update needed | Awaiting first console log |
+| EUR original 1.5 | Provisional map, actual update needed | New 3DS logs identified two address mismatches. First correction passed. [Second correction](hardware.md) awaiting cartridge retest. |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
 See the [optimisation plan and measurements](optimisation.md) for memory, frame time and active furniture limits.
@@ -267,7 +267,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [x] Protect [observed entrances](engine.md#r169193--protected-entrances) and verify Re-Tail, town hall, station and home round trips.
 - [x] Measure [villager, station, police, café and town hall returns](engine.md#r169598--villagers-and-public-buildings) and verify protected police and café entrances.
-- [ ] Retest the third row at renovated halls and validate new construction and temporary entrances on other layouts.
+- [x] Retest the third row at all three renovated halls and confirm it stays usable at the classic hall (R1700).
+- [ ] Validate new construction and temporary entrances on other layouts.
 - [x] Check [moving villagers during throws and northward pushes](navigation.md#throw-and-push) and verify passage after moving the player clear.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [x] Verify [all 26 large models after pushing and turning](wide.md#large-furniture-across-cold-restarts), including cold restarts, a player occupying the footprint, full pockets, a successful retry and a second cold boot. Verify open and closed 303A separately.

@@ -1,4 +1,4 @@
-"""Check the isolated R1691–98 doorway trials against recorded inputs."""
+"""Check the isolated R1691–1700 doorway trials against recorded inputs."""
 import argparse
 from pathlib import Path
 
@@ -59,17 +59,26 @@ def compare(root):
     check_variants(root)
     blocked = placed = 0
     public = (0x50, 0x54, 0x58)
-    for run, homes in [(1691, (0, 8, 9, 10, 11)), (1692, (12, 13, 14, 15, 16))]:
-        for lab, rows in captures(root, run, homes + public, 1200):
+    for run, buildings in [(1691, (0, 8, 9, 10, 11) + public),
+                           (1692, (12, 13, 14, 15, 16) + public),
+                           (1700, (0x51, 0x52, 0x53)*2 + (0x50, 0x50))]:
+        for lab, rows in captures(root, run, buildings, 1200):
             for offset in (0, 400, 800):
                 trial = rows[offset:offset+400]
                 r = trial[140]
-                if r[3] != 1 or r[14:] != (32768, 22) or r[9] != (offset < 800):
+                protected = offset < 800
+                if run == 1700:
+                    if r[5:7] != (71, 56 + offset//400):
+                        raise ValueError('Wrong town hall test tile')
+                    protected = r[6] <= (56 if r[0] == 0x50 else 57)
+                    if not protected and (not r[8] or not trial[180][7]):
+                        raise ValueError('Lost usable space outside the exit')
+                if r[3] != 1 or r[14:] != (32768, 22) or r[9] != protected:
                     raise ValueError(f'Unexpected approach {run}{lab} at {offset}')
                 aligned = (value(r[11])//32, value(r[13])//32) == (r[5], r[6]+1)
                 if not aligned and (run, lab, offset) != (1691, 'D', 0):
                     raise ValueError('Player moved off target')
-                if offset < 800:
+                if protected:
                     if r[8] or any(x[7] or x[4] != 0x2A6A for x in trial):
                         raise ValueError('Doorway placement or pocket change')
                     blocked += int(aligned)
@@ -89,7 +98,7 @@ def compare(root):
                     abs(value(last[11])-32*last[5]-16) > 0.1 or
                     abs(value(last[13])-32*last[6]-64) > 0.1):
                 raise ValueError(f'Room round trip failed in {lab}')
-    if (blocked, placed) != (31, 13):
+    if (blocked, placed) != (45, 23):
         raise ValueError(f'Unexpected counts {blocked}, {placed}')
     print(f'{blocked} aligned refusals, {placed} placements with pickup, 24 room returns')
 
