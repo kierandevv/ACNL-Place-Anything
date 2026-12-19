@@ -26,8 +26,8 @@ def snapshot(folder):
     return bag, generation, records, mounts
 
 
-def verify_save(folder, i, cold):
-    bag, gen, records, mounts = snapshot(folder/'pre')
+def pickup_snapshot(initial, i):
+    bag, gen, records, mounts = snapshot(initial)
     if len(records) != 32 or len(mounts) != 16:
         raise ValueError('Missing original panels')
     target = (LAMPS[i], 43 if i%2 else 40, 29)
@@ -43,8 +43,13 @@ def verify_save(folder, i, cold):
             raise ValueError('Pickup slot already occupied')
         struct.pack_into('<I', raw, slot*4, item)
         bag[name] = bytes(raw)
+    return bag, gen+1, records, mounts
+
+
+def verify_save(folder, i, cold):
+    expected = pickup_snapshot(folder/'pre', i)
     for path in (folder/'post', cold/'post'):
-        if snapshot(path) != (bag, gen+1, records, mounts):
+        if snapshot(path) != expected:
             raise ValueError(f'Unexpected save or inventory change in {path}')
 
 

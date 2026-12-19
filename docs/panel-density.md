@@ -50,6 +50,14 @@ Run `python tools/compare_restore_scans.py local` with the private traces. Use t
 - R1990 profile 1, Old mode, recorded three natural obstructions. Cycle 3 waited once at (40,27) and reached 32 at update 78. In cycle 4 a villager occupied the exact centre of (44,31) at all 25 checks from 25 through 393. Only 15 panel and lamp pairs appeared before departure. All 16 returned at 61 in cycle 5. Cycle 6 waited 12 times at (44,29) and reached 32 at 243 without leaving.
 - This reproduces the 30-piece symptom with a confirmed occupied tile. R1984 has no position evidence for the villager. Keep investigating any missing pair on a verified clear tile. Never force a floor piece through an occupant.
 
+### Saving with an occupied panel tile
+
+Use the R1983 saves, repeated and mixed lamps, both emulated console types and the optional pool. Remove a different lamp with Y at update 350 from the [R1917 approach](wall.md#recovering-saved-wall-items). Move away at 500. Return at 700 with the player centred on (44,31). This deliberately prevents one panel and its lamp from spawning. There are now 29 ready actors, 31 saved pieces and 15 attachment links. A pickup makes the layout dirty so a stale layout cannot pass.
+
+R1991 pressed START at 960 and A at 1068. This missed the second confirmation and serves as an unsaved control. R1993 added A at 1168. All four native saves advanced the layout generation by one. Only the selected lamp moved from its original dresser slot to pocket 12. The unspawned panel and lamp kept their slots, state and link. All four fresh starts and distance returns showed 16 ready panels and 15 lit lamps. All four residents' pockets and dresser contents matched the expected snapshot. These tests used player obstruction and Save and Quit. Save and Continue during a live villager obstruction remains separate.
+
+Use `python tools/compare_deferred_save.py local` with private traces. R1992 is the restart driver for the R1993 snapshots. Move away at 500 and return to the pickup site at 800. For the two save attempts record 1,200 updates and for the restart record 1,400. Use the R1987 format with zero-based word 2 for pocket 12, word 11 for buttons and word 15 for the player action. Compare native counters against the same seed, expecting one advance for startup alone, two after Save and Quit and three after restart.
+
 ## Hardware32 with regular graphics sizes
 
 R1964–67 used the Hardware32 configuration, a cap of 32 and the regular 168 KiB graphics areas. Four isolated European Welcome amiibo 1.5 Azahar profiles loaded the same town with the R1917 starting layouts. Profiles 0 and 2 used New 3DS mode and 1 and 3 used Old 3DS mode. Two used repeated lights and two used mixed lights. New wall placement stayed disabled. The diagnostic plugin sampled the restored actors and drove the player. It supplied no items or layout changes.
