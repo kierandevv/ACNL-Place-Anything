@@ -605,12 +605,13 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Add a [256 KiB fallback for the optional pool](streaming.md#smaller-secondary-pool) under measured stage pressure. Verify all 80 walking stops and 32 town approaches including 24 house returns on EUR WA Azahar.
 - [x] Verify [pickup, both save paths and checksum recovery under stage pressure](streaming.md#saving-with-the-fallback-active). Compare all 47 remaining pieces, eight tabletop devices and all residents' inventory bytes on cold restart.
 - [x] Prevent pressure removals during [stage shortages](streaming.md#stage-pressure-after-loading). Check full and partial registries, return to normal walking, Save and Continue and cold reloads on EUR WA Azahar.
-- [ ] Investigate the later model refusals on R2614 D and Z after the stage recovers. Check real 3DS stage query time and frame delivery.
+- [x] Compare [pool selection during recovery](streaming.md#reuse-during-recovery) with the R2614 route. R2634 reduced post-Continue model removals from 15 to 11 on D, with 48/48 matched stops overall.
+- [ ] Resolve remaining model refusals on D and Z. Check three-tile gaps on the D return crossing and real 3DS stage query time and frame delivery.
 - [x] Add a [216 KiB optional fallback](streaming.md#tight-stage-at-32-active-pieces) for cap 32 with a 744 KiB primary pool. Check 96 turn stops, 80 straight stops, 48 Save and Continue crossings and 24 cold crossings on EUR WA Azahar. Physical tests remain open.
 - [x] Reproduce [model pressure on the Continue walk](streaming.md#walking-after-save-and-continue). Verify earlier fallback allocation for crowded views and a 240 KiB option under increased pressure across 96 stops.
 - [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.
 - [x] Verify [Save and Continue at both pool sizes](streaming.md#direction-changes-in-crowded-views) after the crossing change. R2458 and R2459 matched 96 of 96 stops combined.
-- [ ] Identify the 20,480-byte stage reduction on R2389 B/C. Repeat the constrained route on physical hardware.
+- [ ] Identify the 20,480-byte stage reduction on R2389 B/C and R2635–36 B. Repeat the constrained route on physical hardware.
 - [x] Compare [single-pool turns](streaming.md#single-pool-turns) with full-registry and two pressure thresholds. Keep all three experimental because full stops regressed.
 - [x] Trace [aligned opening growth and total free bytes](streaming.md#free-space-after-removal) around pressure removals. Compare delayed retry and coverage at rest.
 - [x] Trace [the occupied ranges during the seven-actor dip](streaming.md#which-allocations-split-the-heap) and compare reversed sibling order without reducing the reserve.

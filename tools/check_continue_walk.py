@@ -64,7 +64,7 @@ def measure(play, n, records, directional=False, pressure_window=None):
                 [behind, removals] if directional else [])
 
 
-def check(root, run, n, lab, directional=False):
+def check(root, run, n, lab, directional=False, *, routing_trial=False):
     files, inv, original, shelf = expected(root/f'open2269{lab}', n, True)
     saved = decode(files[f'{PREFIX}-1.bin'], KEY, 1)[1]
     check_files(root/f'mount{run}{lab}/post', files, inv)
@@ -77,11 +77,15 @@ def check(root, run, n, lab, directional=False):
     first, back = [[r for r in g if r[3] != 0xffffffff]
                    for room, g in groupby(rows, key=lambda r: r[2]) if room == 0]
     pressure = 128 if run in (2396, 2402, 2403, 2408, 2459) else 148
-    if run in (2605, 2614):
+    if routing_trial or run in (2605, 2614):
         pressure = 176 if run == 2605 else 180
         if len(back) < 1260:
             raise ValueError('Missing Continue crossing')
-    if any(r[14] != pressure*1024 for r in first[70:1260]):
+    # R2616 used word 14 for the new pool opening once allocated.
+    if run == 2616:
+        if any(r[14] != pressure*1024 for r in first[3:1260] if not r[15]):
+            raise ValueError('Wrong initial allocation')
+    elif any(r[14] != pressure*1024 for r in first[70:1260]):
         raise ValueError('Unexpected pressure fixture')
     if (any(r[3] != i or r[60] >> 31 for visit in (first, back) for i, r in enumerate(visit))
             or not devices_match(first[1410], 0xfff, original)
@@ -90,7 +94,7 @@ def check(root, run, n, lab, directional=False):
             or any(shelf+1 in r[16:48] for r in back)):
         raise ValueError('Incorrect restoration or transfer')
     for visit, (play, records) in enumerate(((first, original), (back, saved))):
-        window = range(400, 635) if run == 2614 else None
+        window = range(400, 635) if run == 2614 or routing_trial else None
         if window:
             blocked = play[window.start:window.stop]
             if (not any(r[62] & 255 == 51 for r in blocked)
@@ -100,7 +104,11 @@ def check(root, run, n, lab, directional=False):
                     or play[window.stop][60] & (1 << 15)):
                 raise ValueError('Late allocation or retirement mismatch')
         metrics = measure(play, n, records, directional, window)
-        if window:
+        if routing_trial:
+            if (metrics[:2] != [3, 216] or play[3][14] != 180*1024
+                    or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower()):
+                raise ValueError(f'Invalid routing trial {run} {lab}')
+        elif window:
             # These later model refusals occurred after the temporary
             # stage allocation was released, with stage headroom restored.
             expected_counts = {('D', 0): [6, 6], ('D', 1): [17, 15], ('Z', 1): [9, 8]}
@@ -115,8 +123,96 @@ def check(root, run, n, lab, directional=False):
         yield [run, lab, visit]+metrics
 
 
-def cold(root, n, lab, directional=False, save=2605):
-    restart = save+1
+def check_disturbance(root, run, n, lab, missing):
+    """Verify failed approaches separately. Never score them as clean crossings."""
+    files, inv, original, shelf = expected(root/f'open2269{lab}', n, True)
+    check_files(root/f'mount{run}{lab}/post', files, inv)
+    raw = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
+    rows = list(ROW.iter_unpack(raw.read_bytes()))
+    visits = [[r for r in g if r[3] != 0xffffffff]
+              for room, g in groupby(rows, key=lambda r: r[2]) if room == 0]
+    if (len(rows) != 6000 or len(visits) != 2 or any(len(q) < 1260 for q in visits)
+            or any(r[:2] != (n, t) for t, r in enumerate(rows))
+            or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower()):
+        raise ValueError('Invalid disturbed run')
+    for visit, play in enumerate(visits):
+        seen = 0
+        for r in play[:1260]:
+            seen |= r[12] | r[13] << 32
+        required = sum(1 << k for k in original if not visit or k != shelf)
+        if missing is None:
+            short = [t for t in (390, 1230) if pos(play[t])[0] >= 900]
+            expected_short = [] if visit else [390, 1230] if run == 2622 else [390]
+            if short != expected_short:
+                raise ValueError('Expected short west approaches')
+        elif not any(r[62] >> 8 & 255 == missing and r[60] & 255 for r in play[:1260]):
+            raise ValueError('Missing queue evidence')
+        if seen ^ required != (0 if missing is None else 1 << missing):
+            raise ValueError('Unexpected record coverage')
+
+
+def compare_positions(root, lab, run):
+    def crossings(run):
+        raw = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
+        return [(r[5], r[7]) for r in ROW.iter_unpack(raw.read_bytes()) if r[3] < 1260]
+    control = crossings(2614)
+    if len(control) != 2520 or control != crossings(run):
+        raise ValueError(f'Different walking positions in {lab}')
+
+
+def compare_routing(root, output):
+    """Keep the two affected towns separate from the broader replay."""
+    disturbed = {(2619, 'D'): 18, (2622, 'B'): None, (2622, 'V'): 39,
+                 (2625, 'D'): None, (2626, 'B'): None}
+    for run in (2614, *range(2616, 2627), 2628, 2632, 2633, 2634):
+        labs = 'ABCDUVYZ'
+        if 2616 <= run <= 2620:
+            labs = 'DZ'
+        elif run in (2623, 2633):
+            labs = 'DVZ'
+        for lab in labs:
+            n = 'ABCDUVYZ'.index(lab)
+            if (run, lab) in disturbed:
+                check_disturbance(root, run, n, lab, disturbed[run, lab])
+                print(f'Excluded disturbed approach R{run} {lab}', file=sys.stderr)
+            else:
+                visits = list(check(root, run, n, lab, routing_trial=True))
+                if run in (2628, 2634):
+                    compare_positions(root, lab, run)
+                    counts = {('D', 1): [12, 11]}
+                    if run == 2634:
+                        counts.update({('D', 0): [6, 6], ('Z', 1): [9, 8]})
+                    for row in visits:
+                        if row[6:8] != counts.get((lab, row[2]), [0, 0]):
+                            raise ValueError(f'Unexpected model pressure in {lab}')
+                output.writerows(visits)
+            if run in (2626, 2634):
+                if (run, lab) == (2634, 'B'):
+                    check_late_drop(root, n, lab)
+                    print('Excluded R2635 B stage margin failure', file=sys.stderr)
+                    output.writerow(cold(root, n, lab, save=run, restart=2637))
+                else:
+                    output.writerow(cold(root, n, lab, save=run))
+
+
+def check_late_drop(root, n, lab):
+    files, inv, _, shelf = expected(root/f'open2269{lab}', n, True)
+    saved = decode(files[f'{PREFIX}-1.bin'], KEY, 1)[1]
+    check_files(root/f'mount2635{lab}/post', files, inv)
+    raw = root/f'azdense{lab}/user/sdmc/Vapecord/Pa2635.bin'
+    rows = list(ROW.iter_unpack(raw.read_bytes()))
+    play = [r for r in rows if r[3] != 0xffffffff]
+    if (len(rows) != 3600 or len(play) < 1260 or play[1215][63] != 142496
+            or play[1216][63] != 122016 or play[1216][62] or min(r[63] for r in play[70:]) != 122016
+            or any(shelf+1 in r[16:48] for r in play)
+            or any(not reached(play[t], (n+t//420) % 2 == 0, saved) for t in (390, 810, 1230))
+            or b'unmapped' in (root/f'wall2635{lab}.log').read_bytes().lower()):
+        raise ValueError('Unexpected cold stage margin trace')
+
+
+def cold(root, n, lab, directional=False, save=2605, restart=None):
+    if restart is None:
+        restart = save+1
     files, inv, _, shelf = expected(root/f'open2269{lab}', n, True)
     saved = decode(files[f'{PREFIX}-1.bin'], KEY, 1)[1]
     check_files(root/f'mount{restart}{lab}/post', files, inv)
@@ -145,6 +241,11 @@ if __name__ == '__main__':
     writer.writerow(['run', 'profile', 'after_save', 'matched', 'pool_kib', 'min_stage',
                      'refusals', 'model_evictions', 'min_active', 'gap0', 'gap1', 'gap2', 'gap3']
                     + (['gap4', 'gap5', 'gap3_not_ahead', 'removals'] if directional else []))
+    if '--routing' in sys.argv:
+        if directional:
+            raise SystemExit('Use --routing separately from --direction')
+        compare_routing(Path(sys.argv[1]), writer)
+        raise SystemExit
     runs = (2407, 2416, 2417, 2418, 2423, 2458, 2459) if directional else (
         2393, 2394, 2395, 2396, 2400, 2402, 2403, 2407, 2408)
     if '--tight' in sys.argv:

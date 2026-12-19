@@ -55,7 +55,7 @@ if ($Action -eq 'Package') {
         Copy-OutdoorVerified "$PSScriptRoot/docs/heavy.md" "$package/../heavy.md"
         Copy-OutdoorVerified "$PSScriptRoot/docs/heavy.csv" "$package/../heavy.csv"
         foreach ($file in 'streaming.md','fallback-walk.csv','fallback-house.csv','continue-walk.csv',
-                          'walk-direction.csv','walk-turns.csv') {
+                          'walk-direction.csv','walk-turns.csv','routing-recovery.csv') {
             Copy-OutdoorVerified "$PSScriptRoot/docs/$file" "$package/../$file"
         }
         Set-Content -LiteralPath "$package/../OutdoorLimit.txt" -Value '32' -NoNewline -Encoding ascii

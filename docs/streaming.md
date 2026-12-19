@@ -455,7 +455,7 @@ Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-mo
 | 512 to under 552 KiB | 376 KiB |
 | At least 552 KiB | 396 KiB |
 
-For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the existing full-pool routing policy for free banks on all three smaller fallbacks. Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
+For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the existing full-pool routing policy for free banks except during [216 KiB recovery](#reuse-during-recovery). Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
 
 ### Tight stage at 32 active pieces
 
@@ -498,6 +498,42 @@ One full-registry retirement followed by 37 low-stage retirements in each contro
 R2612 reproduced R2579 single-pool behavior byte for byte in all eight 4,200-sample traces. R2613 reused word 12 for the elapsed stage guard ticks and matched the other words. Across 583 nonzero samples the median was 0.00512 ms, the 95th percentile 0.02858 ms and the maximum 0.02864 ms at 268,123.48 ticks per millisecond. These measurements exclude the ordinary selection scan. Azahar timings do not establish physical CPU cost.
 
 R2614 forced the shortage at updates 400–634 before and after a native Save and Continue. The driver switched a tabletop item and picked up a cushion before saving. R2615 started separate emulator processes from those files with the 180 KiB fixture alone. All 48 pre-save and Continue crossing targets and all 24 cold targets matched. Run `python tools/check_continue_walk.py local --tight`. For R2614 the stage minimum column excludes the forced shortage, which is checked separately. D and Z still experienced 32 model refusals and 29 resulting removals after stage memory recovered. No cold crossing had a model refusal. Check both kinds of pressure separately.
+
+### Pool selection after a stage shortage
+
+Compare the private R2614 Save and Continue route with `python tools/check_continue_walk.py local --routing`. Each trial starts with 48 saved records. A 180 KiB temporary stage allocation permits the 216 KiB fallback. Apply the extra stage shortage at 400–634 on both visits. Switch record 4 and pick up a cushion before saving. Count model refusals over the first 1,260 updates of each visit. One request can generate several refusals. A refusal removes an actor only if the outgoing and incoming pieces pass the normal checks.
+
+At 1009 after Continue in R2614 D, the largest aligned openings were 89,888 and 89,008 bytes. At 996 in Z they were 68,804 and 89,008. Neither pool met the 96,000-byte minimum. The stage had already recovered to 142,240 bytes in both towns. Switching after this point cannot admit the request.
+
+| Trial on D and Z | D before / after Continue | Z before / after Continue | Model removals |
+|---|---:|---:|---:|
+| R2614 existing 144 KiB switch | 6 / 17 | 0 / 9 | 29 |
+| R2616 favor the side above 128 KiB even over reuse | 19 / 26 | 0 / 13 | 51 |
+| R2617 create below 144 KiB in a crowded view | 6 / 27 | 0 / 0 | 28 |
+| R2618 switch at 112 KiB | 0 / 12 | 0 / 0 | 11 |
+| R2620 switch at 120 KiB | 0 / 17 | 0 / 13 | 29 |
+
+R2619 tried 104 KiB. D queued record 18 at update 126 on both visits. The record never reached 30 matrices during either set of three crossings. Keep that failed comparison separate. Z had ten refusals after Continue. R2621 repeated the 112 KiB candidate across all eight towns. All 48 crossing stops matched the expected ready sets, table links and power. D reproduced its twelve refusals. V added five after Continue. Across all towns, model removals fell from 29 to 16.
+
+R2622 used a 144 KiB switch while the secondary opening was at least three quarters of its capacity and 112 KiB below that. D had 26 refusals. B missed two west approaches and V queued record 39 in both visits. Those two trials cannot establish comparable full-route results.
+
+R2623 preserved a small secondary opening when the primary had at least 144 KiB and the secondary fell below 112 KiB. V and Z had no refusals and D had twelve. The private selector read the released bank twice. Without a new vacancy, the second check inherited the earlier 144 KiB choice. R2624 used just the 112 KiB switch without that behavior. It regressed to 52 refusals across all towns. R2625 restored the distinction using one bitmap scan but U and Y each had five refusals during a batch. D came up short on the first west approach.
+
+R2626 limited the extra protection to the final slot. D had twelve refusals and eleven removals after Continue. No other town recorded a refusal. B missed the first west endpoint. Its X and Z diverged from the control at update 147, before its first different pool choice at 158. The trace cannot identify the cause. R2627 cold-started all eight saves. All 24 crossing checks passed, including power, table links, the pocket transfer and the remaining 47 saved pieces. No cold model refusal was observed.
+
+R2628 repeated all eight R2626 profiles. The X and Z samples matched the original R2614 positions on all 20,160 crossing updates. All 48 stops passed. Refusals fell from 32 to 12 and model removals from 29 to 11. All remaining refusals came after Continue on D. This result alone did not justify changing normal walking behavior.
+
+The [slot checker](../tools/check_slot_wait.py) also covers separate routes under 176 KiB pressure. R2629 Y queued record 34 and R2631 Z queued record 25. Keep those approaches outside the clean turn totals. R2630 matched all 80 straight stops but Z had 17 model refusals and 14 resulting removals between stops. The prior R2602 control had none. R2632 enabled the alternative only after a stage shortage. That raised the D pre-save refusal count from six to 15. It left twelve D and nine Z refusals after Continue.
+
+#### Reuse during recovery
+
+R2633 tested only the final slot after a stage refusal in D, V and Z. R2634 implemented the rule in the shared allocator. A stage refusal during restoration marks the current secondary pool as recovering. Teardown clears the marker. Only the 216 KiB fallback changes behavior. With 31 occupied slots and no pending actor, a newly released primary bank can reuse its pool when the primary opening is at least 112 KiB and below 144 KiB and the other opening is at least 144 KiB. With no released bank, keep the ordinary selection. The change adds no heap walk, moves no live model and retains the 96,000-byte admission check.
+
+See the [per-town control and recovery metrics](routing-recovery.csv). All 20,160 crossing positions matched R2614. All 48 stops matched. On D after Continue the loader reused the primary at update 978 with 118,560 aligned bytes. Model refusals fell from 17 to 12 and removals from 15 to 11. The minimum active count during that visit rose from 16 to 20. Missing matrix samples at one and two tiles fell from 34 and 243 to 27 and 228. At three tiles they rose from 456 to 470. The other 15 visits retained their occupancy masks. Across the complete route there were 27 model refusals and 25 removals, down from 32 and 29. D before saving and Z after Continue still need work.
+
+R2635 cold-started all eight R2634 saves. All 24 stops matched but B lost 20,480 bytes of stage opening at update 1216 with no request recorded. Its opening fell from 142,496 to 122,016 bytes. This failed the sustained 128 KiB margin check while staying above the 96 KiB admission minimum. R2637 repeated B from the same saved files and retained 142,496 bytes. Keep the original margin failure separate from the successful repeat.
+
+In R2636 A, record 43 entered the visitor queue and was missing at five west stops. In B the stage opening fell from 146,592 to 126,112 bytes at 1455. The decision was a registry refusal. Neither profile produced a model refusal. The [slot checker](../tools/check_slot_wait.py) reports them separately. The source of the intermittent 20,480-byte reduction remains unknown. R2638 repeated the straight walk and matched all 80 stops, with no model refusals or gaps through two tiles.
 
 ### Earlier fallback measurements
 

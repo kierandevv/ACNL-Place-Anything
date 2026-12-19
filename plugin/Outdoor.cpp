@@ -4096,7 +4096,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||
         !matches(routing.extra+36,arena.parent)) return false;
     const auto available=largestBlock(routing.extra);
-    routing.secondary=routing.choose(occupied,pending,models,available,routing.reuse(bits,bank));
+    routing.secondary=routing.select(occupied,pending,models,available,bits,bank);
     if (routing.secondary) models=available;
     return routing.route(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),bits,bank);
 }
@@ -4469,6 +4469,9 @@ void restoreVillage(u32 player,bool entering) {
          !outdoor::roomOnStage(occupied,largestBlock(arena.parent))))
         status=LowMemory;
     if (status!=None) {
+#ifdef OUTDOOR_HARDWARE32
+        if (status==LowMemory && routing.extra) routing.recovering=true;
+#endif
         const bool pressure=status==LowMemory || status==ModelFull || status==GraphicsFull || status==Full;
         if (pressure && status!=LowMemory && victim!=previewSlots) {
             // Never sacrifice a live piece for an occupied or blocked tile.

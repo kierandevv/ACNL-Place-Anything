@@ -105,6 +105,29 @@ int main() {
         route.bytes=fallbackBytes;
         assert(route.choose(31,0,modelBytes-1,fallbackBytes,false));
         assert(!route.choose(31,0,modelBytes,modelBytes-1,true));
+        route.bytes=tightFallbackBytes;
+        route.previous[0]=1;
+        assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));
+        route.recovering=true;
+        assert(!route.select(31,0,recoveryOpening,switchAt,bits,bank));
+        assert(route.select(31,0,recoveryOpening-1,switchAt,bits,bank));
+        assert(route.select(30,0,recoveryOpening,switchAt,bits,bank));
+        assert(!route.select(31,0,recoveryOpening,switchAt-1,bits,bank));
+        banks[0]=extra;
+        assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));
+        banks[0]=main;
+        route.secondary=true;
+        assert(route.select(31,1,recoveryOpening,switchAt,bits,bank));
+        route.secondary=false;
+        route.previous[0]=0;
+        assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));
+        route.previous[0]=1;
+        for (auto size : {smallFallbackBytes,fallbackBytes,compactBytes,secondaryBytes}) {
+            route.bytes=size;
+            assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));
+        }
+        route.previous[0]=0;
+        route.recovering=false;
         route.bytes=compactBytes;
         assert(!route.choose(21,0,compactSwitch,compactBytes,false));
         assert(route.choose(21,0,compactSwitch-1,compactBytes,false));
@@ -131,10 +154,10 @@ int main() {
             assert(route.route(main,nativeSlots,1,bits,bank));
             for (unsigned j=0;j<nativeSlots;++j) assert(banks[j]==(j==i ? main : extra));
             bits[i/8]=0;
-            assert(!route.reuse(bits,bank));
+            assert(!route.reuse(bits,bank,route.secondary));
             banks[i]=extra;
             route.secondary=false;
-            assert(route.reuse(bits,bank));
+            assert(route.reuse(bits,bank,route.secondary));
             assert(route.route(main,nativeSlots,0,bits,bank));
             for (auto b:banks) assert(b==main);
             route.secondary=true;
@@ -143,8 +166,9 @@ int main() {
             route.extra=extra;
             route.secondary=secondary;
             assert(route.route(main,nativeSlots,0,bits,bank));
+            route.recovering=true;
             route.finalize(main,bank);
-            assert(!route.extra && !route.secondary);
+            assert(!route.extra && !route.secondary && !route.recovering);
             assert(banks[0]==main && banks[1]==extra);
             for (unsigned i=2;i<nativeSlots;++i) assert(!banks[i]);
             for (auto& b:banks) b=main;

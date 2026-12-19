@@ -77,6 +77,7 @@ constexpr uint32_t fallbackBytes=256*1024, smallFallbackBytes=240*1024;
 constexpr uint32_t tightFallbackBytes=216*1024;
 constexpr uint32_t secondaryReserve=128*1024, poolAllowance=8*1024;
 constexpr uint32_t switchAt=144*1024, compactSwitch=136*1024;
+constexpr uint32_t recoveryOpening=112*1024;
 
 // Keep an extra 20 KiB in a tight stage when the primary reached its
 // maximum. A smaller primary may already be short of model memory.
@@ -131,6 +132,7 @@ uint32_t verifiedBitmap(unsigned late,Match match) {
 struct ModelRouting {
     uint32_t extra=0;
     bool secondary=false;
+    bool recovering=false;
     // Retain the original size after allocation reduces the stage opening.
     uint32_t bytes=secondaryBytes;
     uint8_t previous[(nativeSlots+7)/8]{};
@@ -138,11 +140,11 @@ struct ModelRouting {
     // Compare the last admission snapshot with the current bitmap.
     // A freed bank still has its old heap pointer until route() runs.
     template<class HeapAt>
-    bool reuse(const uint8_t* bits,HeapAt heapAt) const {
+    bool reuse(const uint8_t* bits,HeapAt heapAt,bool fallback) const {
         for (unsigned i=0;i<nativeSlots;++i)
             if ((previous[i/8] & ~bits[i/8]) & (1u<<(i%8)))
                 return heapAt(i)==extra;
-        return secondary;
+        return fallback;
     }
 
     uint32_t current(uint32_t main) const { return secondary ? extra : main; }
@@ -157,6 +159,19 @@ struct ModelRouting {
         if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
         const auto threshold=switchThreshold(bytes);
         return preferExtra || (mainBytes<threshold && extraBytes>=threshold);
+    }
+
+    // After a stage shortage, reuse a released primary bank for the
+    // final slot if its heap has headroom. No vacancy keeps the usual
+    // choice. Never switch heaps while an actor is pending.
+    template<class HeapAt>
+    bool select(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,
+                const uint8_t* bits,HeapAt heapAt) const {
+        if (pending) return secondary;
+        if (recovering && bytes==tightFallbackBytes && occupied==31 &&
+            mainBytes>=recoveryOpening && extraBytes>=switchAt && mainBytes<switchAt)
+            return reuse(bits,heapAt,true);
+        return choose(occupied,0,mainBytes,extraBytes,reuse(bits,heapAt,secondary));
     }
 
     // Validate all pointers and the complete bitmap count before writing.

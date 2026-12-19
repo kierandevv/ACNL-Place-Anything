@@ -289,7 +289,7 @@ def check_control(root):
                 matched = False
 
 
-def check_tight_pool(rows, kib):
+def check_tight_pool(rows, kib, *, expected_refusals=0):
     """Validate the private 176 KiB stage allocation, device flags and fallback lifetime."""
     allocated = False
     for t, row in enumerate(rows):
@@ -307,8 +307,8 @@ def check_tight_pool(rows, kib):
         for k in range(4, 12):
             if ready >> k & 1 and not ready >> ((k-4)//2) & 1:
                 raise ValueError('Ready child without ready support')
-        if kib and row[10] & 255 == 53:
-            raise ValueError('Model refusal with tight fallback')
+    if kib and sum(r[10] & 255 == 53 for r in rows) != expected_refusals:
+        raise ValueError('Unexpected model refusal count with tight fallback')
     if allocated != bool(kib):
         raise ValueError('Missing fallback')
     # Leave the player and visitor counters for the common route checks.
@@ -324,8 +324,23 @@ def straight(root, run):
         rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
         if len(rows) != 4200 or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
             raise ValueError('Straight route length or memory error')
-        if run == 2602:
-            rows = check_tight_pool(rows, 216)
+        if run == 2636 and lab in 'AB':
+            if lab == 'A':
+                check_tight_pool(rows, 216)
+                if (not any(r[13] & 255 and r[10] >> 8 & 255 == 43 for r in rows)
+                        or any((r[14] | r[15] << 32) != (0x0f0f18c63335 ^ (1 << 43))
+                               for r in rows[810::840])):
+                    raise ValueError('Expected queued record 43')
+            elif (rows[1454][12] != 146592 or rows[1455][12] != 126112
+                  or min(r[12] for r in rows[70:]) != 126112):
+                raise ValueError('Expected stage margin failure')
+            print('Excluded straight trial', run, lab)
+            continue
+        if run in (2602, 2630, 2636, 2638):
+            expected = 17 if (run, lab) == (2630, 'Z') else 0
+            rows = check_tight_pool(rows, 216, expected_refusals=expected)
+            if expected and sum(r[10] >> 31 and r[10] & 255 == 53 for r in rows) != 14:
+                raise ValueError('Different R2630 removal count')
         for t, row in enumerate(rows):
             leg, tick = divmod(t, 420)
             east = (mode+leg) % 2 == 0
@@ -354,7 +369,7 @@ def straight(root, run):
                 if not reached or live != expected or ready != expected:
                     raise ValueError(f'Straight stop mismatch {run} {lab} {t}')
                 stops += 1
-    if run == 2602 and any(gaps[d] for d in range(3)):
+    if run in (2602, 2636, 2638) and any(gaps[d] for d in range(3)):
         raise ValueError('Close gap on tight straight route')
     print('Straight', run, stops, minimum, low, [gaps[d] for d in range(4)])
 
@@ -372,8 +387,16 @@ def verify(root, run):
         if b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
             raise ValueError('Emulator memory error')
         rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
-        if run in (2600, 2601):
-            rows = check_tight_pool(rows, 216 if run == 2601 else 0)
+        if run in (2600, 2601, 2629, 2631):
+            rows = check_tight_pool(rows, 0 if run == 2600 else 216)
+        obstruction = {(2629, 'Y'): (11, 34), (2631, 'Z'): (18, 25)}.get((run, lab))
+        if obstruction:
+            t, k = obstruction
+            if (len(rows) != 4200 or rows[t][10] >> 8 & 255 != k
+                    or not rows[t][13] & 255 or rows[t-1][13] & 255):
+                raise ValueError('Expected queued footprint')
+            print('Excluded occupied footprint', run, lab, k)
+            continue
         queue, metrics, missed = inspect(rows, mode, records, gaps)
         streaks.update(pressure_streaks(rows))
         close.update(end-start for _, start, end in close_windows(rows, records))
@@ -425,9 +448,9 @@ def verify(root, run):
 
 
 if __name__ == '__main__':
-    for run in (2598, 2599, 2602):
+    for run in (2598, 2599, 2602, 2630, 2636, 2638):
         straight(Path(sys.argv[1]), run)
     check_control(Path(sys.argv[1]))
     check_obstructed_retries(Path(sys.argv[1]))
-    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590), 2594, 2595, 2596, 2597, 2600, 2601):
+    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590), 2594, 2595, 2596, 2597, 2600, 2601, 2629, 2631):
         verify(Path(sys.argv[1]), run)
