@@ -60,6 +60,7 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Check [16 mounted lights and effects](wall.md#mixed-wall-and-floor-lights-after-restart) with a floor lamp through two switch cycles, cold reloads and pickup.
 - [x] Correct [startup switch flags](recovery.md#saved-switch-flags-on-the-first-update) and exercise 136 models through 432 switches and 48 saves.
 - [x] Verify [61 powered tabletop models](tabletop-audit.md#powered-items-on-adjacent-tables) across 48 saves, including front-only controls, native parent links and 128 pickups.
+- [x] Compare [a two-cell TV on all 115 eligible supports](tabletop-audit.md#a-two-cell-tv-across-different-supports) and match indoor Y pickup order across 40 pocket patterns.
 - [x] Compare [30 tabletop appliances and two wide TVs](cold-table.md#appliance-poses-and-sound-timing-after-cold-loads) with fresh indoor traces across 80 taps, 40 pickups and 24 outdoor saves. Record one-update cue differences separately.
 - [ ] Validate every seat approach and remaining power states. Compare rendered light spill and mixed device effects.
 - [x] Trace music initialization, registration, track changes and teardown.

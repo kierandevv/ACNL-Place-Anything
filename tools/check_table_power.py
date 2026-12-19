@@ -45,7 +45,7 @@ def contact(row):
     return col + 4*int(z == 1007)
 
 
-def check_play(play, records, run, lab):
+def check_play(play, records, run, lab, *, first_free=False):
     pickup = (run-2132)%3 == 2
     current = records.copy()
     first = {}
@@ -65,7 +65,7 @@ def check_play(play, records, run, lab):
             item, x, z, turn, power, song = current[k+4]
             if pickup:
                 del current[k+4]
-                mask |= 1 << (k+4)
+                mask |= 1 << (k if first_free else k+4)
             elif item in FRONT and turn:
                 refused += 1
             else:
@@ -115,16 +115,19 @@ def check_play(play, records, run, lab):
     return current, accepted, refused
 
 
-def check_save(prior, post, cycle, before, after, inv):
+def check_save(prior, post, cycle, before, after, inv, *, pocket_slots=None):
     data = (post/'garden_plus.dat').read_bytes()
     check_buildings(data)
     check_town(data)
-    if cycle == 2:
+    if cycle == 2 or pocket_slots is not None:
         for name in ('pockets', 'dresser'):
             key = 'Player 1 '+name
             buf = bytearray(inv[key])
             for j in before.keys() - after.keys():
-                struct.pack_into('<I', buf, 4*j, before[j][0] if name == 'pockets' else EMPTY)
+                slot = pocket_slots[j] if name == 'pockets' and pocket_slots is not None else j
+                if name == 'pockets' and struct.unpack_from('<I', buf, 4*slot)[0] != EMPTY:
+                    raise ValueError('Occupied pickup destination')
+                struct.pack_into('<I', buf, 4*slot, before[j][0] if name == 'pockets' else EMPTY)
             inv[key] = bytes(buf)
     if inventories(data) != inv or resident_key(data, 1) != KEY:
         raise ValueError('Unexpected resident or inventory')

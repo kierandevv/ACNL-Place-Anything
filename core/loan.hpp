@@ -9,6 +9,12 @@ constexpr uint32_t emptyItem=0x7FFE;
 struct Inventory {
     uint32_t items[16];
     uint8_t appearance[16];
+
+    unsigned freePocket() const {
+        for (unsigned i=0;i<16;++i)
+            if (items[i]==emptyItem && !appearance[i]) return i;
+        return 16;
+    }
 };
 static_assert(sizeof(Inventory)==0x50,"EUR player pocket layout");
 // The picker returns a slot mask. Refuse it if a selected pocket changed
@@ -62,20 +68,15 @@ struct Loan {
         return owner && pocket<16 && owner->items[pocket]==emptyItem &&
                !owner->appearance[pocket];
     }
-    unsigned destination() const {
-        if (!owner) return 16;
-        if (originalFree()) return pocket;
-        for (unsigned i=0;i<16;++i)
-            if (owner->items[i]==emptyItem && !owner->appearance[i]) return i;
-        return 16;
-    }
     Return checkReturn(Storage s) const {
         if (!intact(s)) return Return::changed;
-        return destination()==16 ? Return::full : Return::ok;
+        return owner->freePocket()==16 ? Return::full : Return::ok;
     }
-    Return restore(Storage s) {
+    Return restore(Storage s,bool originalFirst=false) {
         if (!intact(s)) return Return::changed;
-        const unsigned i=destination();
+        // Y follows the indoor scan at transfer time. Only a batch
+        // return reserves the original slots before filling gaps.
+        const unsigned i=originalFirst && originalFree() ? pocket : owner->freePocket();
         if (i==16) return Return::full;
         owner->items[i]=item;
         s.dresser[shelf]=emptyItem;
@@ -89,7 +90,7 @@ struct Loan {
 template<size_t N>
 bool returnAll(Storage s,Loan (&loans)[N]) {
     for (auto& loan:loans)
-        if (loan.intact(s) && loan.originalFree()) loan.restore(s);
+        if (loan.intact(s) && loan.originalFree()) loan.restore(s,true);
     bool complete=true;
     for (auto& loan:loans)
         if (loan.owner && loan.restore(s)!=Return::ok) complete=false;

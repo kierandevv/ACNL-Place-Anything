@@ -45,15 +45,10 @@ inline bool placeableId(unsigned id) {
 // Recheck ownership and free space at the moment of transfer.
 struct RecordRemoval {
     unsigned song=noSong;
-    static unsigned freePocket(const Inventory& bag) {
-        for (unsigned i=0;i<16;++i)
-            if (bag.items[i]==emptyItem && !bag.appearance[i]) return i;
-        return 16;
-    }
     Return begin(const Inventory& bag,const uint32_t* library,unsigned selected) {
         song=noSong;
         if (!registeredSong(library,selected)) return Return::changed;
-        if (freePocket(bag)==16) return Return::full;
+        if (bag.freePocket()==16) return Return::full;
         song=selected;
         return Return::ok;
     }
@@ -61,7 +56,7 @@ struct RecordRemoval {
         const unsigned id=song;
         song=noSong;
         if (!registeredSong(library,id)) return Return::changed;
-        const auto slot=freePocket(bag);
+        const auto slot=bag.freePocket();
         if (slot==16) return Return::full;
         bag.items[slot]=firstSong+id;
         library[id/32]&=~(1u<<(id%32));

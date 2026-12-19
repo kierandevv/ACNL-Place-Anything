@@ -32,7 +32,34 @@ static void mountFallback() {
     }
 }
 
+static void indoorPickupOrder() {
+    constexpr uint32_t item=0x12342d31;
+    for (unsigned mask=0;mask<65536;++mask) {
+        Inventory bag{};
+        uint32_t shelves[180]{};
+        Storage s{&bag,shelves};
+        Loan loan;
+        bag.items[12]=item;
+        shelves[179]=emptyItem;
+        assert(loan.store(s,12,179,item));
+        assert(loan.checkReturn(s)==Return::ok);
+        unsigned first=16;
+        // Pockets may change during the animation.
+        for (unsigned i=0;i<16;++i) {
+            bag.items[i]=(mask&(1u<<i)) ? emptyItem : 100+i;
+            if (first==16 && bag.items[i]==emptyItem) first=i;
+        }
+        assert(loan.restore(s)==(mask ? Return::ok : Return::full));
+        assert(shelves[179]==(mask ? emptyItem : item));
+        for (unsigned i=0;i<16;++i) {
+            const auto prior=(mask&(1u<<i)) ? emptyItem : 100+i;
+            assert(bag.items[i]==(i==first ? item : prior));
+        }
+    }
+}
+
 int main() {
+    indoorPickupOrder();
     mountFallback();
     Inventory bag{};
     bag.items[0]=0x2BC7;
