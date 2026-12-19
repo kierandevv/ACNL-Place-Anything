@@ -455,6 +455,8 @@ def translate(address, value, audio, stats):
     # Keep in sync with core/profile.hpp. Text moves, ordinary data and
     # CRO-relative offsets do not. Only listed pointer words need rebasing.
     def site(a):
+        if a == 0x6B4798:
+            return a + 40
         if 0x820658 <= a <= 0x8208F4:
             return a + 40
         if 0x6B9690 <= a <= 0x81E9B0:

@@ -11,6 +11,9 @@ constexpr uint64_t eurWelcome=0x0004000000198F00ULL;
 struct Edition {
     unsigned audio=0,stats=0,late=0;
     uint32_t site(uint32_t a) const {
+        // EUR original hardware calls 0x6B47C0 from 0x58CEFC. Only
+        // this target is confirmed between the audio and stats probes.
+        if (a==0x6B4798) return a+late;
         // Provisional original HoldSound mapping. Validate both the call
         // displacement and the method before installing the hook.
         if (a>=0x820658 && a<=0x8208F4) return a+late;

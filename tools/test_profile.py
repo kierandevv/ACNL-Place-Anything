@@ -7,6 +7,11 @@ import verify
 
 
 class ProfileTests(unittest.TestCase):
+    def test_original_cartridge_call(self):
+        # New 3DS EUR 00086400, shifts 0/40/40, observed on two boots.
+        self.assertEqual(verify.translate(0x58CEFC, 0xEB049E25, 0, 40),
+                         (0x58CEFC, 0xEB049E2F))
+
     def test_relations(self):
         self.assertEqual(verify.translate(0x611e84, 0xeb034acf, 0, 40),
                          (0x611e84, 0xeb034ad9))
@@ -62,6 +67,10 @@ class ProfileTests(unittest.TestCase):
             put(0x846E3C, 2944)
             put(0x88919C, 38, 0, 0, 48)
             self.assertIn(f'{audio}/{stats}/40', verify.verify(data, original=True))
+            put(0x58CEFC, 0xEB049E25)
+            with self.assertRaisesRegex(ValueError, '0x58cefc'):
+                verify.verify(data, original=True)
+            put(0x58CEFC, 0xEB049E2F)
             with self.assertRaises(ValueError):
                 verify.verify(data)
             put(0x6E5240, 0)
