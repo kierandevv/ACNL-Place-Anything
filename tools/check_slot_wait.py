@@ -183,6 +183,70 @@ def pressure_streaks(rows, window=TURN):
         yield length
 
 
+def close_windows(rows, records, window=TURN):
+    """Count uninterrupted missing matrices within three tiles, including unfinished waits."""
+    since = {}
+    for t in window:
+        row = rows[t]
+        x, z = int(row[1]//32), int(row[2]//32)
+        drawn = row[5] | row[6] << 32
+        for k, record in records.items():
+            if not drawn >> k & 1 and distance(record, x, z) <= 3:
+                since.setdefault(k, t)
+            elif k in since:
+                yield k, since.pop(k), t
+    for k, start in since.items():
+        yield k, start, window.stop
+
+
+def first_retry_difference(control, trial):
+    """Compare actor decisions, excluding the separately sampled structure opening."""
+    requests = []
+    for t, (old, row) in enumerate(zip(control, trial, strict=True)):
+        if old[:12] != row[:12] or old[13:] != row[13:]:
+            ev = row[10]
+            k = ev >> 8 & 255
+            before = (1 << 30) | (k << 8) | 53
+            if (old[:3] != row[:3] or old[10] != before or not ev >> 31
+                    or ev & 255 != 53 or requests != [before, before]):
+                raise ValueError(f'Drift before repeated model denial at {t}')
+            return t, k, (ev >> 16 & 255)-1
+        if row[10] & (1 << 30):
+            requests = requests[-1:] + [row[10]]
+    return None
+
+
+def check_obstructed_retries(root):
+    # Independent repeats. Do not splice matching towns into a synthetic run.
+    blocked = {(2590, 'Y'): (214, 26, 2281), (2591, 'U'): (226, 16, 1908)}
+    for run in (2590, 2591):
+        for mode, lab in enumerate('ABCDUVYZ'):
+            records = check_recovery(root, run, lab)
+            if b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
+                raise ValueError('Emulator memory error')
+            raw = path(root, run, lab, 'Pa').read_bytes()
+            reference = path(root, 2589, lab, 'Pa').read_bytes()
+            if (run, lab) == (2591, 'A'):
+                rows = list(ROW.iter_unpack(raw))
+                if raw[:58*ROW.size] != reference[:58*ROW.size] or rows[58][1:3] == (864, 912):
+                    raise ValueError('Unexpected position drift')
+                if inspect(rows, mode, records, Counter())[2]:
+                    raise ValueError('Missed endpoint')
+            elif (run, lab) in blocked:
+                t, k, joined = blocked[run, lab]
+                bit = 1 << k
+                rows = list(ROW.iter_unpack(raw))
+                if (len(rows) != 4200 or raw[:t*ROW.size] != reference[:t*ROW.size]
+                        or rows[t-1][13] & 255 or rows[t][13] & 255 != 1
+                        or rows[t-1][8] ^ rows[t][8] != bit
+                        or not rows[t][10] & (1 << 30) or rows[t][10] >> 8 & 255 != k
+                        or any(r[3] & bit for r in rows[:joined]) or not rows[joined][3] & bit
+                        or not rows[joined+1][5] & bit):
+                    raise ValueError(f'Unexpected obstruction or recovery in R{run} {lab}')
+            elif raw != reference:
+                raise ValueError(f'Unexpected R{run} divergence {lab}')
+
+
 def check_delay(rows):
     denied = {}
     for t, r in enumerate(rows):
@@ -226,6 +290,7 @@ def verify(root, run):
     frames = Counter()
     gaps = Counter()
     streaks = Counter()
+    close = Counter()
     stops = at_limit = low = 0
     for mode, lab in enumerate('ABCDUVYZ'):
         records = check_recovery(root, run, lab)
@@ -234,6 +299,7 @@ def verify(root, run):
         rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
         queue, metrics, missed = inspect(rows, mode, records, gaps)
         streaks.update(pressure_streaks(rows))
+        close.update(end-start for _, start, end in close_windows(rows, records))
         expected = [390, 810, *range(1440, 3540, 380)] if (run, lab) == (2556, 'V') else []
         if missed != expected:
             raise ValueError(f'Unexpected missed endpoints R{run} {lab} {missed}')
@@ -248,10 +314,25 @@ def verify(root, run):
         delays.extend(turns)
         if run not in (2556, 2557, 2558) and queue.transfers:
             raise ValueError('Unexpected reuse')
+        if run in (2584, 2585, 2586, 2589):
+            base = {2585: 2580, 2589: 2588}.get(run, 2579)
+            control = ROW.iter_unpack(path(root, base, lab, 'Pa').read_bytes())
+            first = first_retry_difference(control, rows)
+            expected_first = {
+                2585: {'A': (2124, 33, 14), 'C': (2124, 33, 14), 'Y': (1401, 33, 29)},
+                2589: {'C': (2505, 33, 14), 'V': (3074, 33, 14)},
+            }
+            if first != expected_first.get(run, {}).get(lab):
+                raise ValueError(f'Unexpected first retry difference {run} {lab} {first}')
         if run == 2558:
             check_delay(rows)
         print(run, lab, *metrics, len(turns), len(queue.cancelled), len(queue.near),
               sum(t in TURN for t, _, _ in queue.transfers))
+    if sum(length*n for length, n in close.items()) != sum(gaps.values()):
+        raise ValueError('Missing matrix totals disagree')
+    print('Longest close gap, windows over 60, excess samples', max(close, default=0),
+          sum(n for length, n in close.items() if length>60),
+          sum((length-60)*n for length, n in close.items() if length>60))
     print('Twelve records at 30 matrices, full stops, updates below 16', stops, at_limit, low)
     print('Model removals, streak lengths', sum(n*c for n, c in streaks.items()), dict(sorted(streaks.items())))
     for d in range(4):
@@ -263,5 +344,6 @@ def verify(root, run):
 
 if __name__ == '__main__':
     check_control(Path(sys.argv[1]))
-    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2584)):
+    check_obstructed_retries(Path(sys.argv[1]))
+    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590)):
         verify(Path(sys.argv[1]), run)

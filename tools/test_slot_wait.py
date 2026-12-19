@@ -1,6 +1,7 @@
 import unittest
 
-from check_slot_wait import Queue, check_delay, checked_request, gap_phase, percentile, pressure_streaks
+from check_slot_wait import (Queue, check_delay, checked_request, close_windows,
+                             first_retry_difference, gap_phase, percentile, pressure_streaks)
 
 
 class SlotWait(unittest.TestCase):
@@ -46,6 +47,29 @@ class SlotWait(unittest.TestCase):
             bad = row.copy()
             bad[index] = value
             self.assertEqual(checked_request(old, bad, records), bad[10])
+
+    def test_close_windows(self):
+        records = {37: (0x2d42, 48, 27)}
+        def row(x, drawn=0):
+            return [0, x*32, 28*32, 0, 0, 0, drawn << 5]
+
+        rows = [row(45), row(45), row(45, 1), row(46), row(44), row(45), row(46)]
+        self.assertEqual(list(close_windows(rows, records, range(1, 7))),
+                         [(37, 1, 2), (37, 3, 4), (37, 5, 7)])
+
+    def test_retry_comparison(self):
+        refused = (1 << 30) | (33 << 8) | 53
+        def row(ev):
+            return [0]*10 + [ev, 0, 0, 0]
+
+        old = [row(refused), row(0), row(refused), row(refused)]
+        changed = old[:3] + [row(refused | (1 << 31) | (30 << 16))]
+        self.assertEqual(first_retry_difference(old, changed), (3, 33, 29))
+        with self.assertRaisesRegex(ValueError, 'Drift'):
+            first_retry_difference(old[1:], changed[1:])
+        changed[-1] = row(refused)
+        changed[-1][12] = 42
+        self.assertIsNone(first_retry_difference(old, changed))
 
     def test_model_pressure_runs(self):
         def row(mask, old=0, status=53):

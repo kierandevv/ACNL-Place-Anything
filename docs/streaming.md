@@ -304,6 +304,35 @@ At R2581 Y update 4113, cushion 26 passed the pool check but entered the player 
 
 Keep the normal selection. All three alternatives reduced close gaps but increased three-tile gaps and more than doubled the longest completed wait. On Y, cushion 45 entered range at 1352 in all four runs. The control requested it at 1533. R2580 and R2583 first requested it at 2683 and R2581 at 2682. Every first request succeeded immediately. The delay was entirely in selection. Compare the ordering of equally distant pending pieces before changing allocation again. Compare actual screen coverage and hardware timing separately.
 
+#### How long nearby pieces stay missing
+
+Run `python tools/check_slot_wait.py local` on the private EUR WA traces. During updates 1260–3539, start a gap for each record within three tiles of the player without a matrix. End it on a matrix, leaving that radius or the end of the interval. Each record counts separately. The sum of gap lengths must match the four distance totals. This includes pieces that never received a pool request. The camera can affect selection. These measurements do not identify screen visibility.
+
+On R2580 Y, cushions 37 and 45 at (48,27) and (48,29) stayed in range from 1351 and 1352 respectively. Their first three close passes each lasted 128 updates without a matrix. The selector repeatedly tried 37 before 45. At 1545, 1924 and 2313 the largest aligned openings were 94,380, 90,792 and 93,936 bytes. All were below 96,000. Record 45 succeeded as soon as requested at 2683, after 37 at 2682. A long selection wait alone does not imply that an earlier request would have succeeded.
+
+R2584 tested a retry for a piece ahead at range three after two model refusals for the same candidate without a victim. Allow a floor victim at range six. R2586 also allowed range five. Both retained the normal clearance, occupied seat, held actor, music and support checks. Both matched R2579 on every decision, position and matrix sample. The structure opening in word 12 varied on B and C in R2586.
+
+R2585 applied the six-tile retry to R2580. The first divergence on Y was at 1401 after requests for record 33 at 1377 and 1389. The loader removed 29. A and C first diverged at 2124 for the same request and removed 14. The other five copies matched. On Y, record 45 first joined at 1544. It still missed the whole third close pass. The longest completed wait across the eight towns fell to 619 updates. The [checker](../tools/check_slot_wait.py) compares the first divergence with the two prior requests.
+
+R2587 limited the R2580 forecast to requests within range one. R2588 instead limited it to 16 or fewer live pieces. R2589 added the six-tile retry to R2588. R2590 and R2591 instead allowed retries down to five tiles. All used the same 48 records in eight isolated Azahar towns. A full stop counts 32 actors. The ready column requires 30 matrix updates for each of the first 12 records.
+
+| Trial | Minimum active | Updates below 16 | Full stops | Ready / 96 | Longest close gap | Gaps over 60 | Samples beyond 60 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| R2579, R2584, R2586 | 7 | 680 | 78 | 95 | 182 | 13 | 1,090 |
+| R2580 | 7 | 358 | 70 | 95 | 215 | 37 | 3,167 |
+| R2585 | 7 | 335 | 72 | 95 | 200 | 29 | 2,488 |
+| R2587 | 6 | 637 | 76 | 94 | 214 | 45 | 4,219 |
+| R2588 | 6 | 370 | 74 | 96 | 183 | 22 | 1,658 |
+| R2589 | 6 | 370 | 75 | 96 | 180 | 17 | 1,189 |
+
+In R2579 V at 2868, all 11 remaining actors were within three tiles. The opening was 93,784 bytes. The loader kept its protection for nearby actors. Changing the rule at five or six tiles cannot free any of these actors.
+
+R2588 and R2589 both recorded a maximum completed wait of 311 updates. R2589 reduced one-tile and two-tile missing samples to 2,045 and 3,398 from 2,993 and 4,201 in R2579. At three tiles the count rose from 17,797 to 18,489. The first changes from R2588 occurred on C at 2505 and V at 3074. Both removed record 14 for record 33. C still had nine gaps longer than 60 updates, involving records 27, 33 and 41 on three west approaches.
+
+In R2590 seven traces matched R2589 byte for byte. On Y at 214 the visitor queue grew as cushion 26 left the nearby set. That queue handles villagers and loose snowballs. The compact trace cannot distinguish them. Record 26 joined at 2281. In R2591 six traces matched R2589, including Y. A drifted from (864,912) at 58 and U queued record 16 at 226 before admitting it at 1908. Both queued records registered a matrix one update after admission. Keep the two runs separate. Only compare the 13 identical traces directly. Recovery checks covered all 64 boots in R2584–91.
+
+Keep the packaged loader unchanged. In R2589 D, updates 3047–3052 removed records 11, 7, 6, 1, 10 and 3 for record 17, leaving six active. At 3053 the opening reached 155,432 bytes and the request succeeded. Trace the allocation boundaries of these two table groups before relaxing protection any further. Physical frame delivery, visible coverage and simultaneous villagers remain open.
+
 #### Waiting for a slot on turns
 
 R2553 repeated the single-pool control and R2554 used the synchronized equal-distance forecast. The private Hardware32 probes buffered 4,200 field updates per town before writing. They retained the R2504 inputs, layout copies, building overrides and villager relocation. No deliberate snowball intervention. The private buffers triggered a plugin heap size warning. Neither buffer ships in the normal plugin.
