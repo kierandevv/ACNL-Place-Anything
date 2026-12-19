@@ -630,6 +630,29 @@ int main() {
         assert(!view.replace(cluster.pieces[39],cluster.pieces[45]));
         assert(view.replace(cluster.pieces[38],cluster.pieces[45]));
         assert(!view.replace(cluster.pieces[38],cluster.pieces[39]));
+        for (int sign : {-1,1}) {
+            View lag{};
+            Record front{}, rear{};
+            front.x=40+4*sign; front.z=30;
+            rear.x=40-6*sign; rear.z=30;
+            lag.update(40-sign,30,40-sign,30);
+            lag.update(40,30,40-sign,30);
+            assert(!lag.replace(rear,front,true));
+            assert(lag.fourAhead(front) && lag.behindCamera(rear,lag.range(rear)));
+            assert(!lag.fourAhead(rear));
+            rear.x=40-5*sign;
+            assert(!lag.behindCamera(rear,5));
+            lag.update(40-sign,30-sign,40-sign,30);
+            assert(!lag.fourAhead(front));
+            lag.update(40,30,40-sign,30);
+            assert(!lag.fourAhead(front)); // Diagonal.
+            lag.update(40,29,40,29);
+            lag.update(40,30,40,29);
+            front.x=rear.x=40;
+            front.z=34; rear.z=24;
+            assert(lag.fourAhead(front) && lag.behindCamera(rear,lag.range(rear)));
+            assert(!lag.behindCamera(rear,4));
+        }
         View approach{};
         Record old{}, incoming{};
         old.x=34; old.z=30;

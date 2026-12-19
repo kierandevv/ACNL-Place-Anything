@@ -574,6 +574,27 @@ R2649 Y saw no opening change. R2651 and R2654 captured the NextTV relocation in
 
 R2653 repeated the uninterrupted straight walk with 208 KiB in B, C, V and Y, 216 KiB elsewhere. All 80 stops and 33,600 movement, occupancy, matrix, admission and readiness samples matched R2642. R2655 cold-started all eight R2634 saves with 180 KiB of pressure. The four TV towns used 204 KiB, the others 216 KiB. All 24 stops matched, with no missing matrices through two tiles after update 70 on the three crossings. Neither run had a model refusal. Run `python tools/check_tv_stage.py local` to verify the private traces. Test a newly placed TV in a town with no saved TVs separately.
 
+### When the camera trails the player
+
+The four extra samples in R2654 Y were a net difference. At update 3603 cushion 45 had its matrix four updates earlier than in R2652. At 3613 cushions 38 and 46 were three and five updates later. The player was walking east and all three differences occurred at a distance of three tiles. These samples measure the first model matrix. They cannot establish screen visibility or the timing of a player's next interaction.
+
+At 32 occupied slots with a 204 or 208 KiB TV pool, the camera can make an anchor six tiles behind the player appear only five away. On a straight walk allow that replacement if the incoming anchor is four tiles ahead and its player or camera range is four. This preserves a two-tile advantage from the player's perspective. Keep the existing clearance, seat, grip, support, audio and stage checks. The rule does not change the camera or player coordinates.
+
+Run `python tools/check_tv_walk.py local` against the private EUR WA Azahar recordings. B, C, V and Y contain saved TVs. The table counts missing matrix samples at exactly three tiles, one per record per update. No matched comparison increased removals or produced model refusals.
+
+| Test | Control | Candidate | Before | After |
+|---|---|---|---:|---:|
+| Switch on two TVs, 204 KiB | R2654 | R2656 | 236 | 85 |
+| Same route, 208 KiB | R2651 | R2657 | 236 | 85 |
+| Straight walk, four towns | R2653 | R2658 | 695 | 152 |
+| Twelve turns per town, 208 KiB | R2659 | R2660 | 762 | 26 |
+| Twelve turns per town, 204 KiB | R2661 | R2662 | 762 | 26 |
+| Three cold crossings, four TV towns | R2655 | R2663 | 299 | 128 |
+
+The late TV driver jumps to the set at 620. Y's two-tile samples during this artificial transition fell from 40 to 16. Outside the 620–779 setup interval, both towns had zero gaps through two tiles. The three cushions from the earlier comparison had matrices at all disputed updates. The 40 straight stops matched. All 96 turn targets held 32 actors and all twelve table and device records were ready. Farther pieces can change. At the first turn in B and V the candidate released cushions 23 and 28 behind the player earlier. Cold starts checked all eight towns and matched all 24 stops, with unchanged positions on the three crossings and no gaps through two tiles after update 70.
+
+During rapid reversals following the twelve turns, R2661 B and R2662 B differed from 3561 through 4199, at most 1.16504 world units on one axis. Inputs, live records, matrices and ready masks matched in the rapid interval. R2665–66 repeated B and matched positions throughout, with the control taking the path previously seen in R2662. The cause remains open. Do not infer identical collision behavior from matching counts. Verify physical frame pacing, seating and mixed villager traffic before expanding the rule.
+
 ### Earlier fallback measurements
 
 The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.

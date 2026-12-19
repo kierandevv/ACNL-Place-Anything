@@ -125,7 +125,7 @@ def late(root, run, lab, kib):
             if row[14] | row[15] << 32 != (0xf0f0e739cfff if east else 0x0f0f18c63335):
                 raise ValueError('Missed stop on TV walk')
     samples = [s for s in SNAPSHOT.iter_unpack(path(root, run, lab, 'Stage').read_bytes()) if s[2]]
-    if samples[1][49] != (180 if run in (2652, 2654) else 176)*1024 or samples[3][49] != kib*1024:
+    if samples[1][49] != (180 if run in (2652, 2654, 2656) else 176)*1024 or samples[3][49] != kib*1024:
         raise ValueError('Unexpected stage pressure')
     changes = [i for i, r in enumerate(rows) if not i or r[12] != rows[i-1][12]]
     if [s[0] for s in samples] != [0, 3, 6] + [t+d for t in changes[2:] for d in (0, 3)]:

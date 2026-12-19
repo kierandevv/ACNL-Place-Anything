@@ -287,6 +287,15 @@ struct View {
     unsigned rank(const Record& p) const {
         return range(p)*64+2*distance(x+dx,z+dz,p)+distance(cx,cz,p);
     }
+    // At full capacity the trailing camera can narrow a two-tile
+    // player advantage to one. Only bridge that gap on a straight walk.
+    bool fourAhead(const Record& next) const {
+        return (dx!=0)!=(dz!=0) && dx*(int(next.x)-x)+dz*(int(next.z)-z)==4 &&
+               range(next)==4;
+    }
+    bool behindCamera(const Record& old,unsigned far) const {
+        return far==5 && dx*(x-int(old.x))+dz*(z-int(old.z))>=6;
+    }
     bool replace(const Record& old,const Record& next,bool lookAhead=false) const {
         const unsigned far=range(old);
         const unsigned close=range(next);
