@@ -185,3 +185,21 @@ R1963 favoured the listed villager whose last recorded walk was earliest. This i
 On the empty ground controls, the selected villager entered a future panel cell in 17 of 23 continuous approaches. With all 16 panels and 16 lit mounts present, no listed NPC centre entered a panel cell during the sampled windows. Seven of the 33 continuous approaches had no ordinary walking callback. This measures spatial separation during player input. It does not prove that a particular event script completed or that an NPC can never become stuck. The Hardware32 override was 32 but its single model pool did not load every piece here. Keep the experimental pool separate.
 
 The 32 disposable boots including the rejected controls retained all pocket and dresser bytes and matching layout records. Building, player and town checksums passed. The contact runs used no save input.
+
+## Sideways movement before a tabletop tap
+
+R2138–44 replay the [R2133 A approach](tabletop-audit.md#powered-items-on-adjacent-tables) in muted EUR Welcome amiibo 1.5 Azahar copies. Use `python tools/check_table_contact.py local` with the private recordings. Start from the R2132 A post-save. For empty ground use the same native files and empty generations 39 and 40 with no pending file. Use the same eight positions and A timings as R2133, without saving. At update 880 the driver places the player at X 1296 Z 1007 facing north. The fifth tap starts at 920. The adjacent tabletop cell begins at X 1312.
+
+| Trial | Condition | At or beyond X 1312 at press |
+|---|---|---|
+| 2138 | Tables, normal villager positions | 0 of 8 |
+| 2141 | Tables, release villager at 880 | 1 of 8 |
+| 2142 | Empty ground, release at 880 | 1 of 8 |
+| 2143 | Tables, force continuing contact | 7 of 8 |
+| 2144 | Empty ground, force continuing contact | 7 of 8 |
+
+R2139 and R2140 repositioned the first listed actor only at 880. It returned to its prior coordinates at 881 in every case. Exclude these from contact counts. R2141–44 prefer the last walker at 850 and fall back to the first listed actor. In ABCDUVYZ order use offsets of 2, 6, 10 and 14 units west, first at the player's Z and then six units south. Position the actor from 860 through 880. For sustained contact continue through 919 with X increasing by 0.56 per poll after 880. These deliberate overlaps test collision response. They do not measure normal villager paths or how often players will be bumped.
+
+In R2141 D the villager kept walking after release. Its centre stayed 29.8–30.1 units from the player from 885 through 920. With zero stick and button input the idle player crossed at 900, reaching X 1325.28 at the press. On empty ground R2142 D crossed at 898 and reached 1313.27. The old R2133 A trace crossed at 902 and reached 1322.14. R2133 A and R2141 D both kept 2D9E on and switched 2E91 on at 926. In R2143 U the player moved past the left edge and neither switch changed. All measured fifth taps with tables respected the cell at the press. Keep native contact and target selection. A villager can account for this movement, but R2133 did not record nearby actors.
+
+Record 3,300 Pa rows of 64 words. After the usual eight fields, record raw held input and stick, a spare word, the live record mask and eight packed upper item IDs with state and saved power in the high two bytes. Word 20 holds the active NPC count. Words 21–56 hold up to twelve pointer and XZ triples. End with the selected actor, its last walk callback sample, previous player XZ, current XZ and yaw. All 56 boots retained inventory bytes and layout files and passed player, building and town checksum checks. Native boot bookkeeping can change other save bytes.
