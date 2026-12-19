@@ -8,14 +8,18 @@ from compare_eject import read
 ANGLES = (0, 5461, 5462, 7900, 8191, 8192, 8193, 8500, 10922, 16384)
 
 
-def windows(folder, version, group, sign, town, cold=False):
-    start = 920 if cold or group == 3 else 520
+def windows(folder, version, group, sign, town, cold=False, *, corner=None, setup_run=1549):
+    start = 920 if cold or group == 3 else 1320 if corner else 520
     rows = read(folder/f'Pa{version}.bin', start+7200)
     x, z = (1296, 944) if town else (240, 336)
     south = group == 2
     if not south:
         z += 32
-    setup = read(folder/'Pa1549.bin', 1200) if cold else rows
+    if corner:
+        x, z = corner
+        if not cold and (not all(rows[539][8:10]) or any(r[8] or r[9] for r in rows[760:940])):
+            raise ValueError('Missing placement or unload across block boundary')
+    setup = read(folder/f'Pa{setup_run}.bin', 1200) if cold else rows
     if cold and (not all(setup[959][8:10]) or setup[960][15] != 8 or
                  setup[1068][15] != 1 or any(r[15] for r in rows[:start])):
         raise ValueError('Missing save input or unexpected input before restoration')
@@ -43,12 +47,12 @@ def windows(folder, version, group, sign, town, cold=False):
         yield trial
 
 
-def differences(room, town):
+def differences(room, town, offsets=(1056, 608)):
     peak = 0
     bad = []
     for j, (a, b) in enumerate(zip(room, town, strict=True)):
         delta = max(abs(value(q[k])-value(p[k])-shift)
-                    for p, q in zip(a, b) for k, shift in ((10, 1056), (11, 608)))
+                    for p, q in zip(a, b) for k, shift in enumerate(offsets, 10))
         peak = max(peak, delta)
         if delta > .001 or any(p[4:6] != q[4:6] or p[13:15] != q[13:15]
                                for p, q in zip(a, b)):

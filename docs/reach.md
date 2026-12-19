@@ -147,6 +147,17 @@ The [indoor furniture manager](https://github.com/RedShyGuy/acnl-decomp/blob/cee
 
 Run `python tools/compare_competing.py 4 5 6 7 8 9 --cold --run 1551` with the six trace directories. Use 1550 for the failing baseline. Reopen the game, return to the saved corner without displaying either piece and wait 920 updates. Repeat the four ten-angle sets from the live test. Verify the layout separately with `tools/check_layout.py` and the saved town files. The second boot begins with the original saved furniture, without input during the settling period.
 
-R1551 matched all 120 post-restart pairs, including the 28 previous differences. Peak X or Z difference was 0.000153 units. Both state bytes, clip and heading matched for 168 polls per trial. All dresser reservations passed again after the test. This checks two floor actors within one block. The block boundary is covered by a host test, with an in-game crossing still open.
+R1551 matched all 120 post-restart pairs, including the 28 previous differences. Peak X or Z difference was 0.000153 units. Both state bytes, clip and heading matched for 168 polls per trial. All dresser reservations passed again after the test. This checks two floor actors within one block. The following comparison extends this check to separate blocks.
 
 R1552 repeated all 320 live-placement pairs on the same revision as R1551. No changes in clip, heading or either actor state were detected. Peak X or Z difference was 0.000153 units. Use the live comparison command above with `--run 1552`.
+
+### Competing targets across block boundaries
+
+R1764–66 used the same five-poll tap, ten angles and four offsets on opposite sides of 16-cell block boundaries. The bell is one tile north of the player. The cradle is one tile east or west. A walk away should preserve the most recent Display order. A full restart should instead favor the later block in Z then X order.
+
+Run `python tools/compare_reach_blocks.py local` with the private R1544, R1545 and R1764–66 traces and coldMotor1753 snapshots. STREAM and COLD in the reader list the player cells, direction and Display order. Use the R1544 fields. For a cell (x,z) the starting centre is (32x+16,32z+16). Use the indoor recording that gave priority to the expected piece. Also require the opposite indoor order to produce at least one mismatch per route. This is an indirect comparison against two orders recorded in the house. The town boundary itself is only present outdoors.
+
+- R1764 placed both items over 520 updates, moved to (2736,1712) at 560 and returned at 940. Both actors had to be absent for updates 760–939. Start the 40 approaches at 1320. A through D cross the X boundary between 31 and 32. U, V, Y and Z cross the Z boundary between 31 and 32.
+- R1765 began with the R1611 generation 16 fixture in U, V, Y and Z. Use the same placement inputs. Request Save and Quit at 960 and confirm at 1068. Check both new cells, their orientation, the two dresser reservations and the previous generation. R1766 restarted the game and began the approaches at 920. In all four layouts the later block contained the piece displayed **first**. V puts the bell north of the player but in a later X block than the cradle. This distinguishes block order from a simple row sort.
+
+All 320 streamed pairs and 160 restart pairs matched both switch bytes, heading and body clip for 168 updates per tap. Peak player position error was 0.0001832 world units or less. All four saves retained the other 20 placements. The second boot left the committed layout, pending journal and inventories unchanged. The original test profiles were restored. This check covers stationary approaches to these two floor models in EUR WA Azahar.

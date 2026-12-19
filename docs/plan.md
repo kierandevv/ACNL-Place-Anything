@@ -74,7 +74,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Verify [four native saves per motor](rect-turn.md#motor-power-across-cold-saves) for 2C2A, 2C3F, 309C and 2B3C on the floor in Azahar.
 - [x] Verify [rotated tabletop motors](rect-turn.md#rotated-motors-on-a-table) through cold saves, front and side taps and independent pickup.
 - [ ] Repeat floor and tabletop motor power, heading and pickup checks on physical hardware.
-- [ ] Compare competing targets across block boundaries. Check the short gap between reach and activation after changing player collision.
+- [x] Check [competing targets across block boundaries](reach.md#competing-targets-across-block-boundaries) after unloading and after Save and Quit.
+- [ ] Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
 - [ ] Check physical camera timing, stereoscopic captures and the photo booth.
