@@ -24,6 +24,27 @@ Each controlled run reached all 80 endpoints in eight copies, saw all 48 models 
 
 Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsened the one-tile result with one pool. The extra rule allows an incoming piece ahead of the last short move to displace a piece five or six tiles away if the incoming piece is at least two tiles closer. A warp clears the direction. Normal eviction exclusions still protect occupied seats, held pieces and active music. R2281 reduced three-tile gaps by 77.7% against R2276 without increasing removals. These tests cover a straight corridor. Turns, physical frame delivery, render visibility and single-pool delays remain open.
 
+## Checking which pieces return
+
+Run `python tools/check_stream_order.py local` to reproduce the [order comparison](stream-order.csv) on the private R2302 walking fixtures. At each stop, check the two 32-bit words of the active record set and the set with at least 30 matrix updates. R2302 produced the same record sets across all eight copies, with mask `F0F0E739CFFF` in the east and `0F0F18C63335` in the west. These expectations are specific to this route. Check each active table's unparented marker, a shared link below 38 for its two children, distinct links across tables and the saved power of each child against byte +834. This checks consistency between siblings. The trace does not include the native table slot needed to independently verify link ownership.
+
+Count a missed stop if any of those checks or the endpoint position fails at update 390. For each pass walk backwards from 390 until a check fails. The first update of the uninterrupted match gives the settling time, with 391 for a miss. Also report the total updates and longest continuous interval below 16 active actors after initial warmup. These are game updates, independent of emulator speed.
+
+R2336–38 change only ties among incoming pieces at the same player or camera distance during ordinary walking. R2336 sorts by base item ID. R2337 starts with the lowest projection along the direction of travel. R2338 reverses that projection. Keep the previous rank as the last tie breaker. Preserve grouped entry and the special last tabletop request. R2342–44 change only ties among equally distant eligible actors selected for removal. Prefer the highest ordinary view rank, most matrix updates or fewest matrix updates respectively. R2348 measures distance to the nearest footprint cell instead of the game anchor for all shapes. None of these trials transfer an actor or reduce allocation reserves.
+
+R2337 Y at update 1230 demonstrates why counts alone are insufficient. The east stop had 32 actors, but record 13 (fan) occupied a slot while tabletop device 9 was absent. At update 1132 the registry was full and the request had no eligible victim. The fan anchor was only one tile farther away than the table anchor. The two-tile replacement margin kept both from changing places. At update 3750 a separate model refusal left only 29 actors.
+
+| Run | Matched stops / 80 | Gaps at 1 / 2 / 3 tiles | Minimum live | Updates below 16 | Longest dip below 16 |
+|---|---:|---:|---:|---:|---:|
+| 2302 control | 80 | 1,464 / 2,926 / 14,119 | 7 | 352 | 32 |
+| 2336 | 80 | 1,571 / 2,716 / 12,359 | 9 | 372 | 28 |
+| 2337 | 78 | 1,714 / 3,307 / 13,802 | 7 | 364 | 32 |
+| 2338 | 79 | 1,458 / 3,009 / 13,971 | 5 | 357 | 36 |
+| 2342–44 each | 80 | 1,464 / 2,926 / 14,119 | 7 | 352 | 32 |
+| 2348 | 80 | 1,956 / 3,197 / 14,672 | 7 | 386 | 32 |
+
+Keep the existing order. R2336 settled by update 305 on every pass compared with 343 for the control, but had more adjacent gaps and spent longer below half capacity overall. R2338 lost two devices at U's final east stop. R2342–44 gave no measurable advantage here. The normal matrix counter saturates at 30, so those last two removal rules cannot distinguish ages among mature actors. R2348 preserved endpoint membership but increased gaps at every measured distance. These results concern the single-pool walking route only.
+
 ## Reusing an idle cushion
 
 Private EUR WA Hardware32 trials reused a loaded plain cushion (2D42) when an identical one entered range. Both records kept their dresser reservations. After the destination clearance check, the active slot switched to the incoming record and its loan. The collision footprint and both native position samples moved together. The trial required the same rotation and height, no attached pieces, no saved power or song, and a ready actor outside the current grip and seat. No model detail changed.

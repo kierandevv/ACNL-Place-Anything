@@ -6,6 +6,11 @@ import sys
 from check_cluster_walk import ROW, check, pos
 
 
+FIELDS = ['run', 'profile', 'endpoints', 'peak', 'seen', 'removals', 'evictions',
+          'model_refusals', 'gap0', 'gap1', 'gap2', 'gap3', 'transfers', 'minimum',
+          'east32', 'west22', 'model_evictions', 'longest_run', 'runs_ge8']
+
+
 def eviction_runs(play):
     """Lengths of adjacent model-space failures that each retired an actor."""
     length = 0
@@ -44,9 +49,7 @@ def measure(root, run, n, lab):
 
 if __name__ == '__main__':
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(['run', 'profile', 'endpoints', 'peak', 'seen', 'removals', 'evictions',
-                     'model_refusals', 'gap0', 'gap1', 'gap2', 'gap3', 'transfers', 'minimum',
-                     'east32', 'west22', 'model_evictions', 'longest_run', 'runs_ge8'])
+    writer.writerow(FIELDS)
     for run in (2302, 2306, 2315, 2316, 2317, 2321, 2322, 2323):
         for index, profile in enumerate('ABCDUVYZ'):
             writer.writerow(measure(Path(sys.argv[1]), run, index, profile))
