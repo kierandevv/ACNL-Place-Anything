@@ -220,6 +220,64 @@ int main() {
         assert(slots[8]==0x2C4C);
     }
     {
+        // A table and its children must wait together. Moving a quarter
+        // unit within the same tile reaches exact contact and wakes the base.
+        Layout tables{key,42,{}};
+        tables.pieces[0]={0x29F0,40,25,0,0,0,112,0,0,0};
+        tables.pieces[4]={0x29E6,40,26,0,0,4,112,1,0,1};
+        tables.pieces[5]={0x2C17,41,26,0,0,5,112,2,0,1};
+        for (bool group:{false,true}) {
+            Stream stream{};
+            ActiveSet active{};
+            stream.refresh(tables,40,27,40,27);
+            assert(stream.next(tables,active,group)==0);
+            stream.waitForPlayer(0,{0x29F0,40,25,2,2,0});
+            stream.deferred.set(0);
+            assert(!stream.playerMoved({1296,878.75f}));
+            assert(stream.next(tables,active,group)==layoutSlots);
+            assert(stream.playerMoved({1296,879}));
+            assert(stream.next(tables,active,group)==0);
+            active.add(9,0,false);
+            assert(stream.next(tables,active,group)==4);
+            active.add(10,4,false);
+            assert(stream.next(tables,active,group)==5);
+        }
+    }
+    {
+        // NPC checks rotate through four blocked footprints. A fifth
+        // record stays eligible for the normal poll.
+        Layout town{key,1,{}};
+        Stream stream{};
+        const unsigned ids[]={0,31,32,layoutSlots-1,33};
+        for (unsigned i=0;i<5;++i)
+            town.pieces[ids[i]]={0x2A28,uint8_t(39+i),29,0,0,uint8_t(i),112,0,0,0};
+        stream.refresh(town,40,30,40,30);
+        for (auto n:ids) {
+            const auto& p=town.pieces[n];
+            stream.waitForVisitor(n,{p.item,p.x,p.z,1,2,1});
+            stream.waitForVisitor(n,{p.item,p.x,p.z,1,2,1});
+            stream.deferred.set(n);
+        }
+        assert(stream.visitorCount==4 && stream.nearby.has(33));
+        unsigned calls=0;
+        auto clear=[&](const acnl_outdoor::Placement& area) {
+            assert(area.width==2 && area.height==1 && area.y==29);
+            return ++calls>3;
+        };
+        for (unsigned t=1;t<=21;++t) {
+            const bool woke=stream.visitorMoved(clear);
+            assert(calls==t/3 && woke==(t>=12 && t%3==0));
+        }
+        assert(!stream.visitorCount);
+        for (unsigned i=0;i<4;++i)
+            assert(stream.nearby.has(ids[i]) && !stream.deferred.has(ids[i]));
+        stream.waitForVisitor(0,{1,39,29,1,1,0});
+        stream.invalidate();
+        for (unsigned i=0;i<4;++i) assert(!stream.visitorMoved(clear));
+        stream.refresh(town,40,30,40,30);
+        assert(!stream.visitorCount && stream.nearby.has(0) && calls==7);
+    }
+    {
         // Four floor records at a shared corner. Moving 15 units east
         // releases only the west pair, even without crossing a tile.
         Layout town{key,1,{}};

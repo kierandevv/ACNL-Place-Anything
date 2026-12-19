@@ -167,3 +167,20 @@ R1898 tested invalidating the emulator's instruction cache directly on each chan
 - The `--locks` checker compares raw lookup, effective restriction, actor masks and attachment counts. Bit 4 of word 13 records the matching native lock. R1897 sampled slot zero correctly but used the wrong stride beyond that slot. Only slot zero was allocated. R1898 onward use the verified five-byte stride across all 32 entries. The table probe exists only in the private driver.
 
 R1901 found the live VapeCord menu entry by persistent ID 00120003 at 100, called Enable at 890 and Disable at 1170 and left the patching to its callback. Word 13 adds bit 5 for a found entry and bit 6 for active. Menu activation changed immediately and the callback took effect by the next update. In all four profiles the game lookup, player action and clip, actor mask, table presence and link counts matched R1900 across 2,400 updates per profile. The checker ignores changes in the actual actor addresses. The private driver did not navigate the menu visually. This test does not verify manual operation on a console.
+
+## Loaded tables waiting for clearance
+
+Run `python tools/check_restore_clearance.py local` on the private EUR Welcome amiibo 1.5 Azahar captures. Each of the four runs uses all eight R2178 save copies. Use 3,400 rows of 64 words in the R2162 format. Words 61 and 62 hold player X and Z. Word 63 uses bits 0 through 5 for player refusal, NPC refusal, table restored, unsuccessful attempt, test NPC present and a queued footprint check. The NPC fields apply to the two villager trials.
+
+At X 1296 the first table ends at Z 864. With the player at Z 879 the table appeared at update 3 in all eight R2191 copies. In R2192 hold the player at Z 878.75 until moving to 879 at update 280. The player clearance check refused the table at 3. The table appeared at 281 and its two children at 282 and 283 in all eight copies. This reproduces [R2186 A](recovery.md#restarting-without-an-explicit-save) without a tile crossing. That earlier trace lacks positions, so its cause remains uncertain. Keep the 15-unit collision radius.
+
+R2195 and R2198 put the first available villager at X 1312 Z 832 and move it to X 1232 at updates 280 through 287 respectively in ABCDUVYZ order. Hold the player's starting position at exact contact for the initial approach and reset it at 280. Measure from release to the first table sample.
+
+| Run | Delay in updates, ABCDUVYZ | Full attempts refused by NPC clearance | Extra footprint checks |
+|---|---|---|---|
+| R2195 original | 2, 1, 15, 14, 13, 12, 11, 10 | 150 | 0 |
+| R2198 queued | 2, 1, 3, 2, 1, 3, 2, 1 | 8 | 753 |
+
+The queue stores up to four footprints and no NPC pointers. It checks one occupied footprint every three updates, then wakes the normal restore path when that area clears. Normal admission still validates the current occupants. Overflow uses the original retry path. View rebuilds discard the queue. The host tests cover rotation, duplicate entries, overflow and invalidation.
+
+All 32 boots preserved inventories and matched the expected post-startup layout files. The checks include 370 updates of stable attachments, headings, power and position per boot. The villager trial measures one blocked table at a time with deliberately controlled positions. The extra checks scan active villagers. Reduced delay and fewer full attempts do not establish lower CPU cost on physical hardware.

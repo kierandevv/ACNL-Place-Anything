@@ -578,7 +578,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify [eight missing or mismatched recovery files](recovery.md#recovery-files-that-must-stay-untouched) through both save options, successful pickup retries and cold reloads on EUR Welcome amiibo in Azahar.
 - [x] Fix recovery after [repeated saves inside a house](recovery.md#repeated-saves-inside-a-house). Compare 24 native saves and 16 cold starts with simulated damage on EUR Welcome amiibo.
 - [x] Fix [startup recovery after Quit](recovery.md#restarting-without-an-explicit-save). Check two consecutive restarts without manual saving, slot repair and refusal to update mismatched journals.
-- [ ] Trace player and villager clearance if the delayed R2186 A table recurs. The intact repeat was ready at update 250.
+- [x] Reproduce the R2186 A timing with [player clearance controls](ground-restore.md#loaded-tables-waiting-for-clearance) and shorten villager release delays from 1–15 to 1–3 updates in eight paired trials.
+- [ ] Measure simultaneous villager waits and CPU cost in dense towns on physical hardware. Trace natural recurrences of the R2186 A delay.
 - [x] Compare [30 tabletop appliances and two wide TVs](cold-table.md#appliance-poses-and-sound-timing-after-cold-loads) with fresh indoor traces across 80 taps, 40 pickups and 24 outdoor saves. Record one-update cue differences separately.
 - [x] Reproduce [pre-tap movement](navigation.md#sideways-movement-before-a-tabletop-tap) with and without the tables. Check the target against player position at the press.
 - [x] Verify [wall appliance 2CD6](wall.md#wall-appliance-power-after-a-cold-start) against a fresh indoor reference, six cold loads and three pickup saves.

@@ -411,6 +411,33 @@ struct Stream {
     struct Edge { uint8_t record,x,z,width,height; };
     uint8_t edgeCount=0;
     Edge edges[4]{};
+    // Check one occupied footprint every three updates. Extra blocked
+    // records stay on the ordinary retry path. Never retain NPC pointers.
+    Edge visitors[4]{};
+    uint8_t visitorCount=0, visitorIndex=0, visitorDelay=0;
+
+    void waitForVisitor(unsigned n,const acnl_outdoor::Placement& area) {
+        if (visitorCount==4 || n>=layoutSlots || !nearby.has(n)) return;
+        visitors[visitorCount++]={uint8_t(n),uint8_t(area.x),uint8_t(area.y),
+                                  uint8_t(area.endX()-area.x),uint8_t(area.endY()-area.y)};
+        nearby.clear(n);
+    }
+    template<class Free>
+    bool visitorMoved(Free freeArea) {
+        if (!visitorCount || rebuild) return false;
+        if (++visitorDelay<3) return false;
+        visitorDelay=0;
+        auto& e=visitors[visitorIndex];
+        if (!freeArea(acnl_outdoor::Placement{0,e.x,e.z,e.width,e.height,0})) {
+            if (++visitorIndex==visitorCount) visitorIndex=0;
+            return false;
+        }
+        nearby.set(e.record);
+        deferred.clear(e.record);
+        e=visitors[--visitorCount];
+        if (visitorIndex>=visitorCount) visitorIndex=0;
+        return true;
+    }
 
     void waitForPlayer(unsigned n,const acnl_outdoor::Placement& area) {
         if (edgeCount==4 || n>=layoutSlots || !nearby.has(n)) return;
@@ -435,6 +462,7 @@ struct Stream {
         if (!view.update(x,z,cx,cz) && !rebuild) return;
         rebuild=false;
         edgeCount=0;
+        visitorCount=visitorIndex=visitorDelay=0;
         deferred={};
         nearby={};
         retained={};

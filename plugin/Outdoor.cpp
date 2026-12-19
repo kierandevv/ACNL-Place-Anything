@@ -3358,6 +3358,9 @@ bool input(u32 player) {
             const auto pos=reinterpret_cast<const float*>(player+0x14);
             if (stream.playerMoved({pos[0],pos[2]})) untilPoll=1;
         }
+        if (stream.visitorMoved([](const acnl_outdoor::Placement& area) {
+            return npcFree(area);
+        })) untilPoll=1;
         // Check a tile crossing promptly while walking. Standing still
         // keeps the 12-update poll, including for camera-only motion.
         if (untilPoll>streamPoll && !loading && stream.view.x) {
@@ -4253,7 +4256,10 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
     } else {
         // Only a floor piece adds a walking obstacle. Like pocket Display,
         // a mount or tabletop item uses its validated support's collision.
-        if (!npcFree(bounds)) return Waiting;
+        if (!npcFree(bounds)) {
+            stream.waitForVisitor(n,bounds);
+            return Waiting;
+        }
         const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
         if (!levelFootprint(bounds,p.height)) {
             // A wall can fail the height test before reserve checks the map.
