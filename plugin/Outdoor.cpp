@@ -86,17 +86,20 @@ bool matches(u32 address,u32 value) {
 }
 outdoor::Edition edition;
 unsigned actorLimit=outdoor::previewSlots;
-u32 mismatchSite=0, expectedWord=0, observedWord=0;
+outdoor::ProfileFailures failures;
 bool memoryReady=false;
 inline u32 gameSite(u32 address) { return edition.site(address); }
-bool guard(u32 address,u32 word) {
+bool requiredWord(u32 address,u32 word) {
     const auto site=gameSite(address), expected=edition.expected(address,word);
     u32 seen=0;
     if (Process::Read32(site,seen) && seen==expected) return true;
-    mismatchSite=site;
-    expectedWord=expected;
-    observedWord=seen;
+    failures.record(site,expected,seen);
     return false;
+}
+// Continue scanning on mismatch until the diagnostic buffer fills.
+// Only failures.passed() decides whether this scan can install anything.
+bool guard(u32 address,u32 word) {
+    return requiredWord(address,word) || failures.count<failures.capacity;
 }
 using outdoor::StageInfo;
 using outdoor::Command;
@@ -834,7 +837,7 @@ void report() {
 }
 
 bool profile() {
-    return (Process::GetTitleID()==outdoor::eurWelcome || Process::GetTitleID()==outdoor::eurOriginal) &&
+    const bool complete=(Process::GetTitleID()==outdoor::eurWelcome || Process::GetTitleID()==outdoor::eurOriginal) &&
         guard(0x6B847C,0xE1A04000) &&
         guard(0x6B8480,0xE1A06001) &&
         guard(0x6B8484,0xEBF13693) &&
@@ -1254,6 +1257,7 @@ bool profile() {
         guard(factory,0xE92D40F8) && guard(0x690070,0xEBFBAD25) &&
         guard(0x690078,manager-4) && guard(0x690564,pool) && guard(0x690588,0x17700) &&
         guard(0x4E9720,table) && guard(0x88919C,38);
+    return failures.passed(complete);
 }
 bool offlineTown() {
     if (Game::GetRoom()!=0 || Game::IsGameSaving() ||
@@ -4160,8 +4164,9 @@ void PrepareOutdoorMemory() {
 #ifndef OUTDOOR_HARDWARE
     if (!System::IsCitra() || Process::GetTitleID()!=outdoor::eurWelcome) return;
 #endif
-    if (!edition.select(Process::GetTitleID(),matches)) { mismatchSite=0x6B1FFC; return; }
-    if (!profile() || !guard(0x7F2008,0x7B1C68)) return;
+    if (!edition.select(Process::GetTitleID(),matches)) { failures.record(0x6B1FFC,0,0); return; }
+    const bool verified=profile();
+    if (!requiredWord(0x7F2008,0x7B1C68) || !verified) return;
     memoryReady=outdoor::reserveModules(matches,[](u32 site,u32 value) { Process::Patch(site,value); });
 }
 void AddOutdoor(PluginMenu* menu) {
@@ -4192,10 +4197,16 @@ void AddOutdoor(PluginMenu* menu) {
 #else
     constexpr auto prefix="Outdoor HW1";
 #endif
-    const auto line=Utils::Format("%s | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
+    const auto& first=failures.entries[0];
+    auto line=Utils::Format("%s | title %08X | %s | %s | cap %u | shifts %u/%u/%u | memory %u | profile %u | mismatch %08X expected %08X read %08X\n",
         prefix,u32(Process::GetTitleID()),System::IsCitra() ? "emulator" : "hardware",
         newer ? "New" : "Old",actorLimit,edition.audio,edition.stats,edition.late,
-        unsigned(memoryReady),unsigned(accepted),mismatchSite,expectedWord,observedWord);
+        unsigned(memoryReady),unsigned(accepted),first.site,first.expected,first.observed);
+    for (unsigned i=1;i<failures.count;++i) {
+        const auto& miss=failures.entries[i];
+        line+=Utils::Format("Outdoor guard %u | mismatch %08X expected %08X read %08X\n",
+            i+1,miss.site,miss.expected,miss.observed);
+    }
 #endif
     File log("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     log.Write(line.data(),line.size());

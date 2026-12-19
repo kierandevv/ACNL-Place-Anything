@@ -3,6 +3,13 @@
 #include <map>
 using namespace outdoor;
 int main() {
+    ProfileFailures failures;
+    assert(failures.passed(true) && !failures.passed(false));
+    for (unsigned i=0;i<20;++i) {
+        failures.record(i,1,2);
+        assert(!failures.passed(true) && !failures.passed(false));
+    }
+    assert(failures.count==16 && failures.entries[0].site==0 && failures.entries[15].site==15);
     Edition e;
     std::map<uint32_t,uint32_t> mem;
     auto matches=[&](uint32_t a,uint32_t v) { return mem.count(a) && mem[a]==v; };
@@ -17,6 +24,8 @@ int main() {
         assert(e.site(0x6E5218)==0x6E5240 && e.site(0x906028)==0x906028);
         assert(e.expected(0x2D2A48,0xEB153702)==0xEB15370C);
         assert(e.expected(0x58CEFC,0xEB049E25)==0xEB049E2F);
+        assert(e.site(0x6B4090)==0x6B40B8 && e.site(0x6B40F0)==0x6B4118);
+        assert(e.site(0x6B4100)==0x6B4128 && e.site(0x6B4104)==0x6B412C);
         assert(e.expected(0x611E84,0xEB034ACF)==0xEB034AD9);
         assert(e.expected(0x6E5218,0xEBF04869)==0xEBF0485F);
         assert(e.expected(0x6B1FFC,0xEBF114F0)==0xEBF114F0-a/4);
@@ -31,6 +40,7 @@ int main() {
     assert(e.select(eurWelcome,matches) && e.site(0x7F2008)==0x7F2008);
     assert(e.expected(0x611E84,0xEB034ACF)==0xEB034ACF);
     assert(e.expected(0x58CEFC,0xEB049E25)==0xEB049E25);
+    assert(e.site(0x6B40F0)==0x6B40F0);
     assert(testLimit("24\r\n",4,12,24)==24);
     assert(testLimit("17",2,12,24)==17);
     assert(testLimit("0",1,12,24)==12);

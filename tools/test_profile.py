@@ -59,6 +59,7 @@ class ProfileTests(unittest.TestCase):
 
             for k, v in verify.profile_words().items():
                 put(*verify.translate(k, v, audio, stats))
+            put(0x6B40F0, 0xE3A00001)  # Physical cartridge, second log.
             put(0x88A508, 2, 0x88B3F0, 0, 0x88B400, 0)
             put(0x88B3F0, 0x10002, 0x95A8F4, 0xF0000, 0xAC2888)
             for i, cells in enumerate((1, 2, 4, 6, 9)):
@@ -71,6 +72,10 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '0x58cefc'):
                 verify.verify(data, original=True)
             put(0x58CEFC, 0xEB049E2F)
+            put(0x6B4118, 0xE3A00001)
+            with self.assertRaisesRegex(ValueError, '0x6b4118'):
+                verify.verify(data, original=True)
+            put(0x6B4118, 0xE5954010)
             with self.assertRaises(ValueError):
                 verify.verify(data)
             put(0x6E5240, 0)
