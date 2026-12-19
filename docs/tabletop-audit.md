@@ -76,7 +76,23 @@ R1817 and R1818 passed 32 paired trials, including 1,040 matched notes. The ukul
 
 Use the same command and R1129 fields above. Each trial starts six blocks at 540 through 840 every 60 updates. Press A in the first 40 updates at intervals of 2 through 7 respectively. Hold for one poll in the first two blocks and two in the others. Send B at 912–915 and 936–939. Keep the two Y inputs at 1000 and 1140.
 
-The upper actor enters pickup phase 6 at 1004 and disappears at 1011 in both scenes. Both note clocks freeze on entry to phase 6. The outdoor clock finishes one count higher. No new note was observed during that interval. Check pickup with a still-playing note before drawing conclusions about the sound.
+The upper actor enters pickup phase 6 at 1004 and disappears at 1011 in both scenes. Both note clocks freeze on entry to phase 6. The outdoor clock finishes one count higher. No new note was observed during that interval. See [pickup during a note](#pickup-during-a-note) for measured output.
+
+### Pickup during a note
+
+R1820–22 checked the ukulele (2BED, cue 01000890) and toy piano (2ED6, cue 01000969) on a ranch table. Both instruments transferred to slot 12 on update 1004 and disappeared at 1011. Across 32 paired pickups the outdoor clock still froze one count higher. The handle can disappear before the audible decay ends. In R1820 the last outdoor ukulele handle lasted 17 updates versus 18 inside, before the pickup started.
+
+R1821 and R1822 isolated the instrument using the [private sound filter](stereo-mix.md#isolated-phonograph-release). Every one of the 20 outdoor pickup recordings had an uninterrupted indoor control of the same pitch. All had equal length and identical last 2,000 stereo sample frames. The reverse comparison found 16 matching outdoor controls for 20 indoor pickups. Four indoor piano pickups used indoor controls. Comparing every eligible reference gave 215 pairs, a minimum per-channel correlation of 0.999930 and maximum relative waveform error of 1.398%. There is no evidence here of clipping the note on pickup. The clock remains under observation. This test excludes other sounds and does not compare physical speakers.
+
+Run `python tools/compare_instrument_pickup.py local` with NumPy. Use R1129 fields with words 5, 6 and 14 replaced by the note and two gains. R1821–22 also replace 11 with the filtered cue. Use profiles A/C for ukulele and B/D for toy piano, room first. Tap A for two polls at 540 and every 60 through 900, then once more before Y at 1000. Use gaps 8, 12, 16, 20, 24 and 28 in R1820 and R1821 and 4 through 7 in R1822. R1820 is an unfiltered state control. The emulator stopped before closing the video containers, so the reader verifies sample spacing, all expected bursts and at least a second after the last note in the extracted 32,728 Hz stereo PCM.
+
+### Overlapping instrument notes
+
+R1823 measured 120 double strikes, 30 per instrument per scene. Both notes remained in the mix. The peak relative waveform error against the sum of independent recordings was 0.517% for the ukulele and 1.057% for the toy piano. This comparison measures the two instruments in isolation. It does not establish how competing ambient voices affect them.
+
+Use the pickup checker and R1821 setup. For trial indexes 0 through 5 use 2, 4, 6, 8, 10 and 12 updates between presses. Tap A for one poll at 540, 640, 740, 840 and 940 and again after the chosen interval. R1824 supplied extra piano references for pitches 18 and 19. It used the toy piano on all four profiles for five trials each. Start at 540 and tap every 37 updates for twelve notes.
+
+For each pitch take the first available uninterrupted recording. Align the first note at the first nonzero sample. Subtract it before locating the second attack, since a repeated pitch could otherwise match itself. Use the first 5,000 samples to locate the second voice. Require its onset within 20 ms of the scheduled interval, both complete lengths and residual stereo norm below 3% of the recorded pair. No pitch shifting or volume fitting is applied.
 
 ### Passing a tap through to the lower switch
 
