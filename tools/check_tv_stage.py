@@ -91,7 +91,7 @@ def check(root, run, lab, kib):
         raise ValueError('Unexpected endpoint mismatch')
     if (len(changes) == 4) != (lab == 'B'):
         raise ValueError('Missing or unexpected TV relocation')
-    if run == 2646:
+    if run in (2646, 2653):
         if reserve < 128*1024:
             raise ValueError('Stage reserve lost')
         control = ROW.iter_unpack(path(root, 2642, lab, 'Pa').read_bytes())
@@ -101,13 +101,67 @@ def check(root, run, lab, kib):
     print(run, lab, changes[3:], reserve, misses, refusals, gaps)
 
 
+def late(root, run, lab, kib):
+    records = check_recovery(root, run, lab)
+    rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
+    tv = 10 if lab == 'V' else 11
+    if (len(rows) != 4200 or records[tv][0] != 0x2f28 or records[tv][4] != 1
+            or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower()):
+        raise ValueError('Incomplete late TV trial')
+    for t, row in enumerate(rows):
+        on = 785 <= t < 2315
+        flags = row[13]
+        if (flags & 0x80060000 or bool(flags & 65536) != (t >= 3)
+                or flags >> 22 != (kib if t >= (135 if lab == 'V' else 134) else 0)):
+            raise ValueError('Stage, actor, power or support mismatch')
+        if row[11] >> 16 != (0x201 if on else 0x100):
+            raise ValueError('Unexpected TV state')
+        if 780 <= t < 2490:
+            if (not row[14] & (1 << tv) or row[7].bit_count() != 32
+                    or row[1:3] != (1360 if lab == 'V' else 1392, 1007)):
+                raise ValueError('Unexpected TV approach or readiness')
+        if t in (390, 2910, 3330, 3750, 4170):
+            east = (t//420 % 2 == 0) == (lab == 'Y')
+            if row[14] | row[15] << 32 != (0xf0f0e739cfff if east else 0x0f0f18c63335):
+                raise ValueError('Missed stop on TV walk')
+    samples = [s for s in SNAPSHOT.iter_unpack(path(root, run, lab, 'Stage').read_bytes()) if s[2]]
+    if samples[1][49] != (180 if run in (2652, 2654) else 176)*1024 or samples[3][49] != kib*1024:
+        raise ValueError('Unexpected stage pressure')
+    changes = [i for i, r in enumerate(rows) if not i or r[12] != rows[i-1][12]]
+    if [s[0] for s in samples] != [0, 3, 6] + [t+d for t in changes[2:] for d in (0, 3)]:
+        raise ValueError('Incomplete late TV snapshots')
+    for sample in samples:
+        holes(sample)
+        if rows[sample[0]][12] != sample[1]:
+            raise ValueError('Stage sample mismatch')
+    if len(samples) == 7:
+        relocation(samples[4], samples[5])
+        if not 785 <= samples[5][0] < 2315:
+            raise ValueError('Expected change during playback')
+    elif len(samples) != 5 or (run, lab) != (2649, 'Y'):
+        raise ValueError('Unexpected stage events')
+    floor = min(r[12] for r in rows[3:])
+    refusals = sum(r[10] & 255 == 53 for r in rows)
+    gaps = sum(end-start for _, start, end in close_windows(rows, records, range(70, 4200)))
+    expected = {(2648, 'Y'): 2, (2650, 'Y'): 3, (2652, 'Y'): 3}
+    if refusals != expected.get((run, lab), 0) or (run >= 2651 and floor < 128*1024):
+        raise ValueError('Late TV regression')
+    print(run, lab, kib, floor, refusals, gaps)
+
+
 if __name__ == '__main__':
     root = Path(sys.argv[1])
     for trial, size in ((2642, 216), (2643, 216), (2644, 204), (2645, 208), (2646, 216)):
         for town in 'ABCDUVYZ':
             check(root, trial, town, 204 if trial == 2646 and town in 'BC' else size)
-    for index, town in enumerate('ABCDUVYZ'):
-        result = cold(root, index, town, save=2634, restart=2647)
-        if town == 'B' and result[5] != 134304:
-            raise ValueError('Expected cold TV pressure')
-        print(*result)
+    for trial in (2647, 2655):
+        for index, town in enumerate('ABCDUVYZ'):
+            result = cold(root, index, town, save=2634, restart=trial)
+            if town == 'B' and result[5] != 134304:
+                raise ValueError('Expected cold TV pressure')
+            print(*result)
+    for trial, size in ((2648, 216), (2649, 208), (2650, 204), (2651, 208), (2652, 204), (2654, 204)):
+        for town in 'VY':
+            late(root, trial, town, size)
+    for town in 'ABCDUVYZ':
+        check(root, 2653, town, 208 if town in 'BCVY' else 216)

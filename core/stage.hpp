@@ -75,7 +75,7 @@ constexpr uint32_t bankStride=20, firstAllocator=0x24;
 constexpr uint32_t secondaryBytes=396*1024, compactBytes=376*1024;
 constexpr uint32_t fallbackBytes=256*1024, smallFallbackBytes=240*1024;
 constexpr uint32_t tightFallbackBytes=216*1024, tvFallbackBytes=204*1024;
-constexpr uint32_t nextTVBytes=20*1024;
+constexpr uint32_t nextTVBytes=20*1024, tvRoomyBytes=208*1024;
 constexpr uint32_t secondaryReserve=128*1024, poolAllowance=8*1024;
 constexpr uint32_t switchAt=144*1024, compactSwitch=136*1024;
 constexpr uint32_t recoveryOpening=112*1024;
@@ -98,15 +98,18 @@ inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
     return stage>=secondaryBytes+keep ? secondaryBytes : 0;
 }
 // NextTV can move into the largest opening on a programme change.
-// Check saved power only at pool creation, never during normal routing.
-template<class PoweredTV>
-inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,PoweredTV powered) {
-    if (bytes==tightFallbackBytes && stage<bytes+secondaryReserve+poolAllowance+nextTVBytes &&
-        powered()) return tvFallbackBytes;
-    return bytes;
+// A saved TV can be switched on later. Check only at pool creation.
+template<class HasTV>
+inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,HasTV hasTV) {
+    constexpr auto target=secondaryReserve+nextTVBytes;
+    if (bytes!=tightFallbackBytes || stage>=bytes+target+poolAllowance || !hasTV())
+        return bytes;
+    // The measured stage opening already accounts for page alignment.
+    // Allow a native block header each for the model and programme heaps.
+    return stage>=tvRoomyBytes+target+32 ? tvRoomyBytes : tvFallbackBytes;
 }
 constexpr uint32_t switchThreshold(uint32_t bytes) {
-    return bytes==compactBytes ? compactSwitch : switchAt;
+    return bytes==compactBytes || bytes==tvFallbackBytes ? compactSwitch : switchAt;
 }
 // In a crowded view, switching before the next replacement can keep
 // both heaps above the admission minimum. Check density only in that band.
@@ -177,7 +180,8 @@ struct ModelRouting {
     bool select(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,
                 const uint8_t* bits,HeapAt heapAt) const {
         if (pending) return secondary;
-        if (recovering && (bytes==tightFallbackBytes || bytes==tvFallbackBytes) && occupied==31 &&
+        if (recovering && (bytes==tightFallbackBytes || bytes==tvFallbackBytes || bytes==tvRoomyBytes) &&
+            occupied==31 &&
             mainBytes>=recoveryOpening && extraBytes>=switchAt && mainBytes<switchAt)
             return reuse(bits,heapAt,true);
         return choose(occupied,0,mainBytes,extraBytes,reuse(bits,heapAt,secondary));

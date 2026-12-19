@@ -61,8 +61,11 @@ int main() {
     assert(reserveTV(tightFallbackBytes,tight+nextTVBytes,powered)==tightFallbackBytes);
     assert(!scans);
     assert(reserveTV(tightFallbackBytes,367776,[]{return false;})==tightFallbackBytes);
-    assert(reserveTV(tightFallbackBytes,367776,powered)==tvFallbackBytes);
+    assert(reserveTV(tightFallbackBytes,367776,powered)==tvRoomyBytes);
     assert(reserveTV(tightFallbackBytes,363680,powered)==tvFallbackBytes && scans==2);
+    constexpr auto tvEdge=tvRoomyBytes+secondaryReserve+nextTVBytes+32;
+    assert(reserveTV(tightFallbackBytes,tvEdge-1,powered)==tvFallbackBytes);
+    assert(reserveTV(tightFallbackBytes,tvEdge,powered)==tvRoomyBytes);
     assert(!extraBudget(32,maxModels,tight-1));
     assert(!extraBudget(32,maxModels-8192,tight));
     assert(extraBudget(32,maxModels,tight)==tightFallbackBytes);
@@ -113,6 +116,11 @@ int main() {
         route.bytes=fallbackBytes;
         assert(route.choose(31,0,modelBytes-1,fallbackBytes,false));
         assert(!route.choose(31,0,modelBytes,modelBytes-1,true));
+        route.bytes=tvFallbackBytes;
+        assert(!route.choose(21,0,compactSwitch,tvFallbackBytes,false));
+        assert(route.choose(21,0,compactSwitch-1,tvFallbackBytes,false));
+        route.bytes=tvRoomyBytes;
+        assert(route.choose(21,0,compactSwitch,tvRoomyBytes,false));
         route.bytes=tightFallbackBytes;
         route.previous[0]=1;
         assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));

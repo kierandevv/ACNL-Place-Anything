@@ -551,9 +551,28 @@ In B at updates 1936 and 2006 in the two controls, the aligned opening fell from
 
 A had a visitor queued at its five missed stops in R2643. D missed five stops in R2645. A repeated refusal can concern the same model. Comparing only stops would hide the R2644 regressions in D, U and Y.
 
-When the existing policy selects 216 KiB and the opening is below 372 KiB, check saved power at allocation time. Use 204 KiB if any saved piece has power 2 and native family 41. B and C met the condition. V and Y had TVs saved off. No per-frame scan, changes to TV playback, or resizing of a live pool. R2646 matched R2642 on movement, occupancy, matrices, requests and readiness across 33,600 updates. Missing matrices within three tiles still occur on the walk.
+R2646 checked saved power at allocation time for openings below 372 KiB. It reduced 216 KiB to 204 KiB if any saved piece had power 2 and native family 41. [Late activation](#turning-on-a-tv-after-allocation) supersedes that rule. B and C met the condition. V and Y had TVs saved off. No per-frame scan, changes to TV playback, or resizing of a live pool. R2646 matched R2642 on movement, occupancy, matrices, requests and readiness across 33,600 updates. Missing matrices within three tiles still occur on the walk.
 
 R2647 cold-started the R2634 saves with 180 KiB of pressure. B went from 154,784 to 134,304 bytes at update 1086. All 24 stops matched and each town showed all 47 remaining records over the crossings. Inventory, layout and device checks passed with no model refusals or missing matrices within two tiles after update 70 through the third crossing. These results do not guarantee 128 KiB for every opening. Test lower margins, TV activation after creation, heavier mixtures with powered TVs, occupied seats and physical hardware separately.
+
+### Turning on a TV after allocation
+
+The optional 32-piece pool now checks for any saved TV (family 41), including a set that starts off. Only check at creation when the selected size is 216 KiB and the stage opening is below 372 KiB. Keep 208 KiB if the measured opening covers that pool, 128 KiB of reserve, 20 KiB for the next programme and two 16-byte block headers. Otherwise use 204 KiB. Keep the normal check after allocation. These are estimates because a fragmented stage can have several free blocks. No live models move between heaps.
+
+The two private towns had a tabletop 2F28 on opposite rotations. After the first crossing the driver positioned the player one tile south of the TV and pressed A at 780 and 2310. Both the native state and the layout power changed at 785 and 2315. All 32 slots stayed occupied over playback. The driver returned the player to the walking lane at 2510. The checker verifies the first stop and four further stops after returning. It does not measure the transition from walking into the viewing position or the recorded audio.
+
+| Trial | Temporary pressure | Pool | Smallest opening V / Y after setup | Model refusals V / Y |
+|---|---:|---:|---:|---:|
+| 2648, saved power only | 176 KiB | 216 KiB | 126112 / 126112 | 0 / 2 |
+| 2649, forced | 176 KiB | 208 KiB | 134304 / 154784 | 0 / 0 |
+| 2650, forced | 176 KiB | 204 KiB | 138400 / 138400 | 0 / 3 |
+| 2651, include switched-off TVs | 176 KiB | 208 KiB | 134304 / 134304 | 0 / 0 |
+| 2652, include switched-off TVs | 180 KiB | 204 KiB | 134304 / 134304 | 0 / 3 |
+| 2654, switch at 136 KiB | 180 KiB | 204 KiB | 134304 / 134304 | 0 / 0 |
+
+R2649 Y saw no opening change. R2651 and R2654 captured the NextTV relocation in both towns. R2652 Y had three model refusals after playback. In R2654 the 204 KiB pool used the existing 136 KiB switching threshold instead of 144 KiB. This removed the refusals but missing matrix samples within three tiles on Y increased from 172 to 176. V stayed at 100. The 208 KiB pool keeps 144 KiB.
+
+R2653 repeated the uninterrupted straight walk with 208 KiB in B, C, V and Y, 216 KiB elsewhere. All 80 stops and 33,600 movement, occupancy, matrix, admission and readiness samples matched R2642. R2655 cold-started all eight R2634 saves with 180 KiB of pressure. The four TV towns used 204 KiB, the others 216 KiB. All 24 stops matched, with no missing matrices through two tiles after update 70 on the three crossings. Neither run had a model refusal. Run `python tools/check_tv_stage.py local` to verify the private traces. Test a newly placed TV in a town with no saved TVs separately.
 
 ### Earlier fallback measurements
 

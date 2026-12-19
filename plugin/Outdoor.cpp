@@ -4077,7 +4077,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
                            bits,bank)) return false;
         bytes=reserveTV(bytes,stage,[]{
             for (const auto& piece : layout.pieces) {
-                if (!piece.item || piece.power!=2) continue;
+                if (!piece.item) continue;
                 const auto param=parameters(&piece.item);
                 if (param && param[17]==41) return true;
             }

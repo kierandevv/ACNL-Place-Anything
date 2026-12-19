@@ -612,7 +612,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.
 - [x] Verify [Save and Continue at both pool sizes](streaming.md#direction-changes-in-crowded-views) after the crossing change. R2458 and R2459 matched 96 of 96 stops combined.
 - [x] Reproduce a [20,480-byte stage reduction at TV programme changes](streaming.md#tv-programme-changes-in-a-tight-stage), verify the allocator and check the conditional 204 KiB pool on 80 straight and 24 cold stops. Earlier runs did not capture allocator identity.
-- [ ] Check late TV activation and powered TVs in heavier layouts with the smallest permitted stage openings. Repeat the constrained route on physical hardware.
+- [x] [Switch on two tabletop TVs after the pool is live](streaming.md#turning-on-a-tv-after-allocation), verify both programme changes and repeat the eight-town straight and cold routes.
+- [ ] Check newly placed TVs with no saved set, heavier powered layouts, openings near the 352 KiB minimum and the four extra missing matrix samples at up to three tiles in R2654 Y. Repeat the constrained route on physical hardware.
 - [x] Compare [single-pool turns](streaming.md#single-pool-turns) with full-registry and two pressure thresholds. Keep all three experimental because full stops regressed.
 - [x] Trace [aligned opening growth and total free bytes](streaming.md#free-space-after-removal) around pressure removals. Compare delayed retry and coverage at rest.
 - [x] Trace [the occupied ranges during the seven-actor dip](streaming.md#which-allocations-split-the-heap) and compare reversed sibling order without reducing the reserve.
