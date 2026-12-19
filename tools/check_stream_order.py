@@ -17,6 +17,13 @@ def stop_matches(row, east, pieces):
         return False
     if (row[6] | row[8] << 32) != expected or (row[12] | row[13] << 32) != expected:
         return False
+    return devices_match(row, expected, pieces)
+
+
+def devices_match(row, expected, pieces):
+    """Check loaded tables, paired native links and individual device power."""
+    if row[12] & expected & 0xfff != expected & 0xfff:
+        return False
     links = set()
     for table in range(4):
         if not expected & (1 << table):
