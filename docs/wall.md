@@ -1,10 +1,27 @@
 # Wall mounting experiments
 
-The normal build still rejects wall items. Experimental profiles use a disposable EUR Welcome amiibo 1.5 town in Azahar. Only the dedicated cold-boot profiles save. The player's inventory path remains **Pockets → furniture → Display**. Any support must be a real placed object. A mount needs a free spot, its own dresser reservation and a verified way to remove it before the support.
+New wall placement requires the wall trial. Current standard and Hardware32 builds can restore existing mounts. Experimental profiles use a disposable EUR Welcome amiibo 1.5 town in Azahar. Only the dedicated cold-boot profiles save. The player's inventory path remains **Pockets → furniture → Display**. Any support must be a real placed object. A mount needs a free spot, its own dresser reservation and a verified way to remove it before the support.
 
-Build with `./build.ps1 -WallTrial` for a separate `local/WallTrial.3gx`. Use a disposable offline Azahar profile with a copy of both the town and its matching Outdoor files. Keep your normal plugin and save together in their original profile. To stop testing, return to that profile. Do not take a wall layout back to a build that lacks mount support.
+Build with `./build.ps1 -WallTrial` for a separate `local/WallTrial.3gx`. Use a disposable offline Azahar profile with a copy of both the town and its matching Outdoor files. Keep your normal plugin and save together in their original profile. To stop testing, return to that profile. Avoid older builds that lack mount recovery. Back up the town, both layout slots and pending file together before switching.
 
 See [dense panel layouts](panel-density.md) for the separate 32-actor allocator trial.
+
+## Recovering saved wall items
+
+If you switch from a wall trial to the current standard or Hardware32 build, approach the panel and wait for the mounted item to appear. Press **Y** once to recover the mount, then again to recover the panel. After pickup, placing the wall item back onto a panel requires a wall trial. A dual-use item can still be displayed on the floor where normally supported. Keep a separate backup before testing. Do not transfer an experimental save to a console for these checks.
+
+Previously the panel restored without its lamp. The hidden record still owned the attachment slot, so Y could recover neither piece. The restore path now accepts a saved wall model only with an existing matching support, correct orientation and valid footprint. It keeps the pocket ID, dresser reservation, power, attachment offsets and wall interaction clips. The existing actor and memory limits still apply. A distant panel can appear before its attachment. No save format change or second model pool is required.
+
+### Switching builds in Azahar
+
+Run `python tools/compare_mount_recovery.py local` on the private EUR Welcome amiibo 1.5 trials. Start with 16 simple panels carrying lights, from the four [panel density profiles](panel-density.md). Approach (40,29) or (43,29) from the south. The target lamps in order are 2A0A, 2A0A, 2D77 and 2D0A. The 16 trace words are local record count, sample, pocket 12, input, ready actors, simple panels, lit attachments, support and upper model IDs, upper state, total record count, player clip, pocket 13, player X/Z and player action.
+
+- R1914 reproduced four failures in the old standard configuration. All 16 panels loaded without their lights. Both Y presses left pockets empty and all 32 records intact.
+- R1915–16 tapped A at 350 and 510, then Y at 730 and 970. The lamps switched off and on with clip 168. Clip 169 accompanied the lamp pickup and clip 37 the panel. Both items remained in pockets through a distance trip. These eight trials cleared pocket 13 in disposable memory and did not save. At 340 the standard profiles had 17–18 ready actors and Hardware32 had 24 with the limit set to 32. These are counts for this specific model mix.
+- R1917–18 repeated the two taps and first pickup without editing pockets. Press Start at 960 and confirm at 1068. R1919–20 restarted each saved town and moved away at 1100 and back at 1320. All eight saves advanced one generation. Exactly one dresser item moved to pocket 12. All 31 other records, 15 remaining links and all other inventory bytes matched after saving and after the cold boot. The vacated panel returned without a duplicate lamp. Each snapshot directory is named `mount` followed by the run and profile, with `pre` and `post` subdirectories.
+- R1921 loaded the R1197 snapshots in the standard configuration. The recorded wall models were 3058, 3065, 305B and 3068. Y returned the original pocket IDs 3057, 3064, 305A and 3067. R1922 used Hardware32 with R1182 snapshots for 29E9, 2F81, 2A0A and 2E6B. Both runs approached (40,30) from the south. All eight returned the upper item to pocket 13, then the simple panel or glass partition to pocket 12. Neither actor nor record returned after streaming away and back. These were unsaved pickups.
+
+The 36 isolated boots ran with diagnostic input and tracing in Azahar. Building, town and player checksums passed, with no logged unmapped accesses or exceptions. The checks cover eight individual examples and dense light layouts. They do not establish physical memory headroom or every possible mount and finish.
 
 ## Why the shelf disappeared
 

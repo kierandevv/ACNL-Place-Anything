@@ -1,0 +1,123 @@
+"""Check saved wall mounts after switching to a build without new wall placement."""
+import argparse
+from pathlib import Path
+import struct
+
+from check_layout import check_buildings, check_town, decode, fingerprint, inventories, supports
+from compare_turn_pickup import read
+
+EMPTY = 0x7ffe
+PANEL = 0x2fe3
+LAMPS = (0x2a0a, 0x2a0a, 0x2d77, 0x2d0a)
+
+
+def snapshot(folder):
+    data = (folder/'garden_plus.dat').read_bytes()
+    check_buildings(data)
+    check_town(data)
+    bag = inventories(data)
+    key = fingerprint(data[0x5646:0x5646+44])
+    slots = [(folder/f'Outdoor-{key:08X}-{s}.bin').read_bytes() for s in range(2)]
+    generation, records = max(decode(raw, key, s) for s, raw in enumerate(slots))
+    mounts = supports(slots[generation & 1])
+    for shelf, piece in records.items():
+        if struct.unpack_from('<I', bag['Player 1 dresser'], 4*shelf)[0] != piece[0]:
+            raise ValueError(f'Unbacked item in {folder}')
+    return bag, generation, records, mounts
+
+
+def verify_save(folder, i, cold):
+    bag, gen, records, mounts = snapshot(folder/'pre')
+    if len(records) != 32 or len(mounts) != 16:
+        raise ValueError('Missing original panels')
+    target = (LAMPS[i], 43 if i%2 else 40, 29)
+    shelf, = [s for s in mounts if records[s][:3] == target]
+    parent = mounts.pop(shelf)
+    if records[parent][:3] != (PANEL, *target[1:]):
+        raise ValueError('Wrong support')
+    del records[shelf]
+    for part, slot, item in (('dresser', shelf, EMPTY), ('pockets', 12, LAMPS[i])):
+        name = f'Player 1 {part}'
+        raw = bytearray(bag[name])
+        if part == 'pockets' and struct.unpack_from('<I', raw, slot*4)[0] != EMPTY:
+            raise ValueError('Pickup slot already occupied')
+        struct.pack_into('<I', raw, slot*4, item)
+        bag[name] = bytes(raw)
+    for path in (folder/'post', cold/'post'):
+        if snapshot(path) != (bag, gen+1, records, mounts):
+            raise ValueError(f'Unexpected save or inventory change in {path}')
+
+
+def exercise(rows, i, baseline=False, saving=False):
+    lamp = LAMPS[i]
+    if rows[340][0] != 2 or rows[340][7] != PANEL or rows[340][10] != 32:
+        raise ValueError('Wrong panel layout')
+    if baseline:
+        if rows[340][4:9] != (16, 16, 0, PANEL, 0) or any(
+                r[0] != 2 or r[2] != EMPTY or r[12] != EMPTY or r[10] != 32 for r in rows):
+            raise ValueError('Missing original failure')
+        return
+    for t, power in ((340, 1), (480, 0), (700, 1)):
+        if rows[t][7:10] != (PANEL, lamp, power) or not rows[t][6]:
+            raise ValueError(f'Wrong model or switch at {t}')
+    for t, clip in ((352, 168), (512, 168), (732, 169)):
+        if rows[t][11] != clip:
+            raise ValueError(f'Wrong clip at {t}')
+    for t, r in enumerate(rows):
+        if r[2] != (EMPTY if t < 734 else lamp):
+            raise ValueError(f'Wrong lamp transfer at {t}')
+        if not saving and r[12] != (EMPTY if t < 971 else PANEL):
+            raise ValueError(f'Wrong panel transfer at {t}')
+    if rows[900][0] != 1 or rows[900][7:9] != (PANEL, 0) or rows[900][10] != 31:
+        raise ValueError('Panel missing after lamp pickup')
+    if saving:
+        if rows[960][3] != 8 or rows[1068][3] != 1:
+            raise ValueError('Missing save input')
+    elif rows[972][11] != 37 or any(r[0] or r[7] or r[8] or r[10] != 30 for r in rows[1070:]):
+        raise ValueError('Stale panel or mount')
+
+
+def restart(rows, i):
+    for r in rows:
+        if r[3] or r[2] != LAMPS[i] or r[10] != 31 or r[0] != 1 or r[8]:
+            raise ValueError('Unexpected input or stale lamp after restart')
+    if any(r[4] or r[7] for r in rows[1280:1320]):
+        raise ValueError('Failed to unload')
+    for r in rows[340:1100]+rows[1550:]:
+        if r[7] != PANEL or not r[6]:
+            raise ValueError('Missing panel or neighbouring lamps')
+
+
+def single_mount(rows, i, dual):
+    item = ((0x3057, 0x3064, 0x305a, 0x3067) if dual else (0x29e9, 0x2f81, 0x2a0a, 0x2e6b))[i]
+    wide = i == 1 if dual else i % 2
+    panel = 0x2f3c if wide else PANEL
+    for t in (340, 480, 700):
+        r = rows[t]
+        if (r[0], r[2], r[4], r[7], r[8], r[10], r[12]) != (2, EMPTY, 2, panel, item+int(dual), 2, EMPTY):
+            raise ValueError(f'{item:04X} missing mount at {t}')
+    if rows[900][7:9] != (panel, 0) or rows[900][2] != EMPTY or rows[900][12] != item:
+        raise ValueError(f'{item:04X} wrong first pickup')
+    if any(r[0] or r[4] or r[7] or r[8] or r[10] or r[2] != panel or r[12] != item for r in rows[1070:]):
+        raise ValueError(f'{item:04X} wrong final pockets or stale actors')
+
+
+def compare(root):
+    for i in range(4):
+        folder = root/f'azdense{i}/user/sdmc/Vapecord'
+        for run in range(1914, 1919):
+            saving = run >= 1917
+            exercise(read(folder/f'Pa{run}.bin', 1200 if saving else 1600),
+                     i, baseline=run == 1914, saving=saving)
+        for run in (1919, 1920):
+            restart(read(folder/f'Pa{run}.bin', 1600), i)
+            verify_save(root/f'mount{run-2}{i}', i, root/f'mount{run}{i}')
+        for run in (1921, 1922):
+            single_mount(read(folder/f'Pa{run}.bin', 1600), i, dual=run == 1921)
+    print('Four original failures, eight dense pickups, eight verified cold saves, eight single mounts')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    compare(parser.parse_args().root)

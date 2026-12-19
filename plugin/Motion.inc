@@ -277,12 +277,10 @@ u32 lightUpdate(u32 light) {
                     const float top[]={traces[n].x.load(std::memory_order_relaxed)*.01f,pos[1],
                                        traces[n].z.load(std::memory_order_relaxed)*.01f};
                     float lift=24.f;
-#ifdef OUTDOOR_WALL_TRIAL
                     const auto support=layout.pieces[recordIndex[n]].support;
                     if (support && support<=layoutSlots) {
                         lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
                     }
-#endif
                     lamp.offer(top,playerPos,lift);
                 }
             }

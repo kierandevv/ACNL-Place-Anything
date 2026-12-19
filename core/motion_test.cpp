@@ -1,4 +1,3 @@
-#define OUTDOOR_WALL_TRIAL 1
 #include "motion.hpp"
 #include <cassert>
 #include <cmath>

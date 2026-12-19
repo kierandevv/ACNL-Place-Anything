@@ -338,12 +338,7 @@ inline Motion pickupClip(bool top,bool far=false) {
 }
 
 inline bool lowMount(Motion clip) {
-#ifdef OUTDOOR_WALL_TRIAL
     return clip==Motion::pickupLowWall;
-#else
-    (void)clip;
-    return false;
-#endif
 }
 
 inline Cue pickupStep(unsigned age,uint8_t action,uint16_t clip,uint32_t frame,Motion expected=Motion::pickup) {
@@ -366,11 +361,7 @@ struct PocketSound {
         // sample sees 21/23 just like the native pickup action.
         // High wall pickup uses floor timing. Low wall pickup uses the
         // tabletop timing even though its inventory transfer is earlier.
-        const unsigned contact=expected==Motion::pickup
-#ifdef OUTDOOR_WALL_TRIAL
-            || expected==Motion::pickupWall
-#endif
-            ? 21 : 23;
+        const unsigned contact=(expected==Motion::pickup || expected==Motion::pickupWall) ? 21 : 23;
         if (same && frame<contact) return false;
         player=0;
         return same && frame==contact;
