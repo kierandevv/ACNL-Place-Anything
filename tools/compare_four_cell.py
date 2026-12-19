@@ -18,10 +18,11 @@ def phase(t, start, pickup):
     return 0 if t < start+46 else 1 if t == start+46 else 2
 
 
-def turn_sample(t):
+def turn_sample(t, direction=1):
     """Stick sequence, clip, phase and yaw for one right and one left turn."""
-    left = t >= 620
-    elapsed = t - (620 if left else 540)
+    returning = t >= 620
+    left = returning != (direction < 0)
+    elapsed = t - (620 if returning else 540)
     held = int(0 <= elapsed < 52)
     if 25 <= elapsed < 34:
         held |= 0x20000000 if left else 0x10000000
@@ -30,18 +31,22 @@ def turn_sample(t):
         clip = 165 if left else 164
     turning = 26 <= elapsed < 41
     arc = 16384 if elapsed >= 41 else 1365*max(0, elapsed-28)
-    return held, clip, turning, 16384-arc if left else arc
+    yaw = direction*(16384-arc if returning else arc)
+    return held, clip, turning, yaw & 0xffff
 
 
-def verify_turn(rows, angles, item, centre, height, *, independent, modifier):
+def verify_turn(rows, angles, item, centre, height, *, independent, modifier, end=0):
     """Compare the moving actor with the indoor base and verify attachment."""
     x, y, z = centre
+    # A two-cell item turns toward the contacted end. Its trace records
+    # the moving model centre instead of the rock's fixed local offset.
+    direction = end or 1
     parent = angles[520][15]
     if parent >= 48:
         raise ValueError('Missing parent')
     for t in range(520, 710):
         row, arc = rows[t], angles[t]
-        held, clip, turning, yaw = turn_sample(t)
+        held, clip, turning, yaw = turn_sample(t, direction)
         if modifier and held:
             held |= 512
         if (row[3:5] != (held, clip) or arc[9:11] != (held, clip) or
@@ -53,11 +58,13 @@ def verify_turn(rows, angles, item, centre, height, *, independent, modifier):
         if independent:
             expected = (0, yaw, yaw)
         else:
-            child = (16384 if t >= 620 else 0) if turning else yaw
+            previous = (direction*16384) & 0xffff if t >= 620 else 0
+            child = previous if turning else yaw
             expected = (yaw, child, 0)
         if arc[2:5] != expected or arc[15] != parent:
             raise ValueError(f'{item:04X} yaw or parent at {t}')
-        if (xyz(arc, 5) != (x-16, y, z+47) or xyz(arc, 11) != (0, height, 0)):
+        if (xyz(arc, 5) != (x+16*(end or -1), y, z+47) or
+                (not end and xyz(arc, 11) != (0, height, 0))):
             raise ValueError(f'{item:04X} player or attachment moved at {t}')
 
 
@@ -65,13 +72,13 @@ def xyz(row, k):
     return struct.unpack('<3f', struct.pack('<3I', *row[k:k+3]))
 
 
-def verify(rows, base, centre, height, *, early=False, angles=None, independent=False, modifier=False):
+def verify(rows, base, centre, height, *, early=False, angles=None, independent=False, modifier=False, top=ROCK, end=0):
     if len(rows) != SPAN:
         raise ValueError('Incomplete tabletop trial')
     if angles is not None:
         if len(angles) != SPAN:
             raise ValueError('Incomplete rotation trace')
-        verify_turn(rows, angles, base, centre, height, independent=independent, modifier=modifier)
+        verify_turn(rows, angles, base, centre, height, independent=independent, modifier=modifier, end=end)
     floor, upper = rows[600][7:9]
     if not floor or not upper or floor == upper:
         raise ValueError(f'{base:04X} missing actor')
@@ -79,10 +86,10 @@ def verify(rows, base, centre, height, *, early=False, angles=None, independent=
     buttons = {start+j: key for start, key in ((15, 1024), (120, 1), (210, 2),
                (275, 1024), (380, 1), (470, 2), (710, 2048), (840, 2048)) for j in range(4)}
     for t, row in enumerate(rows):
-        pocket = (base if t < 138 or t >= 841 else ROCK if
+        pocket = (base if t < 138 or t >= 841 else top if
                   260 <= t < 398 or 714 <= t < 800 else 0x7ffe)
         grip = angles is not None and 520 <= t < 710
-        if row[0] != base or row[2] != pocket or (not grip and row[3] != buttons.get(t, 0)):
+        if row[0] != (top if end else base) or row[2] != pocket or (not grip and row[3] != buttons.get(t, 0)):
             raise ValueError(f'{base:04X} item, transfer or input at {t}')
         if t >= 520 and not grip and row[4] != (166 if 712 <= t < 742 else 37 if 842 <= t < 868 else 12):
             raise ValueError(f'{base:04X} pickup clip at {t}')
@@ -94,7 +101,11 @@ def verify(rows, base, centre, height, *, early=False, angles=None, independent=
                 raise ValueError(f'{base:04X} actor {j} lifetime at {t}')
             if state != 999:
                 k = 9+3*j
-                if xyz(row, k) != (x, y+j*height, z):
+                dx, dz = 0, 0
+                if j and end:
+                    # The world actor changes cells only after the visual turn.
+                    dx, dz = (16*end, 0) if 581 <= t < 661 else (0, 16)
+                if xyz(row, k) != (x+dx, y+j*height, z+dz):
                     raise ValueError(f'{base:04X} actor {j} position {xyz} at {t}')
 
 

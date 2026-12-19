@@ -61,6 +61,21 @@ Repeat R2048 with profile D at X 1264 as in R2049. After both placements, start 
 
 Run the same four-cell checker. Alongside each Pa file record an Arc file with 16 little-endian words per update. Record support item, sample, support yaw, rock yaw, relative yaw, player XYZ, action, buttons, clip, rock local XYZ, player yaw and parent index. XYZ entries are float bits. The checker validates the grip and both actor phases, requires a stable parent and compares player and actor headings through pickup. Outdoor action 196 can drive the same clips as the indoor grip actions.
 
+## Two-cell turns from either end
+
+On the ranch table (29F0), position the two-cell item along the near edge. Face north from the west end and turn left, then right to return. From the east end turn right, then left. With these inputs the item passes over the same cells whether turning the table indoors, turning the table outdoors with **A** or turning the item independently outdoors with **L + A**. Other pivots can follow different paths because independent rotation keeps the contacted cell covered.
+
+Use `python tools/compare_two_cell.py local` on the private EUR Welcome amiibo traces. Repeat the R2051 schedule with the 20 shape-1 rows from `docs/tabletop-audit.csv` in file order, five per pair, distributed round-robin across A/B, C/D, U/V and Y/Z. Start at the west end. For the east approach add 32 to player X at update 510. Keep the original pickup times. Both trace files now identify the upper item in word 0. Record the upper model XYZ from actor offsets 554, 564 and 574 hex in Arc words 11–13. The Pa file still records the two actor positions.
+
+- R2054 and R2056 use **L + A** from the west and east respectively, in both scenes. The house turns the loaded table. The outdoor table stays still.
+- R2055 and R2057 use **A** outdoors from the west and east respectively. Compare these to the same indoor references.
+
+The model moves during the turn, while the actor's world position changes at completion. Check the model against the corresponding indoor sample after subtracting the table centre. Also check the room path against a radius of 16 at the expected angle. Reject an incorrect pivot even if both recordings agree. Require the original parent, stationary player, support position and final actor coordinates, then verify the upper pickup before the table pickup.
+
+All 20 two-cell items passed both ends and both controls in muted EUR Welcome amiibo 1.5 Azahar tests. Across the 80 distinct combinations the greatest model-centre difference from the indoor reference was 0.000069 world units or less. The player clips and facing matched through both pickups. The table stayed fixed during independent turns. The upper actor changed cells at 581 and 661, returned to pocket 12 at 714 and cleared at 721. The table returned at 841 and cleared at 848.
+
+In the last R2055 trial on B, Display refused the ranch table. The support stayed in pockets until the driver substituted 2E96, which landed directly on the ground. Pickup used floor clip 37 and returned the item at 711. The recording does not establish why placement was refused. Check the floor result separately. R2058 repeated the 2E96 west-end whole-table test on B, D, V and Z. All four passed against the same indoor reference. All 28 disposable boots retained the original on-disk inventory and layout bytes. These tests used one support, no saves and no direct audio comparison.
+
 ## Which object gets A?
 
 R1120 reproduced an outdoor targeting bug. Put an oil lamp on the ranch dresser, safe, minifridge or kiddie stereo. Facing the front, the room opened storage or the music panel. Outside, the lamp switched off. R1121 showed that from the back the lamp did switch indoors on the ranch dresser, safe and stereo. The minifridge absorbed the rear tap without opening.
