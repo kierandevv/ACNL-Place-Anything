@@ -11,7 +11,7 @@ STEREO = (0x2f92, 0x3015, 0x307d, 0x3078, 0x2d02, 0x2ca3, 0x2c46, 0x2f92)
 INSTRUMENTS = (0x2bed, 0x2ed6)
 
 
-def check_stack(room, town, base, top):
+def check_stack(room, town, base, top, *, menu_tick=600):
     for rows in (room, town):
         if (rows[540][0] != base or rows[540][7] != top or rows[540][11] >= 48
                 or not rows[540][9] or not rows[540][10] or rows[542][4] != 159
@@ -23,7 +23,7 @@ def check_stack(room, town, base, top):
         if (a[2] != b[2] or a[4:6] != b[4:6] or a[14:] != b[14:]
                 or (a[6] == 61) != (b[6] == 61)):
             raise ValueError(f'State, clip, pocket, drawer menu or input at {t}')
-        if a[6] != 61 and room[600][6] != 61 and (a[3] == 15) != (b[3] == 15):
+        if a[6] != 61 and room[menu_tick][6] != 61 and (a[3] == 15) != (b[3] == 15):
             raise ValueError(f'Standing action at {t}')
 
 
@@ -143,6 +143,80 @@ def contact(profiles):
         print(f'R{run} passed {total} paired trials')
 
 
+def rapid_stack(room, town, base, top, front):
+    check_stack(room, town, base, top, menu_tick=700)
+    menu_base = front and base in BASES[:4]
+    playable = not menu_base and base != 0x2f56 and (front or top == 0x2bed)
+    for tick in range(540, 970):
+        block, d = divmod(tick-540, 60)
+        press = block < 6 and d < 40 and d % (block+2) < (1 if block < 2 else 2)
+        if room[tick][15] != (1 if press else 2 if 910 <= tick < 945 and tick % 24 < 4 else 0):
+            raise ValueError(f'Wrong rapid input at {tick}')
+        onset = playable and press and not room[tick-1][15]
+        for rows in (room, town):
+            current, after = rows[tick], rows[tick+1]
+            if not current[9] or not current[10] or current[12] != 2:
+                raise ValueError(f'Missing tabletop actor at {tick}')
+            if onset:
+                if not after[8] or after[8] == current[8] or after[13]:
+                    raise ValueError(f'Missing tabletop note at {tick}')
+            elif after[13] != current[13]+1 or (not playable and after[8]):
+                raise ValueError(f'Unexpected tabletop note at {tick}')
+    if menu_base:
+        opening = {0x29eb: 677, 0x2a4b: 668, 0x2c3e: 683, 0x2f56: 683}[base]
+        menu = 98 if base == 0x2a4b else 61
+        if next((t for t in range(540, 970) if room[t][6] == menu), None) != opening:
+            raise ValueError('Wrong menu handoff')
+        if town[665][3] != 15:
+            raise ValueError('Missing standing action')
+    elif any(row[6] or row[3] == 15 for rows in (room, town) for row in rows[540:970]):
+        raise ValueError('Unexpected menu')
+
+
+def rapid(profiles, run, rear):
+    for col, pair in enumerate(('AC', 'BD')):
+        logs = [read(profiles[n]/f'Pa{run}.bin', 8*INTERVAL) for n in pair]
+        for j in range(8):
+            base, top = BASES[2*j % 8+col], INSTRUMENTS[j//4]
+            room, town = (log[j*INTERVAL:(j+1)*INTERVAL] for log in logs)
+            try:
+                rapid_stack(room, town, base, top, not rear or base == 0x29f0)
+            except ValueError as exc:
+                raise ValueError(f'R{run} {pair} {top:04X} on {base:04X}: {exc}') from exc
+    print(f'R{run} passed 16 rapid tabletop trials')
+
+
+def selector_keys(profiles, run):
+    for col, pair in enumerate(('AC', 'BD')):
+        logs = [read(profiles[n]/f'Pa{run}.bin', 6*INTERVAL) for n in pair]
+        for j in range(6):
+            room, town = (log[j*INTERVAL:(j+1)*INTERVAL] for log in logs)
+            stacked, command = j < 3, j % 3
+            if room[600][6] != 98 or town[600][3] != 15:
+                raise ValueError('Missing music selector')
+            for rows in (room, town):
+                if rows[540][0] != 0x2a4b or not rows[540][10] or bool(rows[540][9]) != stacked:
+                    raise ValueError('Incorrect selector setup')
+                if (stacked and rows[1004][2] != INSTRUMENTS[col]) or rows[1141][2] != 0x2a4b:
+                    raise ValueError('Selector pickup failed')
+                # Shuffle picks independently. Keep the chosen song through A.
+                song = rows[676][13]
+                if command == 2 and song >= 5:
+                    raise ValueError('Expected Shuffle to choose a registered song')
+                for t in range(660, 910):
+                    held = (1, 1024, 0)[command] if t < 665 else int(command == 2 and 740 <= t < 745)
+                    touch = 160+(20 << 16) if command == 2 and t < 665 else 0
+                    phase = 0
+                    if command == 2 and t >= 676:
+                        phase = 3 if t == 676 else 4 if t < 694 else 5
+                    if rows[t][7] != touch or rows[t][15] != held:
+                        raise ValueError(f'Incorrect controller input at {t}')
+                    if (rows[t][14] != phase or bool(rows[t][8]) != (command == 2 and t >= 693)
+                            or rows[t][13] != (song if phase else 0xffffffff)):
+                        raise ValueError(f'Unexpected song or playback at {pair} trial {j} update {t}')
+    print(f'R{run} passed 12 selector controls')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', type=Path, nargs=8, help='A B C D U V Y Z trace directories')
@@ -153,6 +227,9 @@ def main():
     for run in (1138, 1139):
         rear(profiles, run)
     contact(profiles)
+    rapid(profiles, 1817, True)
+    rapid(profiles, 1818, False)
+    selector_keys(profiles, 1819)
 
 
 if __name__ == '__main__':

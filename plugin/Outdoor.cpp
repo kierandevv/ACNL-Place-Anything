@@ -193,7 +193,7 @@ struct Grip {
     bool shifted=false;
     bool drawer=false;
     bool upper=false;
-    bool floorNote=false;
+    u32 instrument=0;
 } grip;
 u32 returningInstrument=0;
 unsigned noteTail=0;
@@ -2277,6 +2277,14 @@ void alignWall(u32 player,unsigned tick) {
 }
 #endif
 
+// A rear tap on a front-only instrument may target the support.
+// Test the shutdown state on press. By dispatch the motor can be idle.
+void strikeSupport(unsigned slot,u32 actor) {
+    if (*reinterpret_cast<const u8*>(actor+0x834)>=2) return;
+    switchSlot=slot;
+    switchActor=actor;
+}
+
 bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
     if (reactionEnd.busy()) return !checkOnly;
     if (checkOnly) return true;
@@ -2334,8 +2342,7 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             grip.simpleSwitch=floorSwitch || outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (use==outdoor::SurfaceUse::strikeLower && readyActor(i)==actor) {
-                switchSlot=i;
-                switchActor=actor;
+                strikeSupport(i,actor);
             } else if (use==outdoor::SurfaceUse::upper && !grip.reachOnly &&
                 outdoor::family(param[17])==outdoor::Family::Instrument &&
                 usableSide(player,requests[target])) {
@@ -2343,14 +2350,22 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
                 // update. Starting before it advances the voice by one tick.
                 switchSlot=target;
                 switchActor=hit;
-                if (floorSwitch) {
-                    // A note during the return to idle plays without a new reach.
-                    if (noteTail && returningInstrument==hit) {
-                        grip=Grip{};
-                        return true;
+            }
+            if (!grip.reachOnly && outdoor::family(param[17])==outdoor::Family::Instrument) {
+                // The return to idle accepts notes without a second reach.
+                // A silent instrument over a menu hands this tap to the support.
+                if (noteTail && returningInstrument==hit) {
+                    grip=Grip{};
+                    if (use==outdoor::SurfaceUse::quiet && target!=i && readyActor(i)==actor && !chestPlayer) {
+                        interact(player,i,actor);
+                        // No preceding drawer reach. The house holds the
+                        // standing pose for two updates before opening.
+                        if (chestPlayer==player && chestActor==actor) drawerDelay=2;
                     }
-                    grip.floorNote=true;
+                    return true;
                 }
+                grip.instrument=hit;
+                grip.simpleSwitch=true;
             }
             const auto id=requests[target].item&0xffff;
             const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
@@ -3264,13 +3279,23 @@ bool input(u32 player) {
     };
     // Re-strike during the final hand pose. The indoor action stays
     // continuous, even when the first tap lasted only one poll.
-    if (grip.floorNote && (grip.finishReach || grip.hold.ticks==1) &&
+    if (grip.instrument && (grip.finishReach || grip.hold.ticks==1) &&
         ok && held && stamp[14]==0x40 && stamp[19] &&
         inTown() && readyActor(i)==gripActor && facingPreview(player)==int(i) &&
         *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
-        switchSlot=i;
-        switchActor=gripActor;
+        auto use=outdoor::SurfaceUse::upper;
+        const int target=interactionTarget(player,i,&use);
+        if (target<0 || readyActor(target)!=grip.instrument) {
+            grip=Grip{};
+            return ok;
+        }
+        if (use==outdoor::SurfaceUse::strikeLower) {
+            strikeSupport(i,gripActor);
+        } else if (use==outdoor::SurfaceUse::upper && usableSide(player,requests[target])) {
+            switchSlot=target;
+            switchActor=grip.instrument;
+        }
         if (grip.finishReach) {
             grip.finishReach=false;
             grip.hold={};
@@ -3279,8 +3304,8 @@ bool input(u32 player) {
         }
     }
     if (grip.finishReach) {
-        if (grip.floorNote) {
-            returningInstrument=gripActor;
+        if (grip.instrument) {
+            returningInstrument=grip.instrument;
             noteTail=3;
         }
         if (ok && inTown() && traces[i].actor.load()==gripActor && readyActor(i)==gripActor &&
@@ -3501,7 +3526,12 @@ bool input(u32 player) {
             }
         }
         if (use==outdoor::SurfaceUse::quiet || use==outdoor::SurfaceUse::strikeLower) {
-            grip=Grip{};
+            if (grip.instrument && grip.hold.ticks<11 &&
+                *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+                *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+                *reinterpret_cast<u16*>(player+0x5C0)=outdoor::reachTail(grip.hold.ticks,false);
+                grip.finishReach=true;
+            } else grip=Grip{};
             return ok;
         }
         const auto actor=target<0 ? 0 : readyActor(target);

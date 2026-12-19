@@ -55,7 +55,7 @@ constexpr unsigned rowsPerPage=4;
 inline RecordButton recordKey(unsigned pressed) {
     using B=RecordButton;
     if (pressed&2) return B::back;
-    if (pressed&1) return B::play;
+    // A confirms prompts only. A fresh selector has no song to resume.
     if (pressed&1024) return B::stop;
     if (pressed&2048) return B::add;
     if (pressed&64) return B::up;

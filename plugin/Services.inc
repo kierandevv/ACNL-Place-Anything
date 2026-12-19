@@ -28,7 +28,7 @@ unsigned chestSlot=previewSlots;
 u32 chestActor=0;
 bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame=6);
 outdoor::DrawerMotion drawer{};
-unsigned drawerAge=0;
+unsigned drawerAge=0,drawerDelay=0;
 bool drawerClosing=false,drawerPending=false;
 
 bool requestStorage() {
@@ -97,6 +97,7 @@ void openStorage(u32 player,unsigned slot,u32 actor,bool continuing) {
     chestSlot=slot;
     chestActor=actor;
     drawerAge=0;
+    drawerDelay=0;
     drawerClosing=false;
     event=StorageOpened;
 }
@@ -389,6 +390,10 @@ void finishServiceMenu() {
                chestPlayer==reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) &&
                *reinterpret_cast<const u8*>(chestPlayer+0x1A9)==15 &&
                readyActor(chestSlot)==chestActor) {
+        if (drawerDelay) {
+            --drawerDelay;
+            return;
+        }
         // Keep the normal storage menu and standing action. The indoor
         // player action handlers live in an unloaded module in town.
         // Class 26 uses the generic reach. The model determines when

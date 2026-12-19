@@ -64,6 +64,20 @@ A tap can have separate press and release effects. R1124 showed why a single pre
 
 Use `python tools/compare_stacked_services.py A B C D U V Y Z` with the same private trace directories. R1124 uses U/Y and V/Z, R1125 uses A/C and B/D. Follow the 1,240-update schedule above, cycling through BASES for each of MIXED in the reader. Use rear approaches in R1125 except for the ranch table. Replace support height, lamp X and lamp Z with native menu number, upper ID and Bell balance for the bank. In R1128 repeat STEREO on the kiddie stereo in both columns and record remaining player frames in place of upper Y. In R1129 and R1140 use the two INSTRUMENTS and store the voice pointer and note clock in place of balance and upper Y. R1129 uses A/C and B/D. R1140 uses U/Y and V/Z. The voice test checks onset and silent controls. It does not measure pitch or final volume.
 
+### Rapid taps on a tabletop
+
+R1812 sent 65 presses to each stack in isolated EUR WA 1.5 Azahar profiles. A ukulele on a ranch table played 65 times in the room and 29 in town. The outdoor action kept a six-update hand pose and ignored fresh presses. A second press during the return to idle also missed the menu underneath a silent instrument.
+
+Keep the upper actor as the note owner and the support as the grip owner. On a fresh edge during the hand pose, check both actors and the interaction side again. On return to idle a playable instrument takes the note without another reach. A silent instrument over an accessible drawer or stereo passes the tap to the underlying service. R1813 opened the drawers two updates early. R1815 matched the ranch dresser at 677 and the safe and minifridge at 683 by waiting two updates in standing before the drawer clip. An isolated R1813 toy piano on the ranch table changed target at 677. R1815 did not reproduce it.
+
+R1814 found a rear tap restarting the fireplace and air purifier during shutdown. The press arrived at state 2, but dispatch saw idle after the last motor update. Check the support on press before queuing the switch. The toy piano remains silent from the rear.
+
+R1817 and R1818 passed 32 paired trials, including 1,040 matched notes. The ukulele and toy piano used all eight supports. R1817 approached from behind except for the two-row ranch table. R1818 approached from the front. The checker compares button duration, both actors, fresh instrument handles, note resets, silent presses, drawer and stereo handoffs, lower switch states, clips and pickup order. These traces do not compare the mixed output.
+
+Use the same command and R1129 fields above. Each trial starts six blocks at 540 through 840 every 60 updates. Press A in the first 40 updates at intervals of 2 through 7 respectively. Hold for one poll in the first two blocks and two in the others. Send B at 912–915 and 936–939. Keep the two Y inputs at 1000 and 1140.
+
+The upper actor enters pickup phase 6 at 1004 and disappears at 1011 in both scenes. Both note clocks freeze on entry to phase 6. The outdoor clock finishes one count higher. No new note was observed during that interval. Check pickup with a still-playing note before drawing conclusions about the sound.
+
 ### Passing a tap through to the lower switch
 
 R1133 found that an upper item with front-only controls should pass a rear tap through to an accessible switch below. The reel-to-reel and New 3DS could previously open their own panels from behind. R1138 and R1139 compare eight upper items on the conveyor belt, fireplace, air purifier and minifridge. The toy piano passes the press to the lower switch at 541 even if A stays down. The other seven pass a tap at 546 and do nothing on a sustained grab. The minifridge remains closed on every rear approach. All 64 comparisons matched clips, actor states, pocket transfers and pickup order.

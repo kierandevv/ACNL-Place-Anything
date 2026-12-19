@@ -15,6 +15,7 @@ int main() {
     assert(!sample.pad.held && !sample.pad.pressed && !sample.pad.released && !sample.pad.stick);
     assert(sample.reader==0x12345678);
     Playlist panel;
+    assert(recordKey(1)==B::none);
     assert(recordKey(3)==B::back && recordKey(2048)==B::add);
     assert(recordTouch(160,20)==B::random && recordTouch(160,212)==B::close);
     assert(recordTouch(288,31)==B::earlier && recordTouch(288,143)==B::later);
