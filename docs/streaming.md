@@ -333,6 +333,42 @@ In R2590 seven traces matched R2589 byte for byte. On Y at 214 the visitor queue
 
 Keep the packaged loader unchanged. In R2589 D, updates 3047–3052 removed records 11, 7, 6, 1, 10 and 3 for record 17, leaving six active. At 3053 the opening reached 155,432 bytes and the request succeeded. Trace the allocation boundaries of these two table groups before relaxing protection any further. Physical frame delivery, visible coverage and simultaneous villagers remain open.
 
+#### Two tables and the six removals on D
+
+R2592 and R2593 reproduced all 4,200 R2589 D samples byte for byte on isolated EUR WA Azahar. The private probes recorded native model-heap free ranges immediately before and after each retirement. R2593 also took the next snapshot before admitting cushion 17. Each immediate snapshot still had the old free list. The following update showed the released ranges, with no intervening allocation in that heap.
+
+| Update | Removed record | Bytes returned by next update | Largest aligned opening after release |
+|---|---:|---:|---:|
+| 3047 | 11 | 61,616 | 63,616 |
+| 3048 | 7 | 46,384 | 81,384 |
+| 3049 | 6 | 23,412 | 81,384 |
+| 3050 | 1 | 14,800 | 81,384 |
+| 3051 | 10 | 48,076 | 83,620 |
+| 3052 | 3 | 14,828 | 155,432 |
+
+Run `python tools/check_table_release.py local` with the [subset replay](../tools/check_table_release.py). The initial opening was 63,192 bytes. The main blocks for tables 1 and 3 touched each other. The blocks for 6 and 7 followed them. Table 1 requires 6 and 7 to leave first. Table 3 requires 10 and 11. Replay the 25 valid subsets against the initial free list, coalescing adjacent spans before subtracting the 16-byte header and aligning to 4 KiB. Even the best five removals gave only 83,620 bytes. All six were needed for the 96,000-byte check given these observed releases. This calculation assumes the same freed ranges and no other allocations. It does not rule out changing the original loading order.
+
+The private Heap files contain 18 little-endian samples of 172 words each. For updates 3045–3053 use two samples per update, before and after retirement. Unused samples are zero. Words 0–5 contain the update, decision, eligible mask, heap base, native opening and hole count. Word 6 starts 32 pairs of absolute half-open free ranges. Word 70 starts 32 triples of one-based record and estimated block boundaries. Only observed free ranges are used to replay releases.
+
+#### Loading an attachment before the next table
+
+For equally ranked walking requests beyond six tiles, try a child of an earlier table before another floor piece. Keep the same order between siblings. R2594 used R2589's experimental selector and R2595 used the normal single pool. R2596 restricted R2594 to a last measured opening below three admission budgets. R2597 restricted R2595 to below two. The last opening is only a hint for ordering. Each actual admission still checks 96,000 bytes and all existing guards.
+
+| Turn trial | Minimum | Updates below 16 | Full stops | Twelve ready / 96 | Gaps at 1 / 2 / 3 tiles |
+|---|---:|---:|---:|---:|---|
+| R2579 normal | 7 | 680 | 78 | 95 | 2,993 / 4,201 / 17,797 |
+| R2589 experimental | 6 | 370 | 75 | 96 | 2,045 / 3,398 / 18,489 |
+| R2594 experimental with tie change | 8 | 518 | 79 | 95 | 2,754 / 3,986 / 17,300 |
+| R2595 normal with tie change | 8 | 588 | 75 | 90 | 2,247 / 5,020 / 20,484 |
+| R2596 experimental below 288,000 | 8 | 467 | 79 | 95 | 2,541 / 3,771 / 16,871 |
+| R2597 normal below 192,000 | 8 | 636 | 78 | 95 | 2,974 / 4,178 / 17,622 |
+
+R2594 D loaded records 1, 6, 7, 3, 10 and 11 in that order from 1301 through 1315. It had 16 live pieces at 3052. R2594 C missed the first straight approach at 390 with X 1522.12. Later, the visitor queue grew for cushion 47 at 1929 and cushion 46 at 2685 and 3445. Treat this as a disturbed comparison. These deferrals occurred after pool success. The checker requires unchanged live records, removal of only the requested cushion from the nearby set and one new visitor queue entry.
+
+The [slot checker](../tools/check_slot_wait.py) also compares ten alternating straight crossings per town. R2598 used the normal loader. R2599 tested the two-budget rule with an explicit Hardware32 single-pool guard. At offset 390 on all 80 crossings in each run the player reached the target and the live and 30-matrix sets matched the expected 32 east or 22 west. Compact masks cannot verify native table links or power. During updates 70–4199 both runs reached a minimum of eight. Updates below 16 rose from 303 to 329. Missing samples at one, two and three tiles rose from 1,274 / 2,761 / 13,956 to 1,296 / 2,853 / 14,257.
+
+Keep the packaged order. The last opening alone cannot distinguish allocations that will join when a support leaves. Next compare where adjacent tables were allocated relative to free ranges on both routes. Keep the turn and straight results separate.
+
 #### Waiting for a slot on turns
 
 R2553 repeated the single-pool control and R2554 used the synchronized equal-distance forecast. The private Hardware32 probes buffered 4,200 field updates per town before writing. They retained the R2504 inputs, layout copies, building overrides and villager relocation. No deliberate snowball intervention. The private buffers triggered a plugin heap size warning. Neither buffer ships in the normal plugin.

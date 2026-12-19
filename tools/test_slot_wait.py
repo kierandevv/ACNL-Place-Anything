@@ -71,6 +71,17 @@ class SlotWait(unittest.TestCase):
         changed[-1][12] = 42
         self.assertIsNone(first_retry_difference(old, changed))
 
+    def test_visitor_wait_after_pool_check(self):
+        old, row = [0]*16, [0]*16
+        old[9] = 1 << 15
+        row[10], row[13] = (1 << 30) | (47 << 8), 1
+        records = [(0x2d42, 50, 29)]*48
+        self.assertEqual(checked_request(old, row, records), 0)
+        for index, value in [(4, 1), (9, 2), (13, 0), (13, 2), (10, row[10] | 8)]:
+            bad = row.copy()
+            bad[index] = value
+            self.assertEqual(checked_request(old, bad, records), bad[10])
+
     def test_model_pressure_runs(self):
         def row(mask, old=0, status=53):
             event = (3 << 30) | (old << 16) | status if old else 0

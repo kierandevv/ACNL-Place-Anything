@@ -102,8 +102,13 @@ def checked_request(previous, row, records):
     old = previous[8] | previous[9] << 32
     nearby = row[8] | row[9] << 32
     if (old ^ nearby != bit or nearby & bit or previous[3:5] != row[3:5]
-            or (row[3] | row[4] << 32) & bit
-            or not 0 < (row[13] >> 8 & 255) <= 4 or row[13] != previous[13]+256):
+            or (row[3] | row[4] << 32) & bit):
+        return event
+    # The shared visitor queue also covers loose snowballs. An increase
+    # proves deferral, but the compact trace cannot identify the obstacle.
+    if 0 < (row[13] & 255) <= 4 and row[13] == previous[13]+1:
+        return 0
+    if not 0 < (row[13] >> 8 & 255) <= 4 or row[13] != previous[13]+256:
         return event
     x, z = records[k][1:3]
     dx = max(abs(row[1] - (32*x+16))-16, 0)
@@ -284,6 +289,46 @@ def check_control(root):
                 matched = False
 
 
+def straight(root, run):
+    gaps = Counter()
+    low = stops = 0
+    minimum = 32
+    for mode, lab in enumerate('ABCDUVYZ'):
+        records = check_recovery(root, run, lab)
+        rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
+        if len(rows) != 4200 or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
+            raise ValueError('Straight route length or memory error')
+        for t, row in enumerate(rows):
+            leg, tick = divmod(t, 420)
+            east = (mode+leg) % 2 == 0
+            moving = 70 <= tick < 310 and (row[1] < 1590 if east else row[1] > 874)
+            direction = (1 if east else 2) if moving else 0
+            if (row[0] != t | mode << 16 | direction << 28 or row[13] & 0x80100000
+                    or not math.isfinite(row[1]) or not math.isfinite(row[2])):
+                raise ValueError(f'Straight route or actor mismatch {run} {lab} {t}')
+            live = row[3] | row[4] << 32
+            drawn = row[5] | row[6] << 32
+            ready = row[14] | row[15] << 32
+            count = row[7].bit_count()
+            if live >> 48 or live.bit_count() != count or drawn & ~live or ready & ~drawn:
+                raise ValueError('Invalid straight route masks')
+            if t >= 70:
+                minimum = min(minimum, count)
+                low += count < 16
+                x, z = int(row[1]//32), int(row[2]//32)
+                for k in bits(((1 << 48)-1) & ~drawn):
+                    d = distance(records[k], x, z)
+                    if d <= 3:
+                        gaps[d] += 1
+            if tick == 390:
+                expected = 0xf0f0e739cfff if east else 0x0f0f18c63335
+                reached = row[1] > 1580 if east else row[1] < 900
+                if not reached or live != expected or ready != expected:
+                    raise ValueError(f'Straight stop mismatch {run} {lab} {t}')
+                stops += 1
+    print('Straight', run, stops, minimum, low, [gaps[d] for d in range(4)])
+
+
 def verify(root, run):
     delays = []
     refused = Counter()
@@ -301,6 +346,8 @@ def verify(root, run):
         streaks.update(pressure_streaks(rows))
         close.update(end-start for _, start, end in close_windows(rows, records))
         expected = [390, 810, *range(1440, 3540, 380)] if (run, lab) == (2556, 'V') else []
+        if (run, lab) == (2594, 'C'):
+            expected = [390]
         if missed != expected:
             raise ValueError(f'Unexpected missed endpoints R{run} {lab} {missed}')
         if missed:
@@ -343,7 +390,9 @@ def verify(root, run):
 
 
 if __name__ == '__main__':
+    for run in (2598, 2599):
+        straight(Path(sys.argv[1]), run)
     check_control(Path(sys.argv[1]))
     check_obstructed_retries(Path(sys.argv[1]))
-    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590)):
+    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2590), 2594, 2595, 2596, 2597):
         verify(Path(sys.argv[1]), run)
