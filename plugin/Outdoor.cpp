@@ -1,4 +1,5 @@
 #include "core/game_api/Game.hpp"
+#include "core/game_api/Dropper.hpp"
 #include "core/HUD.hpp"
 #include "core/infrastructure/Address.hpp"
 #include "preview.hpp"
@@ -1414,7 +1415,9 @@ bool fieldWall(int x,int z) {
 // A locked spot can cover an empty tile without changing the field wall.
 // Use the same restriction for admission, live scans and local retries.
 bool fieldRestricted(int x,int z) {
-    return fieldWall(x,z) || Game::GetLockedSpotIndex(x,z,0)!=0xFFFFFFFF;
+    // Azahar can still report a lock while VapeCord's option is active.
+    // Ignore only that lookup. Walls and ground items remain authoritative.
+    return fieldWall(x,z) || (!bypassing && Game::GetLockedSpotIndex(x,z,0)!=0xFFFFFFFF);
 }
 bool clearGround(void* map,uint16_t x,uint16_t z) {
     if (!map || x<16 || x>=96 || z<16 || z>=80) return false;

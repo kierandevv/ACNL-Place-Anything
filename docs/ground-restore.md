@@ -137,3 +137,21 @@ Run `python tools/compare_ground_changes.py --locks U V Y Z` with the four priva
 - **R1892 transient changes.** A five-update lock at 600 left every group visible. Lock again at 730, briefly unlock from 1100 through 1119 and release permanently at 1250. The groups hid after 10–15 updates and stayed hidden through the brief gap. All four recovered within 83 updates. Both tables had both children linked at 1400 and after the distance round trip.
 
 All twelve trials retained pocket and dresser inventories, building data and the project record. Town and building checks passed without logged exceptions or unmapped accesses. The private profiles were restored after testing. These trials changed locks in memory without saving. They do not cover loading a town with persistent locks or concurrent use of VapeCord's bypass option.
+
+### Save and Quit with a temporary lock
+
+R1894 created the same type 12 hex lock at 730 in all four EUR WA Azahar profiles. After the cushion or table group disappeared, press Start at 960 and confirm at 1068. Close each process after saving. R1895 started fresh processes with the complete saved files and matching layout copies from R1894. It sampled the lock before any attempt to clear it. All four reported FFFFFFFF from the first sample and never called ClearLockedSpot. This lock type did not survive the restart.
+
+All 124 placements returned across U/V/Y/Z (30, 30, 32, 32) and both tables had two linked children each. The layouts and pending files remained byte-identical. Run `tools/check_layout.py` with the saved garden, corresponding layout directory, `--buildings` and the expected count. Save generations remained 31 in U/V and 16 in Y/Z. Pocket and dresser contents, building data and project records matched. The player, building and town checksum checks passed. These results apply to the temporary lock alone. They do not establish the lifetime of event or construction restrictions.
+
+### Disable Item Locks
+
+VapeCord's **Disable Item Locks** now lets outdoor furniture ignore a native tile lock while the option is on. The normal item, wall and town checks still apply. Switching it off lets the live scan hide the group again if the lock remains. No lock is deleted by the mod.
+
+R1893 applied the same DropItemLock and bypassing changes as the menu callback. In all four profiles the game continued to report lock index zero while the setting was on, so the group remained hidden. R1896 checked the setting directly in the mod and recorded both lookup instructions at 005A0210 and 005A0214. Both words changed as expected while the game still returned zero. The test used the VapeCord functions in a private driver. Manual menu input and console code caching remain untested.
+
+- Enable at 890. All four groups returned within 83 updates and both tables finished linking by 974.
+- Disable at 1170 with the lock intact. The groups disappeared within 11–28 updates.
+- Clear the lock at 1510. All groups and links returned by 1579 and survived the distance round trip.
+
+Run the same `--locks` check above with R1890–96 present. Word 13 in R1893 is the setting. R1896 uses bits 0 through 3 for the setting, effective restriction, patched lookup pair and original pair. Keep the raw lock index in word 5. The trace check covers the save inputs and actor states. Check the archived files separately for saved item ownership.

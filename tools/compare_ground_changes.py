@@ -236,6 +236,53 @@ def obstruction(rows, i, run):
             raise ValueError('Ground recovery left dormant records or detached children')
 
 
+def lock_toggle(rows, i, baseline):
+    mask = MASKS[i]
+    hidden = mask & ~(0x40 if i < 2 else 0x10c)
+    start = 730 if i % 2 else 0
+    for t, row in enumerate(rows):
+        enabled = 890 <= t < 1170
+        locked = start <= t < 1510
+        flags = int(enabled) if baseline else (5 if enabled else 8 + 2*int(locked))
+        if row[13] != flags or row[5] != (0 if locked else 0xffffffff):
+            raise ValueError(f'Unexpected lock or toggle at {t}')
+        if row[2] != EMPTY or row[7] != EMPTY or row[15]:
+            raise ValueError(f'Unexpected item or input at {t}')
+    if start:
+        expect(rows, 80, start+1, mask)
+    expect(rows, start+80, 890, hidden)
+    expect(rows, 1000, 1170, hidden if baseline else mask)
+    expect(rows, 1250, 1510, hidden)
+    expect(rows, 1620, 1700, mask)
+    expect(rows, 1920, 2000, 0)
+    expect(rows, 2300, 2400, mask)
+    if i >= 2:
+        visible = rows[1620:1700] + rows[2300:] + ([] if baseline else rows[1000:1170])
+        if any(not row[9] or row[10:12] != (2, 2) for row in visible):
+            raise ValueError('Lock toggle detached tabletop furniture')
+
+
+def lock_save(folder, i):
+    mask = MASKS[i]
+    hidden = mask & ~(0x40 if i < 2 else 0x10c)
+    save = read(folder/'Pa1894.bin', 1200)
+    expect(save, 80, 731, mask)
+    expect(save, 810, 1200, hidden)
+    for t, row in enumerate(save):
+        button = 8 if 960 <= t < 964 else int(t >= 1068 and (t-1068) % 100 < 4)
+        if row[15] != button or row[5] != (0xffffffff if t < 730 else 0):
+            raise ValueError(f'Save input or lock mismatch at {t}')
+    cold = read(folder/'Pa1895.bin', 2400)
+    if any(row[5] != 0xffffffff or row[13] or row[14] != 0xffffffff or row[15] for row in cold):
+        raise ValueError('Temporary lock survived restart or input was injected')
+    expect(cold, 100, 1700, mask)
+    expect(cold, 1920, 2000, 0)
+    expect(cold, 2300, 2400, mask)
+    if i >= 2 and any(not row[9] or row[10:12] != (2, 2) for row in cold[100:1700]+cold[2300:]):
+        raise ValueError('Missing table or attachment on restart')
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='U V Y Z')
@@ -245,6 +292,11 @@ def main():
     group.add_argument('--projects', action='store_true', help='Check only the R1850-53 project trials')
     args = parser.parse_args()
     for i, folder in enumerate(args.profiles):
+        if args.locks:
+            lock_save(folder, i)
+            lock_toggle(read(folder/'Pa1893.bin', 2400), i, True)
+            lock_toggle(read(folder/'Pa1896.bin', 2400), i, False)
+            print(folder, 'temporary lock save, restart and bypass passed')
         if args.walls or args.locks:
             runs = (1854, 1855) if args.walls else (1890, 1891, 1892)
             for run in runs:
