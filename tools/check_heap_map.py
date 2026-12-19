@@ -41,11 +41,11 @@ def available(mod, blocks):
     return native, best
 
 
-def read(root, index, lab):
-    check(root, 2510, index, lab)
+def read(root, index, lab, run=2510):
+    check(root, run, index, lab)
     folder = root/f'azdense{lab}/user/sdmc/Vapecord'
-    history = dict(spans((folder/'Map2510.bin').read_bytes()))
-    play = [r for r in ROW.iter_unpack((folder/'Pa2510.bin').read_bytes()) if r[3] < 4300]
+    history = dict(spans((folder/f'Map{run}.bin').read_bytes()))
+    play = [r for r in ROW.iter_unpack((folder/f'Pa{run}.bin').read_bytes()) if r[3] < 4300]
     if len(play) != 4300 or 0 not in history:
         raise ValueError('Incomplete route')
     differences = []

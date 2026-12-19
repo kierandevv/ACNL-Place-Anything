@@ -110,6 +110,34 @@ At 2291 the actor left the registry. At 2292 both ranges were free and three hol
 
 R2511 tried loading the higher numbered sibling first during walking when both were eligible, preserving grouped entry and special tail priority. Device targets fell from 95/96 to 80/96. D missed all twelve targets and V missed four. During turns two-tile gaps increased from 3,897 to 7,124 and time below 16 actors rose from 606 to 1,185 updates. Keep ascending order. Neither run reduced the reserve or changed model detail.
 
+### Split releases across the turn route
+
+Run `python tools/check_heap_ranges.py local` for [release counts](heap-ranges.csv) and `python tools/check_walk_turns.py local --heap` for [coverage](heap-turns.csv). The EUR WA Azahar fixture uses one model heap, 48 placements, cap 32, the existing 96,000-byte check and eight town copies.
+
+For updates 70–4298, compare the free ranges at each forced removal with those on the following update. Include the 16-byte block headers. Exclude samples where a new actor joined on the following update. One released range can contain many allocations. A split release exposes two or more separate ranges. This measures the free space recovered at that moment, without identifying an owner for every allocation.
+
+During turns, group consecutive updates with fewer than 12 live pieces. From the first minimum in each group, find the first opening of at least 96,000 bytes through the first update after the group. Compare newly free ranges against the previous sample and identify the outgoing record one update earlier. A new admission can consume part of the release in this second measurement.
+
+In R2510, 19 of 22 such recoveries exposed multiple ranges. The preceding removal was a tabletop item in 16 cases, a table in five and 2C7B in one. Both seven-actor dips on D followed the same sequence with 309C. Across the whole route 764 of 1,152 isolated cushion removals exposed multiple ranges. Cushion releases occupied 12,220–12,364 bytes including headers. These figures describe this fixture, not safe admission limits.
+
+The private builds made the following changes independently.
+
+- R2512 selected native first fit before a restore if the first free block had at least 96,000 bytes after page alignment. Otherwise it selected smallest fit.
+- R2513 selected first fit only for plain 2D42 when the first aligned opening was at least 16 KiB and below 96,000 bytes. The ordinary admission check still required an adequate opening elsewhere.
+- R2514 kept smallest fit. After a model refusal it preferred the farthest eligible tabletop item if within one tile of the farthest eligible victim. R2515 required equal distance.
+- R2516 restricted the R2515 tie break to fewer than 16 active pieces. All selection trials retained the distance, parent, interaction and destination checks.
+
+| Run | Split / isolated releases | Turn targets / 96 | Full stops | Minimum live | Updates below 16 | Gaps at 1 / 2 / 3 tiles |
+|---|---:|---:|---:|---:|---:|---:|
+| 2510 | 961 / 1403 | 95 | 73 | 7 | 606 | 2713 / 3897 / 19408 |
+| 2512 | 1008 / 1470 | 80 | 63 | 6 | 768 | 2898 / 5526 / 22601 |
+| 2513 | 729 / 1286 | 91 | 60 | 5 | 766 | 3084 / 4414 / 22726 |
+| 2514 | 947 / 1357 | 91 | 73 | 6 | 600 | 3042 / 4257 / 19598 |
+| 2515 | 958 / 1346 | 93 | 74 | 8 | 410 | 2050 / 3742 / 19345 |
+| 2516 | 987 / 1376 | 93 | 74 | 8 | 581 | 2881 / 4187 / 19906 |
+
+Keep the current policy. R2513 reduced the fraction of split cushion releases from 66.3% to 50.9% but recorded the lowest active count. R2515 reduced one-tile gaps by 24.4% but failed two more device targets than the control. Restricting the tie break in R2516 did not recover those targets. All variants passed the inventory and layout checks. The tests do not establish rendered visibility, and these private allocator changes are excluded from the standard and hardware packages.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
