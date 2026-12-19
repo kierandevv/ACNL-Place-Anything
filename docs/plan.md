@@ -168,6 +168,7 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [x] [Dense navigation on Azahar](navigation.md). Test push, pull, both turns, pickup, walking through the reopened tile, nearby villagers and a long wall with 32 active actors. Cover a 32-cell wall and a winding route separately on the host.
 - [ ] Repeat [villager walks](test.md#villagers-and-furniture) during live pickup and movement on console. Check spontaneous schedules, special events and performance at the active limit.
 - [x] Check [lawn mower and wheeled furniture](engine.md#r171016--wheeled-furniture) motor, wheel direction, side slides and turns in paired EUR WA Azahar trials. Include the [sticker tape liner](engine.md#r171719--sticker-tape-liner) and its forward-only cue.
+- [x] Check [special movement sounds](engine.md#r172022--special-movement-sounds) on 44 floor models, covering 88 pushes and pulls, grip clips, travel and pickup.
 - [ ] Confirm the motor and reversed wheel motion on the original European cartridge. Check short sound tails on the console speakers.
 - [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
 - [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.
