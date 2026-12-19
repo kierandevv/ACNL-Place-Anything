@@ -317,7 +317,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check a project before furniture admission, mismatched IDs, a stale project after building removal and linked tabletop recovery in R1852–53.
 - [x] Handle [locked spots](ground-restore.md#locked-spots) during initial restoration and live play, including brief changes and linked tables.
 - [x] Check [Save and Quit with a temporary lock](ground-restore.md#save-and-quit-with-a-temporary-lock) across a cold boot and verify [Disable Item Locks](ground-restore.md#disable-item-locks) in Azahar.
-- [ ] Repeat with the actual VapeCord menu on physical hardware and check a session starting with Disable Item Locks enabled.
+- [x] Fix [stale item lock lookups](ground-restore.md#starting-with-disable-item-locks-enabled) after starting with Disable Item Locks enabled. Compare both initial states and the actual menu callback in Azahar.
+- [ ] Repeat the Disable Item Locks menu test on physical hardware.
 - [x] Check [wall changes](ground-restore.md#wall-changes-beyond-the-anchor) before and after restoration and the native fountain footprint.
 - [x] Restore furniture around [all eight public benches](developed.md#public-benches-and-fountains). Verify 32 displays alongside four public seats on Hardware32 in Azahar.
 - [x] Repeat with compact custom buildings and two distance returns. Check block ownership, table links, inventories and logs.

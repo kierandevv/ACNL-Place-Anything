@@ -155,3 +155,15 @@ R1893 applied the same DropItemLock and bypassing changes as the menu callback. 
 - Clear the lock at 1510. All groups and links returned by 1579 and survived the distance round trip.
 
 Run the same `--locks` check above with R1890–96 present. Word 13 in R1893 is the setting. R1896 uses bits 0 through 3 for the setting, effective restriction, patched lookup pair and original pair. Keep the raw lock index in word 5. The trace check covers the save inputs and actor states. Check the archived files separately for saved item ownership.
+
+### Starting with Disable Item Locks enabled
+
+Starting with the setting on exposed a second failure in Azahar 2127.1. In R1897, turning it off restored the two lookup instructions in game memory. A newly created lock occupied slot zero, yet the game kept reporting FFFFFFFF. The group remained visible, and the native clear request left the record in place. Reading VapeCord's flag alone only fixed the other direction.
+
+R1898 tested invalidating the emulator's instruction cache directly on each change. R1899 moved this into the existing input callback. R1900 repeated the original off-to-on route. The callback compares one boolean, including while the town has no displayed items. Only a changed setting on the emulator calls `svcInvalidateEntireInstructionCache`. A change can require the emulator to translate code again. Physical consoles skip the call.
+
+- R1897–99 enabled the setting during plugin initialization. Switch off at 710, create the lock at 730, enable at 1000, switch off at 1190 and clear at 1510. In R1899 the raw result reflected both changes by the next input poll in all four towns. The groups hid, returned, hid again and returned after the actual clear.
+- R1900 used the R1896 schedule. The native lookup now returned FFFFFFFF at 891 and index zero at 1171. The cleared position was free at 1510. The two tables retained their attachments after restoration and another trip out of range.
+- The `--locks` checker compares raw lookup, effective restriction, actor masks and attachment counts. Bit 4 of word 13 records the matching native lock. R1897 sampled slot zero correctly but used the wrong stride beyond that slot. Only slot zero was allocated. R1898 onward use the verified five-byte stride across all 32 entries. The table probe exists only in the private driver.
+
+R1901 found the live VapeCord menu entry by persistent ID 00120003 at 100, called Enable at 890 and Disable at 1170 and left the patching to its callback. Word 13 adds bit 5 for a found entry and bit 6 for active. Menu activation changed immediately and the callback took effect by the next update. In all four profiles the game lookup, player action and clip, actor mask, table presence and link counts matched R1900 across 2,400 updates per profile. The checker ignores changes in the actual actor addresses. The private driver did not navigate the menu visually. This test does not verify manual operation on a console.

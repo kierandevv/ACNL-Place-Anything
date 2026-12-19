@@ -272,6 +272,14 @@ bool drawRecords(const Screen& screen) {
 
 bool upperModifier=false;
 bool recordInput(u32 reader,u32 status) {
+    // VapeCord rewrites the lock lookup and creation code on a menu toggle.
+    // Azahar may keep executing the old translation, including during unlock.
+    // Observe both directions even when no furniture is currently loaded.
+    static bool lastBypass=false;
+    if (lastBypass!=bypassing) {
+        lastBypass=bypassing;
+        if (System::IsCitra()) svcInvalidateEntireInstructionCache();
+    }
     if (cancelManager) finishStereoCancel();
     beginScriptedDialogue();
     const bool ok=reinterpret_cast<bool(*)(u32,u32)>(0x35287C)(reader,status);

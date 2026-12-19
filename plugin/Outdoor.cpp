@@ -17,6 +17,7 @@
 #include "core/game_api/Item.hpp"
 #include "motion.hpp"
 #include <atomic>
+#include <csvc.h>
 
 namespace CTRPluginFramework {
 namespace {

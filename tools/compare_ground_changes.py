@@ -262,6 +262,54 @@ def lock_toggle(rows, i, baseline):
             raise ValueError('Lock toggle detached tabletop furniture')
 
 
+def lock_cache(rows, i, run):
+    # Check the raw lookup, stored lock and furniture separately after a setting change.
+    mask = MASKS[i]
+    hidden = mask & ~(0x40 if i < 2 else 0x10c)
+    initial = run != 1900
+    start = 730 if initial or i % 2 else 0
+    on, off = (1000, 1190) if initial else (890, 1170)
+    for t, row in enumerate(rows):
+        enabled = (initial and t < 710) or on <= t < off
+        locked = start <= t < 1510
+        # R1897 kept executing the initial bypass, including during ClearLockedSpot.
+        stored = locked or (run == 1897 and t >= 1510)
+        # The driver toggles inside the input callback, after the plugin's poll.
+        stale = run == 1897 or (run >= 1899 and t == off)
+        restriction = locked and not enabled and not stale
+        lookup = restriction or (run >= 1899 and t == on)
+        flags = (5 if enabled else 8) | (16 if stored else 0) | (2 if restriction else 0)
+        if row[13] != flags or row[14] != (0 if t >= start else 0xffffffff):
+            raise ValueError(f'R{run} lock flags at {t}: {row[13]} vs {flags}')
+        if row[5] != (0 if lookup else 0xffffffff):
+            raise ValueError(f'R{run} raw lookup at {t}')
+        if row[2] != EMPTY or row[7] != EMPTY or row[15]:
+            raise ValueError(f'R{run} item or input at {t}')
+    if start:
+        expect(rows, 80, start+1, mask)
+    for a, b in ((on+110, off), (1620, 1700), (2300, 2400)):
+        expect(rows, a, b, mask)
+        if i >= 2 and any(not r[9] or r[10:12] != (2, 2) for r in rows[a:b]):
+            raise ValueError('Missing support links')
+    for a, b in ((start+80, on), (off+80, 1510)):
+        expect(rows, a, b, mask if run == 1897 else hidden)
+        if run != 1897 and i >= 2 and any(any(r[9:12]) for r in rows[a:b]):
+            raise ValueError('Orphaned upper piece')
+    expect(rows, 1920, 2000, 0)
+
+
+def lock_menu(direct, menu):
+    for t, (a, b) in enumerate(zip(direct, menu)):
+        # Menu requests go through the regular callback on the following update.
+        flags = (32 if t >= 100 else 0) | (64 if 890 <= t < 1170 else 0)
+        expected = direct[t-1][13] if t in (890, 1170) else a[13]
+        if b[13] != (expected | flags):
+            raise ValueError(f'Unexpected menu state at {t}')
+        # Actor addresses can change between processes. Compare presence instead.
+        if a[:9] != b[:9] or bool(a[9]) != bool(b[9]) or a[10:13] != b[10:13] or a[14:] != b[14:]:
+            raise ValueError(f'Menu and direct toggle diverged at {t}')
+
+
 def lock_save(folder, i):
     mask = MASKS[i]
     hidden = mask & ~(0x40 if i < 2 else 0x10c)
@@ -296,7 +344,10 @@ def main():
             lock_save(folder, i)
             lock_toggle(read(folder/'Pa1893.bin', 2400), i, True)
             lock_toggle(read(folder/'Pa1896.bin', 2400), i, False)
-            print(folder, 'temporary lock save, restart and bypass passed')
+            lock_menu(read(folder/'Pa1900.bin', 2400), read(folder/'Pa1901.bin', 2400))
+            for run in range(1897, 1901):
+                lock_cache(read(folder/f'Pa{run}.bin', 2400), i, run)
+            print(folder, 'temporary lock save, restart and both bypass startup states passed')
         if args.walls or args.locks:
             runs = (1854, 1855) if args.walls else (1890, 1891, 1892)
             for run in runs:
