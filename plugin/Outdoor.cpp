@@ -60,7 +60,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull, Recovered, StageFailed, NeedSimplePanel, NeedGlassPartition, FacePanel, PanelOccupied };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull, Recovered, StageFailed, NeedSimplePanel, NeedGlassPartition, FacePanel, PanelOccupied, PersonInWay };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game profile", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -79,9 +79,10 @@ const char* messages[] = {
     "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory", "Not enough graphics memory",
     "Recovered outdoor layout", "Layout backup unavailable",
     "Use a simple panel", "Use a glass partition",
-    "Face the front of the panel", "Remove the mounted item first"
+    "Face the front of the panel", "Remove the mounted item first",
+    "Someone is in the way"
 };
-static_assert(sizeof(messages)/sizeof(*messages)==PanelOccupied+1);
+static_assert(sizeof(messages)/sizeof(*messages)==PersonInWay+1);
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
@@ -1457,7 +1458,7 @@ bool clearCell(void* map,uint16_t x,uint16_t z) {
 }
 // BsNpcMgr::IsNpcAt collects ten positions into a stack array. Visit
 // the same vector directly once per footprint, without copying it.
-bool npcFree(const acnl_outdoor::Placement& area) {
+bool npcFree(const acnl_outdoor::Placement& area,bool* person=nullptr) {
     const auto mgr=*reinterpret_cast<const u32*>(0x950154);
     if (!mgr) return false;
     const auto vector=reinterpret_cast<const u32*>(mgr+0xEB54);
@@ -1465,13 +1466,15 @@ bool npcFree(const acnl_outdoor::Placement& area) {
     if (first==last) return true;
     if (!first || (first&3) || (last&3) || last<first || (last-first)/4>vector[2]) return false;
     const auto actors=reinterpret_cast<const u32*>(first);
-    return outdoor::clearOfVillagers(area,(last-first)/4,[&](unsigned n,outdoor::nav::Point& point) {
+    const bool clear=outdoor::clearOfVillagers(area,(last-first)/4,[&](unsigned n,outdoor::nav::Point& point) {
         const u32 npc=actors[n];
         if (!npc) return false;
         const auto pos=reinterpret_cast<const float*>(npc+0x14);
         point={pos[0],pos[2]};
         return true;
     });
+    if (!clear && person) *person=true;
+    return clear;
 }
 bool facingCell(u32 player,outdoor::Target& target) {
     if (!player) return false;
@@ -4423,10 +4426,19 @@ Event preview(u32 owner) {
                 },pos.x,pos.z)) return mounting && layout.carries(nBase) ? PanelOccupied : Blocked;
         if (!previews.reserveTop(index)) return Full;
         support=nBase+1;
-    } else if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
-            [&](const acnl_outdoor::Placement& bounds) {
-                return storedClear(bounds) && npcFree(bounds) && levelFootprint(bounds,ground) && previews.reserve(slot,bounds,field,index);
-            },pos.x,pos.z)) return Blocked;
+    } else {
+        // Only report a person for a footprint that would otherwise fit.
+        // Release rejected cells before searching the other side.
+        bool person=false;
+        if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
+                [&](const acnl_outdoor::Placement& bounds) {
+                    if (!storedClear(bounds) || !levelFootprint(bounds,ground) ||
+                        !previews.reserve(slot,bounds,field,index)) return false;
+                    if (npcFree(bounds,&person)) return true;
+                    previews.release(index);
+                    return false;
+                },pos.x,pos.z)) return person ? PersonInWay : Blocked;
+    }
     // PLACE_TYPE_DISPLAY starts the native throw and furniture growth states.
     const u32 actor=spawn(index,player,{*item,u8(pos.x),u8(pos.z),pos.rotation,u8(support!=0),1,{}});
     if (!actor) return Refused;

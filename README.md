@@ -4,6 +4,8 @@
 
 **Open pockets outdoors → select your furniture → choose Display.** This is the game's localized indoor placement command. The mod should enable it automatically, with no need to open VapeCord, enter an item ID, use a hotkey or select a spawn position. Face the space where the furniture should go. **Put on Ground** should still drop the item normally.
 
+If Display says **Someone is in the way**, wait for the villager to move and try again. The item stays in your pockets. See [placement refusals](docs/navigation.md#placement-refusals).
+
 The intended finished behavior is the same as indoors. Successful placement moves the selected piece out of pockets, retains its customization and supports interaction, movement, pickup and persistence. A failed placement must leave the item in pockets. Normal indoor and non-furniture actions must remain intact.
 
 [CPU and frame pacing results](docs/optimisation.md#route-results) cover a fixed Azahar route with 0, 8 and 24 nearby pieces. The active limits are unchanged. [Memory tests](docs/graphics.md#memory-and-fragmentation-follow-up) fit ten Alpine Dressers in the same test area that previously fit nine. The game can still run out of contiguous memory before reaching the configured actor limit.
