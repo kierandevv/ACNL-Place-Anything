@@ -103,3 +103,28 @@ R1673 placed the player beside the [saved panel layouts](panel-density.md#walkin
 R1675 and R1677 ran the original and indexed tests on the same queries during the 32 maintained panel walks from R1668. The first prototype exceeded the combined 5 KiB host budget. The smaller R1677 version completed all 32 routes with identical decisions and 18,273 slot checks against 392,182 originally, a 95.34% reduction. This counts visits to registry slots during queries. It excludes index refreshes, bit operations, terrain calls and rendering. R1676 and R1678 compared the same decisions during the throw, push and pickup sequence from R1663. No disagreement occurred. The final run included six moving throws, six moving pushes and seven complete crossings of the old cell. Hardware timing is still open.
 
 Run `python tools/compare_floor_index.py P0 P1 P2 P3 A B C D U V Y Z` with private trace folders. R1673–74 use 16-word rows. Read nearby and overlap counts in words 2–3, ready counts in 4–6, walk updates in 7 and redirects, dropped samples and redirected stops in 13–15. Walk files contain three words for sample, actor and flags followed by six floats for current, requested and steered X/Z. Flag bits 0 and 1 indicate stop and changed target. R1675 and R1677 replace panel fields 13–15 with baseline visits, indexed visits and disagreements. R1676 and R1678 use the push format with disagreements in word 12.
+
+## Player contact beside panels
+
+R1956–62 used the R1917 starting layouts from the [dense panel tests](panel-density.md) in four isolated European Welcome amiibo 1.5 Azahar profiles. Walking goals and schedules remained game-controlled. To test movement outside the ordinary walking callback, start a villager between the player and a panel. Hold the Circle Pad toward the panel for 90 polls and observe another 55. Compare with restoration suppressed in the driver.
+
+For each of three starts at polls 300, 750 and 1200, choose a listed NPC 30 polls earlier, favouring the last walker. Set its starting position from 20 polls before the start through the start poll and leave it alone thereafter. Start the player one tile behind. For sideways approaches use X 1328 facing west or 1360 facing east, at Z 944 or 880. For northbound approaches use X 1264, 1296, 1392 or 1424 and Z 1040.
+
+R1959–60 tried an additional approach from Z 784. Two profiles returned the player to the house area instead of the intended starting point. Those profiles lacked loaded panels during the measured attempts. Exclude both runs from the comparison. R1961–62 use the same northbound approach on all four profiles.
+
+Use `python tools/compare_panel_contact.py local` with the private traces. Each of the 1,600 rows has 16 little-endian words. They hold input, sample, selected and total NPC centre overlaps, ready actors, panels, lit mounts, walking callback count, selected NPC, player X/Z, NPC X/Z, most recent callback poll for that NPC, player clip and action. Positions are float bits. Count a close approach below 31 world units during input. Exclude position jumps over eight units per poll from continuous movement counts. Still check every loaded sample for overlap, including discontinuous cases.
+
+R1963 favoured the listed villager whose last recorded walk was earliest. This increased the chance of observing a stationary NPC without suppressing the walking code. The driver selected the first listed NPC if it had no recorded walkers. A callback-free result requires no ordinary walk callback for the selected actor in the entire 145-poll window. Contacts can involve the same villager across multiple windows.
+
+| Run | Direction and build | Ready pieces | Continuous close approaches | Discontinuous | Callback-free among continuous | Entered a panel cell among continuous |
+|---|---|---:|---:|---:|---:|---:|
+| 1956 | Sideways, empty | 0 | 11 | 1 | 3 | 8 |
+| 1957 | Sideways, Hardware32 | 24–25 | 9 | 3 | 4 | 0 |
+| 1958 | Sideways, experimental pool | 32 | 12 | 0 | 6 | 0 |
+| 1961 | North, empty | 0 | 12 | 0 | 2 | 9 |
+| 1962 | North, experimental pool | 32 | 12 | 0 | 0 | 0 |
+| 1963 | North, earlier walker | 32 | 9 | 3 | 1 | 0 |
+
+On the empty ground controls, the selected villager entered a future panel cell in 17 of 23 continuous approaches. With all 16 panels and 16 lit mounts present, no listed NPC centre entered a panel cell during the sampled windows. Seven of the 33 continuous approaches had no ordinary walking callback. This measures spatial separation during player input. It does not prove that a particular event script completed or that an NPC can never become stuck. The Hardware32 override was 32 but its single model pool did not load every piece here. Keep the experimental pool separate.
+
+The 32 disposable boots including the rejected controls retained all pocket and dresser bytes and matching layout records. Building, player and town checksums passed. The contact runs used no save input.
