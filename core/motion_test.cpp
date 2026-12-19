@@ -252,6 +252,14 @@ int main() {
     assert(slideYaw(1,0,false)==0x4000 && slideYaw(-1,0,true)==0x4000);
     assert(slideYaw(0,1,false)==0 && slideYaw(0,-1,true)==0);
     assert(slideYaw(-1,0,false)==0xC000 && slideYaw(1,0,true)==0xC000);
+    for (unsigned yaw=0;yaw<65536;yaw+=0x4000) {
+        for (bool pull:{false,true}) {
+            assert(wheelRate(yaw,yaw,pull)==(pull ? -1 : 1));
+            assert(wheelRate(yaw,yaw^0x8000,pull)==(pull ? 1 : -1));
+            assert(!wheelRate(yaw,yaw^0x4000,pull));
+            assert(!wheelRate(yaw,yaw^0xC000,pull));
+        }
+    }
     for (bool pull:{false,true}) {
         Drag d{1,pull,0,0};
         for (;d.tick<=6;++d.tick) assert(d.active() && !d.moving() && unsigned(d.clip())==(pull?160:162));

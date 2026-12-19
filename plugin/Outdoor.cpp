@@ -964,6 +964,8 @@ bool profile() {
         guard(0x20E9B4,0x0094FD44) &&
         guard(0x20E9B8,0x0094FD3B) &&
         guard(0x5719D4,0xE2801C07) &&
+        guard(0x571A08,0xE5911040) && guard(0x5740B8,0xE92D47F0) &&
+        guard(0x574134,0xEBFDE7A6) && guard(0x57414C,0xEBFDE7C9) &&
         guard(0x57201C,0xE2801C07) &&
         guard(0x2B2AE8,0xE2807A0B) &&
         guard(0x2B2AF0,0xE2877EDA) &&
@@ -2430,8 +2432,29 @@ void attachmentMatrix(u32 actor,Transform* matrix,u32 mode,u32 angle) {
 // on the furniture. Replace its material lookup only for our actors.
 constexpr u32 floorSlide=0x010007D8, quarterTurn=0x010007DA;
 u32 slideSound(u32 ground) {
-    if (findPreview(ground-0x2E0) && inTown()) return floorSlide;
-    return reinterpret_cast<u32(*)(u32)>(gameSite(0x6C6274))(ground);
+    const u32 actor=ground-0x2E0;
+    if (!findPreview(actor) || !inTown())
+        return reinterpret_cast<u32(*)(u32)>(gameSite(0x6C6274))(ground);
+    // The native wheel callback falls through here when it cannot find
+    // the indoor grab record. Only a successful floor move reaches it.
+    if (grip.actor!=actor || grip.upper || !grip.drag.active()) return floorSlide;
+    const auto tv=tvTable.load();
+    if (!outdoor::linkedTable(tv) || *reinterpret_cast<const u32*>(actor)!=tv-0x3948)
+        return floorSlide;
+    const auto param=parameters(&requests[grip.index].item);
+    if (!param || param[17]!=43) return floorSlide;
+    const int rate=outdoor::wheelRate(*reinterpret_cast<const u16*>(actor+0x2E),
+        *reinterpret_cast<const u16*>(actor+0x608),grip.drag.pull);
+    if (!rate) return floorSlide;
+    const bool sounded=reinterpret_cast<bool(*)(u32)>(0x5719D4)(actor);
+    if (rate>0) {
+        using Forward=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u32,u32,float);
+        reinterpret_cast<Forward>(0x572550)(actor,0,0,0,31,1.f);
+    } else {
+        using Reverse=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u32,float);
+        reinterpret_cast<Reverse>(0x5740B8)(actor,0,0,31,-1.f);
+    }
+    return sounded ? ~0u : floorSlide;
 }
 
 // The indoor turn wrapper dispatches to AudioObjFurniture::StartSound
