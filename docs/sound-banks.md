@@ -56,6 +56,22 @@ For each R2498 trial, align the recording and its R2500 control at the first non
 
 The toy gain rose from 0.3125 to 1 in eight equal steps starting 12 updates after B in both scenes, including delayed controls. The recordings vary within each scene and the ranges overlap. No consistent extra update was observed. Keep the native ramp and decay. These checks cover filtered Azahar playback only.
 
+## Pickup in the full mix
+
+R2501 repeated the [two-source route](#two-sources-during-turns) with the normal audio mix. Run `python tools/compare_pickup_mix.py local`. Use the last two isolated shrink sounds from R2489 and the two player rustles from R2502 after room preparation. The older shrink recording predates the motor hold correction and isolates only 01000951. Confirm the corrected hold in R2501 and R2502.
+
+All 16 pickups had both sounds. Compare first differences in each stereo channel with the corresponding isolated recording. Minimum correlation was 0.480 for shrink and 0.556 for rustle. The largest control score was 0.084 in windows 2.5 seconds before the match. Rustle followed shrink by 684–689 ms for the toy and 723–733 ms for the fireplace. The difference between these intervals and elapsed game time from shrink to expected rustle was at most 14.1 ms. This detects a signal in the mix and does not measure perceived loudness.
+
+The isolated shrink clips matched sample for sample. Player cue 01000557 lasted 12,337 stereo frames in both scenes but outdoor amplitude was 89.3–90.5% of the house recording. R2503 bypassed the outdoor Display option, dropped the toy normally and picked it up with Y at 320. The control returned the toy to pocket zero without an outdoor furniture actor. At the same coordinates it also requested the native player sound at 600, 800, 1000 and 1200.
+
+| Player position | Furniture rustle peak | Native pickup peak | Four direct requests |
+|---|---:|---:|---|
+| House, X 240 or 272 | 5481 | 5481 | 5481 each |
+| Town, X 1296 | 4894 | 4892 | 4892, 4965, 4965, 4965 |
+| Town, X 1328 | 4958 | 4890 | 4890, 4955, 4955, 4955 |
+
+The outdoor furniture rustle was within 1.5% of ordinary pickup amplitude at both positions. Keep the native player level. A fixed boost would make the rustle louder than other pickups. The tests do not establish the cause of the native variation, console audibility or masking during stereo song release.
+
 ## Quarter turns
 
 [R2474–76 results](turn-audio.csv) cover 88 paired stick inputs across 39 models on EUR WA Azahar. All 84 successful turns started cue 010007DA once at the same update indoors and outside. The isolated stereo recordings lasted 14,206–14,208 frames at 32,728 Hz. Each matched its reference duration and 71 matched sample for sample. Maximum peak error was 23 and maximum RMS error was 1.5343 in signed 16-bit units. No half-turn cue appeared.

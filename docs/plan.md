@@ -215,6 +215,7 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [ ] Check any natural recurrence of the short handle with timestamps and repeat lateral movement under load on hardware.
 - [ ] Confirm the motor and reversed wheel motion on the original European cartridge. Check short sound tails on the console speakers.
 - [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
+- [x] Detect [shrink and pocket rustle in the full mix](sound-banks.md#pickup-in-the-full-mix) and compare against native ground pickup at both approach positions.
 - [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.
 - [ ] [Listen on hardware](test.md#handling-sounds) with music playing. Check balance and attenuation. The reference for slides is the ordinary indoor floor.
 
