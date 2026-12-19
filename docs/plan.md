@@ -5,7 +5,7 @@ Scope agreed 15 December 2026. Target the latest official updates on original an
 | Target | Azahar | Physical 3DS |
 |---|---|---|
 | EUR Welcome amiibo 1.5 | 17 mixed pieces and a separate 24-piece cluster restored, both save paths, multi-cell movement, wardrobe transfers, seats, beds, scheduled TV picture, fan state and native stereo and instrument handles tested. Native motion clips, lamp illumination on the player and stereo selection tested. Green lamp shade compared with indoor reference. Music identified in Azahar output for all 26 music players | Pending |
-| EUR original 1.5 | Provisional map, actual update needed | New 3DS logs identified two address mismatches. First correction passed. [Second correction](hardware.md) awaiting cartridge retest. |
+| EUR original 1.5 | Provisional map, actual update needed | Player confirmed startup after [both profile corrections](hardware.md). Gameplay and load tests pending. |
 | USA, JPN, KOR, both editions | Pending executable comparisons | Pending |
 
 See the [optimisation plan and measurements](optimisation.md) for memory, frame time and active furniture limits.
@@ -156,10 +156,11 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Build and package separate combined plugins for both European title folders, with an optional benchmark. Verify install and rollback in temporary SD folders.
 - [x] Test the provisional original-edition translation against synthetic fixtures, including ambiguous and mismatched addresses. Verify the pinned Welcome amiibo executable.
 - [x] Boot the console build in Old and New 3DS emulation. Exercise both initial limits and two overrides in isolated EUR Welcome amiibo profiles.
-- [ ] Verify the original European 1.5 executable against a real update or on-console preflight. Confirm the CRO import, room returns, interactions, save and cold reload on the original cartridge.
+- [x] Confirm that the combined hardware plugin passes startup on the European original cartridge after the two mapping fixes (player report).
+- [ ] Capture the passing hardware log and build hash. Confirm the CRO import, room returns, interactions, save and cold reload on the original cartridge.
 - [ ] Measure actual Old and New 3DS frame delivery, memory, audio and sustained play to set device limits. Follow the [hardware tests](hardware.md).
 
-The first player report on 3DS was positive overall. The exact build, hardware model and sustained performance remain unconfirmed. Two issues also affect emulator play.
+The first player report on 3DS was positive overall. Later logs identified a New 3DS with the original European title. The player confirmed the corrected build works. The exact installed revision and sustained performance remain unconfirmed. Two issues also affect emulator play.
 
 ## Villager movement and furniture sounds
 

@@ -24,7 +24,7 @@ The intended finished behavior is the same as indoors. Successful placement move
 
 The optional [Hardware32 test](docs/hardware.md#experimental-32-piece-hardware-test) accepts a 32-piece override. [Stress measurements](docs/hardware32.md) cover the emulator. The regular packages keep their existing limits. [Fragmentation tests](docs/hardware32.md#fragmentation-follow-up) cover heavy-item swaps and recovery in place.
 
-[Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. The original 1.5 address map is provisional. A player reported a successful initial 3DS trial. Formal hardware measurements are still pending. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.
+[Hardware setup, rollback and test plan](docs/hardware.md). Separate European test packages are built locally with `./build.ps1 -Hardware` and `./hardware.ps1 Package`. A player confirmed startup on a European original cartridge after the two profile corrections. Save and reload, interaction coverage and sustained performance still need console verification. Use a backup and stay offline. The default Azahar build remains EUR Welcome amiibo only.
 
 ## Development status
 
