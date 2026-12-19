@@ -255,7 +255,7 @@ Of the 75 two-update arrivals above, 71 began at a sample whose zero-based input
 | R2549 | 20 | 1,028 | 60 | 0 | 57/60 |
 | R2549 | 30 | 1,011 | 52 | 0 | 48/52 |
 
-Both runs reached all 160 endpoints combined and retained the same collision count relationship. All 4,231 newly active records received a first matrix before retirement. No unmapped accesses appeared in these logs. On the repeat, the extra update often followed the diagnostic write interval. Avoid attributing this delay to compact models or to the packaged plugin. Confirm timing with buffered observations outside the timed window before changing admission. These measurements do not distinguish time spent on storage from other work during the same update.
+Both runs reached all 160 endpoints combined and retained the same collision count relationship. All 4,258 newly active records received a first matrix before retirement. No unmapped accesses appeared in these logs. On the repeat, the extra update often followed the diagnostic write interval. Avoid attributing this delay to compact models or to the packaged plugin. Confirm timing with buffered observations outside the timed window before changing admission. These measurements do not distinguish time spent on storage from other work during the same update.
 
 ## Smaller secondary pool
 
