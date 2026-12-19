@@ -1,5 +1,21 @@
 # Furniture sounds and instrument notes
 
+## Large furniture slides
+
+R2460 reproduced a silent push and pull in EUR Welcome amiibo 1.5 on Azahar. The seven large models in the outdoor test all produced cue 01000964 at updates 354 and 419. None reached the isolated stereo recording. Office cabinet 2F58 played both times on the same build using cue 010008A6. The indoor 3037 reference gave 35,199 stereo frames per movement. An indoor interruption prevented the second B trial on 3036.
+
+The game calls this cue SE_ACT_FUR_CMN_SLIDE_BIG. Sequence 629 was already present. Group 5 bank 1765 and waves 62–63 were missing. The existing optional sound worker now reads the two original ranges at group offsets 621A0 and DB560, checks their combined hash and binds the waves before registering the bank. All qualifying pieces share **19,520 bytes** of device memory per town visit. A fresh approach can retry a failed reservation. The normal heap headroom checks and disposal path still apply. The plugin ships no samples.
+
+R2461–62 confirmed that loading the bank restored the sound. R2461 B reached indoor clip 28 before pickup, so R2462 repeated the affected models. R2463–64 checked the remaining large footprints. Across the 26 six- and nine-cell models, 13 used the large cue, two used the floating cue and 11 used a regular floor scrape. The final build requests the bank only for those 13 IDs. A large footprint by itself is insufficient. R2463 C's 303D push had RMS error 2.70 and a 46 ms timing difference six updates into travel. Later tests buffer 300 trace rows instead of writing every 20 during the move.
+
+[R2465–67 results](slide-audio.csv) cover all 13 large slide models plus the cabinet. All 36 push and pull comparisons passed including repeats. The slide lasted 35,199 stereo frames and the cabinet lasted 25,810. The highest absolute difference was 10 and the highest RMS error was 0.7921. Both cabinet movements matched sample for sample. R2466 B encountered indoor clip 28 after releasing 3038, with over one second between samples 465 and 466. Retain its audio result and use the fresh R2467 B/D repeat of the same build for the uninterrupted motion check. The buffered 303D trials passed the original thresholds.
+
+### Recording procedure
+
+Use disposable EUR WA profiles A/B/U/V indoors and C/D/Y/Z outdoors respectively. Use the R1721 [movement route](engine.md#r172022--special-movement-sounds) twice per launch. Replace trace words 2 and 14 with the high and low halves of the system tick. The private recording filter passes only the large slide and cabinet cues. It is absent from both playable builds. Capture 32,728 Hz stereo signed 16-bit PCM. The diagnostic processes stop after the trace is complete, leaving unfinished video containers. Check the extracted audio for complete bursts with at least one second after the final sound.
+
+Run `python tools/compare_slide_audio.py local` with Pa files under `voice2460<profile>/user/sdmc/Vapecord` and `voice<run><profile>.pcm` under the same local root. Check each model's motion, input, pocket transfer, cue identity and timing, then compare both channels from the first through the last nonzero sample. Allow 50 ms of clock difference in the push-to-pull interval, peak error 50 and RMS error 2 in signed 16-bit units. This isolates the movement sound. The full outdoor mix, playback under memory pressure and physical console output still need separate tests.
+
 ## Seven silent instruments
 
 The voice handle and note clock could both be correct when the player heard nothing. The village loaded the shared sequence but lacked seven instrument banks in house group 5. The compact wave archive ended at 61. These instruments need waves 64–77. The toy piano (2ED6) was one of them.

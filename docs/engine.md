@@ -1442,6 +1442,8 @@ Five models carried other cues during the movement window. For 2B10, 3038, 3036,
 
 [Movement handle durations](special-movement.csv) count consecutive samples with the expected cue across any of the three slots. Of 88 moves, 79 matched exactly and eight differed by one update. The push on 3037 lasted 19 updates indoors and 22 outdoors. This is the first candidate for a paired recording with elapsed time. A handle count alone cannot distinguish a playback difference from a difference in game update rate.
 
+The [R2460–67 recordings](sound-banks.md#large-furniture-slides) confirmed silent large slides despite valid handles and verified the bank fix.
+
 ## R1723–24 · Mower motor decay
 
 Some unrecorded R1716 outdoor handles lasted only 28 updates. The new recordings check whether that shorter lifetime coincides with missing sound. In two muted EUR WA profiles indoors and two outside, use opposite grips on a mower. R1723 alternates four quick moves, another push and pull, two turns and two more moves. R1724 repeats R1716 with a longer gap between each move. Use the original 32,728 Hz stereo PCM. Recording changes emulator load. The R1716 minimum did not recur.

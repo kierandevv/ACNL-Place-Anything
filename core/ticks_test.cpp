@@ -7,6 +7,11 @@
 using namespace outdoor::effectsData;
 
 int main(int argc,char** argv) {
+    unsigned slideCount=0;
+    for (unsigned item=0x29DF;item<=0x30CB;++item) slideCount+=bigSlide(item);
+    assert(slideCount==13 && bigSlide(0x3037) && bigSlide(0x3040));
+    assert(!bigSlide(0x3030) && !bigSlide(0x3034) && !bigSlide(0x303C));
+    assert(instrumentSize(bigSlideBank)==19520);
     uint32_t storage[bytes/4]={};
     assert(!pack(storage));
     unsigned size=0;
@@ -51,28 +56,26 @@ int main(int argc,char** argv) {
     for (auto bank:banks)
         assert(storage[(waveBytes+bank.offset)/4]==0x4B4E4243);
 
-    std::vector<uint32_t> inst(instrumentBytes/4);
-    auto buffer=reinterpret_cast<char*>(inst.data());
-    archive.seekg(0x68D420+instrumentWaveStart);
-    assert(archive.read(buffer,instrumentWaves));
-    archive.seekg(0x68D420+instrumentBankStart);
-    assert(archive.read(buffer+instrumentWaves,instrumentBytes-instrumentWaves));
     unsigned allocated=0;
     for (unsigned i=0;i<instrumentCount;++i) {
         const auto& spec=instruments[i];
-        const auto waves=waveEnd(i)-spec.waves;
-        std::vector<uint8_t> block(instrumentSize(i));
-        allocated+=block.size();
-        std::memcpy(block.data(),buffer+spec.waves,waves);
-        std::memcpy(block.data()+waves,buffer+instrumentWaves+spec.bank,block.size()-waves);
-        assert(instrumentDataValid(i,block.data()));
+        const auto waves=spec.waveSize;
+        std::vector<uint32_t> words(instrumentSize(i)/4);
+        auto buffer=reinterpret_cast<char*>(words.data());
+        auto block=reinterpret_cast<uint8_t*>(buffer);
+        allocated+=instrumentSize(i);
+        archive.seekg(0x68D420+spec.waves);
+        assert(archive.read(buffer,waves));
+        archive.seekg(0x68D420+spec.bank);
+        assert(archive.read(buffer+waves,spec.bankSize));
+        assert(instrumentDataValid(i,block));
         for (unsigned off:{0u,waves,instrumentSize(i)-1}) {
             block[off]^=1;
-            assert(!instrumentDataValid(i,block.data()));
+            assert(!instrumentDataValid(i,block));
             block[off]^=1;
         }
-        const auto bank=inst.data()+(instrumentWaves+spec.bank)/4;
-        assert(bank[0]==0x4B4E4243 && bank[3]<=bankEnd(i)-spec.bank);
+        const auto bank=words.data()+waves/4;
+        assert(bank[0]==0x4B4E4243 && bank[3]<=spec.bankSize);
         const auto table=bank+(40+bank[11])/4;
         assert(table[0]==spec.count);
         const uint32_t location=i%2 ? 0xfff00000 : 0x100000;
@@ -81,12 +84,12 @@ int main(int argc,char** argv) {
             assert(table[1+2*j]==0x05000005 && table[2+2*j]==spec.first+j);
             const auto row=storage+0x4C/4+(spec.first+j)*3;
             const auto offset=0x428u+row[1]-location;
-            assert(offset%32==0 && offset+row[2]<=waveEnd(i)-spec.waves);
-            auto wave=inst.data()+(spec.waves+offset)/4;
+            assert(offset%32==0 && offset+row[2]<=waves);
+            auto wave=words.data()+offset/4;
             assert(wave[0]==0x56415743 && wave[3]==row[2]);
         }
     }
-    assert(storage[0x48/4]==78 && allocated==instrumentBytes);
+    assert(storage[0x48/4]==78 && allocated==0x3A5E0+0xFC0+19520);
     for (auto bank:banks)
         if (bank.file>=1616 && bank.file<=1618)
             assert(storage[(waveBytes+bank.offset+0x9C)/4]==54+bank.file-1616);

@@ -608,14 +608,14 @@ bool loadInstrument(u32 loader,unsigned i,u32 chunk) {
     const u32 block=instrumentBlocks[i].load(),archive=instrumentArchive.load();
     if (!block || !archive || boxLoader.load()!=loader) return false;
     const auto& spec=instruments[i];
-    const auto waves=waveEnd(i)-spec.waves,bank=bankEnd(i)-spec.bank;
+    const auto waves=spec.waveSize,bank=spec.bankSize;
     const auto methods=*reinterpret_cast<const u32* const*>(loader);
     const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
     const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
     const auto read=reinterpret_cast<int(*)(u32,u32,u32,int,u32,u32)>(0x1413E8);
     if (get(loader,waveFile)!=archive || get(loader,spec.file) ||
-        read(loader,groupFile,block,waves,instrumentWaveStart+spec.waves,chunk)!=int(waves) ||
-        read(loader,groupFile,block+waves,bank,instrumentBankStart+spec.bank,chunk)!=int(bank) ||
+        read(loader,groupFile,block,waves,spec.waves,chunk)!=int(waves) ||
+        read(loader,groupFile,block+waves,bank,spec.bank,chunk)!=int(bank) ||
         !instrumentDataValid(i,reinterpret_cast<const uint8_t*>(block)) ||
         archive!=instrumentArchive.load() || boxLoader.load()!=loader) return false;
     reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,instrumentSize(i));
@@ -2425,6 +2425,9 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
         grip.player=player;
         grip.actor=actor;
         grip.index=i;
+        // Retry a refused allocation once on a fresh approach.
+        if (effectsData::bigSlide(u16(requests[i].item)))
+            instrumentQueue|=1u<<effectsData::bigSlideBank;
         grip.axis=axis;
         grip.hold=outdoor::Hold{};
         auto use=outdoor::SurfaceUse::upper;
@@ -4157,6 +4160,9 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     creating=index;
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
+    // A single queued bank serves all large slide actors until town unload.
+    if (actor && effectsData::bigSlide(u16(request.item)))
+        instrumentQueue|=1u<<effectsData::bigSlideBank;
     if (actor && param && outdoor::family(param[17])==outdoor::Family::Instrument)
         for (unsigned i=0;i<effectsData::instrumentCount;++i)
             if (effectsData::instruments[i].item==u16(request.item)) instrumentQueue|=1u<<i;

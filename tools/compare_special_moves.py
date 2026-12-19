@@ -21,7 +21,9 @@ EXPECTED = {item: cue for cue, items in CUES.items() for item in items}
 REPEAT = {0x3030, 0x3033, 0x3034, 0x3035}
 
 
-def verify(rows, item):
+def verify(rows, item, cue=None):
+    if cue is None:
+        cue = EXPECTED[item]
     if len(rows) != 600 or any(r[0] != item or r[5] != int(i < 138 or i >= 521) for i, r in enumerate(rows)):
         raise ValueError(f'{item:04X} wrong item or pocket transfer')
     starts = []
@@ -31,8 +33,8 @@ def verify(rows, item):
         if r[13] != state or not r[9]:
             raise ValueError(f'{item:04X} movement failed at {i}')
         # Continuous effects can own the first handle. Count across all three.
-        before = rows[i-1][6:9].count(EXPECTED[item])
-        now = r[6:9].count(EXPECTED[item])
+        before = rows[i-1][6:9].count(cue)
+        now = r[6:9].count(cue)
         if now > before:
             starts.extend([i]*(now-before))
     if starts != [354, 419]:
@@ -44,9 +46,12 @@ def verify(rows, item):
         raise ValueError(f'{item:04X} pickup did not finish')
 
 
-def compare_motion(room, town, item):
+def compare_motion(room, town, item, movement=None):
+    if movement is None:
+        movement = EXPECTED[item]
+
     def companions(row):
-        return sorted(cue for cue in row[6:9] if cue and cue != EXPECTED[item])
+        return sorted(cue for cue in row[6:9] if cue and cue != movement)
 
     for i in range(300, 600):
         a, b = room[i], town[i]

@@ -92,32 +92,32 @@ constexpr Slice slices[]={
     {0xB25A0,0x5E0},{0xB1C60,0x3C0},{0xDB380,0x140},{0xB2B80,0x9A0}
 };
 struct Bank { unsigned file,offset; };
-// Seven instruments use group 5 samples beyond the compact archive.
-// Allocate only the requested instrument in device memory. The two
-// ranges for each bank are read directly into their final location.
+// Optional group 5 banks share one sound worker. Offsets are relative to
+// the original group. The large slide bank is separate from its waves.
 struct Instrument {
-    unsigned item,cue,file,first,count,waves,bank,checksum;
+    unsigned item,cue,file,first,count,waves,waveSize,bank,bankSize,checksum;
 };
-constexpr unsigned instrumentWaveStart=0x66CA0,instrumentBankStart=0xB08C0;
-constexpr unsigned instrumentWaves=0x3A5E0,instrumentBytes=instrumentWaves+0xFC0;
 constexpr Instrument instruments[]={
-    {0x2ED6,0x1000969,1766,64,2,0,0,0x0D25FC5C},
-    {0x2F91,0x100096A,1767,66,1,0x4100,0x160,0x5B1C56B1},
-    {0x2FA0,0x100096B,1768,67,1,0x8380,0xA80,0x4A4D2FC8},
-    {0x2F86,0x100096C,1769,68,1,0xB820,0xB20,0xD8614B2F},
-    {0x2FA1,0x100096D,1770,69,1,0xFEC0,0xBC0,0x2E430F5E},
-    {0x2FA6,0x100096F,1772,70,5,0x139E0,0xC60,0x77607BE6},
-    {0x2EE6,0x1000970,1773,75,3,0x255C0,0xE60,0xB3BA5089}
+    {0x2ED6,0x1000969,1766,64,2,0x66CA0,0x4100,0xB08C0,0x160,0x0D25FC5C},
+    {0x2F91,0x100096A,1767,66,1,0x6ADA0,0x4280,0xB0A20,0x920,0x5B1C56B1},
+    {0x2FA0,0x100096B,1768,67,1,0x6F020,0x34A0,0xB1340,0xA0,0x4A4D2FC8},
+    {0x2F86,0x100096C,1769,68,1,0x724C0,0x46A0,0xB13E0,0xA0,0xD8614B2F},
+    {0x2FA1,0x100096D,1770,69,1,0x76B60,0x3B20,0xB1480,0xA0,0x2E430F5E},
+    {0x2FA6,0x100096F,1772,70,5,0x7A680,0x11BE0,0xB1520,0x200,0x77607BE6},
+    {0x2EE6,0x1000970,1773,75,3,0x8C260,0x15020,0xB1720,0x160,0xB3BA5089},
+    {0,0x1000964,1765,62,2,0x621A0,0x4B00,0xDB560,0x140,0x426F473C}
 };
 constexpr unsigned instrumentCount=sizeof(instruments)/sizeof(Instrument);
-constexpr unsigned waveEnd(unsigned i) {
-    return i+1<instrumentCount ? instruments[i+1].waves : instrumentWaves;
+constexpr unsigned bigSlideBank=instrumentCount-1;
+// The other large models request the regular scrape or the floating cue.
+constexpr bool bigSlide(uint16_t item) {
+    return item==0x302F || item==0x3032 || item==0x3033 ||
+           (item>=0x3035 && item<=0x303B) || item==0x303D ||
+           item==0x303E || item==0x3040;
 }
-constexpr unsigned bankEnd(unsigned i) {
-    return i+1<instrumentCount ? instruments[i+1].bank : instrumentBytes-instrumentWaves;
-}
+static_assert(instruments[bigSlideBank].file==1765 && instrumentCount<=32,"Sound queue layout");
 constexpr unsigned instrumentSize(unsigned i) {
-    return waveEnd(i)-instruments[i].waves+bankEnd(i)-instruments[i].bank;
+    return instruments[i].waveSize+instruments[i].bankSize;
 }
 inline bool instrumentDataValid(unsigned i,const uint8_t* data) {
     return hash(data,instrumentSize(i))==instruments[i].checksum;
