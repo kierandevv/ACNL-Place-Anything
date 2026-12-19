@@ -595,6 +595,19 @@ The late TV driver jumps to the set at 620. Y's two-tile samples during this art
 
 During rapid reversals following the twelve turns, R2661 B and R2662 B differed from 3561 through 4199, at most 1.16504 world units on one axis. Inputs, live records, matrices and ready masks matched in the rapid interval. R2665–66 repeated B and matched positions throughout, with the control taking the path previously seen in R2662. The cause remains open. Do not infer identical collision behavior from matching counts. Verify physical frame pacing, seating and mixed villager traffic before expanding the rule.
 
+### Rapid turns at cushion corners
+
+Run `python tools/check_cushion_turn.py local` on private EUR WA Hardware32 recordings. Towns B and V have cushions 17 and 18 at tiles (37,27) and (39,27). Their centres are (1200,880) and (1264,880). Measure horizontal distance from the player centre to the nearest point in each 32-unit square, with a 0.0001-unit tolerance. This checks the observed clearance for these cushions only.
+
+R2667 kept both cushions. At update 3554 R2668 retired only actor 17 and R2669 retired only actor 18, marking that record dormant in memory. Each run reversed the stick every 14 updates from 3540 through 4099. All six copies passed the layout, inventory and recovery checks. The private driver still moved villagers out of the lane. During updates 3530–3629 it recorded both snowballs outside the test rectangle (1100 < X < 1350, 800 < Z < 1020) and no tracked villagers inside after relocation. Yaw, player action and clip matched the intact control. Previous player coordinates matched the preceding sample in every case.
+
+| Omitted cushion | First different player position in both towns | Control clearance | Clearance without actor |
+|---|---:|---:|---:|
+| 17 | 3560 | 15.00004 | 14.73988 |
+| 18 | 3584 | 15.00000 | 14.23654 |
+
+Removing the other cushion did not change the first contact at 3560. In R2661, R2662, R2665 and R2666 B the player centre followed the same radius of 15 around (1216,896) for updates 3560–3567. The angle along the arc varied at 3561. Neither path entered the 15-unit clearance around either live cushion over the 560 reversal updates. This rules out clipping those two corners in the recorded samples. It does not identify why the original run advanced farther along the arc or establish indoor equivalence. Do not correct the player position from the plugin on this evidence.
+
 ### Earlier fallback measurements
 
 The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.
