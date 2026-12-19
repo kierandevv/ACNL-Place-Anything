@@ -1593,6 +1593,7 @@ void retryBeforeSwitch() {
         return;
     }
 }
+void refreshRecovery(outdoor::Storage inventory,outdoor::SaveStamp prior={});
 void openLayout(u32 key) {
     unloadedKey=0;
     // Room transitions keep unsaved edits. A title-screen Continue runs
@@ -1628,8 +1629,8 @@ void openLayout(u32 key) {
             layoutError=true;
     }
     // Never roll back a valid newer generation or reconstruct an item.
-    if (layout.generation!=0xFFFFFFFF && readPending(pendingPath(key),key,original) &&
-        scratchLayout.generation>layout.generation) {
+    const bool matched=layout.generation!=0xFFFFFFFF && readPending(pendingPath(key),key,original);
+    if (matched && scratchLayout.generation>layout.generation) {
         for (const auto& p:scratchLayout.pieces) {
             if (p.item && !outdoor::backed(p,inventory)) {
                 event=LayoutBad;
@@ -1644,9 +1645,16 @@ void openLayout(u32 key) {
         if (!publishLayout(layout.generation)) {
             dirty=true;
             event=SaveFailed;
-        } else event=Recovered;
+        } else {
+            event=Recovered;
+            if (!(original==current)) refreshRecovery(inventory,original);
+        }
         return;
     }
+    // The native startup save can change the player stamp after Quit.
+    // Only carry forward a journal authenticated against the pre-boot save.
+    if (matched && !(original==current) && scratchLayout.generation==layout.generation)
+        refreshRecovery(inventory,original);
     if (layoutError) {
         event=LayoutBad;
         layoutError=!layout.generation;
@@ -1678,7 +1686,7 @@ bool writeLayout() {
 }
 // A native save can change the player's checksums without moving any
 // furniture. Renew only the verified copy of this exact generation.
-void refreshRecovery(outdoor::Storage inventory) {
+void refreshRecovery(outdoor::Storage inventory,outdoor::SaveStamp prior) {
     if (!layout.generation || layoutError || !loadedStamp.usable() ||
         Game::GetGameMode()!=Game::OFFLINE) return;
     for (const auto& p:layout.pieces)
@@ -1688,6 +1696,7 @@ void refreshRecovery(outdoor::Storage inventory) {
     if (File::Open(file,path,File::RW|File::SYNC)!=File::SUCCESS ||
         file.GetSize()!=sizeof(journal) ||
         file.Read(&journal,sizeof(journal))!=File::SUCCESS ||
+        (prior.usable() && !(journal.stamp==prior)) ||
         !journal.refresh(layout,loadedStamp,scratchLayout)) return;
     constexpr auto offset=sizeof(journal.data);
     const auto bytes=reinterpret_cast<const u8*>(&journal);

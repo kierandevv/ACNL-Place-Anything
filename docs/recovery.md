@@ -285,4 +285,16 @@ Record 4,200 rows of 64 words per visit. Words 0–4 contain the case index, upd
 
 R2181 and R2182 each restarted eight private copies after flipping one bit in the last checksum byte of slot 0. Use the R2162 town trace format. Before the fix the four two-save cases fell back to generation 41, reversing all eight child power settings. The single-save controls recovered generation 42. After the fix all eight recovered generation 42 and restored slot 0 byte for byte. Check actor positions, attachments and power over 370 updates per boot. Native startup advances the save counter once and can change the first player checksum after Quit. The inventory checksum and all pocket and dresser contents stayed intact.
 
-Run `python tools/check_house_saves.py local` with the private captures. This covers recovery from damage introduced before the restart. Damage after a further startup without an explicit save remains a separate case because the first checksum can change.
+Run `python tools/check_house_saves.py local` with the private captures.
+
+### Restarting without an explicit save
+
+The game writes at startup. After Save and Quit this changed the first player checksum in four of eight R2182 copies. The backup still carried the earlier pair. R2183 damaged the latest slot in those eight copies and restarted again without an intervening manual save. All four Quit cases fell back to generation 41 and reversed the eight child power settings. The four Continue cases recovered generation 42.
+
+On opening the village, check the pending copy against the pre-startup checksums before considering any change. If startup changed the checksums, refresh only the same resident's matching generation and layout, with all reservations still backed. Recheck the original stamp after reopening the file for writing. Apply the same rule after a successful slot repair. The refresh writes and verifies the 12-byte trailer. It adds no per-frame work.
+
+Use [the house save checker](../tools/check_house_saves.py) with the same R2178 saves and R2162 trace format on EUR Welcome amiibo 1.5 in Azahar.
+
+- R2186 started A through D with both slots intact and U through Z with the last checksum byte of slot 0 toggled by one bit. All eight had valid recovery copies for the new native save. The four Quit journals changed only in the trailer. In A, table 0 appeared at update 281, after the diagnostic reset the player's position at 280. The children appeared at 282 and 283. From 284 all links, positions and power states matched for 370 updates. The trace does not establish the cause of the delay.
+- R2187 toggled the same bit on all eight resulting saves and restarted. All eight repaired slot 0 byte for byte without changing slot 1, the journal or any resident inventory. Each restored four tables with eight attached devices at generation 42.
+- R2188 repeated A unchanged. All four tables and eight devices were present by update 250. In B and D, invalidate the first or second player checksum respectively while preserving the journal checksum. C, U, V, Y and Z use the earlier guard fixtures for corruption, another resident key, newer unrelated data, older data and different power states. All seven ineligible journals stayed byte-identical, as did both layout slots.
