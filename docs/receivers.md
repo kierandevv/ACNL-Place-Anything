@@ -132,3 +132,21 @@ R1380 uses the first schedule with A/B indoors and C/D in town. Stand north of t
 All 60 pairs passed the switch, source activity and pocket checks. Source volume matched exactly during the walks. The largest distance differences during scripted resets were 9.107 and 10 units on the horizontal and depth routes respectively. These traces measure the source before mixing. They do not measure a physical speaker or cover every schedule.
 
 The verifier checks all 900 samples of every scored trial. The item leaves the pocket at 138 and returns at 761. The actor switches on at 316 and the programme source follows at 318. Both switch off at 686. All 155 stationary and 60 walking pairs met those timing checks, including the older captures with known gain differences. Run `python tools/test_compare_tv_programmes.py` to check single-update regressions and invalid source values without captures.
+
+## Two uninterrupted turns
+
+Use `python tools/compare_tv_programmes.py --turns A B C D` with the four private trace directories. Repeat the programme 7 schedule from R1378, with A/B indoors and C/D outdoors. Use the R1378 fields, horizontal stick magnitude 100, and the ordinary approach for power-off at 645 and pickup at 740. Both turns happen before the return at 645. No heading or position reset occurs between turns.
+
+- R1779 uses the original Display location. At 380 move to X 256 Z 310 facing east indoors, or add (1056, 608) in town. Hold east 385–396, west 397–424 and east 425–452.
+- R1783 uses X 240 Z 335 facing north for Display and both switch requests. Add (1024, 608) in town. Walk directly from the switch without repositioning. Hold east 385–400, west 401–430 and east 431–454.
+
+Both routes passed on all 20 models. Compare player X/Z, clip and source volume throughout updates 365–679. Require two stereo reversals and compare gain, pan and distance separately during abrupt position changes. The maximum errors below exclude those short reset intervals.
+
+| Run | Position | Distance | Gain | Pan |
+|---|---:|---:|---:|---:|
+| R1779 | 0.000489 | 0.000412 | 0.00000144 | 0.00000233 |
+| R1783 | 0.000733 | 0.000641 | 0.00000227 | 0.00000349 |
+
+The scripted jump in R1779 produced different listener distances on updates 381–386. Returning to the TV in both routes also produced differences within 646–652. The largest distance difference was 18.079 units, with a maximum pan difference of 0.04762. Changes in this test are immediate writes during input. Check the timing of actual gameplay repositioning before changing the shared listener.
+
+Earlier attempts show why the route matters. R1778 turned into the southern room limit. R1780 tried to switch on from behind and never started the first programme in either scene. R1781 reached X 322.72 where the indoor listener stopped following the player exactly. Two models also had divergent player paths. R1782 reached the opposite camera limit, and the indoor 2C1D trial stayed on clip 28 through pickup. The cause of that interruption is unknown. These attempts are excluded from the 40 paired results.

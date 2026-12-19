@@ -23,6 +23,9 @@ class Television(unittest.TestCase):
         self.assertEqual(list(walking_pair(rows, 0x2a5f, 11)[0]), [256, 288, .5, 1, 0, 32])
         with self.assertRaisesRegex(ValueError, 'unexpected cues'):
             verify(rows, 0x2a5f, 11)
+        rows[405][7] = 0x7fc00000
+        with self.assertRaisesRegex(ValueError, 'non-finite position'):
+            walking_pair(rows, 0x2a5f, 11)
 
     def test_single_update_regressions(self):
         for tick, column, bad in [(138, 2, 0x2a5f), (761, 2, 0x7ffe), (316, 6, 0),

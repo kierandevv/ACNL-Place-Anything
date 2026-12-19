@@ -49,7 +49,41 @@ def programme_audio(directory, pair, run, index):
 def walking_pair(rows, item, programme):
     levels = verify(rows, item, programme, walking=True)
     positions = np.array([r[7:9] for r in rows[365:680]], dtype='<u4').view('<f4')
+    if not np.isfinite(positions).all():
+        raise ValueError(f'{item:04X} non-finite position')
     return np.column_stack((positions, levels))
+
+
+def turns(profiles, items, run):
+    logs = [read(folder/f'Pa{run}.bin', 10*TRIAL) for folder in profiles]
+    peak = np.zeros(6)
+    transient = np.zeros(6)
+    for j, item in enumerate(items):
+        i, col = divmod(j, 2)
+        trials = [logs[k][i*TRIAL:(i+1)*TRIAL] for k in (col, col+2)]
+        room, town = [walking_pair(trial, item, 7) for trial in trials]
+        if any(a[4] != b[4] for a, b in zip(trials[0][365:680], trials[1][365:680])):
+            raise ValueError(f'{item:04X} player clip mismatch')
+        town[:, :2] -= (1056 if run == 1779 else 1024, 608)
+        times = np.arange(365, 680)
+        reset = (times >= 646) & (times <= 652)
+        if run == 1779:
+            reset |= (times >= 381) & (times <= 386)
+        for route in (room, town):
+            pivots = np.array([402, 429, 460] if run == 1779 else [405, 435, 464]) - 365
+            east, west, end = route[pivots]
+            if not (east[0] > west[0]+60 and end[0] > west[0]+60 and
+                    east[4] < 0 < west[4] and end[4] < 0):
+                raise ValueError(f'{item:04X} missing turn or stereo reversal')
+        delta = np.abs(room-town)
+        if (delta[:, :2] > .001).any() or (delta[:, 2] > 0).any():
+            raise ValueError(f'{item:04X} position or source volume mismatch')
+        if (delta[~reset] > .001).any():
+            raise ValueError(f'{item:04X} movement or sound mismatch')
+        peak = np.maximum(peak, delta[~reset].max(axis=0))
+        transient = np.maximum(transient, delta[reset].max(axis=0))
+    print(f'R{run} {len(items)} pairs, max X/Z and source errors {peak}, '
+          f'scripted reset errors {transient}')
 
 
 def walking(profiles, items, depth):
@@ -91,15 +125,20 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--walk', action='store_true', help='R1378 and R1381 U V Y Z horizontal walks')
     mode.add_argument('--depth', action='store_true', help='R1380 A B C D depth walks')
+    mode.add_argument('--turns', action='store_true', help='A B C D uninterrupted reversals')
     parser.add_argument('--audio', type=Path, help='PCM captures for R1289–90 and R1309–10')
     args = parser.parse_args()
     with (ROOT/'docs/receivers.csv').open() as source:
         items = [int(row['item'], 16) for row in csv.DictReader(source) if row['kind'] == '41']
     if len(items) != 20:
         raise ValueError('Expected 20 TV models')
-    if args.walk or args.depth:
+    if args.walk or args.depth or args.turns:
         if args.audio:
             parser.error('--audio requires stationary traces')
+        if args.turns:
+            for run in (1779, 1783):
+                turns(args.profiles, items, run)
+            return
         return walking(args.profiles, items, args.depth)
     for run, programme in ((1299, 10), (1300, 11), (1302, 10), (1303, 11), (1305, 10), (1306, 11),
                            (1309, 11), (1310, 10)):
