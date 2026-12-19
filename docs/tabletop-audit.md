@@ -35,6 +35,18 @@ R1115–1119 covered all 194 support candidates with an oil lamp, including low 
 
 The 442 upper items on one table and one lamp on 194 supports cover two dimensions separately. They do not prove every combination works.
 
+## Ayers Rock on every four-cell support
+
+R2048–50 compared the only four-cell tabletop item (2E71) with all 35 two-by-two support candidates on EUR Welcome amiibo in Azahar. All 35 combinations passed. The rock stayed centred at the indoor height on all 11 observed surfaces (16–30 world units above the support origin). Player facing and pickup clips matched. Y returned the rock at update 714 with clip 166 and the support at 841 with clip 37. Each actor stayed in phase 6 for seven updates, disappearing at 721 and 848 respectively. These checks measure actor position and phase, not rendered scale or every rotation.
+
+Use `python tools/compare_four_cell.py local` with the private catalog CSV and captures. Start from the R2006 copies with outdoor restoration suppressed in the driver. Pair A/B, C/D, U/V and Y/Z, room first. Take the supports in catalog order, append 29F0 once, and distribute round-robin. Each trial takes 940 updates. Stand north-facing at (240,399) or (1296,1007). Use pocket 12 with the R1092 controls at 0 and 260, first the support and then the rock. Press Y for four updates at 710 and 840. Free pocket 12 in memory at 800. Do not save.
+
+Record 16 little-endian words per update. Use support ID, running sample, pocket, input, player clip, both actor phases (999 if absent), both actor pointers, support XYZ, upper XYZ and player yaw. Positions are float bits.
+
+- R2048 provided 36 indoor references and 36 outdoor trials. Profile D placed the support one column west of the other towns, and the pickup turn was mirrored. The first outdoor recorder stopped tracking the actor at transfer. Use those traces only for placement, transfer, player motion and facing.
+- R2049 repeated the outdoor sequence and followed the retiring actor while it owned its native slot. Move D to X 1264 for the same relative approach as indoors. In trial 7 on D, Display refused support 2E84 and kept it in pockets. The driver then substituted the rock. It landed directly on the ground and returned at 711 with clip 37. Check that refusal separately. The trace did not identify what blocked the tile.
+- R2050 repeated 2E84 on B, D, V and Z. All four paired against the original indoor reference, including D at X 1264. Across all 16 disposable boots, the saved pocket and dresser bytes and resident layout files stayed unchanged.
+
 ## Which object gets A?
 
 R1120 reproduced an outdoor targeting bug. Put an oil lamp on the ranch dresser, safe, minifridge or kiddie stereo. Facing the front, the room opened storage or the music panel. Outside, the lamp switched off. R1121 showed that from the back the lamp did switch indoors on the ranch dresser, safe and stereo. The minifridge absorbed the rear tap without opening.

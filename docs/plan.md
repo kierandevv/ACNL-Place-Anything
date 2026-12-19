@@ -565,6 +565,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Save four tabletop effects on one table alongside a faucet, verify all six records after cold boot and relight just the candle.
 - [x] Compare the campfire, fireplace and candle indoors. Keep the two fires on the shared class 2 switch.
 - [x] Compare [moved lamp and spray effects](timing.md#moving-effects-in-daylight-and-at-night) and loop timing indoors and outside by day and night. Track the one-sample snow stop difference.
+- [x] Compare [Ayers Rock on all 35 four-cell supports](tabletop-audit.md#ayers-rock-on-every-four-cell-support) through both pickups at 11 heights.
 - [x] Test all 20 two-cell items and Ayers Rock on one table. Fix the stale count after pickup and verify five repeated placements beside a TV.
 - [x] Match [tabletop slide timing](cold-table.md#push-and-pull-timing) to indoor TV travel. Repeat on two rotated 32-piece saves, reload, switch and pick up.
 - [x] [Exercise all 442 upper items](tabletop-audit.md) on a ranch table in the room and town. Fix the contact reach and motor start frame. Recheck menu items and music players separately.
