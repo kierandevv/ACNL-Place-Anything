@@ -6,7 +6,24 @@ R2485–87 used a fireplace (2C44) and a tabletop merry-go-round (2B3C) in EUR W
 
 Run `python tools/compare_turn_loops.py local` on the private stereo captures. R2485 retained both loops and the quarter-turn cue. R2486 and R2487 isolated the fireplace and toy respectively. Align each solo once before the first turn and subtract both at unchanged volume. All eight 18-second windows contained only two residual bursts, each 14,206–14,208 frames long. First-difference correlation with the R2480 A turn rounded to 1.00000 for all 16. This checks the filtered mix through both turns. It does not measure masking by town ambience.
 
-On upper pickup the toy handle was last present at update 1263 indoors and 1264 outdoors. Both began shrinking at 1264. The fireplace handle lasted through 1420 in both scenes. The turn windows exclude pickup. Check audible decay separately before changing playback.
+On upper pickup the toy handle was last present at update 1263 indoors and 1264 outdoors. Both began shrinking at 1264. The fireplace handle lasted through 1420 in both scenes. The turn windows exclude pickup. The following runs isolate the audible difference.
+
+## Tabletop motor pickup
+
+R2488 recorded the toy with the shrink cue. R2489 isolated the shrink cue and R2491 delayed pickup by 60 updates to obtain uninterrupted toy playback. Subtract the aligned shrink cue and find the first stereo frame differing by more than one signed sample unit from the control. Negative offsets mean the motor started fading before the first nonzero shrink sample.
+
+| Pair | House | Town before | Town after R2492 |
+|---|---:|---:|---:|
+| AC | -110 | 953 | -143 |
+| BD | -143 | 953 | -115 |
+| UY | -143 | 946 | -150 |
+| VZ | -143 | 953 | -165 |
+
+At 32,728 Hz the former delay was 32.5–33.5 ms. The corrected offsets are within 1.1 ms of the corresponding house trials. Run `python tools/compare_pickup_fade.py local` on the private captures. The comparison allows 5 ms of variation.
+
+The support refreshed its child loop immediately before the transfer. R2490 traced this at animation frame 4. The loop hook now checks the same pickup decision as the transfer, verifies the sound owner and checks for pocket space before skipping that refresh. Only the transfer advances the pickup counter and changes ownership.
+
+R2492 C/D/Y/Z returned the toy at update 1264 with seven shrink updates. In A/B/U/V the diagnostic filled pockets at 1262. The motor stayed active continuously from 444 through 1423. Seconds 25–29 of motor playback matched uninterrupted stereo sample for sample. After freeing one pocket at 1380 the second Y returned the toy at 1424. These are EUR WA Azahar tests of a merry-go-round on a fireplace. Console listening remains open.
 
 ## Quarter turns
 

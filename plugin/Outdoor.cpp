@@ -1877,8 +1877,26 @@ bool redundantLoop(u32 obj,u32 id) {
     }
     return false;
 }
+outdoor::Cue pickupDecision(const PickupCue& cue) {
+    const auto player=cue.player;
+    if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
+        readyActor(cue.index)!=cue.actor || layout.key!=resident(storage()))
+        return outdoor::Cue::cancel;
+    // Action 196 is shared by all StartAnimation requests. Check the actual clip.
+    return outdoor::pickupStep(cue.frames+1,
+        *reinterpret_cast<const u8*>(player+0x1A9),
+        *reinterpret_cast<const u16*>(player+0x8CA),
+        *reinterpret_cast<const u32*>(player+0x153C),cue.expected);
+}
+
 Hook loopHook;
 u32 holdLoop(u32 obj,u32 id) {
+    // A support updates its child just before finishPickup. Avoid renewing
+    // the child's motor on the transfer tick. Keep playing on failed pickup.
+    if (pickupCue.actor && pickupCue.expected!=outdoor::Motion::pickup &&
+        !outdoor::lowMount(pickupCue.expected) && pickupDecision(pickupCue)==outdoor::Cue::take &&
+        *reinterpret_cast<const u32*>(pickupCue.actor+0x300)+8==obj &&
+        loans[pickupCue.index].checkReturn(storage())==outdoor::Return::ok) return 0;
     if (redundantLoop(obj,id)) return 0;
     return reinterpret_cast<u32(*)(u32,u32)>(gameSite(0x820658))(obj,id);
 }
@@ -3948,18 +3966,9 @@ void finishPickup() {
     const auto player=pickupCue.player;
     const auto i=pickupCue.index;
     const auto actor=pickupCue.actor;
-    if (!inTown() || player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
-        readyActor(i)!=actor || layout.key!=resident(storage())) {
-        pickupCue=PickupCue{};
-        return;
-    }
-    // Action 196 is shared by every StartAnimation request. Check the
-    // actual clip and its frame so a replacement action cannot take an item.
     const auto expected=pickupCue.expected;
-    const auto cue=outdoor::pickupStep(++pickupCue.frames,
-        *reinterpret_cast<const u8*>(player+0x1A9),
-        *reinterpret_cast<const u16*>(player+0x8CA),
-        *reinterpret_cast<const u32*>(player+0x153C),expected);
+    const auto cue=pickupDecision(pickupCue);
+    ++pickupCue.frames;
     if (cue==outdoor::Cue::wait) return;
     pickupCue=PickupCue{};
     if (cue!=outdoor::Cue::take) return;
