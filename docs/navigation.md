@@ -86,6 +86,23 @@ Only count an active walk with an updated target and at least one unit of net mo
 
 Use the [seat trace checker](floor-sweep.md#villagers-in-the-way) with the same profile order. In these two runs word 5 is the landing reservation width, 6 counts redirected goals, 7 and 10 are villager X and Z as float bits and 8 identifies the villager. The earlier 76 house and town pairs are historical controls. These tests do not establish behaviour for scripted movement or another resident sharing a seat.
 
+### Forced crossings during stand-up
+
+A reservation steers ordinary walks. An actor moved directly onto the landing can still push the player once they are standing. The same push occurs when the crossing starts later during idle. Keep native player collision enabled. These tests impose villager coordinates in a private driver. They do not show that a normal event script follows this path.
+
+Repeat R2008 with its two adjacent seats, but omit the retry at +315. Use the four R2008 starting saves and command values 1–4. Move a listed walker along Z 1008, west in profiles 0 and 2 and east in 1 and 3. From +200 clamp the signed X offset to ±48, moving two units per update to cross the landing centre at the first idle sample (+249 on the chair, +266 on the stool). Move the actor clear to Z 1104 at +305. For early release, stop writing coordinates until that last reposition. R2046 delays the entire villager window by 48 updates.
+
+| Run | Last controlled approach | Valid visits | Final displacement on the largest axis |
+|---|---|---:|---:|
+| R2043 | Through the player and past the landing | 8 | 6.365–79.761 |
+| R2044 and R2047 even profiles | Two units from centre, one update before idle | 10 | 2.868–61.350 |
+| R2045 and R2047 odd profiles | One tile from centre, 16 updates before idle | 8 | 0.000 |
+| R2046 | Through the already idle player | 8 | 70.515–79.787 |
+
+Use `python tools/compare_seat_crossings.py local` with the R2008 trace format. R2044 profile 0 and R2047 profile 3 had no walker in the window. R2045 profile 1 refused the first Display and kept the stool. Exclude those six visits. R2047 repeated the two missing seat orders successfully in profiles 0 and 1.
+
+Across 34 valid visits, pocket, input, player clip, action and yaw matched R2006 indoors from +90 through +319. Position matched within 0.001 units through the first idle sample. Measure final displacement at +419 relative to that indoor landing, after offset correction. The reservation survived the stand and released one update after leaving the tile in all 15 displaced exits that crossed a tile boundary. Both seats could be picked up after repositioning. A forced overlap can still displace an idle player by more than two tiles. A natural event that moves a villager through the player needs its own reproduction before changing collision or restricting player control.
+
 ## Crossing during bed exits, throws and pushes
 
 The following EUR Welcome amiibo 1.5 Azahar trials use eight muted, disposable profiles. Place one live villager beside the target at the start of each test window and supply a temporary goal on the opposite side during ordinary walk updates. Leave the native movement, collision and animation enabled. Count a moving case only when the walk hook ran and the actor moved at least one unit during the measured interval. A crossing after release requires positions beyond both edges and a sample within three units of the centre.

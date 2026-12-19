@@ -304,7 +304,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Fix [missed recovery on immediate resident reload](recovery.md#reopening-the-same-resident-after-a-write-failure). Verify direct recovery, normal publication, an intervening mayor save and a second save after two simulated write failures.
 - [x] [Retry a failed journal before switching residents](recovery.md#switching-residents-after-both-writes-fail). Verify refusal on changed player checksums and altered layouts, cold starts, full pockets and recovery of the remaining seat with room in pockets.
 - [x] [Save the last pickup](recovery.md#saving-the-last-pickup) and verify empty layouts on cold boot with intact, missing and truncated files or only the journal.
-- [ ] Check scripted movement during stand-up and repeat on naturally created residents and physical hardware.
+- [x] Compare [forced villager crossings](navigation.md#forced-crossings-during-stand-up) during stand-up and idle. Check landing release and pickup in both seat orders.
+- [ ] Check natural event scripts during stand-up and repeat on naturally created residents and physical hardware. Forced overlap displaced the idle player in Azahar.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [x] Protect [observed entrances](engine.md#r169193--protected-entrances) and verify Re-Tail, town hall, station and home round trips.
