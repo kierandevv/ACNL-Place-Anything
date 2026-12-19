@@ -70,6 +70,13 @@ struct Drag {
     bool active() const { return tick!=0; }
     bool moving() const { return tick>windupFrames; }
     bool finished() const { return tick>windupFrames+slideFrames; }
+    // The clip's signed local Z is forward on push and backward on pull.
+    // Retreat points from the furniture to the player.
+    void followStep(float* listener,const Retreat& step,float offset) const {
+        if (!(offset>=-32.f && offset<=32.f)) return;
+        listener[0]-=step.dx*offset;
+        listener[2]-=step.dz*offset;
+    }
     Motion clip(bool tabletop=false) const {
         if (moving() && tabletop) return Motion::hold;
         if (moving()) return pull ? Motion::pull : Motion::push;

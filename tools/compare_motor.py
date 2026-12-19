@@ -154,6 +154,64 @@ def isolated(root):
                   f'exact {errors.count(0)}/5, largest relative error {max(errors):.4f}')
 
 
+def check_step(house, town, sideways, indoor_control=False):
+    # Collision position, furniture position, projected axis, distance
+    # gain, source level, mixer level and pan. No timing realignment.
+    offset = 0 if indoor_control else (1056 if sideways else 608)
+    delta = np.abs(town-house-np.array([offset]*2 + [0]*5))
+    limits = [.001, .001, .003, .00001, .00001, .00001, .00002]
+    if not np.all(delta <= limits):
+        raise ValueError(f'Drag projection or mixer mismatch {delta.max(axis=0)}')
+    for field in (0, 1):
+        if abs(abs(house[-1, field]-house[0, field])-32) > .001:
+            raise ValueError('Incomplete player or furniture step')
+    return delta.max(axis=0)
+
+
+def movement(root, run, sideways, indoor_control=False):
+    ticks = [354, 504, 954, 1104, 1254]
+    outliers = set()
+    for pair in ('AC', 'BD'):
+        traces, sounds, clocks = [], [], []
+        for lab in pair:
+            rows = np.asarray(read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin',
+                                   1480), dtype='<u4')
+            if [t for t, cue in starts(rows) if cue == MOTOR] != ticks:
+                raise ValueError('Wrong movement sequence')
+            clocks.append(np.array([time_sample(row) for row in rows.tolist()]))
+            traces.append(rows.view('<f4')[:, [2, 9, 10, 12, 13, 14, 15]].astype(float))
+            audio = pcm(root/f'mow{run}{lab}.pcm')
+            sounds.append([audio[s] for s in isolated_ranges(audio, 5)])
+        peaks, levels = [], []
+        for i, t in enumerate(ticks):
+            peaks.append(check_step(*(a[t:t+40] for a in traces), sideways, indoor_control))
+            elapsed = [c[t:t+26]-c[t] for c in clocks]
+            drift = np.max(abs(elapsed[0]-elapsed[1]))
+            if run in (1747, 1748) and any(np.max(abs(np.diff(s)-.033426)) > .001
+                                           for s in elapsed):
+                raise ValueError('Unexpected gap in buffered movement control')
+            a, b = (s[i] for s in sounds)
+            if len(a) != 61365+int(sideways) or b.shape != a.shape:
+                raise ValueError('Incomplete motor decay')
+            diff = np.abs(a.astype(float)-b)
+            if not sideways and diff.any():
+                raise ValueError('North/south motor no longer sample-identical')
+            rms = np.sqrt(np.mean(diff**2))
+            levels.append((diff.max(), rms, drift*1000))
+            if diff.max() > 50 or rms > 2:
+                if drift < .01:
+                    raise ValueError(f'Excessive stereo difference {run}{pair} at {t}: {levels[-1]}')
+                outliers.add((pair, t))
+                print(f'R{run} {pair} at {t} exceeds audio limits, {drift*1000:.2f} ms clock divergence')
+        print(f'R{run} {pair} peak coordinate, level and pan errors {np.max(peaks, axis=0)}')
+        print('Worst peak, RMS, timing drift (ms)', np.max(levels, axis=0))
+    # Preserve the original failed stress capture. The independent buffered
+    # controls must meet the same audio bounds without any outliers.
+    expected = {('AC', 354), ('BD', 354), ('BD', 954)} if run == 1746 else set()
+    if outliers != expected:
+        raise ValueError(f'Unexpected movement audio outliers {outliers}')
+
+
 def baseline(root):
     trials = []
     ticks = [354, 504, 954, 1104, 1254]
@@ -251,6 +309,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     root = parser.parse_args().root
+    movement(root, 1745, False)
+    movement(root, 1746, True)
+    movement(root, 1747, True)
+    movement(root, 1748, True, indoor_control=True)
     isolated(root)
     baseline(root)
     clean = np.vstack([compare(root, trial) for trial in (1723, 1724)])

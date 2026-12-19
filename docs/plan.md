@@ -172,7 +172,8 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [x] Compare [26 outdoor mower recordings](engine.md#r172324--mower-motor-decay) against indoor playback through the late sound windows.
 - [x] Reproduce [28-update motor handles with recorded output](engine.md#r172527--elapsed-motor-time) under controlled delays and isolate the background at R1724 D update 1104.
 - [x] Recheck the six ambiguous indoor motor tails with [isolated controls](engine.md#r173233--isolated-mower-decay).
-- [ ] Compare the level difference during northward pushes. Check any natural recurrence of the short handle with timestamps.
+- [x] Fix the [listener position during pushes and pulls](engine.md#r174148--listener-motion-while-moving-furniture) and compare all four directions with isolated audio.
+- [ ] Check any natural recurrence of the short handle with timestamps and repeat lateral movement under load on hardware.
 - [ ] Confirm the motor and reversed wheel motion on the original European cartridge. Check short sound tails on the console speakers.
 - [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
 - [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.

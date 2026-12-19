@@ -6,10 +6,23 @@ try:
 except ImportError:
     raise unittest.SkipTest('PCM checks require NumPy')
 
-from compare_motor import MOTOR, isolated_error, locate, measure, time_handles, windows
+from compare_motor import MOTOR, check_step, isolated_error, locate, measure, time_handles, windows
 
 
 class MotorTests(unittest.TestCase):
+    def test_listener_follows_step(self):
+        house = np.array([[399, 368, 28.46, 1, 1, 1, 0],
+                          [399, 336, 28.46, 1, 1, 1, 0],
+                          [367, 336, 28.46, 1, 1, 1, 0]])
+        town = house.copy()
+        town[:, :2] += 608
+        check_step(house, town, False)
+        town[1, 2] = 46.81
+        with self.assertRaises(ValueError):
+            check_step(house, town, False)
+        with self.assertRaises(ValueError):
+            check_step(house[:2], house[:2]+[608,608,0,0,0,0,0], False)
+
     def test_isolated_decay(self):
         ref = np.ones((61365, 2), dtype=np.int16)
         ref[:39000] = 12000

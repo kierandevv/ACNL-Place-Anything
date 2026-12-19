@@ -1437,3 +1437,24 @@ Use the [private solo filter](stereo-mix.md#isolated-phonograph-release) for cue
 All 40 isolated sounds lasted 61,365 stereo frames at 32,728 Hz (1.875 s), including the quiet decay after the handle disappeared. This includes outdoor handles lasting 26 and 28 updates. All 20 indoor controls matched sample for sample, including repeats of the six previously ambiguous cases. The original mixed recordings remain ambiguous.
 
 Fourteen outdoor sounds matched exactly. In both C runs the three northward pushes at 354, 954 and 1254 differed. The largest absolute difference was 95 signed 16-bit units and the largest relative error in any measured window was 2.81%. A short handle did not truncate the motor in these tests. Keep the native sound lifetime. The directional level difference merits its own position comparison. No filter or artificial delay is part of the normal plugin.
+
+## R1741–48 · Listener motion while moving furniture
+
+R1741 captured the collision origin, mower position, relative sound position, source gain and mixer parameters. On the northward push the mower moved 32 units before the collision origin changed in **both** scenes. In town the projected depth climbed from 28.46 to 46.81. Gain dropped from 1 to 0.97651. The house used an intermediate listening position. Both actors stayed at the same height on the test floor.
+
+R1742 read the local forward displacement in the player model's root transform, the same transform cleared by the end of the move at 0x1AC034. The previous sample's displacement accounted for the difference in projected depth. The forward step had a different curve from the backward step. The player stays at the starting tile for collision until the last frame.
+
+R1743 and R1744 tested the correction. During floor travel only, project the current root Z along the grip direction once per player update. Use the signed distance already in the animation. Stop at handoff and ignore invalid distances beyond one tile. Do this after the landing check so NPC navigation still uses the actual player position. Leave independent tabletop slides stationary. This uses the existing listener with no new per-item allocation or extra work per sound.
+
+R1745 and R1746 repeat the check with the integrated code. Use R1732 timing for five starts per profile. A and B are indoors, C and D outdoors. R1745 uses the original north and south approaches. For R1746, face west during Display from X 271 (town 1327) and approach from 31 units east or west. Rotate twice between the second and third moves. The 16 trace words hold item, update, player axis, player height, actor height, tick high, two cues, tick low, actor axis, projected axis, sound height, distance gain, source gain, mixer gain and pan. Record Z and projected depth for R1745, X and lateral projection for R1746. Run `python tools/compare_motor.py local` with the earlier private captures.
+
+In R1745 all ten indoor/outdoor pairs matched sample for sample, including the three northward pushes. R1746 had three east/west pairs over the comparison limits (peak 50 or RMS 2 in signed 16-bit units). AC and BD at 354 and BD at 954 had relative clock divergences of 45.10, 83.11 and 10.11 ms. Each largest divergence occurred six updates into travel after a trace write. The worst peak was 124 and RMS was 7.14. This run includes deliberate main-thread sleeps as well. The comparison reports those exceptions and checks the exact set.
+
+R1747 removed artificial sleeps and buffered all 1480 rows until the end. R1748 repeated that control indoors on all four profiles. The enlarged buffer crossed a plugin size warning threshold in these two private labs only. Neither the normal nor Hardware32 build includes it.
+
+| Five east/west moves per profile | Paired moves | Max absolute difference | Max RMS difference |
+| --- | ---: | ---: | ---: |
+| R1747 house vs town | 10 | 38 | 1.149 |
+| R1748 house vs house | 10 | 38 | 1.203 |
+
+Every R1747 pair had equal mixer gain and the largest absolute pan difference was 0.00001163. All 20 buffered pairs passed the same peak and RMS limits. This puts the remaining east/west variation within the observed indoor repeat range. The traces do not establish sample identity for lateral motion or eliminate timing sensitivity under stalls. Check sustained movement and real speaker balance on hardware.

@@ -6,6 +6,18 @@
 
 using namespace outdoor;
 int main() {
+    for (int sign : {-1,1}) for (bool eastWest : {false,true}) {
+        Retreat step{};
+        assert(step.start(32,32,32+(eastWest ? sign : 0),32+(eastWest ? 0 : sign)));
+        Drag drag{windupFrames+3,false,0,0};
+        float ear[]={100,112,200};
+        drag.followStep(ear,step,13.5f);
+        assert(ear[0]==100-step.dx*13.5f && ear[2]==200-step.dz*13.5f);
+        drag.followStep(ear,step,-13.5f);
+        drag.followStep(ear,step,NAN);
+        drag.followStep(ear,step,33);
+        assert(ear[0]==100 && ear[1]==112 && ear[2]==200);
+    }
     ReachOrder<180> order{};
     static_assert(sizeof(order)==360,"two bytes per record");
     struct Cell { uint8_t x,z; } places[180]{};

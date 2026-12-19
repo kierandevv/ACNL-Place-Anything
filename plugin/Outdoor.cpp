@@ -920,6 +920,9 @@ bool profile() {
         guard(0x611E78,0xE59F0138) &&
         guard(0x6823F8,0xEB002C8B) && guard(0x68D62C,0xE92D43F0) &&
         guard(0x1AC034,0xE2800F6D) && guard(0x1AC044,0xEB0D02FD) &&
+        guard(0x1AC03C,0xE2800078) && guard(0x1AC048,0xE5900220) &&
+        guard(0x1AC050,0xE591100C) && guard(0x1AC058,0xE5900004) &&
+        guard(0x4ECC40,0xE92D4070) && guard(0x4ECC48,0xE5904004) &&
         guard(0x1AC060,0xED800A03) && guard(0x1AC068,0xED800A0B) &&
         guard(0x677D88,0xE92D47F0) &&
         guard(0x677DC0,0xE1E090BE) &&
@@ -3050,6 +3053,20 @@ void turnCompasses() {
     }
 }
 
+// Follow the same root transform cleared by 0x1AC034 on arrival. The
+// collision origin stays at the start of the step until that handoff.
+void followDragAudio(u32 player) {
+    const u32 model=reinterpret_cast<u32(*)(u32)>(0x4ECC40)(player+0x22C);
+    if (!model) return;
+    const u32 skeleton=*reinterpret_cast<const u32*>(model+0x220);
+    if (!skeleton) return;
+    const auto getTransforms=reinterpret_cast<u32(*)(u32)>((*reinterpret_cast<u32**>(skeleton))[3]);
+    const u32 transforms=getTransforms(skeleton);
+    if (!transforms) return;
+    const u32 root=*reinterpret_cast<const u32*>(transforms+4);
+    if (root) grip.drag.followStep(listener,grip.retreat,*reinterpret_cast<const float*>(root+0x2C));
+}
+
 void restoreVillage(u32 player,bool entering=false);
 bool input(u32 player) {
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
@@ -3089,6 +3106,8 @@ bool input(u32 player) {
         landing={};
         ++walkRevision;
     }
+    if (listenerReady && grip.player==player && !grip.upper && grip.drag.moving())
+        followDragAudio(player);
     if (ok && player && (progress.load()&15)==15) {
         entryFade=false;
         if (!loading) reconcile(player);
