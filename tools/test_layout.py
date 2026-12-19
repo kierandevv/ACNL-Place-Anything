@@ -3,7 +3,7 @@ import struct
 import unittest
 
 from check_recovery import crc32c
-from check_layout import check_buildings, check_town, decode, pending_candidate, fingerprint, supports
+from check_layout import check_buildings, check_town, decode, pending_candidate, fingerprint, resident_key, supports
 
 
 def make(version=3, index=23, flags=2, pocket=14):
@@ -15,6 +15,25 @@ def make(version=3, index=23, flags=2, pocket=14):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_resident_keys(self):
+        data = bytearray(0x89b00)
+        for player in range(1, 5):
+            base = 0x5646 + (player-1)*0xa480
+            data[base+42] = 10  # Unused slots can still have nonzero metadata.
+            with self.assertRaises(ValueError):
+                resident_key(data, player)
+            data[base+1] = player
+            with self.assertRaises(ValueError):
+                resident_key(data, player)
+            data[base+23] = 1
+            self.assertEqual(resident_key(data, player), fingerprint(data[base:base+44]))
+        self.assertEqual(len({resident_key(data, n) for n in range(1, 5)}), 4)
+        for invalid in (0, 5):
+            with self.assertRaises(ValueError):
+                resident_key(data, invalid)
+        with self.assertRaises(ValueError):
+            resident_key(data[:base+43], 4)
+
     def test_music_boxes(self):
         for item, flags in ((0x21e4, 2), (0x223e, 2), (0x21e3, 2), (0x223f, 2),
                             (0x21e4, 4), (0x223e, 16)):

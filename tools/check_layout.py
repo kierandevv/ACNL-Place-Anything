@@ -98,8 +98,23 @@ def check_town(data):
     return state, kind & 255, x, z
 
 
+def resident_key(data, player):
+    """Mirror outdoor::residentKey for one numbered EUR WA player record."""
+    if player not in range(1, 5):
+        raise ValueError("Expected a resident slot from 1 to 4")
+    start = 0x5646 + (player - 1) * 0xa480
+    identity = data[start:start+44]
+    if len(identity) != 44 or not any(identity[:2]) or not any(identity[22:24]):
+        raise ValueError(f"Player {player} has no valid resident or town ID")
+    key = fingerprint(identity)
+    if not key:
+        raise ValueError(f"Player {player} has a reserved layout key")
+    return key
+
+
 def audit(garden, directory, player, expected=None, buildings=False):
     data = garden.read_bytes()
+    key = resident_key(data, player)
     dresser = inventories(data)[f"Player {player} dresser"]
     if buildings:
         check_buildings(data)
@@ -108,8 +123,6 @@ def audit(garden, directory, player, expected=None, buildings=False):
         if project:
             state, kind, x, z = project
             print(f"Public works record {kind:02X} at ({x}, {z}), state {state}")
-    start = 0x5646 + (player - 1) * 0xa480
-    key = fingerprint(data[start:start + 44])
     candidates = []
     for slot in range(2):
         path = directory / f"Outdoor-{key:08X}-{slot}.bin"

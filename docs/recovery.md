@@ -21,6 +21,22 @@ python tools/check_layout.py path/to/garden_plus.dat path/to/Vapecord --player 1
 
 For a known layout add `--expect-count 32` to require that many saved records. This count includes blocked and distant furniture. The tool never writes a repair. It reports the staged generation when a newer valid pending file matches the save. A garden backup made after a failed restart can already have different player checksums.
 
+## Switching residents
+
+Each resident sees their own outdoor layout. Keep the companion files for all residents with the same town backup. Select the resident's save slot with `--player 1` through `--player 4` when checking a backup. The reader now rejects an empty resident or town ID before looking for files, even when the slot contains nonzero metadata. This follows the plugin's 44-byte identity check.
+
+### Two-resident Azahar verification
+
+R2014–19 used private EUR Welcome amiibo copies. The original test town had one active resident. The synthetic second slot used a distinct player ID and name in the same town, an empty dresser and a second house. The first fixture lacked the house and the second resident stayed in action 70. Discard that setup and the early menu input that selected the mayor. R2019 verified the active key after selecting the second resident from the native menu. All eight [adjacent seat visits](navigation.md#turning-between-adjacent-seats) in B, D, V and Z matched the R2006 indoor references for action, clip and heading. Peak position error was below 0.000123 units.
+
+R2020 started four copies of the same two-resident fixture with the mayor's R1983 profile 0 layout, generation 12. As player two, display the stool and ranch chair in both orders and on both sides. Enter the centre seat, try the blocked side and exit south. Press START at 960 and confirm at 1068 and 1168. Only the last two slots in player two's dresser changed across the four residents' inventories. Both items were supplied through the test pocket in memory. The mayor's two layout files and journal stayed byte-identical.
+
+Each restart begins independently from the same R2020 snapshot. R2021 selects player two and R2022 the mayor. R2023 and R2024 make the same choices with only player two's regular slot omitted. The pending file remains in place. Move away at 450 and return at 800. Inspect samples 320, 740 and 1150.
+
+Across 16 fresh launches, player two loaded both seats in all eight starts, including four repairs that recreated the missing file byte for byte. In all eight mayor starts, the mayor loaded 32 records with 17 active actors at both nearby checkpoints in this configuration. Neither test chair appeared for the mayor. The four mayor starts with a pending repair left the second player's regular file absent and journal untouched.
+
+Run `python tools/compare_residents.py local` on the private captures. The two-resident seed is `second2019/garden_plus.dat`. R2019 uses the R2006 format plus a separate four-byte active key. R2020 uses 1,200 rows with the key and generation in words 0 and 7. The restart runs replace input and landing width with layout count and active mask. Verify native save counters, building and town checksums, all player CRCs, pocket and dresser bytes, the second player's journal stamp and the exact files present for each resident. This tests separate offline sessions. It does not establish simultaneous play, naturally created additional residents or physical hardware behavior.
+
 ## Write and load order
 
 - After the game serializes the player and before its commit request starts, a dirty outdoor layout is encoded at the next generation. The plugin writes and verifies a 1,828-byte pending file. Its first 1,816 bytes are the ordinary version 5 format. The trailer holds both stored player CRC32Cs and a 32-bit FNV-1a checksum of all preceding bytes. No fields are added to the native save. The existing I/O buffer is reused.

@@ -299,7 +299,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [villagers walking across the landing during stand-up](navigation.md#walking-across-a-seat-exit) and release after last pickup.
 - [x] [Protect occupied stools during turns](navigation.md#turning-between-adjacent-seats). Check adjacent seating in both orders with a villager on the landing, refusals, clear retries and pickup.
 - [x] Isolate the [R2004 west approach difference](navigation.md#west-approach-and-a-blocked-placement) without the seats. Compare 14 relocated visits and recover a blocked placement by picking up a flower.
-- [ ] Check scripted movement during stand-up and repeat adjacent seat tests with other residents.
+- [x] [Test a second resident](recovery.md#switching-residents) on a synthetic two-resident town. Compare eight seat visits, save two seats and verify per-resident isolation and pending recovery across 16 restarts.
+- [ ] Check scripted movement during stand-up and repeat on naturally created residents and physical hardware.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [x] Protect [observed entrances](engine.md#r169193--protected-entrances) and verify Re-Tail, town hall, station and home round trips.

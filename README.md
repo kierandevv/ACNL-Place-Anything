@@ -28,7 +28,7 @@ The optional [Hardware32 test](docs/hardware.md#experimental-32-piece-hardware-t
 
 ## Development status
 
-On EUR Welcome amiibo 1.5 in Azahar, each resident can now save **up to 180 outdoor pieces** and have **up to 24 active nearby**. Every piece, including each tabletop item, needs a regular dresser slot. If your dresser already holds 52 other items, that leaves space for 128 placements. Actual nearby capacity depends on the models and available memory. Test groups included 24 ordinary cushions, 17 mixed pieces and nine Alpine Dressers. Physical 3DS performance remains unverified.
+On EUR Welcome amiibo 1.5 in Azahar, each resident can now save **up to 180 outdoor pieces** and have **up to 24 active nearby**. Each resident sees their own furniture. [Keep every resident’s layout files together](docs/recovery.md#switching-residents) when backing up the town. Every piece, including each tabletop item, needs a regular dresser slot. If your dresser already holds 52 other items, that leaves space for 128 placements. Actual nearby capacity depends on the models and available memory. Test groups included 24 ordinary cushions, 17 mixed pieces and nine Alpine Dressers. Physical 3DS performance remains unverified.
 
 The loader prioritises nearby furniture around the player and camera and looks ahead while walking. It normally starts loading within ten tiles and unloads beyond thirteen. A crowded view can reach a limit sooner. To pick up a piece, face it and press **Y**. If memory is fragmented, leave the whole group by more than thirteen tiles, then return. A refused placement keeps the item in pockets.
 
