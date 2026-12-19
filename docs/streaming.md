@@ -24,6 +24,25 @@ Each controlled run reached all 80 endpoints in eight copies, saw all 48 models 
 
 Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsened the one-tile result with one pool. The extra rule allows an incoming piece ahead of the last short move to displace a piece five or six tiles away if the incoming piece is at least two tiles closer. A warp clears the direction. Normal eviction exclusions still protect occupied seats, held pieces and active music. R2281 reduced three-tile gaps by 77.7% against R2276 without increasing removals. These tests cover a straight corridor. Turns, physical frame delivery, render visibility and single-pool delays remain open.
 
+## Smaller secondary pool
+
+Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. When the stage has 392 to under 512 KiB contiguous, wait for a settled request with less than 96,000 aligned model bytes available. Allocate a 256 KiB child only if the stage can also cover 128 KiB of reserve and 8 KiB for overhead. Check the actual remaining opening before accepting it. Remember the size until teardown. Once allocated, use the existing full-pool routing policy for free banks. Never redirect a live bank. Larger stage openings retain the previous 376 and 396 KiB policies. The default single pool is unchanged.
+
+The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. Keep the later allocation to avoid reserving a second heap when every request still fits.
+
+R2358 and R2367 used a temporary 128 KiB native child heap in the stage after the primary moved into structure memory. This left a measured 416,928-byte opening. The driver released the temporary child at bank teardown. R2358 used the new selection logic. R2367 kept the old minimum opening of 512 KiB. The artificial allocation and simulated controls are absent from the packaged builds.
+
+| Policy at the same stage pressure | Exact stops / 80 | Model refusals | Gaps at 1 / 2 / 3 tiles | Minimum live | Minimum stage after allocation |
+|---|---:|---:|---:|---:|---:|
+| Previous minimum, R2367 | 79 | 1,309 | 1,832 / 3,432 / 15,491 | 6 | No allocation |
+| On-demand fallback, R2358 | 80 | 0 | 0 / 44 / 2,454 | 12 | 154,784 bytes |
+
+Both runs reached all 80 destinations. The old policy missed tabletop item 9 at U's fourth east stop. Each R2358 copy allocated the fallback once, with primary openings between 68,828 and 95,412 bytes. Gaps count missing matrix updates, not visible frames. A refusal counts each attempted admission, including retries.
+
+The [house test](fallback-house.csv) used the same pressure allocation with eight 32-piece saves. R2362 checked initial town entry and three house returns per copy. All 32 approaches had 32 ready actors, matching tabletop poses, links and power, with no model refusals or pressure evictions. D, U, Y and Z used the fallback on each approach. A, B, C and V never needed it. The smallest measured openings during the checked intervals were 151,712 stage bytes and 402,908 structure bytes. Tests compared inventories and layouts without saving. These emulated runs do not establish physical console headroom or cover every building allocation.
+
+Run `python tools/check_fallback_pool.py local` and repeat with `--house`. Walking word 60 bits 20 and 21 mark the allocated and selected secondary pool. Word 63 reports stage space. R2358 and R2367 use words 14–15 for temporary and secondary heap sizes. House traces follow the door approach format with word 61 holding stage space in bits 0–19, secondary KiB in 20–29 and the temporary allocation check in bit 31.
+
 ## Checking which pieces return
 
 Run `python tools/check_stream_order.py local` to reproduce the [order comparison](stream-order.csv) on the private R2302 walking fixtures. At each stop, check the two 32-bit words of the active record set and the set with at least 30 matrix updates. R2302 produced the same record sets across all eight copies, with mask `F0F0E739CFFF` in the east and `0F0F18C63335` in the west. These expectations are specific to this route. Check each active table's unparented marker, a shared link below 38 for its two children, distinct links across tables and the saved power of each child against byte +834. This checks consistency between siblings. The trace does not include the native table slot needed to independently verify link ownership.

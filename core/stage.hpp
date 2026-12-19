@@ -69,6 +69,7 @@ constexpr uint32_t bankStride=20, firstAllocator=0x24;
 // Optional second model heap for dense towns. The game
 // records ownership per bank, independently of the actor slot number.
 constexpr uint32_t secondaryBytes=396*1024, compactBytes=376*1024;
+constexpr uint32_t fallbackBytes=256*1024;
 constexpr uint32_t secondaryReserve=128*1024, poolAllowance=8*1024;
 constexpr uint32_t switchAt=144*1024, compactSwitch=136*1024;
 
@@ -77,12 +78,19 @@ constexpr uint32_t switchAt=144*1024, compactSwitch=136*1024;
 inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
     if (limit<=24 || limit>32) return 0;
     constexpr auto keep=secondaryReserve+poolAllowance;
-    if (primary==maxModels && stage<secondaryBytes+keep+(secondaryBytes-compactBytes))
-        return stage>=compactBytes+keep ? compactBytes : 0;
+    if (primary==maxModels && stage<secondaryBytes+keep+(secondaryBytes-compactBytes)) {
+        if (stage>=compactBytes+keep) return compactBytes;
+        // Only use the smaller fallback on the tested 32-slot configuration.
+        if (limit==32 && stage>=fallbackBytes+keep) return fallbackBytes;
+        return 0;
+    }
     return stage>=secondaryBytes+keep ? secondaryBytes : 0;
 }
 constexpr uint32_t switchThreshold(uint32_t bytes) {
     return bytes==compactBytes ? compactSwitch : switchAt;
+}
+constexpr uint32_t allocationThreshold(uint32_t bytes) {
+    return bytes==fallbackBytes ? modelBytes : switchThreshold(bytes);
 }
 
 // BankTable<FtrModelBank,50>::IsAllocated reads the bitmap at +0x3f4.
@@ -108,8 +116,9 @@ uint32_t verifiedBitmap(unsigned late,Match match) {
 
 struct ModelRouting {
     uint32_t extra=0;
-    bool secondary=false,compact=false;
-    uint32_t bytes() const { return compact ? compactBytes : secondaryBytes; }
+    bool secondary=false;
+    // Retain the original size after allocation reduces the stage opening.
+    uint32_t bytes=secondaryBytes;
     uint8_t previous[(nativeSlots+7)/8]{};
 
     // Compare the last admission snapshot with the current bitmap.
@@ -132,7 +141,7 @@ struct ModelRouting {
         if (!occupied && mainBytes>=modelBytes) return false;
         if (mainBytes<modelBytes && extraBytes>=modelBytes) return true;
         if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
-        const auto threshold=switchThreshold(bytes());
+        const auto threshold=switchThreshold(bytes);
         return preferExtra || (mainBytes<threshold && extraBytes>=threshold);
     }
 

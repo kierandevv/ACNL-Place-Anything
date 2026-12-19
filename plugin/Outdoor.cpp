@@ -4011,9 +4011,9 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     using namespace outdoor;
     if (!poolMethod || !arena.structureParent) return true;
     // Select only on creation. Stage space drops after the allocation.
-    const auto bytes=routing.extra ? routing.bytes() :
+    const auto bytes=routing.extra ? routing.bytes :
         extraBudget(actorLimit,modelPoolBytes.load(),stage);
-    if (!routing.extra && (pending || !bytes || models>=switchThreshold(bytes))) return true;
+    if (!routing.extra && (pending || !bytes || models>=allocationThreshold(bytes))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
     if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
         !matches(modelTable+8,poolMethod)) return false;
@@ -4040,7 +4040,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         selectSmallestFit(actorLimit,bytes,bytes,expHeapType,0,
                           *reinterpret_cast<u8*>(next+modeOffset));
         routing.extra=next;
-        routing.compact=bytes==compactBytes;
+        routing.bytes=bytes;
         modelPoolBytes+=bytes;
     }
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||

@@ -6,6 +6,8 @@ Build with `./build.ps1 -PoolTrial -WallTrial` to produce `local/WallPoolTrial.3
 
 ## Balancing stage and graphics memory
 
+At cap 32 with a 744 KiB primary heap and 392 to under 512 KiB of stage space, the [smaller secondary pool](streaming.md#smaller-secondary-pool) now covers an additional case. The panel trials below used the larger budgets.
+
 Hardware32 requires the extra pool flag, an active cap above 24 and a verified model bank method. With the 744 KiB primary pool and a stage opening below 552 KiB, use a 376 KiB second pool if at least 512 KiB is free. Delay switching until the largest primary opening drops below 136 KiB. This leaves more room for replacements in the second pool. Keep the existing 396 KiB allocation and 144 KiB switch threshold for larger stage openings or smaller primary pools, subject to the existing 532 KiB minimum. Keep the chosen size for the life of that heap. No allocation may leave less than 128 KiB contiguous at the stage check.
 
 With the same opt-in, check each graphics parent independently at setup. Allow 192 KiB where 580 KiB is available, leaving 384 KiB plus a 4 KiB allowance. Otherwise keep 168 KiB. The two graphics parents are separate from the stage. The dedicated Azahar pool trial still uses a 256 KiB ceiling. Actor models, texture detail and animation channels are unchanged.
