@@ -580,7 +580,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Fix [startup recovery after Quit](recovery.md#restarting-without-an-explicit-save). Check two consecutive restarts without manual saving, slot repair and refusal to update mismatched journals.
 - [x] Reproduce the R2186 A timing with [player clearance controls](ground-restore.md#loaded-tables-waiting-for-clearance) and shorten villager release delays from 1–15 to 1–3 updates in eight paired trials.
 - [x] Compare [four blocked tables](ground-restore.md#four-blocked-tables) across 88 Azahar boots. Reduce simultaneous release delay and compare 32-piece layouts with and without extra model memory.
-- [ ] Investigate the 28 slot removals during single-pool dense restoration. Measure simultaneous villager waits and CPU cost in dense towns on physical hardware. Trace natural recurrences of the R2186 A delay.
+- [x] Trace the 28 single-pool removals to a 3,128-byte model shortfall. Verify [one additional page at 32 pieces](heavy.md#single-pool-clearance-at-32-pieces) prevents the removals in all eight Azahar layouts.
+- [ ] Repeat the larger single-pool test with custom buildings and longer routes. Measure simultaneous villager waits and CPU cost on physical hardware. Trace natural recurrences of the R2186 A delay.
 - [x] Compare [30 tabletop appliances and two wide TVs](cold-table.md#appliance-poses-and-sound-timing-after-cold-loads) with fresh indoor traces across 80 taps, 40 pickups and 24 outdoor saves. Record one-update cue differences separately.
 - [x] Reproduce [pre-tap movement](navigation.md#sideways-movement-before-a-tabletop-tap) with and without the tables. Check the target against player position at the press.
 - [x] Verify [wall appliance 2CD6](wall.md#wall-appliance-power-after-a-cold-start) against a fresh indoor reference, six cold loads and three pickup saves.

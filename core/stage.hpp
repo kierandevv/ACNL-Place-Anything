@@ -52,9 +52,13 @@ constexpr uint32_t structureSite=0x952C68, structureBytes=0x500000;
 // activity plus a page for alignment and allocator metadata.
 constexpr uint32_t structureReserve=384*1024;
 constexpr uint32_t minModels=640*1024, maxModels=744*1024;
-inline uint32_t expandedModelBytes(unsigned cap,uint32_t space) {
+// At 32 actors a single extra aligned page can keep the last request
+// above the 96,000-byte admission threshold. Keep both reserves intact.
+constexpr uint32_t singlePoolLimit=maxModels+4096;
+inline uint32_t expandedModelBytes(unsigned cap,uint32_t space,bool singlePool=false) {
     const auto keep=structureReserve+4096;
     if (cap<=24 || cap>32 || space<keep+minModels) return 0;
+    if (singlePool && cap==32 && space>=keep+singlePoolLimit) return singlePoolLimit;
     const auto bytes=(space-keep)&~8191u;
     return bytes>maxModels ? maxModels : bytes;
 }

@@ -116,6 +116,12 @@ int main() {
     assert(expandedModelBytes(32,opening+8191)==minModels);
     assert(expandedModelBytes(32,opening+8192)==minModels+8192);
     assert(expandedModelBytes(32,1164764)==maxModels);
+    constexpr auto threshold=singlePoolLimit+structureReserve+4096;
+    assert(expandedModelBytes(32,threshold-1,true)==maxModels);
+    assert(expandedModelBytes(32,threshold,true)==singlePoolLimit);
+    assert(expandedModelBytes(31,threshold,true)==maxModels);
+    assert(expandedModelBytes(32,threshold,false)==maxModels);
+    assert(expandedModelBytes(32,~0u,true)==singlePoolLimit);
     assert(expandedModelBytes(32,~0u)==maxModels);
     for (unsigned bytes=opening;bytes<=opening+256*1024;bytes+=127) {
         const auto size=expandedModelBytes(32,bytes);

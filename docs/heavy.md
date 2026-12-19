@@ -1,10 +1,20 @@
 # Heavy furniture capacity
 
+### Single-pool clearance at 32 pieces
+
+Hardware32 can use a 748 KiB primary pool with the active limit set to 32 and no secondary pool method enabled. This adds one 4 KiB page only when the measured structure opening is at least 1,163,264 bytes. That includes 384 KiB of reserve and one more page for alignment and metadata. The native allocator must still leave the reserve available after creation. Smaller openings use the previous sizing rules. Other limits and the optional second pool keep their previous budgets. Actor admission still requires 96,000 contiguous model bytes and the existing graphics and stage checks.
+
+R2225 and R2229 repeated the [four-table villager release](ground-restore.md#four-blocked-tables) on the same eight dense EUR Welcome amiibo 1.5 Azahar saves. In R2225 Y and Z, the final tabletop request reached 31 active pieces with 92,872 aligned model bytes left. The game still had 548,000 aligned stage bytes. The mod selected more distant actors for removal. For 14 consecutive attempts the largest opening stayed at 92,872. Only then did it grow to 144,172 bytes. The missing tabletop item loaded but the full cluster did not return. Y settled at 30 and Z at 29.
+
+R2229 added 4,096 bytes to the opening available for that request in each layout. Both Y and Z reached 96,968 bytes before loading the last child. All eight copies kept all 32 records live from update 520 through the end of the trace with no removals. The smallest sampled structure opening was 398,812 bytes. Inventories, recovery files, attachments and powered states matched the controls. The 968-byte admission margin applies only to these two mixes. Other layouts can still exhaust the pool.
+
+Run `python tools/check_single_pool.py local` on the private traces. Use R2217 inputs with word 5 for occupied slots, 6 for live record bits and 61 for the last model opening before admission. Word 62 packs the event, candidate and one-based replacement record into the low three bytes with bit 31 indicating removal. Word 63 is the last stage opening in R2225 and the current structure opening in R2229. Do not compare those two columns as the same heap. Repeat on physical consoles and in towns with custom buildings before changing defaults.
+
 [Developed towns and cold saves](developed.md) · [Measurements](heavy.csv) · [Hardware setup](hardware.md#experimental-32-piece-hardware-test) · [Earlier allocation results](hardware32.md#fragmentation-follow-up)
 
 The [optional second model pool](panel-density.md#balancing-stage-and-graphics-memory) can add 376 or 396 KiB after this primary pool has moved into structure memory. The measurements below use only the primary pool.
 
-Hardware32 at a configured limit of 25–32 can now use a **640–744 KiB model pool** when the town has sufficient space. The previous 536 KiB pool could fit 23 of 32 items with seven fans and 21 with eight. Those measurements used a desktop TV, green lamp and ordinary cushions in the other positions. Keeping all 32 records and replacing fans with cushions worked around that limit. This test keeps the fans in place.
+The original Hardware32 expansion at limits of 25–32 used a **640–744 KiB model pool** when the town has sufficient space. The previous 536 KiB pool could fit 23 of 32 items with seven fans and 21 with eight. Those measurements used a desktop TV, green lamp and ordinary cushions in the other positions. Keeping all 32 records and replacing fans with cushions worked around that limit. This test keeps the fans in place.
 
 ## Where the memory comes from
 
