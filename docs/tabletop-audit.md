@@ -253,3 +253,29 @@ In R2077 and R2081 the player held A at the same poll in both scenes. The outdoo
 The player returned to idle 23 updates after B in all 88 house closes. The town took 26 updates in 87 cases and 25 in one. The plain-pocket control reproduced the phase difference before placing anything. At equal clock times the peak pre-grip hand difference reached 1.995342 units. Even when measured from idle entry, the first seven updates differed by up to 0.228882. The remaining 40 idle updates differed by at most 0.000153.
 
 With equal idle duration, all 108 paired moves passed, including 64 early releases. Over the first four updates of each grip the maximum hand coordinate difference was 0.000229. Across the first 112 updates of each grip the peaks were 0.001599 for hands and 0.001020 for feet. Flat player coordinates matched throughout the 440-update movement sequence. The projected root differed by up to 0.002445. These results explain the earlier opening difference on this route. The ordinary pocket delay remains in the game. No runtime adjustment or artificial input delay was added. Repeat with equipment and other approaches before generalizing to those cases.
+
+## Sliding a loaded table with a tool equipped
+
+The player can move the ranch table with the flat-screen TV on top while holding a tool. The game keeps the tool equipped, hides it during the furniture action and restores the normal pose afterward. Pressing down stows the tool. No save or item format changes are needed.
+
+### Right-hand motion
+
+R2085 exposed a brief right-hand deviation at +28–30 and +34–36 from grip start. Each new push or pull clip started the equipped arm layer again. The ordinary three-update fade was still running as the player made contact. The plugin now clears that layer immediately on entry to the push and pull wind-ups and steps. Keep the existing fade into the first grip and leave turning, pickup and idle alone. This reuses the existing animation call without extra per-frame work.
+
+The baseline has 23 usable outdoor trials. In D trial 3 the shovel player entered clip 21 and action 15 with both actors present. The trace does not identify the caller. The two actors remained through the following four trials, so those attempts cannot establish clean pickups. Also, right on the D-pad changed the indoor camera, producing turns on later trials. Use fresh R2087 house references without the D-pad to check the original town traces. In 22 of 23 clean cases the largest hand difference during the grip was between 0.23 and 0.24 units. The remaining slingshot control had no active arm overlay.
+
+### Reproduction
+
+Run `python tools/compare_tool_slides.py local` with private EUR Welcome amiibo 1.5 captures. R2087 uses muted Azahar on copied saves. A/B and C/D use the regular [tool list](engine.md#continuous-movement-with-tools) from west and east respectively. U/V and Y/Z repeat with rental, silver and gold axes and shovels plus a regular shovel. The first profile in each pair is indoors. Each boot contains seven 1,500-update trials. Clear pockets in the test process only and never save.
+
+1. Display 29F0 and 2D31 at 0 and 260. Supply one tool in pocket 1 at 530. Press right outdoors at 550. Indoors the tool stays in pockets.
+2. Set the approach at 675. Face north at the west or east end. Push, pull and push at 705, 865 and 1025. Hold A for 80, 36 and 46 updates respectively with stick input at +27 through +35.
+3. At 1145 face south from across the table. Press Y at 1175 and 1285. Keep both pickups and stow the tool outdoors at 1370.
+4. Use the [joint trace](#replaying-the-measurements) with TV pocket count in Pa word 2. Reach words 6–9 contain tool ID, tool and table pocket counts, and tool layer flags. Words 46–47 contain requested clip and action. Word indices start at zero.
+5. In R2088 repeat only the indoor runs. Start the approach and all subsequent furniture inputs 86 updates earlier. Pocket idle begins at 493 indoors and equipped idle at 579 outdoors, so each first grip now follows 126 idle updates. Compare with the original R2087 town recordings.
+
+### Equipped results
+
+R2087 passed 28 paired trials comprising 84 moves, including 56 early releases. Both pickup clips, the player and table paths, TV position, pocket counts and tool layer flags passed. All 28 ended with exactly one of each item in pockets. This includes the east-end shovel replay. The earlier dialogue interruption remains unexplained.
+
+From grip update +4 through the last hold, the largest hand coordinate difference fell from 0.238217 to 0.001599 game units. The peak foot difference was 0.413942 at equal poll numbers and 0.001023 after matching idle duration in R2088. The first four updates still include the equipped starting pose outdoors and empty hands indoors, with a peak hand difference of 11.246051. Settled pickups starting at +6 differed by at most 0.000245 for hands and feet. The flag check cannot establish tool visibility on every rendered frame. Further tests should cover interrupted grips, independent movement and physical hardware.

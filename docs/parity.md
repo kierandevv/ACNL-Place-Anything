@@ -51,7 +51,8 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Compare [two-cell slide timing and paths](tabletop-audit.md#sliding-two-cell-furniture) on the ranch table for all 20 models.
 - [x] Measure [hand height and release](tabletop-audit.md#hand-height-and-release-during-slides) with all 20 two-cell items on the ranch table.
 - [x] Separate [native pocket timing from the grip](tabletop-audit.md#grabbing-after-pockets-close). Check hands, feet and early releases without tools.
-- [ ] Repeat loaded-table early releases with tools and alternate approaches. Check recovery on adjacent tables with multiple upper items, including a rotated support and both pickup distances.
+- [x] Repeat [loaded-table early releases with tools](tabletop-audit.md#sliding-a-loaded-table-with-a-tool-equipped) from both ends of the ranch table. Fix the right-hand twitch.
+- [ ] Check recovery on adjacent tables with multiple upper items, including a rotated support and both pickup distances.
 - [ ] Validate every seat approach and full power-state coverage.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.

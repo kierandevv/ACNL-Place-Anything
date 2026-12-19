@@ -170,7 +170,11 @@ bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr,uns
     if (blend && *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
         *reinterpret_cast<const u16*>(player+0x8CA)==id)
         reinterpret_cast<PlayPose>(0x68D62C)(player,id,0,0,0.f,stepBlend ? 0.f : 1.f,stepBlend ? entryBlend : float(blend),6.f,6.f,15);
-    freeHands(player,id,3.f);
+    // The hands are already on the furniture. Starting a slide clip
+    // reactivates the tool layer, so clear it before the next pose.
+    const bool sliding=motion==Motion::pushBegin || motion==Motion::pullBegin ||
+                       motion==Motion::push || motion==Motion::pull;
+    freeHands(player,id,sliding ? 0.f : 3.f);
     return true;
 }
 
