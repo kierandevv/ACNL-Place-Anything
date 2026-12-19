@@ -70,7 +70,9 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Match [competing diagonal A targets](reach.md#competing-diagonal-a-targets) for both placement orders and pickup followed by replacement.
 - [x] Match [120 pairs after saving and restarting](reach.md#save-quit-and-restart-at-the-same-corner) across three placement sequences.
 - [x] Check [all 20 two-cell upper items](rect-turn.md#independent-rotation-through-streaming) through four independent turns, two returns, use and pickup.
-- [ ] Compare competing targets across block boundaries and check one-cell tabletop turns after streaming. Check the short gap between reach and activation after changing player collision.
+- [x] Check [one-cell tabletop turns after streaming](rect-turn.md#one-cell-turns-after-streaming) on eight upper items and fix [motor power on return](rect-turn.md#motor-power-on-return) across 14 floor models.
+- [ ] Check untouched motors 2C2A, 2C3F and 309C after a cold save and on hardware.
+- [ ] Compare competing targets across block boundaries. Check the short gap between reach and activation after changing player collision.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
 - [ ] Check physical camera timing, stereoscopic captures and the photo booth.

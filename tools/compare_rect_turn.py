@@ -14,6 +14,7 @@ def point(row, actor=False):
 def compare(house, town, direction, end, *, starts=None):
     # Origin is the centre of the table. Facing north, +X is east.
     whole = end == 'whole'
+    single = end == 'single'
     side = direction if end == 'outer' else -direction
     indoor = [16j, direction*16, -16j, -direction*16, 16j]
     if starts is None:
@@ -21,11 +22,14 @@ def compare(house, town, direction, end, *, starts=None):
     if len(starts) not in (2, 4):
         raise ValueError('Expected two or four quarter-turns')
     outdoor = indoor if whole else [16j, side*16, 16j, side*16, 16j]
+    if single:
+        # The small table is one cell. Its child never orbits the pivot.
+        indoor = outdoor = [-16+16j]*5
     for i, start in enumerate(starts):
         peak = 0
         # Rotate the reference arc to the selected pivot. Use the required
         # endpoints so a wrong observed radius or turn cannot normalize away.
-        rotation = (outdoor[i+1]-outdoor[i]) / (indoor[i+1]-indoor[i])
+        rotation = 1 if single else (outdoor[i+1]-outdoor[i]) / (indoor[i+1]-indoor[i])
         for t in range(start, start+100):
             h, a = house[t], town[t]
             offset = t-start
@@ -47,6 +51,8 @@ def compare(house, town, direction, end, *, starts=None):
                 raise ValueError(f'Unsettled TV at {t}')
             expected = (point(h)-(256+352j)-indoor[i])*rotation
             actual = point(a)-(1312+960j)-outdoor[i]
+            if single and (abs(expected) > .0001 or abs(actual) > .0001):
+                raise ValueError(f'Single-cell model drifted at {t}')
             peak = max(peak, abs(actual-expected))
         if peak > .0001:
             raise ValueError(f'TV arc error {peak} at turn {i+1}')

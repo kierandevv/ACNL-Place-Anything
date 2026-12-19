@@ -34,6 +34,9 @@ int main() {
     assert(powerStates(tv,base+0x2B764,base+0x1E434)==2);
     assert(powerStates(tv,base+0x26E08,base+0x684C)==3);
     assert(motorStart(7,3,0,1));
+    assert(!motorPower(0x2C2A,0) && !motorPower(0x2C3F,0) && !motorPower(0x309C,0));
+    assert(motorPower(0x2B3C,0) && motorPower(0x2C7B,0));
+    assert(motorPower(0x2C2A,2) && !motorPower(0x2B3C,1));
     assert(!motorStart(7,3,1,2) && !motorStart(7,3,2,0));
     assert(!motorStart(7,2,0,1) && !motorStart(2,3,0,1));
     assert(nextPower(2,1)==0 && nextPower(2,0)==1);

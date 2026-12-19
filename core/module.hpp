@@ -188,6 +188,12 @@ inline unsigned powerStates(uint32_t tv,uint32_t vtable,uint32_t method,bool tri
 inline bool motorStart(unsigned kind,unsigned states,unsigned before,int next) {
     return kind==7 && states==3 && before==0 && next==1;
 }
+// An untouched placement has no saved switch bit. Match Display for the
+// three initially idle floor motors, including layouts from older builds.
+inline bool motorPower(uint16_t item,unsigned saved) {
+    if (saved) return saved==2;
+    return item!=0x2C2A && item!=0x2C3F && item!=0x309C;
+}
 // Books, boxes and the VCR use resting poses 1 and 3. The metronome
 // has an extra coast-down state and rests at 2 or 4. Persist the
 // destination pose, never a transient animation index.
