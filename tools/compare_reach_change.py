@@ -41,7 +41,7 @@ def baseline(root):
         raise ValueError(f'Unexpected original differences {mismatches}, {switches}')
 
 
-def check_trial(rows, item, width, group, index):
+def check_trial(rows, item, width, group, index, *, persistent=False):
     case, delay = divmod(index, 6)
     delay += 1
     if group < 2:
@@ -53,7 +53,7 @@ def check_trial(rows, item, width, group, index):
         initial = 31 if group == 2 else 31.5
         target = 0, 31+GAPS[case]
         yaw = 32768
-    if rows[0][4:6] != (12, 32768) or rows[2][4] != 159 or rows[0][13]:
+    if rows[0][4:6] != (12, 32768) or rows[2][4] != 159 or (not persistent and rows[0][13]):
         raise ValueError('Missing fresh reach')
     for t, expected, heading in ((0, (0, initial), 32768), (delay, target, yaw)):
         if (rows[t][5] != heading or
@@ -93,6 +93,89 @@ def compare(root, run, width):
         raise ValueError('Unexpected reach result')
 
 
+def interrupted_switch(root):
+    """Retain the original 2AC3 failure, including later attempts in dialogue."""
+    home, town = (read(path(root, lab, 2000), 6860) for lab in 'YZ')
+    mismatches = []
+    for i in range(36):
+        t = 272+i*180
+        a, b = home[t:t+140], town[t:t+140]
+        check_trial(a, 0x2ac3, 9, 0, i, persistent=True)
+        if i < 11:
+            check_trial(b, 0x2ac3, 9, 0, i, persistent=True)
+        error, state, motion = results(a, b)
+        if state or motion or error > .001:
+            mismatches.append(i)
+    if (mismatches != list(range(11, 36)) or town[2252][3:5] != (6, 12)
+            or town[2252][15] != 1 or any(r[3:5] != (15, 12) for r in town[2253:2392])):
+        raise ValueError('Unexpected R2000 interruption')
+    print('R2000 Z trial 11 interrupted before reach, 25 affected windows retained')
+
+
+def switch_dispatch(root):
+    """Check the input owner on the contested 2AC3 reach in the controlled runs."""
+    reference = read(path(root, 'Y', 2000), 6860)[2252:2392]
+    for lab in '0123':
+        trial = read(path(root, lab, 2003), 2600)[2252:2392]
+        if (trial[0][3:5] != (6, 12) or not trial[0][9] or
+                any(r[0] != 0x2ac3 or r[2] != 0x7ffe or r[9] != trial[0][9] or
+                    r[12] != 2 or r[15] != int(t < 9) for t, r in enumerate(trial))):
+            raise ValueError('Unexpected dispatch setup')
+        if lab in '13':
+            # Only profile 3 retained the original approach after NPC contact.
+            if lab == '3' and position(trial[0]) != (0, 31.5):
+                raise ValueError('Changed approach in dialogue control')
+            if any(r[3:5] != (15, 12) or r[14] & 2 or r[13] for r in trial[1:]):
+                raise ValueError('Unexpected switch during dialogue')
+        else:
+            check_trial(trial, 0x2ac3, 9, 0, 11, persistent=True)
+            error, state, motion = results(reference, trial)
+            if not trial[1][14] & 2 or error > .001 or state or motion:
+                raise ValueError('Unexpected switch dispatch')
+
+
+def switches(root, run, group, width):
+    """Compare persistent switches without assuming the state resets after a tap."""
+    # Use an independent indoor cradle reference for the contact decision.
+    ref_lab, ref_run = (('CY'[group], 1767) if width == 5 else ('BD'[group], 1772))
+    reference = read(path(root, ref_lab, ref_run), 6860)
+    for pair, item in enumerate((0x2f28, 0x2c40, 0x2c2a, 0x2ac3)):
+        labs = LABS[2*pair:2*pair+2]
+        # A single missed toggle affects every subsequent comparison.
+        # Replay the complete outdoor sequence from the original state.
+        replay = run == 2000 and labs == 'YZ'
+        room = read(path(root, labs[0], run), 6860)
+        town = read(path(root, labs[1], 2002 if replay else run), 6860)
+        for rows in (room, town):
+            actor = rows[138][9]
+            if (not actor or rows[-1][9] or rows[120][15] != 1 or rows[6758][15] != 2048 or
+                    any(r[2] != (0x7ffe if 138 <= t < 6759 else item) for t, r in enumerate(rows)) or
+                    any(r[9] != actor for r in rows[138:6759])):
+                raise ValueError(f'Failed Display or pickup in R{run} {item:04X}')
+        peak = changes = 0
+        for i in range(36):
+            t = 272+i*180
+            a, b = room[t:t+140], town[t:t+140]
+            for trial in a, b:
+                check_trial(trial, item, width, group, i, persistent=True)
+            error, state, motion = results(a, b)
+            if state or motion or error > .001:
+                raise ValueError(f'R{run} {item:04X} trial {i}: {error=} {state=} {motion=}')
+            if replay and not b[1][14] & 2:
+                raise ValueError(f'Missing switch dispatch in R2002 trial {i}')
+            control = reference[t:t+140]
+            check_trial(control, 0x2b39, width, group, i)
+            triggered = any(r[13] != a[0][13] for r in a)
+            if (triggered != any(r[13] for r in control) or
+                    (triggered and next(j for j, r in enumerate(a) if r[13] != a[0][13]) != width+1)):
+                raise ValueError(f'Unexpected indoor contact for {item:04X} trial {i}')
+            changes += triggered
+            peak = max(peak, error)
+        if not 0 < changes < 36:
+            raise ValueError(f'Missing positive or negative controls for {item:04X}')
+        print(run, f'{item:04X}', 'state changes', changes, 'peak error', peak)
+
+
 def stationary(root, run):
     differences = {}
     for i, lab in enumerate(LABS):
@@ -126,6 +209,11 @@ if __name__ == '__main__':
     baseline(root)
     compare(root, 1770, 5)
     compare(root, 1771, 9)
+    interrupted_switch(root)
+    switch_dispatch(root)
+    for run, width in ((1998, 5), (2000, 9)):
+        for group in range(2):
+            switches(root, run+group, group, width)
     stationary(root, 1773)
     stationary(root, 1775)
     competing(root, False, stream_run=1774)

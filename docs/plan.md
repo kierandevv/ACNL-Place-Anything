@@ -86,7 +86,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [ ] Repeat floor and tabletop motor power, heading and pickup checks on physical hardware.
 - [x] Check [competing targets across block boundaries](reach.md#competing-targets-across-block-boundaries) after unloading and after Save and Quit.
 - [x] Compare [switch activation after displacement during a reach](reach.md#contact-changes-during-a-reach) on the bell and cradle.
-- [ ] Identify the spontaneous movement in R1773 if it recurs and check displaced approaches to additional models.
+- [x] Compare [576 displaced approaches on four more switches](reach.md#displaced-reaches-on-four-more-switches), including a full replay of one interrupted sequence. Check furniture input against controlled villager dialogue.
+- [ ] Identify the spontaneous movement in R1773 or the R2000 interruption if either recurs with input and position tracing active.
 - [x] Identify the twelve recovered switch effects, 2D66 and 2FF5 in [output captures](sound-banks.md#switch-recordings-and-startup-power).
 - [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
 - [ ] Check physical camera timing, stereoscopic captures and the photo booth.
