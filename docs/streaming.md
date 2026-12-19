@@ -174,6 +174,25 @@ The equal-distance candidate matched all 96 device targets and 80 straight stops
 
 Keep these private trials out of normal builds. The probe reads allocation lists directly and does not establish synchronization with worker threads. A production candidate needs a bounded, synchronized source of occupancy data and a fallback for missing or stale observations. Measure time spent on pressure decisions, test occupied seats and moving villagers, and repeat with different layouts and real hardware before adoption.
 
+#### Synchronized equal-distance trial
+
+The [experimental reader](../core/forecast.hpp) takes a nonblocking lock before reading allocation metadata. A failed acquisition skips the read. A scope guard releases the lock even if validation fails. Check the forward heap start, size, node boundaries, offsets, links and alignment before accepting a hint. Walk at most 96 following used nodes and copy at most 32 free ranges. Release the lock before comparing candidates or invoking the game. Retain the normal choice when the snapshot is unavailable. Predictions never authorize a spawn.
+
+The private EUR WA adapter used the model heap critical section at +0x54 with the lock flag at +0x70. The local executable's free-size method calls the matching unlock routine. The test used TryEnter through 0x34B16C and unlock through 0x138D68. No lock spans actor creation. Compare the used count on separate locked reads and record the tail only for a single increase. Validate the actor and heap identity before extending its span. This is a heuristic because other work can run between reads. The timing builds did not walk either allocation list for diagnostics. The game adapter remains private and the reader is excluded from packaged builds.
+
+Run `python tools/check_forecast_timing.py local` for [per-profile timing](forecast-timing.csv). Trace words 14 and 15 are the elapsed emulated ticks for recording an allocation and choosing between tied candidates. Word 63 has the choice count in the low half and skipped observations in the high half. Divide ticks by 268,123.48 for milliseconds. The columns report nonzero samples and nearest-rank percentiles per profile. Timing excludes the normal eligibility scan and game work such as model creation.
+
+| Run | Route | Targets | Changed choices | Skipped observations | Maximum choice time |
+|---|---|---:|---:|---:|---:|
+| 2526 | Turns | 96/96 | 50 | 0 | 0.0464 ms |
+| 2527 | Straight | 79/80 | 37 | 0 | 0.1132 ms |
+| 2528 | Turns with forced lock refusal | 95/96 | 0 | 3338 | 0.0249 ms |
+| 2529 | Straight with movement trace | 80/80 | 34 | 0 | 0.0459 ms |
+
+All 121 changed decisions were followed by an admission. R2526 followed R2520 and R2528 followed R2504 for all 4,300 samples in each copy, including actor membership, slot order, aligned opening, selection and player coordinates. Matrix timing is counted separately. R2528 simulated a busy lock by returning false before calling TryEnter. It checks fallback, not actual contention. No natural lock refusal occurred. The maximum per-profile 95th percentile for a synchronized choice was 0.0427 ms in Azahar. This gives no physical CPU or frame delivery guarantee.
+
+Two straight runs diverged from R2523. The comparison checks only the first 105 updates for identical decisions and positions in these two copies, while retaining all endpoint checks and timing samples. R2527 D slowed at 105 before the first changed choice at 221. At 390 it had only reached X 1080.94 instead of below 900. R2529 D passed, but V moved sideways from Z 912 to 911 at 105–106. Action 13, clip 14, facing 49152 and injected stick X −150 were unchanged from 100 through 179. V still reached the west endpoint. The movement trace does not identify a collision owner. Recheck the earlier R2400 V slowdown with a control for the same area.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.

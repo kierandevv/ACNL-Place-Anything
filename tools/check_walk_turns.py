@@ -64,7 +64,8 @@ def removal_stats(play, start, stop):
 
 
 def measure(root, run, n, lab):
-    single = run in SINGLE_RUNS or run in HEAP_RUNS
+    timed = run in (2526, 2528)
+    single = timed or run in SINGLE_RUNS or run in HEAP_RUNS
     # Reuse the layout, inventory, checksum and active set checks. The
     # original ten endpoint positions don't apply to this shorter route.
     check(root, run, n, lab)
@@ -74,7 +75,7 @@ def measure(root, run, n, lab):
     play = [r for r in ROW.iter_unpack(trace.read_bytes()) if r[3] != 0xffffffff]
     pressure = 128 if run in (2442, 2443) else 148
     if single:
-        if len(play) < 4300 or (run not in HEAP_RUNS and any(r[14] or r[15] for r in play)):
+        if len(play) < 4300 or (not timed and run not in HEAP_RUNS and any(r[14] or r[15] for r in play)):
             raise ValueError('Expected single pool with no test allocation')
     elif (len(play) < 4300 or any(r[14] != pressure*1024 or r[63] < 128*1024 for r in play[70:])
             or any(r[15] != (256 if pressure == 128 else 240)*1024 for r in play[1260:4300])):
