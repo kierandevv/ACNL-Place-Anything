@@ -227,6 +227,36 @@ R2535 moved the first ball clear at update 85. C ended with the same unmapped re
 
 All 24 pieces reached 30 matrix updates 29 updates after first appearing. Each two-ball copy had all 32 slots occupied at 180. Matrix counts do not prove on-screen visibility. Test natural rolling, pocket placement and moves beside a snowball on hardware. The two C failures remain open. Neither is proof that the winter check caused the error, since R2532 predates it.
 
+#### Winter entry and collision counts
+
+R2540–47 used one copy of the R2269 C town, inventory and layout per Azahar profile. Run `python tools/check_winter_entry.py local` against the [private traces](../tools/check_winter_entry.py). The driver left villagers and both loose snowballs under game control. For each profile, rotate through the front door at (2096,2144) and the furniture corridor at (1600,912), with and without restoration. The door is beyond range of the cluster. Use 2,400 input samples per launch including at least 900 field updates. All 32 stationary launches completed. The corridor with restoration settled at 32 pieces. The other three conditions stayed empty.
+
+The native routine at 0x006F79F4 queries collision lists. The clear routine at 0x006F7B9C resets 100 pointer slots. The private driver sampled counts at offset 4 from 0x986BE0, 0x986D78, 0x986F10, 0x9870A8 and 0x994D24 into trace words 49, 51, 53, 55 and 57. The first two lists can clear and refill between samples. A sampled maximum cannot establish an in-frame peak. The driver changes no list entries.
+
+For R2544–47, start in the corridor, reverse direction every 420 updates and check the endpoint at 390. Each launch contains ten crossings in 6,000 input samples. Swap the four furnished and four empty profiles between R2544 and R2545. The usual model set has 318 replacement paths with compact files on C and padded files elsewhere. R2546 used compact files everywhere and R2547 used the stock game. Tests used an isolated copy of each building set.
+
+| Trial | Endpoints reached | Field samples | Retirements | Extra update before first matrix |
+|---|---:|---:|---:|---:|
+| R2544 usual | 80/80 | 36,177 | 936 | 3 |
+| R2545 swapped | 80/80 | 36,177 | 936 | 0 |
+| R2546 compact | 80/80 | 36,179 | 936 | 3 |
+| R2547 stock | 80/80 | 35,954 | 943 | 69 |
+
+Across 29,504 stationary and 144,487 walking samples, list 0x986F10 held seven entries plus one for each live piece with a matrix and each piece retired on that update. Its sampled maximum was 39. A delay in the first matrix coincided with a delay in the count. This comparison cannot identify the individual colliders or prove that the mesh was visible. All 64 launches passed the town and building checksums, inventory and layout comparisons without logged unmapped accesses. Keep the two earlier C failures open. The results give no reason to increase list capacity or suppress native collision.
+
+#### Diagnostic writes and first matrices
+
+Of the 75 two-update arrivals above, 71 began at a sample whose zero-based input index was divisible by 20. The private driver writes a block to the emulated SD card every 20 samples. R2548 and R2549 used stock buildings and restoration on all profiles. Write every 20 samples on four profiles and every 30 on the rest, then exchange the intervals. The separate snowball trace still used 20-sample blocks for the first 420 field updates. A host build and tests overlapped part of R2548. R2549 ran without that work.
+
+| Run | Samples per write | One update | Two updates | Three to five | Delayed arrivals starting at an index divisible by the interval |
+|---|---:|---:|---:|---:|---:|
+| R2548 | 20 | 904 | 131 | 12 | 59/143 |
+| R2548 | 30 | 945 | 98 | 17 | 38/115 |
+| R2549 | 20 | 1,028 | 60 | 0 | 57/60 |
+| R2549 | 30 | 1,011 | 52 | 0 | 48/52 |
+
+Both runs reached all 160 endpoints combined and retained the same collision count relationship. All 4,231 newly active records received a first matrix before retirement. No unmapped accesses appeared in these logs. On the repeat, the extra update often followed the diagnostic write interval. Avoid attributing this delay to compact models or to the packaged plugin. Confirm timing with buffered observations outside the timed window before changing admission. These measurements do not distinguish time spent on storage from other work during the same update.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
