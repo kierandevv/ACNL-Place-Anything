@@ -1,9 +1,9 @@
-"""Verify Save and Quit resident changes without restarting Azahar."""
+"""Verify resident changes, interrupted saves and cold starts in Azahar."""
 import argparse
 from pathlib import Path
 import struct
 
-from check_layout import check_buildings, check_town, decode, fingerprint, resident_key
+from check_layout import check_buildings, check_town, decode, fingerprint, pending_candidate, resident_key
 from check_recovery import inventories
 from compare_residents import layouts
 from compare_turn_pickup import read
@@ -162,6 +162,74 @@ def cold_reload(root, i, run):
     print(run, i, 'cold reload verified', f'{item:04X}')
 
 
+def last_pickup(root, i):
+    initial, saved, loaded = (root/f'mount{run}{i}/post' for run in (2035, 2041, 2042))
+    start = loaded.parent/'start'
+    before, after, cold = ((p/'garden_plus.dat').read_bytes() for p in (initial, saved, loaded))
+    mayor, second = (resident_key(before, n) for n in (1, 2))
+    bag = inventories(before)
+    pockets = bytearray(bag['Player 2 pockets'])
+    dresser = bytearray(bag['Player 2 dresser'])
+    first, displaced = struct.unpack_from('<II', pockets, 12*4)
+    empty, seat = struct.unpack_from('<II', dresser, 178*4)
+    if {first, seat} != {0x29ef, 0x2a6a} or (empty, displaced) != (0x7ffe, 0x3057):
+        raise ValueError('Unexpected last pickup fixture')
+    struct.pack_into('<I', pockets, 13*4, seat)
+    struct.pack_into('<II', dresser, 178*4, displaced, empty)
+    bag.update({'Player 2 pockets': bytes(pockets), 'Player 2 dresser': bytes(dresser)})
+    for data, advances in ((after, 2), (cold, 3)):
+        check_buildings(data)
+        check_town(data)
+        if (int.from_bytes(data[:4], 'little') != int.from_bytes(before[:4], 'little')+advances or
+                (resident_key(data, 1), resident_key(data, 2)) != (mayor, second) or inventories(data) != bag):
+            raise ValueError('Unexpected save counter, resident or inventory after final pickup')
+    if any(layouts(path, mayor) != layouts(initial, mayor) for path in (saved, start, loaded)):
+        raise ValueError('Mayor layout changed during last pickup')
+    prior, latest, pending = (f'Outdoor-{second:08X}'+suffix for suffix in ('-0.bin', '-1.bin', '.pending'))
+    files = layouts(saved, second)
+    stamp = tuple(struct.unpack_from('<I', after, 0xa0+0xa480+o)[0] for o in (0, 0x6b88))
+    if (set(files) != {prior, latest, pending} or files[prior] != layouts(initial, second)[prior] or
+            files[latest] != files[pending][:1816] or
+            pending_candidate(files[pending], second, stamp, dresser, 2) != (3, {}, {})):
+        raise ValueError('Missing committed empty layout')
+    if i == 3:
+        del files[prior]
+    fixture = files.copy()
+    if i in (1, 3):
+        del fixture[latest]
+    if i == 2:
+        fixture[latest] = fixture[latest][:113]
+    if layouts(start, second) != fixture or layouts(loaded, second) != files:
+        raise ValueError('Wrong recovery fixture or repair')
+    folder = root/f'azdense{i}/user/sdmc/Vapecord'
+    rows = read(folder/'Pa2041.bin', 4200)
+    active = [r for r in rows if r[6]]
+    if (rows[-1][0:3] != (1, 4199, 94) or rows[-1][7:9] != (second, 3) or
+            [r[4] for r in active[:1762]] != list(range(1, 1763)) or
+            [active[t-1][5] for t in (1150, 1550, 1658, 1758)] != [2048, 8, 1, 1]):
+        raise ValueError('Missing last pickup or Save and Quit')
+    for r in active[399:1550]:
+        if r[4] <= 1149 or r[4] >= 1300:
+            count = int(r[4] <= 1149)
+            if r[6:14] != (second, second, 2, first, count, count, count, 0) or r[15].bit_count() != count:
+                raise ValueError('Wrong actor count before saving')
+    rows = read(folder/'Pa2042.bin', 3000)
+    check_empty_visit(rows, second, first)
+    if list(struct.iter_unpack('<5I', (folder/'Seat2042.bin').read_bytes())) != [
+            (t, first, seat, displaced, empty) for t in (400, 1400)]:
+        raise ValueError('Wrong live pocket or dresser after recovery')
+    print(2042, i, 'last pickup persisted')
+
+
+def check_empty_visit(rows, second, first):
+    active = [r for r in rows if r[6]]
+    if rows[0][2] != 94 or [r[4] for r in active[:1400]] != list(range(1, 1401)):
+        raise ValueError('Incomplete empty layout visit')
+    for r in active:
+        if r[5:14] != (0, second, second, 3, first, 0, 0, 0, 0) or r[15]:
+            raise ValueError('Unexpected input, resident or stale display after last pickup')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
@@ -173,3 +241,4 @@ if __name__ == '__main__':
         cold_reload(args.root, profile, 2037)
         cold_reload(args.root, profile, 2039)
         cold_reload(args.root, profile, 2040)
+        last_pickup(args.root, profile)

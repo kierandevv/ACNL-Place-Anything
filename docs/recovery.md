@@ -78,6 +78,23 @@ Repeat the R2027 resident sequence using the four R2020 seeds. Fail the first pe
 
 The 12 cold starts preserved both residents' on-disk layouts and inventories. The second pickup was deliberately left unsaved. These checks use private synthetic EUR Welcome amiibo saves on Azahar and simulated write failures. Physical SD failure is untested.
 
+### Saving the last pickup
+
+An empty layout is a valid save. A missing layout can cause an older placement to be selected, so the last pickup must publish a new generation with zero records.
+
+R2041 repeats R2040 in profiles 0–3 using the R2035 final saves. After Y at gameplay sample 1,150, press Start at 1,550 and confirm at 1,658 and 1,758, holding each input for four samples. Stop at the title screen after 4,200 samples. All four Save and Quit runs retained generation 2 in slot 0 and wrote an empty generation 3 to slot 1 and the matching pending copy. Player two kept both seats in pockets 12 and 13, item 3057 in dresser slot 178 and an empty slot 179. No other pocket or dresser bytes changed.
+
+R2042 restarts each R2041 save in a fresh Azahar process. Keep the journal and capture the initial layout files before boot. Select the second resident and use the same position at sample 160. Send no further input. Record 3,000 total samples and capture gameplay sample number, pockets 12–13 and dresser slots 178–179 at 400 and 1,400 as five little-endian words.
+
+| Profile | Files before boot | Verified after boot |
+|---|---|---|
+| 0 | Both slots intact | All files unchanged |
+| 1 | Slot 1 missing | Rebuilt slot 1 |
+| 2 | Slot 1 truncated to 113 bytes | Replaced the partial slot |
+| 3 | Both slots missing | Rebuilt slot 1 from the journal alone |
+
+All four loaded generation 3 from the first sampled gameplay update. No stale actor or placement appeared. The repaired files matched the originals byte for byte. The mayor's layouts, all inventories and the older slot where present stayed unchanged. Run `python tools/compare_resident_switch.py local` with the private captures. These are simulated file failures on EUR Welcome amiibo in Azahar.
+
 ## Write and load order
 
 - After the game serializes the player and before its commit request starts, a dirty outdoor layout is encoded at the next generation. The plugin writes and verifies a 1,828-byte pending file. Its first 1,816 bytes are the ordinary version 5 format. The trailer holds both stored player CRC32Cs and a 32-bit FNV-1a checksum of all preceding bytes. No fields are added to the native save. The existing I/O buffer is reused.

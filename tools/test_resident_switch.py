@@ -1,6 +1,6 @@
 import unittest
 
-from compare_resident_switch import gameplay
+from compare_resident_switch import check_empty_visit, gameplay
 
 
 def history():
@@ -74,6 +74,23 @@ class ResidentSwitchTests(unittest.TestCase):
             gameplay(rows, 20, 10, 0x29ef, run)
         with self.assertRaises(ValueError):
             gameplay(rows, 20, 10, 0x29ef, 2035)
+
+    def test_empty_visit_requires_generation_and_no_transient_actor(self):
+        rows = [(0, 0, 94) + (0,)*13]
+        rows.extend((0, t, 0, t, t, 0, 10, 10, 3, 0x29ef, 0, 0, 0, 0, 6, 0)
+                    for t in range(1, 1401))
+        check_empty_visit(rows, 10, 0x29ef)
+        with self.assertRaises(ValueError):
+            check_empty_visit(rows[:-1], 10, 0x29ef)
+        for field, value in ((5, 2048), (6, 20), (7, 20), (8, 2), (9, 0x7ffe),
+                             (10, 1), (11, 1), (12, 1), (13, 1), (15, 2)):
+            with self.subTest(field=field):
+                changed = rows.copy()
+                row = list(rows[1])
+                row[field] = value
+                changed[1] = tuple(row)
+                with self.assertRaises(ValueError):
+                    check_empty_visit(changed, 10, 0x29ef)
 
     def test_rejects_stale_state(self):
         for cycle, sample, field, value in (
