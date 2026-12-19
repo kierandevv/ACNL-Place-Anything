@@ -6,6 +6,7 @@ import numpy as np
 
 from compare_pcm import RATE, correlation, isolated_ranges, read
 from compare_turn_pickup import read as trace
+from compare_motor import locate, measure
 from compare_ground_changes import MASKS
 
 
@@ -48,9 +49,10 @@ def compare(root):
               f'minimum correlation {corr.min():.7f}, duration difference {tail.min():g} to {tail.max():g} samples at {RATE} Hz')
 
 
-def check_hammock_pair(control, loaded, profile, close):
+def check_hammock_pair(control, loaded, profile, close, across=False):
     index = 'UVYZ'.index(profile)
     side = index // 2
+    exit_side = 1-side if across else side
     for t, (a, b) in enumerate(zip(control, loaded)):
         if a[5] or (t >= 67 and b[5] != (MASKS[index] & ~0x80)):
             raise ValueError(f'{profile} unexpected hammock layout at {t}')
@@ -70,7 +72,11 @@ def check_hammock_pair(control, loaded, profile, close):
             entry = 54 if close else 67
             if not close and side and j%2 and rows is loaded:
                 entry -= 2
-            expected = [(entry, 185+side), (entry+(37 if side else 49), 187), (213, 194+side), (250, 12)]
+            expected = [(entry, 185+side), (entry+(37 if side else 49), 187), (213, 194+exit_side), (250, 12)]
+            if across:
+                end = np.array(trial[-1][11:14], dtype='<u4').view('<f4')
+                if not np.array_equal(end, [1392, 112, 977 if exit_side else 1039]):
+                    raise ValueError(f'{profile} wrong landing position {end}')
             if clips[-4:] != expected:
                 raise ValueError(f'{profile} hammock clips {clips}')
             starts = [(t, r[k]) for t, r in enumerate(trial) for k in (9, 10)
@@ -98,12 +104,56 @@ def compare_hammock(root):
           f'minimum correlation {corr.min():.7f}, identical durations')
 
 
+def mixed_cues(audio, reference):
+    """Locate both hammock cues independently against unfiltered town audio."""
+    events = []
+    gains = []
+    for window in isolated_ranges(reference, 8)[:2]:
+        cue = reference[window]
+        positions = locate(cue, audio)
+        if len(positions) != 4 or positions[0] < 15*RATE or positions[-1]+len(cue)+RATE > len(audio):
+            raise ValueError(f'Expected four complete cue windows, got {positions}')
+        events.append(positions)
+        signal = np.diff(cue.astype(float), axis=0)
+        for pos in positions:
+            mixed = np.diff(audio[pos:pos+len(cue)].astype(float), axis=0)
+            gain, _ = measure(signal, mixed)
+            gains.append(gain)
+    entry, leave = np.array(events)/RATE
+    if np.any(abs(leave-entry-142/30) > .1) or np.any(abs(np.diff(entry)-400/30) > .1):
+        raise ValueError('Unexpected spacing between hammock cues')
+    return np.array(gains)
+
+
+def compare_crossings(root):
+    gains = []
+    for profile in 'UVYZ':
+        folder = root / f'azdense{profile}/user/sdmc/Vapecord'
+        runs = (1888, 1889)
+        control, loaded = [trace(folder/f'Pa{v}.bin', 1600) for v in runs]
+        check_hammock_pair(control, loaded, profile, close=True, across=True)
+        reference = read(root/f'bench1884{profile}.pcm')
+        gains.append([mixed_cues(read(root/f'bench{v}{profile}.pcm'), reference) for v in runs])
+    baseline, dense = np.array(gains).transpose(1, 0, 2, 3)
+    # Compare repeated plays separately for each profile, cue and stereo channel.
+    ratios = np.median((dense/baseline).reshape(len(gains), 2, 4, 2), axis=2)
+    delta = abs(dense-baseline).max()
+    if delta > .15 or np.any(abs(ratios-1) > .05):
+        raise ValueError(f'Hammock level change, maximum difference {delta}, median ratios {ratios}')
+    print(f'{len(gains)*8} hammock cue pairs, projected gain {baseline.min():.4f} to {baseline.max():.4f} '
+          f'control, {dense.min():.4f} to {dense.max():.4f} loaded, maximum difference {delta:.4f}')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    parser.add_argument('--hammock', action='store_true', help='Compare public hammock approaches instead')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--crossings', action='store_true', help='Check opposite exits in the full mix')
+    mode.add_argument('--hammock', action='store_true', help='Compare public hammock approaches instead')
     args = parser.parse_args()
-    if args.hammock:
+    if args.crossings:
+        compare_crossings(args.root)
+    elif args.hammock:
         compare_hammock(args.root)
     else:
         compare(args.root)
