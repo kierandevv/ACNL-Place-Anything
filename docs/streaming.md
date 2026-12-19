@@ -24,6 +24,26 @@ Each controlled run reached all 80 endpoints in eight copies, saw all 48 models 
 
 Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsened the one-tile result with one pool. The extra rule allows an incoming piece ahead of the last short move to displace a piece five or six tiles away if the incoming piece is at least two tiles closer. A warp clears the direction. Normal eviction exclusions still protect occupied seats, held pieces and active music. R2281 reduced three-tile gaps by 77.7% against R2276 without increasing removals. These tests cover a straight corridor. Turns, physical frame delivery, render visibility and single-pool delays remain open.
 
+## Reusing an idle cushion
+
+Private EUR WA Hardware32 trials reused a loaded plain cushion (2D42) when an identical one entered range. Both records kept their dresser reservations. After the destination clearance check, the active slot switched to the incoming record and its loan. The collision footprint and both native position samples moved together. The trial required the same rotation and height, no attached pieces, no saved power or song, and a ready actor outside the current grip and seat. No model detail changed.
+
+The [walking comparison](stream-reuse.csv) uses the same 48 records and ten crossings per copy as the single-pool experiments below. R2306 allowed transfers under any qualifying pressure. R2315 also allowed earlier directional replacement of matching cushions. R2316 required a full 32-slot registry and used normal distances. R2317 combined that restriction with earlier replacement.
+
+| Run | Transfers | Forced evictions | Model refusals | Gaps at 1 / 2 / 3 tiles | Minimum live | East 32 / west 22 |
+|---|---:|---:|---:|---:|---:|---:|
+| 2302 control | 0 | 1,504 | 1,288 | 1,464 / 2,926 / 14,119 | 7 | 40 / 40 |
+| 2306 | 966 | 709 | 1,532 | 162 / 1,206 / 17,168 | 6 | 36 / 40 |
+| 2315 | 937 | 829 | 1,788 | 251 / 1,965 / 15,719 | 9 | 34 / 39 |
+| 2316 | 609 | 1,002 | 1,070 | 967 / 2,174 / 13,554 | 7 | 40 / 40 |
+| 2317 | 529 | 1,150 | 1,273 | 1,296 / 2,179 / 12,093 | 6 | 40 / 40 |
+
+R2315 U stopped at X 1551 on the first east approach, short of the required X > 1580. Keep this failed route in the table. Every other route reached all ten endpoints. R2316 reduced adjacent gaps by 34% from the control with no loss at either end, but still dipped to seven. Counts measure missing matrices per record per update. A reused actor retains its update counter. The diagnostic also checked native and matrix X/Z against the new record from 30 accumulated matrix updates onward. No mismatch flags fired. This does not measure visible frames.
+
+R2309 and R2310 compared ordinary restoration with the R2306 policy. On each of eight copies the target (shelf index 32 or 39) occupied the transferred slot until pickup. Five northward input updates stopped the player at Z 911 from Z 912. Positions, player clip, action, facing and both inventory words matched the control through pickup. Y at update 555 moved exactly one cushion to pockets at 556. Save and Quit retained 47 entries at generation 43. R2311 cold starts passed Z 900 through the cleared space. All residents' inventory bytes matched the expected transfer, and both layout generations and the current journal passed checks. This tests destination collision. The previous location of the transferred actor still needs its own test.
+
+Run `python tools/check_stream_reuse.py local` and `python tools/check_stream_pickup.py local` against the private captures. Word 62 bit 29 marks a transfer, bits 8–15 give the new record and bits 16–23 give the previous record plus one. Word 60 bits 28 and 29 flag actor and matrix position errors. Keep the optimization experimental until the remaining checks in [the plan](plan.md) pass.
+
 ## Single-pool swap experiments
 
 [Per-copy traces summarized](single-walk.csv) · [Comparison checker](../tools/check_single_walk.py)
