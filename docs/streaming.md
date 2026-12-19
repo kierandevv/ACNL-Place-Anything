@@ -138,6 +138,42 @@ The private builds made the following changes independently.
 
 Keep the current policy. R2513 reduced the fraction of split cushion releases from 66.3% to 50.9% but recorded the lowest active count. R2515 reduced one-tile gaps by 24.4% but failed two more device targets than the control. Restricting the tie break in R2516 did not recover those targets. All variants passed the inventory and layout checks. The tests do not establish rendered visibility, and these private allocator changes are excluded from the standard and hardware packages.
 
+### Predicting the next aligned opening
+
+R2510 gives an offline reference. At each single admission, estimate a model's initial footprint from the largest range that stopped being free. At retirement, combine it with immediately adjacent free blocks and subtract the header and page padding. Count a recovery when the next update admitted an actor or had at least 96,000 aligned bytes available. Counting only the sampled opening misses cases where the incoming piece already used that space.
+
+Run `python tools/check_heap_forecast.py local` for the [forecast scores](heap-forecast.csv). Of 1,432 R2510 retirements after model refusal, 74 had no usable estimate. The replay flagged 34, all followed by admissions. It missed 64 recoveries among unflagged samples with estimates. This estimates the original victim's release. It does not simulate the outcome of removing a different actor.
+
+The live Azahar probes on EUR WA 1.5 remembered the main block when an actor's creation added exactly one used block to the forward heap. R2517 used that block alone. Later probes followed up to 96 subsequent allocation nodes once before the next restore or pressure decision and extended the estimate when a block touched either end. Only after a model refusal, inspect up to 64 free blocks and combine adjacent ranges with each eligible actor's estimate. Ignore stale actor identities and keep the original victim if it already predicts enough space. Otherwise prefer the farthest eligible actor predicted to open enough space. The native admission check always runs again. No saved record or live allocation is relocated.
+
+Bit 28 in word 62 marks a changed selection. Live scores count only changed selections followed by retirement. They cover updates 70–4298 on the full turn route. Device, full-stop and gap counts come from the [turn legs only](heap-turns.csv).
+
+| Run | Eligible distance relative to original | Changed picks followed by admission | Device targets | Full stops | Minimum | Updates below 16 | Gaps at 1 / 2 / 3 tiles |
+|---|---|---:|---:|---:|---:|---:|---|
+| 2510 | Control | — | 95 | 73 | 7 | 606 | 2713 / 3897 / 19408 |
+| 2517 | Within two, main block only | 33/33 | 93 | 71 | 10 | 524 | 2692 / 3574 / 19941 |
+| 2518 | Within two | 54/54 | 94 | 73 | 6 | 480 | 2815 / 3765 / 19249 |
+| 2519 | Within six | 60/60 | 96 | 75 | 9 | 274 | 1903 / 3134 / 17829 |
+| 2520 | Equal only | 50/50 | 96 | 71 | 10 | 152 | 1267 / 2723 / 18868 |
+| 2525 | Within six, preserve floor preference | 56/56 | 94 | 68 | 6 | 556 | 2885 / 3733 / 19959 |
+
+R2525 kept the original floor victim when an alternative would remove a tabletop item. It could still choose a different floor victim. This protects the attachment only when the normal selection would also keep it.
+
+#### Ten straight crossings
+
+Run `python tools/check_heap_forecast.py local --straight` for [the second route](forecast-straight.csv). Reuse the first crossing inputs every 420 updates in alternating directions. Check the exact expected record masks, matrix readiness, table links, power and position at offset 390. All 320 stops had the expected **count** of 32 east or 22 west. R2521 D at the second stop and V at the tenth had record 28 instead of 9 and 8 respectively. Both showed fewer devices despite a full registry.
+
+| Run | Policy | Matched stops / 80 | Minimum | Updates below 16 | Gaps at 1 / 2 / 3 tiles |
+|---|---|---:|---:|---:|---|
+| 2522 | Control | 80 | 7 | 352 | 1464 / 2926 / 14119 |
+| 2521 | Within six | 78 | 9 | 333 | 1388 / 2967 / 14257 |
+| 2523 | Equal only | 80 | 7 | 312 | 1339 / 2897 / 14050 |
+| 2524 | Within six, preserve floor preference | 80 | 10 | 328 | 1298 / 2943 / 14121 |
+
+The equal-distance candidate matched all 96 device targets and 80 straight stops. It reduced one-tile gaps by 53.3% on turns and 8.5% on straight crossings. All 84 changes of victim across the two runs were followed by admissions. Two fewer turn stops reached 32 active slots than the control, and the straight-route minimum stayed at seven. Gaps count first matrix updates, not visible frames.
+
+Keep these private trials out of normal builds. The probe reads allocation lists directly and does not establish synchronization with worker threads. A production candidate needs a bounded, synchronized source of occupancy data and a fallback for missing or stale observations. Measure time spent on pressure decisions, test occupied seats and moving villagers, and repeat with different layouts and real hardware before adoption.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
