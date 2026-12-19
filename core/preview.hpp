@@ -15,7 +15,8 @@ constexpr unsigned regularStructures=56;
 constexpr unsigned townStructures=regularStructures+2; // Regular buildings followed by event slots.
 // Preserve the front corridor from the anchor to the exit position.
 // Homes, police stations, cafe, town hall, station and Re-Tail use the centre.
-// Do not reserve a corridor for mailboxes or unrelated public works.
+// Katrina, a visiting camper and Redd use the same two front cells.
+// Keep the empty campsite (C6) available until the tent (5F) appears.
 // A project can precede the field wall. Require its matching regular
 // structure so a cancelled project or event slot cannot hide furniture.
 inline bool townReserved(const Structure* entries,unsigned count,int x,int z,
@@ -29,7 +30,7 @@ inline bool townReserved(const Structure* entries,unsigned count,int x,int z,
         // Renovated town halls exit one tile farther south than classic.
         if (z==b.z+3 && (id<0x51 || id>0x53)) continue;
         if (id<4 || (id>=8 && id<=0x11) || (id>=0x4C && id<=0x58 && id!=0x4F) ||
-            id==0x5E || id==0x60) return true;
+            (id>=0x5E && id<=0x60)) return true;
     }
     return false;
 }

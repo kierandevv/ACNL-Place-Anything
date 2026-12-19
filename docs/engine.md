@@ -1486,3 +1486,15 @@ R1747 removed artificial sleeps and buffered all 1480 rows until the end. R1748 
 | R1748 house vs house | 10 | 38 | 1.203 |
 
 Every R1747 pair had equal mixer gain and the largest absolute pan difference was 0.00001163. All 20 buffered pairs passed the same peak and RMS limits. This puts the remaining east/west variation within the observed indoor repeat range. The traces do not establish sample identity for lateral motion or eliminate timing sensitivity under stalls. Check sustained movement and real speaker balance on hardware.
+
+## Visiting camper entrances
+
+A campsite changes from C6 to 5F when a camper visits. The game maps the camper structure to room 37. In the active state, reserve the anchor and two centre cells south of it. This uses the existing entrance scan with no extra allocation. The third row remains available subject to ordinary terrain and placement rules. When the site is empty the field walls still protect its footprint.
+
+Run `python tools/compare_entrances.py local --campsites` with the private EUR WA 1.5 traces. Use a 32-piece Hardware32 profile in muted Azahar with stock buildings. The test driver reads the two placement masks in words 8 and 9 as in R1705. It uses word 4 for the slot 55 structure in R1902–03 and the active layout mask thereafter.
+
+- **R1902–03.** Add C6 at (42,31) in slot 55 of a disposable town, increment the count and update the building checksum. Vary the clock by days across twelve boots. R1903 U/V tried 5F directly and the game reverted both to C6. Only R1902 A generated a visiting camper. Approach from 96 units south, walk north at 155 and press A at 182. Both centre tiles were eligible for furniture. The player returned from room 37 to X 1360, Z 1056, directly between them.
+- **R1904–05.** Reuse the R1902 A town with the same day offset. Place its active site at (42,31), (43,29), (40,29) and (45,29) on copies A–D. First suppress furniture restoration in the driver, then repeat with the existing saved layouts. All eight visits blocked both centre tiles, kept the third available, entered room 37 and returned to idle. Across 1,000 updates per pair the room, input, player action, height, Z and heading matched. Maximum X difference was below 0.023 world units. B/C/D each had a saved cushion on the second centre tile. None appeared while the camper was present.
+- **R1906.** Advance the same source town one day and start 128 units south. A/C had active campers and completed two more visits. B/D had empty campsites and restored the previously excluded cushions at (43,31) and (45,31). All other active mask bits matched the settled R1905 layouts.
+
+All 24 boots retained pocket and dresser contents against their respective fixture. Building and town checksums passed without logged exceptions or unmapped accesses. These are winter visits on copies of one map. Check the non-snow tent, other towns and hardware separately.
