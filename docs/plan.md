@@ -169,6 +169,8 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [ ] Repeat [villager walks](test.md#villagers-and-furniture) during live pickup and movement on console. Check spontaneous schedules, special events and performance at the active limit.
 - [x] Check [lawn mower and wheeled furniture](engine.md#r171016--wheeled-furniture) motor, wheel direction, side slides and turns in paired EUR WA Azahar trials. Include the [sticker tape liner](engine.md#r171719--sticker-tape-liner) and its forward-only cue.
 - [x] Check [special movement sounds](engine.md#r172022--special-movement-sounds) on 44 floor models, covering 88 pushes and pulls, grip clips, travel and pickup.
+- [x] Compare [26 outdoor mower recordings](engine.md#r172324--mower-motor-decay) against indoor playback through the late sound windows.
+- [ ] Reproduce the 28-update motor handle with output capture. Investigate the low right-channel correlation at R1724 D update 1104.
 - [ ] Confirm the motor and reversed wheel motion on the original European cartridge. Check short sound tails on the console speakers.
 - [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
 - [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.

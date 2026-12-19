@@ -1405,3 +1405,16 @@ R1720 compared four moves from opposite sides of office cabinet 2F58 and asteroi
 - In all 44 successful pairs, one item left pockets at 138 and returned at 521. All 88 movement cues started at 354 or 419. The player clips, facing, actor yaw and movement phases agreed during the grab. Relative actor positions agreed within 0.0001 on each horizontal axis. An ongoing effect may occupy another handle, so compare the count of the expected cue across all three rather than the handle index.
 
 Run `python tools/compare_special_moves.py local` against the original private captures. This check covers one direction of approach and one push and pull per model. It does not measure speaker output, sound tails or interaction while customized.
+
+## R1723–24 · Mower motor decay
+
+Some unrecorded R1716 outdoor handles lasted only 28 updates. The new recordings check whether that shorter lifetime coincides with missing sound. In two muted EUR WA profiles indoors and two outside, use opposite grips on a mower. R1723 alternates four quick moves, another push and pull, two turns and two more moves. R1724 repeats R1716 with a longer gap between each move. Use the original 32,728 Hz stereo PCM. Recording changes emulator load. The R1716 minimum did not recur.
+
+Run `python tools/compare_motor.py local` on the original captures. Match the same R1715 D motor attack throughout each file. Check count, spacing and handle starts independently. Align each excerpt once at the attack. Take the sample-wise median of the indoor first differences to reduce unrelated sounds. Compare each outdoor channel with its corresponding reference across 0–400, 400–800, 800–1100 and 1100–1200 ms from the alignment point. The alignment point is inside the motor sound. These windows do not measure its absolute length.
+
+| Run | Outdoor plays | Handle lifetime across both scenes | Projected gain at 800–1100 ms | Projected gain at 1100–1200 ms |
+|---|---:|---:|---:|---:|
+| R1723 | 16 | 37–39 updates | 0.938–1.124 | 0.713–1.211 |
+| R1724 | 10 | 36–38 updates | 0.883–1.091 | 0.800–1.346 |
+
+The right channel of R1724 D at tick 1104 had a weak final-window correlation (0.061). Normalized correlation includes unrelated background energy. Keep that warning. To distinguish timing from mix changes, require the unshifted waveform to beat every circular shift and the projected gain to stay between 0.65 and 1.35 in each channel. All 26 outdoor plays met those checks in all four windows. This is evidence against a consistent early cutoff in these captures. It does not resolve the shorter unrecorded handles, prove equal loudness or verify the final sample. No mixer changes were made.
