@@ -89,3 +89,22 @@ R1670 repeated the single request while recording the unmodified goal at entry t
 R1671 compared 128-unit straight walks along the aisle at X 1328 or 1360, from Z 1008 to 880 and back. Four maintained requests stopped short of Z 880 at X 1360. R1672 read native ground item 0074 there, compared with empty 7FFE at X 1328. Shift the test one cell south to Z 1040 and 912. All 16 maintained requests then reached their goals. In **both** straight tests only 11 of 16 single requests reached the hook with the specified destination. None reached it while that goal was active. Each received at most 89 matching updates, with no stop from the mod. This also occurs without a detour. The tests do not identify a universal timeout or demonstrate that every spontaneous walk finishes. Keep scripted destinations and real hardware open.
 
 Run `python tools/compare_panel_routes.py P0 P1 P2 P3` on private trace directories. Each row contains 16 little-endian words. Record trial index, continuous sample, pocket 12, input, ready count, panel count, lit count, walk updates, walker, X and Z float bits, navigation revision, pockets 13–15 and player action. R1670–72 replace the final three fields with counts of matching goals, other goals and route stops. R1672 replaces pocket 12 with the ground item at row 27.
+
+### Ordinary schedules and conversations beside panels
+
+R1911–13 used the four isolated EUR Welcome amiibo 1.5 profiles with the experimental wall and pool options, stock buildings and a 32-actor limit. Run `python tools/compare_floor_index.py --social P0 P1 P2 P3` with the private trace folders in order. No changes to the normal build or actor budget were needed.
+
+**Unprompted walks.** R1911 offset the clocks by 2, 5, 8 and 11 hours. Each profile recorded 6,000 input polls on January 18, 2027. Place the player once beside the rows and leave the villagers alone. Word 0 records the date in the [ordinary walking format](navigation.md#floor-index-and-ordinary-walking). From poll 240 all 16 panels and 16 lit attachments were ready in every profile. Only profile 2 had nearby traffic, for 3,929 polls. Across 6,252 walk updates there were 330 redirects and 15 redirected stops. Every such stop had a goal on an occupied panel. In each case the same actor later moved more than half a tile within 19–1,088 input polls. This interval includes time without any walking request. One actor accounted for all 15 stops. No villager centre entered a panel cell during the measured dense interval.
+
+**Conversation and departure.** R1912 suppressed restoration in the driver. R1913 loaded the layouts. Face north from Z 976 in profiles 0/1 or south from Z 912 in 2/3. Use X 1328 for even profiles and 1360 for odd profiles. Between polls 676 and 700 place the most recent walking villager at the same X and Z 944 after checking NPC list membership. Send A at 700–703. Send B for four polls every 30 polls between 800 and 1899, starting at 810. Leave all villagers' positions and goals alone after 700.
+
+All eight runs changed from idle to standing action 15 at 701 and returned to idle at 884–1004. All eight speakers subsequently moved more than a tile. Speakers and dialogue could vary between boots. No text comparison was made. The 16-word rows hold input, sample, nearby and overlap counts, ready, panel and lit counts, walk updates, actor, player X/Z, actor X/Z, redirects, player clip and action.
+
+| After return to idle | Speaker walk updates | Updates inside panel cells | Redirects | Redirected stops |
+|---|---:|---:|---:|---:|
+| R1912 empty control | 2,762 | 485 | 0 | 0 |
+| R1913 loaded | 1,665 | 0 | 682 | 16 |
+
+Every control crossed at least one future panel cell. All 16 loaded stops targeted occupied cells. No speaker was forced to keep a goal. A repeated request can still end at the same occupied tile. These observations cover ordinary walking after a conversation. Event scripts that bypass the walking callback still require separate checks.
+
+All twelve boots passed player, building and town checksum checks with unchanged pocket and dresser contents. Six conversation boots generated a Redd or Katrina event entry at the plaza. The private saves were restored after testing. Physical memory and timing remain open.
