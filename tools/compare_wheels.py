@@ -9,7 +9,8 @@ from compare_receiver_audio import match
 from compare_turn_pickup import read
 
 MOTOR, SLIDE, TURN = 0x1000876, 0x10007d8, 0x10007da
-CUES = {0x2b32: MOTOR, 0x2b38: 0x1000877, 0x2b3b: 0x1000878, 0x2cec: 0x10008a6}
+TAPE = 0x10008a8
+CUES = {0x2ed4: TAPE, 0x2b32: MOTOR, 0x2b38: 0x1000877, 0x2b3b: 0x1000878, 0x2cec: 0x10008a6}
 
 
 def capture(root, run, lab):
@@ -41,7 +42,16 @@ def pair(root, run, inside, outside):
             raise ValueError('Actor path mismatch')
     item = a[0, 0]
     cue = CUES[item]
-    if run == 1714:
+    if run == 1718:
+        expected = {'A': [SLIDE, SLIDE], 'B': [SLIDE, SLIDE],
+                    'U': [SLIDE, TAPE], 'V': [TAPE, SLIDE]}[inside]*2
+    elif run == 1719:
+        expected = [TURN, SLIDE, SLIDE, TURN]
+        if inside in 'AB':
+            if item != 0x2ed4:
+                raise ValueError('Missing rotated liner')
+            expected[2] = TAPE
+    elif run == 1714:
         expected = [TURN, SLIDE, SLIDE, TURN]
     elif run == 1716:
         expected = [cue, cue, TURN, TURN, cue, cue, cue]
@@ -79,7 +89,11 @@ def compare(root):
         rows, wheel = capture(root, 1711, lab)
         if [c for _, c in starts(rows)] != [SLIDE]*4 or wheel.any():
             raise ValueError('Missing pre-fix failure')
-    results = [pair(root, run, *labs) for run in range(1712, 1717)
+    for lab in 'YZ':
+        rows, wheel = capture(root, 1717, lab)
+        if [c for _, c in starts(rows)] != [SLIDE]*4 or wheel.any():
+            raise ValueError('Missing tape liner baseline')
+    results = [pair(root, run, *labs) for run in (*range(1712, 1717), 1718, 1719)
                for labs in ('AC', 'BD', 'UY', 'VZ') if run != 1715 or labs in ('AC', 'BD')]
     print(f'{sum(n for n, _ in results)} paired moves, {sum(m for _, m in results)} motor starts')
     audio(root)

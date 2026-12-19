@@ -41,7 +41,7 @@ item,kind,shape,family,house status,house clip@update,house cue,house note onset
 2D4C,14,0,special chair,recorded,12@1 159@2 12@9,,,recorded,12@1 159@2 12@9,,
 2D61,39,1,music player,busy,12@1 159@2 12@8,,,recorded,12@1 159@2 12@8,,
 2D88,20,0,stool,recorded,12@1 159@2 12@9,,,recorded,12@1 171@8 174@33 175@73 12@100,1000957 1000958,
-2ED4,44,0,line marker,recorded,12@1 159@2 12@9,,,recorded,12@1 159@2 12@9,,
+2ED4,44,0,sticker tape liner,recorded,12@1 159@2 12@9,,,recorded,12@1 159@2 12@9,,
 2F2A,20,1,stool,recorded,12@1 159@2 12@9,,,recorded,12@1 171@8 174@33 175@73 12@100,1000959 1000958,
 2F53,55,1,display furniture,recorded,12@1 159@2 12@9,,,recorded,12@1 159@2 12@9,,
 2F92,80,0,game console,recorded,12@1 159@2 12@8,1000996,,recorded,12@1 159@2 12@8,,

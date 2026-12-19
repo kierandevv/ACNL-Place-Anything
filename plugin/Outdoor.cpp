@@ -2442,11 +2442,12 @@ u32 slideSound(u32 ground) {
     if (!outdoor::linkedTable(tv) || *reinterpret_cast<const u32*>(actor)!=tv-0x3948)
         return floorSlide;
     const auto param=parameters(&requests[grip.index].item);
-    if (!param || param[17]!=43) return floorSlide;
-    const int rate=outdoor::wheelRate(*reinterpret_cast<const u16*>(actor+0x2E),
+    if (!param) return floorSlide;
+    const int rate=outdoor::wheelRate(param[17],*reinterpret_cast<const u16*>(actor+0x2E),
         *reinterpret_cast<const u16*>(actor+0x608),grip.drag.pull);
     if (!rate) return floorSlide;
-    const bool sounded=reinterpret_cast<bool(*)(u32)>(0x5719D4)(actor);
+    const bool sounded=outdoor::wheelSound(param[17],rate) &&
+        reinterpret_cast<bool(*)(u32)>(0x5719D4)(actor);
     if (rate>0) {
         using Forward=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,u32,u32,u32,u32,float);
         reinterpret_cast<Forward>(0x572550)(actor,0,0,0,31,1.f);

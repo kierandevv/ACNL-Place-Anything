@@ -31,12 +31,18 @@ inline uint16_t slideYaw(int dx,int dz,bool pull) {
     const unsigned yaw=dx>0 ? 0x4000 : dx<0 ? 0xC000 : dz>0 ? 0 : 0x8000;
     return uint16_t(pull ? yaw^0x8000 : yaw);
 }
-// Class 43 rolls along its own axis. A pull reverses travel while
-// preserving the player's grip direction. Sideways slides scrape.
-inline int wheelRate(uint16_t yaw,uint16_t facing,bool pull) {
+// The tape liner's roller lies a quarter turn from the class 43 axis.
+// A pull reverses travel while preserving the player's grip direction.
+inline int wheelRate(unsigned kind,uint16_t yaw,uint16_t facing,bool pull) {
+    if (kind==44) yaw=uint16_t(yaw+0x4000);
+    else if (kind!=43) return 0;
     const uint16_t travel=facing^(pull ? 0x8000 : 0);
     if (travel==yaw) return 1;
     return (travel^yaw)==0x8000 ? -1 : 0;
+}
+inline bool wheelSound(unsigned kind,int rate) {
+    // The liner plays the tape effect only when feeding forward.
+    return kind==43 ? rate!=0 : kind==44 && rate>0;
 }
 // Indoor action 104 selects by the side the player reaches across.
 // Left stick input plays 165 and subtracts a quarter turn from actor yaw.

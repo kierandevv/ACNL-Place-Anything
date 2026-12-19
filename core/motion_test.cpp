@@ -254,10 +254,16 @@ int main() {
     assert(slideYaw(-1,0,false)==0xC000 && slideYaw(1,0,true)==0xC000);
     for (unsigned yaw=0;yaw<65536;yaw+=0x4000) {
         for (bool pull:{false,true}) {
-            assert(wheelRate(yaw,yaw,pull)==(pull ? -1 : 1));
-            assert(wheelRate(yaw,yaw^0x8000,pull)==(pull ? 1 : -1));
-            assert(!wheelRate(yaw,yaw^0x4000,pull));
-            assert(!wheelRate(yaw,yaw^0xC000,pull));
+            for (unsigned kind:{43u,44u}) {
+                const uint16_t axis=yaw+(kind==44 ? 0x4000 : 0);
+                assert(wheelRate(kind,yaw,axis,pull)==(pull ? -1 : 1));
+                assert(wheelRate(kind,yaw,axis^0x8000,pull)==(pull ? 1 : -1));
+                assert(!wheelRate(kind,yaw,axis^0x4000,pull));
+                assert(!wheelRate(kind,yaw,axis^0xC000,pull));
+                assert(wheelSound(kind,1) && !wheelSound(kind,0));
+                assert(wheelSound(kind,-1)==(kind==43));
+            }
+            assert(!wheelRate(42,yaw,yaw,pull) && !wheelSound(42,1));
         }
     }
     for (bool pull:{false,true}) {

@@ -71,7 +71,7 @@ item,kind,shape,family,surface,input,result,indoor,outdoor
 2E58,10,2,appliance,,tap,different start,1>3 changed=1 cue=10008FF handle=1 action=98,3>1 changed=1 cue=1000901 handle=1 action=196
 2E5E,61,2,effect with point light,,tap,same sampled transition,1>0 changed=1 cue=1000874 handle=1 action=98,1>0 changed=1 cue=1000874 handle=1 action=196
 2EA0,51,0,launcher,upper candidate,tap,same sampled transition,0>1 changed=1 cue=1000947 handle=1 action=98,0>1 changed=1 cue=1000947 handle=1 action=196
-2ED4,44,0,line marker,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
+2ED4,44,0,sticker tape liner,,tap,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
 2EFD,7,1,motor with coast-down,support candidate,tap,same sampled transition,1>0 changed=1 cue=1000976 handle=1 action=98,1>0 changed=1 cue=1000976 handle=1 action=196
 2F2A,20,1,stool,,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=1000958 handle=1 action=126
 2F53,55,1,display furniture,support candidate,tap/cancel,manual review,0>0 changed=0 cue=0 handle=0 action=98,0>0 changed=0 cue=0 handle=0 action=0
