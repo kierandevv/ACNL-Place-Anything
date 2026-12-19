@@ -150,3 +150,34 @@ Both routes passed on all 20 models. Compare player X/Z, clip and source volume 
 The scripted jump in R1779 produced different listener distances on updates 381–386. Returning to the TV in both routes also produced differences within 646–652. The largest distance difference was 18.079 units, with a maximum pan difference of 0.04762. Changes in this test are immediate writes during input. Check the timing of actual gameplay repositioning before changing the shared listener.
 
 Earlier attempts show why the route matters. R1778 turned into the southern room limit. R1780 tried to switch on from behind and never started the first programme in either scene. R1781 reached X 322.72 where the indoor listener stopped following the player exactly. Two models also had divergent player paths. R1782 reached the opposite camera limit, and the indoor 2C1D trial stayed on clip 28 through pickup. The cause of that interruption is unknown. These attempts are excluded from the 40 paired results.
+
+## Moving a powered TV
+
+Run `python tools/compare_tv_programmes.py --slides A B C D` on the same four private profile directories. Use R1783 placement and programme 7. Replace zero-based trace word 10 with actor Z. Each trial lasts 900 input polls. Leave the TV on during movement. Tap A at 680 to turn it off and Y at 760 to collect it.
+
+- R1784 holds A for 80 updates from 380 and 500. Pull at 407 and push at 527. Each stick pulse lasts nine updates at magnitude 100.
+- R1785 holds A continuously from 380 through 619. Alternate pull and push at 407, 459, 511 and 563.
+- R1786–88 repeat the continuous grip with X set 12 units west at 370. R1787 and R1788 start at 1797572940. R1787 records player action in the low byte of word 15 and the halfword at player + 0x8CA above it. R1788 allows waiting at 295 if an announcement is in progress and counts skipped polls above the action byte. The recorded R1788 trials did not need that wait.
+
+The 60 paired trials cover 200 one-tile moves. Check the player clip and position from 365 through 679, including six wind-up and 25 travel samples. The actor moves smoothly before the player's collision origin advances. Require monotonic travel, a full 32 units and stable arrival. Maximum actor Z difference was 0.000031. Centred player positions matched exactly. From the west, the player aligned by 392 with peak X error 0.000062.
+
+Source volume and gain matched exactly. Pan differed by at most 0.00000030 during alignment and matched during all slides. The forced X change at 370 produced a separate pan difference up to 0.028572 and distance difference up to 5.89925 on 371–372. During gameplay the first three samples of the push travel clip differed by up to 0.0014 distance units. Other distance differences stayed within 0.0001. These are native source measurements before mixing.
+
+### Interrupted trials
+
+R1786 B entered clip 28 before the first switch press on 2C1C. In town D the second pull stopped during wind-up. The following push succeeded, leaving the TV at Z 880. A and Y aimed at its old location missed. Subsequent trials with that TV still playing are invalid. R1787 A recorded action 42 with clip 28 on 2BC3 at 234–391, covering both the switch and grab requests. This is consistent with the [indoor announcement seen previously](wide.md), but this trace lacks the message ID. The comparison uses 19 R1787 pairs and both sides of R1788 for 2BC3.
+
+R1788 C missed the first push on 2EA2. The original scripted return put the player at Z 943 with the TV at Z 944. The next trial also failed. The checker records all three interruptions separately. Neither original outdoor attempt logged a refusal reason.
+
+### Recovery after a blocked slide
+
+For R1789 and R1790, aim at the **actual** actor Z plus 31 at 645 and 740. The next attempted move can change the final tile when an earlier move failed. Check that Y returned the expected item before setting up another trial. Keep the original timing for power, movement and pickup. Use only town profiles and the R1786 clock. In R1789, repeat the first four D models (2A6C, 2A82, 2ABA and 2C1C) on A–D. Word 15 records the result of the movement clearance checks, cleared after each sample. All 16 controls completed four moves with no refusal.
+
+In R1790, display 2C1C and place a villager observed in the walk hook at X 1264 after wind-up starts. Restore the villager's previous position ten updates later. Record squared distance to the target tile centre, truncated to an integer in the upper 15 bits of word 15. The lower 17 bits record the failed condition and return site.
+
+| Profiles | Villager intervention | Result | Final TV Z |
+|---|---|---|---|
+| A/C | Retreat tile Z 976 at 517 | Pull refused at 518, code 8198 | 880 |
+| B/D | Destination Z 912 at 465 | Push refused at 466, code 1029 | 944 |
+
+Each TV remained stationary during the refused step. The player resumed the hold and completed the remaining inputs. All four TVs stayed powered until the off request and returned to the pocket. These tests reproduce the earlier movement patterns with known obstructions. They do not establish that villagers caused the original failures. Preserve the clearance checks.

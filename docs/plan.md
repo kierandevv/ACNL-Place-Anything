@@ -48,7 +48,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Identify [football in the recorded mix](receivers.md#football-in-the-recorded-mix) on all 20 TVs in Azahar, with talk and power-off controls.
 - [x] Resolve [eight inconclusive football plays](receivers.md#fractional-pitch-in-the-football-recordings) using fractional pitch and recheck all 80 control windows.
 - [x] Compare [two uninterrupted turns](receivers.md#two-uninterrupted-turns) on 20 TV models across two routes and measure listener recovery after scripted jumps.
-- [ ] Check listener recovery after gameplay repositioning and receiver loudness on hardware. Investigate the R1782 indoor clip 28 interruption if it recurs.
+- [x] Check [moving powered TVs](receivers.md#moving-a-powered-tv) through alignment and 200 paired slides. Reproduce blocked moves, check pickup at the actual location and record action 42 during an indoor clip 28 interruption.
+- [ ] Check receiver loudness and listener recovery on hardware. Recheck the small distance difference at the start of a push for effects near the attenuation boundary.
 - [x] Restore washer and closing sounds within the current device reservation. [Compare 50 appliance and opening models](sound-banks.md) plus all 35 floor instruments. Check sequence release across repeated house returns.
 - [x] Restore hand warming and compare [136 switch models](switches.csv). Verify the switch release boundary on the tiki torch and fireplace and check [sound resources on repeated entry](sound-banks.md#switch-effects-and-the-village-sound-budget).
 - [x] Compare [84 one-shot models](triggers.csv) with two taps. Restore [2B22 player reaction and approach](engine.md#one-shot-reaction-and-off-centre-reach).
