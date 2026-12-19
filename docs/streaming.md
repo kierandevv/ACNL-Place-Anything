@@ -314,9 +314,31 @@ The [slot checker](../tools/check_slot_wait.py) also covers four private EUR WA 
 | R2557 immediate reuse | 427 | 10 | 58 | 39 | 582 / 934 / 21,430 | 2,052 |
 | R2558 delayed reuse | 3 | 9 | 289 | 73 | 1,885 / 3,252 / 18,500 | 949 |
 
-R2556 V missed the first two straight endpoints and six rightward turn targets. At 553 the player reached (1072, 944), the centre of cushion 40. The last transfer before this was at 181 and involved different records. The trace lacks the action and seating owner. Preserve this failure separately from the complete R2557 repeat. Reproduce the approach with player action, seat and environmental contact observations before assigning a cause.
+R2556 V missed the first two straight endpoints and six rightward turn targets. At 553 the player reached (1072, 944), the centre of cushion 40. The last transfer before this was at 181 and involved different records. The trace lacks the action and seating owner. Preserve this failure separately from the complete R2557 repeat. See the [seating replay](#cushion-40-on-the-return-walk) for action and owner observations.
 
 Bit 29 in the decision word marks reuse. The checker verifies unchanged occupied slots, outgoing and incoming record identities, item and saved properties, and the incoming matrix bit. Reused actors retain their matrix counts. This bit cannot confirm a new transform or seat safety. The three R2558 transfers all occurred on Y, at 1924, 2301 and 3061. Profiles without transfers also differed from R2554, so the aggregate gap changes cannot be attributed solely to reuse. Keep the packaged policy unchanged. None of these variants improved both close coverage and full stops without a regression elsewhere.
+
+#### Cushion 40 on the return walk
+
+R2559 and R2560 repeated the approach in eight isolated EUR WA profiles using the experimental immediate transfer and the normal single-pool policy respectively. As before, the diagnostic driver moved villagers out of the lane. It recorded player action, clip, heading, seat ownership and both loose snowball positions. Run `python tools/check_cushion_walk.py local` against the [private traces](../tools/check_cushion_walk.py). The columns follow the slot trace except word 8 packs action and clip, word 9 packs heading and one-based seat record, and words 11–12 and 14–15 hold ball X and Z.
+
+Start west at (1600,912). In A–D put a loose ball at (1200,912), (1208,912), (1208,911) or (1208,910.85) at update 78. A and B stayed clear of the cushion. C and D veered toward the cushion row and requested a seat at 537. U, V, Y and Z instead replayed the original position at 390, X 932.74939 and Z 930.39020, then let the game handle walking. They requested the seat at 534. The original R2556 V trace did not record the obstruction that caused its initial drift.
+
+All eight paired player traces matched over 4,200 updates for stick direction, XZ, heading, action, clip and seat owner. V and Z reproduced all 3,810 original R2556 V player positions from 390 onward. Both policies showed the following sequence in the six seating cases.
+
+- Enter through action 121 and clip 171. The game held record 40 at (1072,944) with action 124 and clip 174 by update 810.
+- West input led to action 125 at 945 and exit clip 175 at 947. Land at (1040,944) by 973 and clear ownership at 974.
+- East input requested another sit at 1324. All twelve turn samples showed seated idle, including the six eastbound misses. The neighbouring cushion blocked the east exit. No transfer removed the occupied record.
+
+The missed turn targets are consistent with normal seating. Keep this route separate from unobstructed streaming comparisons. The replay does not prove the original cause of displacement, general transfer safety or rendered pose parity.
+
+#### Snowballs on the exit tile
+
+In R2561 B–D a ball at the middle or north edge of the west landing produced action 127 and blocked clip 178. The player stayed centred. After clearance at 1010 and fresh input, exit began at 1021. In U and V the driver put a ball on the tile at 955, after stand-up had started. Both players landed normally and the game moved the ball west of the landing. In Y and Z a ball two tiles away allowed an ordinary exit. These are forced placements in private copies.
+
+R2561–64 A stopped with unmapped memory accesses. R2562 repeated the original binary, R2563 used stock buildings and R2564 wrote every 20 samples. The last complete block ends at 879. The first ball moved spontaneously at 877, three updates before its scheduled forced relocation. The first bad read in R2564 was logged at 0x00614A68. R2561 and R2563 logged 0x006F7A60, also seen in the earlier C failures. This evidence does not establish whether relocation triggered the error. The earlier failures occurred before their scheduled interventions.
+
+R2565 moved a resting ball earlier at 78. The approach pushed it clear and the first exit succeeded. R2566 and R2567 used the second and first ball separately after 60 unchanged samples at a tile centre. Both blocked the first attempt and permitted the retry. Preserve all four failures. Future probes should skip a moving ball, log its state and retain pre-error observations. The shipped plugin never moves snowballs.
 
 ## Smaller secondary pool
 
