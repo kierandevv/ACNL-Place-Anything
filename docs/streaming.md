@@ -37,12 +37,31 @@ The [walking comparison](stream-reuse.csv) uses the same 48 records and ten cros
 | 2315 | 937 | 829 | 1,788 | 251 / 1,965 / 15,719 | 9 | 34 / 39 |
 | 2316 | 609 | 1,002 | 1,070 | 967 / 2,174 / 13,554 | 7 | 40 / 40 |
 | 2317 | 529 | 1,150 | 1,273 | 1,296 / 2,179 / 12,093 | 6 | 40 / 40 |
+| 2321 | 607 | 1,039 | 1,191 | 892 / 2,171 / 13,557 | 8 | 39 / 40 |
+| 2322 | 1,000 | 764 | 1,743 | 29 / 1,281 / 18,945 | 10 | 36 / 38 |
+| 2323 | 975 | 750 | 1,666 | 160 / 1,377 / 18,433 | 6 | 36 / 39 |
 
 R2315 U stopped at X 1551 on the first east approach, short of the required X > 1580. Keep this failed route in the table. Every other route reached all ten endpoints. R2316 reduced adjacent gaps by 34% from the control with no loss at either end, but still dipped to seven. Counts measure missing matrices per record per update. A reused actor retains its update counter. The diagnostic also checked native and matrix X/Z against the new record from 30 accumulated matrix updates onward. No mismatch flags fired. This does not measure visible frames.
 
-R2309 and R2310 compared ordinary restoration with the R2306 policy. On each of eight copies the target (shelf index 32 or 39) occupied the transferred slot until pickup. Five northward input updates stopped the player at Z 911 from Z 912. Positions, player clip, action, facing and both inventory words matched the control through pickup. Y at update 555 moved exactly one cushion to pockets at 556. Save and Quit retained 47 entries at generation 43. R2311 cold starts passed Z 900 through the cleared space. All residents' inventory bytes matched the expected transfer, and both layout generations and the current journal passed checks. This tests destination collision. The previous location of the transferred actor still needs its own test.
+R2309 and R2310 compared ordinary restoration with the R2306 policy. On each of eight copies the target (shelf index 32 or 39) occupied the transferred slot until pickup. Five northward input updates stopped the player at Z 911 from Z 912. Positions, player clip, action, facing and both inventory words matched the control through pickup. Y at update 555 moved exactly one cushion to pockets at 556. Save and Quit retained 47 entries at generation 43. R2311 cold starts passed Z 900 through the cleared space. All residents' inventory bytes matched the expected transfer, and both layout generations and the current journal passed checks.
+
+### Collision at both locations
+
+At the first R2316 transfer opportunity, freeze subsequent streaming to prevent an immediate reload when the player returns to the old site. R2327 kept the original actor, R2328 transferred it and R2332 removed it without replacement. The eight copies exercised three record pairs (40 to 20, 39 to 18 and 17 to 16). Start 32 world units south of each centre, first at the old site and then at the new one. Apply five updates of northward input starting at offsets 60 and 130. Compare 31 samples per approach using `python tools/check_stream_collision.py local`.
+
+The occupied site stopped the player after one unit in all cases. Following transfer, the old site allowed 11.761 units of travel on A, C and Y and 13.580 on the other five copies. Every sampled position, player clip and action matched the removed-actor control at that site. The unoccupied destination also matched the removal control before transfer. Both layout files and the residents' inventories stayed unchanged. This rules out residual collision on those approaches only. The fixture moved villagers away from the corridor and did not exercise seating or live restoration during the return.
 
 Run `python tools/check_stream_reuse.py local` and `python tools/check_stream_pickup.py local` against the private captures. Word 62 bit 29 marks a transfer, bits 8–15 give the new record and bits 16–23 give the previous record plus one. Word 60 bits 28 and 29 flag actor and matrix position errors. Keep the optimization experimental until the remaining checks in [the plan](plan.md) pass.
+
+### Consecutive removals under model pressure
+
+In R2316 V, at updates 2689–2708, the same request for cushion 17 caused 20 consecutive removals. The largest aligned opening went from 67,372 to 88,560 bytes. Another removal at 2724 left seven active actors. The opening reached 181,376 bytes at 2725 and restoration resumed. All requests retained the 96,000-byte check.
+
+The checker counts a run when consecutive town samples carry both model refusal 53 and the retirement bit in word 62. It includes a final unfinished run. Across all eight copies R2302 had 60 runs of at least eight removals, with a maximum of 19. R2316 had 44, with a maximum of 20.
+
+R2321 preferred the farthest matching cushion among eligible victims when all slots were full. R2322 extended that preference to model refusals. R2323 limited the preference to matches within one tile of the farthest eligible distance. All three kept the ordinary replacement distances and excluded tables with active children. The counts of runs of eight or more fell to 49, 1 and 12 respectively.
+
+Reject these three policies for now. Even R2322 left only 18, 15, 15 and 15 active actors on four east stops in C, U, Y and Z. Aligned openings there ranged from 67,328 to 95,104 bytes. The final probes reported model pressure without an eligible victim. Fewer consecutive removals can still leave a fragmented heap with a stalled restoration. Require endpoint recovery alongside the gap and minimum counts.
 
 ## Single-pool swap experiments
 
