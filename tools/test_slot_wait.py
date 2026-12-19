@@ -1,6 +1,6 @@
 import unittest
 
-from check_slot_wait import Queue, gap_phase, percentile
+from check_slot_wait import Queue, check_delay, gap_phase, percentile
 
 
 class SlotWait(unittest.TestCase):
@@ -37,3 +37,25 @@ class SlotWait(unittest.TestCase):
 
     def test_nearest_rank(self):
         self.assertEqual(percentile(range(1, 21), 95), 19)
+
+    def test_reuse_is_not_a_new_matrix(self):
+        q = Queue()
+        q.update(0, 1, 1, 0, 1 << 30)
+        q.update(1, 3, 1, 1, 0)
+        request = (7 << 28) | (1 << 16) | (1 << 8) | 53
+        pieces = {0: (0x2d42, 39, 29, 0, 0, 0), 1: (0x2d42, 48, 29, 0, 0, 0)}
+        q.update(2, 3, 2, 2, request, pieces)
+        self.assertEqual(q.frames, [1])
+        self.assertEqual(q.transfers, [(2, 0, 1)])
+        with self.assertRaisesRegex(ValueError, 'transfer'):
+            q.update(3, 3, 1, 1, request & ~(1 << 8), pieces)
+
+    def test_retry_age(self):
+        refusal = [0]*10 + [(1 << 30) | 53]
+        moved = [0]*10 + [(7 << 28) | (2 << 16) | 53]
+        idle = [0]*11
+        check_delay([refusal] + [idle]*299 + [moved])
+        with self.assertRaisesRegex(ValueError, 'Premature'):
+            check_delay([refusal] + [idle]*298 + [moved])
+        with self.assertRaisesRegex(ValueError, 'Premature'):
+            check_delay([refusal] + [idle]*299 + [[0]*10 + [1 << 30], moved])

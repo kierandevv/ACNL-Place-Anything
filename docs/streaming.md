@@ -301,6 +301,23 @@ Intervals are grouped by admission time and can begin before the turn phase. Unf
 
 Neither trial missed a piece on the player tile. Across the complete traces all 2,365 control and 2,215 forecast admissions registered their first matrix one update later. The alternative improved close coverage but held records 37 and 45 on Y in the nearby set for 1,332 updates before admission. The former had already been requested 1,153 updates earlier. Keep the existing policy while testing priority changes against both local gaps and long waits. The compact trace omits device link and power words, so the earlier device tests remain separate.
 
+#### Long waits at three tiles
+
+In R2554 Y the loader first requested cushion 37 at 1530. At 1533 the 4 KiB aligned opening was 93,740 bytes, below the 96,000-byte admission check. The registry had 27 pieces and no eligible victim. At 1912 and 2289 the same request again had no eligible victim. Cushion 45 waited for its first request until 2684. Both tiles were three columns away when the player stopped at column 45. The normal replacement rule protects pieces within six tiles for a request at that distance.
+
+The [slot checker](../tools/check_slot_wait.py) also covers four private EUR WA tests. Keep the synchronized forecast, then consider a plain matching floor cushion six tiles away only after a model refusal at three tiles with no normal victim. Exclude attachments, parents, seated, held, music and unready actors. R2555 tried retirement only on a predicted opening. R2556 and R2557 reused the first matching idle cushion directly under the [existing transfer constraints](#reusing-an-idle-cushion). R2558 waited at least 300 field updates after the first qualifying refusal for that record before considering reuse. Its timer can span separate visits to the nearby set. It clears on normal admission or selection for a transfer. It is a private experiment, unsuitable for tracking ownership across layout changes.
+
+| Turn trial | Transfers | Minimum live | Updates below 16 | Stops at 32 / 96 | Gaps at 1 / 2 / 3 tiles | Longest completed wait |
+|---|---:|---:|---:|---:|---|---:|
+| R2554 reference | 0 | 10 | 152 | 71 | 1,267 / 2,723 / 18,868 | 1,332 |
+| R2555 predicted retirement | 0 | 9 | 341 | 76 | 2,009 / 3,424 / 18,330 | 1,332 |
+| R2557 immediate reuse | 427 | 10 | 58 | 39 | 582 / 934 / 21,430 | 2,052 |
+| R2558 delayed reuse | 3 | 9 | 289 | 73 | 1,885 / 3,252 / 18,500 | 949 |
+
+R2556 V missed the first two straight endpoints and six rightward turn targets. At 553 the player reached (1072, 944), the centre of cushion 40. The last transfer before this was at 181 and involved different records. The trace lacks the action and seating owner. Preserve this failure separately from the complete R2557 repeat. Reproduce the approach with player action, seat and environmental contact observations before assigning a cause.
+
+Bit 29 in the decision word marks reuse. The checker verifies unchanged occupied slots, outgoing and incoming record identities, item and saved properties, and the incoming matrix bit. Reused actors retain their matrix counts. This bit cannot confirm a new transform or seat safety. The three R2558 transfers all occurred on Y, at 1924, 2301 and 3061. Profiles without transfers also differed from R2554, so the aggregate gap changes cannot be attributed solely to reuse. Keep the packaged policy unchanged. None of these variants improved both close coverage and full stops without a regression elsewhere.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
