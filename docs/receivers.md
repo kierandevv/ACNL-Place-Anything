@@ -103,7 +103,13 @@ For trial i starting from zero take 11.7 seconds from 105 + 30.1i indoors or 76.
 | R1776 football, town A/B and C/D | 17/20 and 15/20 |
 | R1776 after switch-off, town A/B and C/D | 0/20 and 0/20 |
 
-Each model had at least one current outdoor match. The lowest per-model best score was 0.1156. The highest talk and post-switch scores were 0.0632 and 0.0579 respectively. Eight individual current plays remain inconclusive. A low score alone cannot establish silence. The test identifies programme audio in Azahar and leaves exact speaker loudness, every randomized branch and uninterrupted playback open.
+The table gives the original whole-semitone result. Each model had at least one current outdoor match. The lowest per-model best score was 0.1156. The highest talk and post-switch scores were 0.0632 and 0.0579 respectively.
+
+### Fractional pitch in the football recordings
+
+The game sequence in file 0x283 contains randomized pitch bends, including ranges of ±5 and ±30. The original whole-semitone check missed eight R1776 and three R1310 plays. Recheck the **same** samples with 1/64-semitone steps from −30 to +30 for wave zero and −5 to +5 for wave four. The tool reports the original counts before combining the two searches. It applies both searches to every control and requires each football window to pass individually.
+
+At the same 0.10 threshold all 80 football windows passed, including 20 indoor and 60 outdoor plays. The weakest football match was 0.1272. All 40 talk and 40 post-switch windows stayed below threshold, with maxima 0.0804 and 0.0671. No game code or audio files changed. This identifies programme audio in the recorded Azahar mix. It does not measure speaker loudness, prove that every branch played or check uninterrupted playback.
 
 ## Walking past a TV
 

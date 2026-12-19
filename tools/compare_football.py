@@ -40,12 +40,19 @@ def wave(data, index):
     return np.array(samples[2:count+2], float), word(info+4)
 
 
-def templates(archive):
+def templates(archive, *, bends=False):
     verify_archive(archive)
     for index in range(5):
         signal, rate = wave(archive, index)
-        for transpose in (range(-2, 3) if index == 0 else [0]):
-            step = rate/RATE * 2**(transpose/12)
+        if bends:
+            # CSEQ 0x283 varies pitch within semitones as well. Check
+            # two common bend ranges separately from the original search.
+            extent = {0: 30, 4: 5}.get(index, 0)
+            pitches = [d/64 for d in range(-extent, extent+1) if d]
+        else:
+            pitches = range(-2, 3) if index == 0 else [0]
+        for pitch in pitches:
+            step = rate/RATE * 2**(pitch/12)
             ref = np.interp(np.arange(0, len(signal)-1, step), np.arange(len(signal)), signal)
             yield np.diff(ref)
 
@@ -75,7 +82,7 @@ def detect(stereo, refs):
         n = len(x)
         product = spectrum*np.fft.rfft(x, size).conj()
         corr = np.fft.irfft(product, size)[:len(y)-n+1]
-        norm = np.sqrt(np.dot(x, x)*np.maximum(energy[n:]-energy[:-n], 1))
+        norm = np.sqrt((x*x).sum()*np.maximum(energy[n:]-energy[:-n], 1))
         # Short samples have more chance correlations. Scale by the square
         # root of duration so they do not dominate the longer loops.
         best = max(best, float((corr/norm).max())*np.sqrt(n/RATE))
@@ -117,8 +124,8 @@ def validate(scores):
         raise ValueError('Invalid football comparison')
     if scores[:, [0, 1, 6, 7]].max() >= .1:
         raise ValueError('Football detected in a control')
-    if scores[:, 2].min() < .1 or scores[:, 4:6].max(axis=1).min() < .1:
-        raise ValueError('Missing indoor or current outdoor recording for a model')
+    if scores[:, 2:6].min() < .1:
+        raise ValueError('Missing football in a playback window')
 
 
 if __name__ == '__main__':
@@ -126,7 +133,10 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('archive', type=Path)
     args = parser.parse_args()
-    results = measure(args.root, list(templates(args.archive.read_bytes())))
+    archive = args.archive.read_bytes()
+    original = measure(args.root, list(templates(archive)))
+    print('Original detections by column', (original >= .1).sum(axis=0))
+    results = np.maximum(original, measure(args.root, list(templates(archive, bends=True))))
     print(results.round(4))
     print('Detections by column', (results >= .1).sum(axis=0))
     validate(results)
