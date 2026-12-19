@@ -200,7 +200,8 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [x] Compare [84 successful floor turns and four rejected turns](sound-banks.md#quarter-turns) across 39 models. Check rotation sound, player clips and reversing the input order.
 - [x] Compare [loaded tables and independent TV turns](sound-banks.md#loaded-tables-and-independent-turns) with the indoor camera facing forward. Identify 64 floor and eight tabletop turns in the outdoor mix.
 - [x] Test [an oil lamp at all 20 support heights](sound-banks.md#rotation-across-support-heights) in Azahar. Check 40 loaded and 40 independent turns, distance gain and four grip entries aligned to the start of idle.
-- [ ] Listen to rotating furniture on console speakers. Check the balance of simultaneous sources.
+- [x] Compare [simultaneous fireplace and toy audio](sound-banks.md#two-sources-during-turns) through 16 turns against isolated recordings.
+- [ ] Check toy pickup decay against the one-update handle difference. Listen to rotating furniture in the full mix on console speakers.
 - [x] Record the 3037 push with elapsed time and check the seven other non-mower [handle differences](special-movement.csv). Restore the [missing large slide bank](sound-banks.md#large-furniture-slides) and compare isolated audio on all 13 affected models and a cabinet control.
 - [x] Test [large slides under memory pressure](sound-banks.md#slide-recovery-under-memory-pressure) with all seven instrument loads. Recover audio when memory returns during a grip. Verify 32 isolated sounds and 32 in the full mix over 24 house returns on EUR WA Azahar.
 - [ ] Listen for large slides on hardware with music playing. Check delayed loads on a physical SD card and moves made under sustained memory pressure.

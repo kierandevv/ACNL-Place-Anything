@@ -1,5 +1,13 @@
 # Furniture sounds and instrument notes
 
+## Two sources during turns
+
+R2485–87 used a fireplace (2C44) and a tabletop merry-go-round (2B3C) in EUR WA Azahar. Each run covered four house and town pairs, approaching from either half and reversing the first turn. With A both pieces turned. With L+A the outdoor toy turned independently while the house turned the loaded base.
+
+Run `python tools/compare_turn_loops.py local` on the private stereo captures. R2485 retained both loops and the quarter-turn cue. R2486 and R2487 isolated the fireplace and toy respectively. Align each solo once before the first turn and subtract both at unchanged volume. All eight 18-second windows contained only two residual bursts, each 14,206–14,208 frames long. First-difference correlation with the R2480 A turn rounded to 1.00000 for all 16. This checks the filtered mix through both turns. It does not measure masking by town ambience.
+
+On upper pickup the toy handle was last present at update 1263 indoors and 1264 outdoors. Both began shrinking at 1264. The fireplace handle lasted through 1420 in both scenes. The turn windows exclude pickup. Check audible decay separately before changing playback.
+
 ## Quarter turns
 
 [R2474–76 results](turn-audio.csv) cover 88 paired stick inputs across 39 models on EUR WA Azahar. All 84 successful turns started cue 010007DA once at the same update indoors and outside. The isolated stereo recordings lasted 14,206–14,208 frames at 32,728 Hz. Each matched its reference duration and 71 matched sample for sample. Maximum peak error was 23 and maximum RMS error was 1.5343 in signed 16-bit units. No half-turn cue appeared.
