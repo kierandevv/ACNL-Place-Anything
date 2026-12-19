@@ -1,0 +1,61 @@
+import unittest
+
+from compare_resident_switch import gameplay
+
+
+def history():
+    rows = []
+    for cycle, key in enumerate((10, 20, 10)):
+        title = [0]*16
+        title[0], title[2] = cycle, 94
+        if cycle == 1:
+            title[7:9] = 10, 2
+        rows.append(title)
+        for sample in range(1, 890):
+            row = [0]*16
+            row[0] = cycle
+            row[4] = sample
+            row[6] = row[7] = key
+            if cycle < 2:
+                row[5] = {650: 8, 758: 1, 858: 1}.get(sample, 0)
+            if cycle == 0 and sample == 350:
+                row[5] = 2048
+            if cycle == 1:
+                row[8:14] = 12, 0x7ffe, 32, 17, 0, 9
+            elif cycle == 0 and sample <= 350:
+                row[8:14] = 1, 0x7ffe, 2, 2, 2, 0
+            else:
+                row[8:14] = 1 if cycle == 0 else 2, 0x29ef, 1, 1, 1, 0
+            row[15] = (1 << row[11])-1
+            rows.append(tuple(row))
+        menu = title.copy()
+        menu[2] = 96
+        rows.append(menu)
+    return rows
+
+
+class ResidentSwitchTests(unittest.TestCase):
+    def test_returns_to_correct_resident(self):
+        rows = history()
+        gameplay(rows, 20, 10, 0x29ef, 2026)
+        with self.assertRaises(ValueError):
+            gameplay(rows, 20, 10, 0x29ef, 2025)
+        with self.assertRaises(ValueError):
+            gameplay(rows, 20, 10, 0x29ef, 2027)
+        next(r for r in rows if r[0] == 1 and r[2] == 94)[8] = 1
+        gameplay(rows, 20, 10, 0x29ef, 2027)
+
+    def test_rejects_stale_state(self):
+        for cycle, sample, field, value in (
+            (0, 350, 5, 0), (0, 650, 5, 0), (1, 0, 15, 1), (1, 401, 12, 1),
+            (2, 412, 6, 20), (2, 420, 7, 20), (2, 430, 8, 1),
+            (2, 440, 9, 0x7ffe), (2, 450, 10, 2), (2, 460, 15, 3),
+        ):
+            with self.subTest(cycle=cycle, sample=sample, field=field):
+                rows = history()
+                index = next(i for i, r in enumerate(rows) if r[0] == cycle and r[4] == sample)
+                row = list(rows[index])
+                row[field] = value
+                rows[index] = tuple(row)
+                with self.assertRaises(ValueError):
+                    gameplay(rows, 20, 10, 0x29ef, 2026)
