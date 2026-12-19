@@ -1,5 +1,31 @@
 # Developed towns and cold saves
 
+## Returning to a full cluster
+
+[Per-profile results](dense-returns.csv) · [Trace checker](../tools/check_dense_returns.py)
+
+R2233 repeated the [single-pool test](heavy.md#single-pool-clearance-at-32-pieces) in EUR Welcome amiibo 1.5 on Azahar with the new 748 KiB limit. The first approach fit all 32 pieces in each profile. When the player left, the entire aligned opening returned. On the next approach, without two NPCs over the tables, the scheduler placed tabletop devices early. The final cushions could then fail the unchanged 96,000-byte admission check. Only 50 of 96 returns reached 32 ready pieces. The minimum ready counts were 29 in D, 31 in U and Y, and 30 in Z.
+
+When a tabletop or mounted item completes a single-pool group of 32, the mod remembers the record mask and that last index in memory. On a subsequent grouped restore of the same nearby records, it leaves that item until the other eligible pieces have loaded. The ordinary walking priority stays in effect while moving. Changing the layout clears the hint. It holds no actor pointers, does not change saved data and never bypasses collision, attachment or memory checks. A different group, an initial load or a scene reset cannot rely on an earlier fit.
+
+### Route and checks
+
+Use the same eight R2217 layouts and initial villager release schedule. R2238 repeats R2233 with the fix. For R2239 use the B building section from R1970 in seven profiles and C in profile C with the compact models. Replace only the building section at 0x4BE80 through 0x5033B in private copies. Each town has 50 normal buildings. The normal building ID counts are 32 in R2233 and R2238, then 26 and 40 in R2239. LayeredFS reported 318 distinct structure replacement paths per launch. This does not mean every model appeared on screen.
+
+Record 7,400 rows of 64 words. Starting at town update 700, move to X 2096 Z 2144 for 160 updates, then return to X 1296 Z 879 for 220 updates. Repeat 12 times. This is a diagnostic distance jump in a running town. It does not cover normal walking or indoor transitions. Words 5 and 6 are the slot and record masks. Word 60 marks each matching actor with at least 30 matrix updates. Words 61 and 63 give the largest aligned openings in the model and structure heaps. Check the final 40 distant updates and final 20 nearby updates per cycle, including eight tabletop links, poses, power and coordinates. Verify all resident inventories, both layout slots and the current recovery file against the expected controls.
+
+### Results and clearance
+
+R2238 reached all 32 on 96 of 96 returns. All had at least 30 matrix updates by 63 updates after the jump. This is a readiness threshold, not a measure of first visible appearance. R2239 reached 32 on 94 of 96 returns. On Y trips 10 and 11, table 0 and both children stayed absent. The aligned model opening was 158,408 bytes, above the admission threshold. That trace lacks positions and cannot identify the cause. The group returned on trip 12.
+
+R2243 repeated the second route with clearance flags in word 4 and player X and Z in words 5 and 7. Table 0 sets bit 0 for player overlap, bit 8 for an NPC refusal and bit 3 for an unsuccessful restore. There were 95 full returns. D trip 2 began at Z 879. By the next update the native position had moved to Z 878.779 and remained there. At update 1243 flags were 9, confirming that the player overlapped the table clearance by 0.221 units. The 117,980-byte model opening still exceeded the required 96,000. The same three records were absent. This reproduces a possible explanation for Y and does not prove that Y had the same cause.
+
+R2244 reset the approach position a second time 120 updates after each return. All 96 reached 32. The earlier overlap did not recur in this run, so it does not directly test release after that specific obstruction. The separate [boundary tests](ground-restore.md#loaded-tables-waiting-for-clearance) deliberately reproduce and release a player overlap.
+
+Across 384 post-change returns, 381 reached 32. All 40 boots including the baseline preserved expected inventories and outdoor files. Each profile returned to the same empty aligned model opening on every trip, either 764,616 or 765,148 bytes. The smallest sampled structure opening was 398,812 bytes. These checks do not establish physical console performance, unrestricted capacity or absence of leaks in other heaps.
+
+## Original developed town fixtures
+
 Hardware32, European Welcome amiibo 1.5, Azahar, offline. These are three synthetic building layouts derived from one disposable town. Each has 30 extra public works projects, 50 normal building records and one event record. LayeredFS reported the 318 distinct building replacement paths in each profile. Only a subset of those models appears in any given town.
 
 | Layout | Emulation | Added styles | Distinct normal IDs | Custom files | Ready after the fix |

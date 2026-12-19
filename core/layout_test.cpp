@@ -159,6 +159,35 @@ int main() {
     assert(!live.occupied && !live.records.has(179) && !live.visual);
     live.add(23,12,false);
     assert(live.slot(12)==23 && !live.visual);
+#ifdef OUTDOOR_HARDWARE32
+    {
+        Layout cluster{key,42,{}};
+        ActiveSet active{};
+        Stream stream{};
+        for (unsigned i=0;i<32;++i) {
+            cluster.pieces[i]={0x2D42,uint8_t(40+i%8),uint8_t(30+i/8),0,0,uint8_t(i),112,0,0,0};
+            active.add(i,i,false);
+        }
+        cluster.pieces[0].item=0x29F0;
+        cluster.pieces[1]={0x2A28,41,30,0,0,1,112,1,0,1};
+        stream.rememberFit(1,active);
+        active.remove(1,1);
+        active.remove(31,31);
+        stream.refresh(cluster,42,32,42,32);
+        assert(stream.next(cluster,active,true)==31);
+        assert(stream.next(cluster,active,false)==1);
+        active.add(31,31,false);
+        assert(stream.next(cluster,active,true)==1);
+        active.remove(31,31);
+        cluster.pieces[100]={0x2D42,50,30,0,0,100,112,0,0,0};
+        stream.refresh(cluster,43,32,43,32);
+        assert(stream.next(cluster,active,true)==1);
+        cluster.pieces[100]={};
+        stream.invalidate();
+        stream.refresh(cluster,42,32,42,32);
+        assert(stream.next(cluster,active,true)==1);
+    }
+#endif
     {
         Layout patch{key,0,{}};
         ActiveSet active{};

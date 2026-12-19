@@ -345,6 +345,17 @@ struct Stream {
     View view{};
     RecordSet dormant{}, deferred{};
     RecordSet nearby{},retained{};
+    // A full cluster can fit when its final large model is loaded last,
+    // yet fail the next admission if that model moves earlier in the batch.
+    RecordSet fitted{};
+    uint8_t lastFit=layoutSlots;
+    bool repeatFit=false;
+    void rememberFit(unsigned n,const ActiveSet& active) {
+        if (n>=layoutSlots || active.occupied!=0xffffffffu || !active.records.has(n)) return;
+        fitted=active.records;
+        lastFit=uint8_t(n);
+        repeatFit=false;
+    }
     unsigned audit=0;
     bool rebuild=true;
     GroundRemoval removal{};
@@ -460,7 +471,7 @@ struct Stream {
         }
         return ready;
     }
-    void invalidate() { rebuild=true; }
+    void invalidate() { rebuild=true; lastFit=layoutSlots; repeatFit=false; }
     void refresh(const Layout& layout,int x,int z,int cx,int cz) {
         if (!view.update(x,z,cx,cz) && !rebuild) return;
         rebuild=false;
@@ -476,6 +487,11 @@ struct Stream {
             if (view.range(base)>keepRadius) dormant.clear(n);
             else retained.set(n);
             if (view.near(base)) nearby.set(n);
+        }
+        repeatFit=lastFit<layoutSlots;
+        if (repeatFit) {
+            for (unsigned w=0;w<(layoutSlots+31)/32;++w)
+                if (nearby.words[w]!=fitted.words[w]) { repeatFit=false; break; }
         }
         if (groundDelay) {
             for (unsigned w=0;w<(layoutSlots+31)/32;++w) {
@@ -516,7 +532,8 @@ struct Stream {
             if (++audit==layoutSlots) audit=0;
             if (!layout.pieces[n].item || active.records.has(n) || backed(layout.pieces[n],s)) continue;
             layout.detach(n);
-            changed=rebuild=true;
+            invalidate();
+            changed=true;
         }
         return changed;
     }
@@ -543,7 +560,8 @@ struct Stream {
                 const unsigned n=w*32+ActiveSet::take(bits);
                 const auto& p=layout.pieces[n];
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
-                const unsigned cost=restoreRank(anchor(layout,p),group);
+                const unsigned cost=group && repeatFit && n==lastFit ? ~1u :
+                    restoreRank(anchor(layout,p),group);
                 if (cost<score) { best=n; score=cost; }
             }
         }

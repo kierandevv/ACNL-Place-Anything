@@ -4415,6 +4415,10 @@ void restoreVillage(u32 player,bool entering) {
         return;
     }
     const Event result=restoreOne(candidate,inventory,player);
+#ifdef OUTDOOR_HARDWARE32
+    if (result==Restored && request.support && !poolMethod)
+        stream.rememberFit(candidate,liveActors);
+#endif
     if (result==Waiting) {
         stream.deferred.set(candidate);
         untilPoll=entering ? 1 : streamPoll;
