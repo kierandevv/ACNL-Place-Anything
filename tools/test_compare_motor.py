@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from compare_motor import locate, measure, windows
+from compare_motor import MOTOR, locate, measure, time_handles, windows
 
 
 class MotorTests(unittest.TestCase):
@@ -39,3 +39,16 @@ class MotorTests(unittest.TestCase):
         cut[1200:] = 0
         with self.assertRaises(ValueError):
             measure(ref, cut)
+
+    def test_elapsed_across_low_word_wrap(self):
+        rows = [[0]*16 for _ in range(5)]
+        for i, row in enumerate(rows):
+            ticks = (1 << 32) - 1 + i*67030870
+            row[5], row[8] = divmod(ticks, 1 << 32)
+            row[6] = MOTOR if i < 4 else 0
+        np.testing.assert_allclose(time_handles(rows, [0]), [[4, 1, .25]])
+        with self.assertRaisesRegex(ValueError, 'Incomplete'):
+            time_handles(rows[:-1], [0])
+        rows[2] = rows[1]
+        with self.assertRaisesRegex(ValueError, 'Nonmonotonic'):
+            time_handles(rows, [0])

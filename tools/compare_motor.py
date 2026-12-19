@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from compare_pcm import RATE, correlation, read as pcm
+from compare_pcm import RATE, align, correlation, read as pcm
 from compare_turn_pickup import read
 from compare_wheels import MOTOR, starts
 
@@ -63,6 +63,109 @@ def windows(audio, positions):
     return np.array([np.diff(audio[i:i+n+1].astype(float), axis=0) for i in positions])
 
 
+def isolate_background(root, house, town):
+    # R1715 C only moved sideways. Search its matching time window for
+    # outdoor audio independent of the R1724 D motor (fourth attack).
+    cut = slice(round(1.1*RATE), round(1.2*RATE))
+    ref = house[cut]
+    mixed = town[3][cut]
+    isolate(root, ref, mixed, round(102*RATE))
+
+
+def isolate(root, ref, mixed, centre):
+    control = pcm(root/'mow1715C.pcm')
+    rows = read(root/'azdenseC/user/sdmc/Vapecord/Pa1715.bin', 1100)
+    if any(MOTOR in row[6:9] for row in rows) or locate(
+            pcm(root/'mow1715D.pcm')[-round(66.59*RATE):-round(66.14*RATE)], control):
+        raise ValueError('Motor in side control')
+    background = np.diff(control[centre-2*RATE:centre+2*RATE].astype(float), axis=0)
+    residual = mixed-ref
+    pos = align(residual, background)
+    other = background[pos:pos+len(ref)]
+    # Reject a second copy of the in-phase motor. An anticorrelated
+    # transient can mask the motor in the original mixture.
+    if min(correlation(other, residual)) < .98 or max(correlation(other, ref)) > .1:
+        raise ValueError('Unmatched or contaminated background')
+    clean = mixed-other
+    gain, score = measure(ref, clean)
+    if score < .98 or max(abs(gain-1)) > .02:
+        raise ValueError('Unresolved motor tail after control subtraction')
+    print(f'Control offset {centre-2*RATE+pos}, isolated minimum correlation {score:.3f}')
+
+
+def time_sample(row):
+    return ((row[5] << 32) | row[8])/268123480
+
+
+def time_handles(rows, ticks):
+    lengths = []
+    for start in ticks:
+        stop = next((i for i in range(start+1, len(rows)) if rows[i][6] != MOTOR), None)
+        if stop is None or rows[start][6] != MOTOR:
+            raise ValueError('Incomplete motor handle')
+        times = np.array([time_sample(row) for row in rows[start:stop+1]])
+        if not np.all(np.diff(times) > 0):
+            raise ValueError('Nonmonotonic game clock')
+        lengths.append((stop-start, times[-1]-times[0], np.diff(times).max()))
+    return np.array(lengths)
+
+
+def baseline(root):
+    trials = []
+    ticks = [354, 504, 954, 1104, 1254]
+    for lab in 'ABCDUVYZ':
+        rows = read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa1725.bin', 1480)
+        if [t for t, cue in starts(np.asarray(rows)) if cue == MOTOR] != ticks:
+            raise ValueError('Unexpected baseline starts')
+        trials.extend(time_handles(rows, ticks))
+    frames, duration, gaps = np.asarray(trials).T
+    if min(duration) < 1.2 or max(duration) > 1.4 or max(gaps) > .1:
+        raise ValueError('Unexpected baseline duration or delay')
+    print(f'R1725 {len(frames)} starts, {min(frames):.0f}–{max(frames):.0f} updates, '
+          f'{min(duration):.3f}–{max(duration):.3f} seconds')
+
+
+def delayed(root, run, house, reference):
+    ticks = [354, 504, 954, 1104, 1254]
+    delays = [0, .16, .31, .35, .39] if run == 1726 else [.355, .36, .365, .37, .375]
+    reviews = []
+    repeated = 0
+    for lab in 'ABCD':
+        rows = read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin', 1480)
+        if [t for t, cue in starts(np.asarray(rows)) if cue == MOTOR] != ticks:
+            raise ValueError('Missing or extra motor cue')
+        lengths, seconds, gaps = time_handles(rows, ticks).T
+        if not np.all((seconds >= 1.2) & (seconds <= 1.4)):
+            raise ValueError(f'Unexpected elapsed time in {run}{lab}')
+        if np.any(gaps < delays) or np.any(gaps > np.array(delays)+.1):
+            raise ValueError('Missing or excessive controlled delay')
+        if lab in "CD":
+            repeated += int((lengths == 28).sum())
+        audio = pcm(root/f'mow{run}{lab}.pcm')
+        positions = locate(reference, audio)
+        times = [time_sample(rows[t]) for t in ticks]
+        if len(positions) != len(ticks) or np.max(abs(np.diff(positions)/RATE-np.diff(times))) > .01:
+            raise ValueError('Motor recording diverges from emulated time')
+        for i, shot in enumerate(windows(audio, positions)):
+            for start, end in ((0, .4), (.4, .8), (.8, 1.1), (1.1, 1.2)):
+                cut = slice(round(start*RATE), round(end*RATE))
+                try:
+                    measure(house[cut], shot[cut])
+                except ValueError:
+                    if start != 1.1:
+                        raise
+                    if lab in 'AB':
+                        reviews.append((lab, ticks[i], start))
+                        continue
+                    offset = positions[i] + cut.start
+                    isolate(root, house[cut], shot[cut], offset)
+        print(f'{run}{lab} updates {lengths.astype(int).tolist()}, '
+              f'{min(seconds):.3f}–{max(seconds):.3f} seconds')
+    if run == 1727 and not repeated:
+        raise ValueError('Missing outdoor 28-update case')
+    return reviews
+
+
 def compare(root, run):
     if run == 1723:
         count, ticks = 1080, [354, 396, 438, 480, 569, 613, 827, 869]
@@ -86,6 +189,8 @@ def compare(root, run):
         groups.append(windows(audio, positions))
     house = np.median(np.vstack(groups[:2]), axis=0)
     town = np.vstack(groups[2:])
+    if run == 1724:
+        isolate_background(root, house, groups[3])
     print(f'R{run} handle range {min(lengths)}–{max(lengths)} updates')
     for start, end in ((0, .4), (.4, .8), (.8, 1.1), (1.1, 1.2)):
         cut = slice(round(start*RATE), round(end*RATE))
@@ -95,11 +200,18 @@ def compare(root, run):
         for i, score in enumerate(scores):
             if score <= .12:
                 print(f'Low correlation in {"CD"[i//len(ticks)]} at update {ticks[i%len(ticks)]}, review mix')
+    return np.vstack(groups[:2])
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     root = parser.parse_args().root
-    for trial in (1723, 1724):
-        compare(root, trial)
+    baseline(root)
+    clean = np.vstack([compare(root, trial) for trial in (1723, 1724)])
+    house = np.median(clean, axis=0)
+    reference = pcm(root/'mow1715D.pcm')[-round(66.59*RATE):-round(66.14*RATE)]
+    for trial in (1726, 1727):
+        reviews = delayed(root, trial, house, reference)
+        if reviews:
+            print(f'Indoor tails requiring review in {trial}: {reviews}')
