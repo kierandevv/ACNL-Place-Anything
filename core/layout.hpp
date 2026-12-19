@@ -436,6 +436,9 @@ struct Stream {
         deferred.clear(e.record);
         e=visitors[--visitorCount];
         if (visitorIndex>=visitorCount) visitorIndex=0;
+        // One walker can cover adjacent pieces. After a release, check
+        // the next footprint next update. A refusal resumes normal pacing.
+        if (visitorCount) visitorDelay=2;
         return true;
     }
 

@@ -184,3 +184,33 @@ R2195 and R2198 put the first available villager at X 1312 Z 832 and move it to 
 The queue stores up to four footprints and no NPC pointers. It checks one occupied footprint every three updates, then wakes the normal restore path when that area clears. Normal admission still validates the current occupants. Overflow uses the original retry path. View rebuilds discard the queue. The host tests cover rotation, duplicate entries, overflow and invalidation.
 
 All 32 boots preserved inventories and matched the expected post-startup layout files. The checks include 370 updates of stable attachments, headings, power and position per boot. The villager trial measures one blocked table at a time with deliberately controlled positions. The extra checks scan active villagers. Reduced delay and fewer full attempts do not establish lower CPU cost on physical hardware.
+
+## Four blocked tables
+
+[Measurements](table-waits.csv) · [Trace checker](../tools/check_table_waits.py)
+
+Use the R2178 copies of EUR Welcome amiibo 1.5 in isolated Azahar profiles. Configure the Hardware32 test build for 32 actors. The small layout has four ranch tables and eight powered children. For the dense layout, add the existing dresser items at indices 12–31 to both layout slots, then rebuild the recovery copy with the same player stamps. These are 16 cushions and four fans. The checker reconstructs the test files and compares the native inventories and outdoor layout files after each boot.
+
+Place the player at X 1296 Z 879. Hold two NPCs on the seams between the left and right tables at X 1344 and Z 832 and 960. In ABCDUVYZ order release the first at updates 420–427. Release the second simultaneously in A–D or 32 updates later in U–Z. Move their X to 1232 for the small layout and 1120 for the dense one. Release time here means the update when the diagnostic changes the coordinate. It does not measure ordinary villager behavior. Record the delay to the first live sample of each table. Check both children against the parent, power, heading and position after the releases.
+
+Use 3,400 rows in the R2195 format. Word 5 is the occupied slot mask and 6 the queued count. Word 61 measures streaming from just before the visitor check through the end of the restore poll, including camera and tile checks in that section. Word 62 counts full restore polls in the low half and queued NPC checks in the high half. In word 63 bits 8–11 mark refusals for the four tables and bits 16–17 record the presence of the two test NPCs. Convert ticks at 268,123,480 Hz. Average over updates 100–419 while blocked and 520–839 after release. Also measure the release window at 420–519 and count occupied slots that cleared between updates. The timings include measurement overhead and can include scheduling outliers. They do not measure the whole frame or physical CPU cost.
+
+R2202 and R2206 also held the player at Z 878.75 until update 280, blocking table zero. They exercise the transition from player to NPC waiting. Exclude them from paired timing comparisons.
+
+| Run | Requested pieces | Policy | Max delay together / staggered | Blocked / release / settled µs | Full count |
+|---|---:|---|---|---|---|
+| 2201 | 12 | Ordinary retries | 18 / 18 | 10.39 / 54.30 / 2.32 | 8/8 |
+| 2207 | 12 | Three-update queue | 12 / 11 | 2.29 / 52.46 / 1.92 | 8/8 |
+| 2216 | 12 | Faster follow-up | 6 / 9 | 2.29 / 53.21 / 1.96 | 8/8 |
+| 2205 | 32 | Ordinary retries | 14 / 17 | 18.35 / 71.41 / 3.31 | 6/8 |
+| 2208 | 32 | Three-update queue | 12 / 11 | 4.98 / 68.88 / 3.26 | 6/8 |
+| 2217 | 32 | Faster follow-up | 6 / 9 | 5.33 / 70.80 / 3.32 | 6/8 |
+| 2211 | 32 with extra pool | Ordinary retries | 14 / 17 | 18.25 / 56.50 / 1.92 | 8/8 |
+| 2212 | 32 with extra pool | Three-update queue | 12 / 11 | 4.85 / 55.02 / 1.90 | 8/8 |
+| 2221 | 32 with extra pool | Faster follow-up | 6 / 9 | 5.17 / 55.80 / 1.92 | 8/8 |
+
+The diagnostic disabled queuing for the ordinary retry controls and requested [extra model memory](hardware.md#optional-extra-model-memory) directly in the extra pool builds. The final code checks the next queued footprint one update after a successful clearance. A failed check or an empty queue returns to the three-update interval. No extra arrays or actor references are needed. In the matched four-wait runs the queue made 106 lightweight checks during the blocked window and avoided all 54 full NPC refusals per copy. No probes ran in the settled window. The follow-up improves release latency. It did not reduce the measured release cost relative to the previous queue.
+
+In R2217, Y and Z settled at 30 and 29 active pieces. The same profiles fell short in R2205. R2206 and R2208 instead ended with D at 28 and Z at 29. In every single-pool dense run the traces show a total of 28 occupied slots clearing during release across the eight copies. With extra model memory all 32 slots stayed occupied from 520 to the end and none cleared in the release window. The evidence supports testing the optional pool for these combinations. It does not establish a safe universal console default.
+
+All 88 boots kept the expected inventories and layouts. Each had 370 settled samples with matching table links, power and positions. The live count comes from the plugin registry and does not verify the rendering of every cushion or fan. Physical Old and New 3DS checks remain open.

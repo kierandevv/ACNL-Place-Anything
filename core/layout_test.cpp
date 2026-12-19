@@ -264,9 +264,9 @@ int main() {
             assert(area.width==2 && area.height==1 && area.y==29);
             return ++calls>3;
         };
-        for (unsigned t=1;t<=21;++t) {
+        for (unsigned t=1;t<=15;++t) {
             const bool woke=stream.visitorMoved(clear);
-            assert(calls==t/3 && woke==(t>=12 && t%3==0));
+            assert(calls==(t<12 ? t/3 : t-8) && woke==(t>=12));
         }
         assert(!stream.visitorCount);
         for (unsigned i=0;i<4;++i)
