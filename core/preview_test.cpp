@@ -74,11 +74,13 @@ int main(int argc,char** argv) {
     Structure buildings[56]{};
     for (auto& b:buildings) b={0xFC,65,65};
     assert(!houseAccess(buildings,56,65,65));
-    for (unsigned id=0;id<4;++id) {
+    for (unsigned id=0;id<256;++id) {
         buildings[55]={uint16_t(0x100|id),65,65};
+        const bool entrance=id<4 || (id>=8 && id<=17) || (id>=80 && id<=88);
         for (int z=63;z<=69;++z) for (int x=62;x<=68;++x)
-            assert(houseAccess(buildings,56,x,z)==(x==65 && z>=65 && z<=67));
+            assert(houseAccess(buildings,56,x,z)==(entrance && x==65 && z>=65 && z<=67));
     }
+    buildings[55]={0x58,65,65};
     auto freeTile=[](void* data,uint16_t x,uint16_t z) {
         return !houseAccess(static_cast<const Structure*>(data),56,x,z);
     };
