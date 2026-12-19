@@ -6,6 +6,8 @@ Close the game and back up the entire town save and the matching files in `sdmc/
 
 To remove the mod, pick up the furniture you want in your pockets, save and quit, then disable the plugin. A displayed item already occupies a regular dresser slot. Without the mod, outdoor models disappear and the items stay in the dresser. Keep the companion files if you plan to reinstall. Moving or replacing a reserved dresser item can detach that display.
 
+If you withdrew a panel or table from the dresser and its attachments vanished, look in their original dresser slots. Withdrawing the support removes its dependent displays. You can undo the drag before closing storage by putting the support back in the same slot.
+
 ## If saving was interrupted
 
 1. If the game is still running and says **Layout save failed**, keep the current session open if possible. Check the storage destination and free space. Never remove an active SD card. Save again when the destination is writable. **Layout backup unavailable** means the extra recovery step failed. The plugin will still attempt the ordinary layout write.

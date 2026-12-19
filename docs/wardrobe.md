@@ -4,6 +4,30 @@ These offline EUR Welcome amiibo 1.5 tests used isolated copies of a developed t
 
 See [apple baskets](baskets.md#apple-baskets) for stack transfers, splitting and overflow.
 
+## Panels and mounted items
+
+To take just the mounted item, use **Y** at the panel or withdraw the item's original pocket version from storage. Taking the panel out of storage removes both displays when storage closes. The attachment stays in its own dresser slot. If you dragged out the wrong piece, put it back in its original slot before closing the wardrobe.
+
+R1948–51 used four isolated EUR Welcome amiibo 1.5 Azahar towns with Hardware32 at cap 16. New mounts were disabled. The runs used [saved mounts](wall.md#startup-flag-and-saved-inventory) from R1925 for withdrawals and R1924 for reversed drags. At update 80, the private driver swapped the existing reservations and contents of shelves 159 and 158 with visible shelves 2 and 8 respectively. The outdoor records and their runtime owners moved with the items. R1944 set up shelves too early and withdrew an unrelated item, so it is excluded.
+
+Display a kiddie wardrobe from pocket 12 facing north at (1392,911). Use the [drag sequence below](#repeat-the-checks) with shelf 2 for the panel and 8 for the mount. At 580 drag from (155,24) or (200,67) to (135,216). For an undo, reverse it at 700. Hold still for 12 updates, travel for 30 and hold at the other end until the 54th update. Close at 820. For streaming tests move to (2736,1712) at 1060 and back near the panel at (1296,1007) at 1300.
+
+| Trial | Result |
+|---|---|
+| R1948 | Withdrawing the support left only the wardrobe outside. All four attachments remained in storage. |
+| R1949 | Withdrawing a dual-use clock or TV returned the original pocket ID. The wardrobe and panel stayed outside. |
+| R1950–51 | Returning the panel or wall item before closing retained all three displays in eight trials. |
+
+All transfers reached pockets at 635. The reverse drags reached storage at 755. Removal waited until 837. All surviving displays returned after travel. These runs did not request a save. The game changed other bytes in garden_plus.dat, as in separate cold starts without wardrobe input. The player inventory bytes and companion files were unchanged and the player, building and town checksum checks passed.
+
+### Saving a withdrawal
+
+R1952–53 repeated the two withdrawals from the R1925 saves and used Save and Quit at 1130 with confirmation at 1238. The test copies use a kiddie wardrobe supplied by the driver and placed from pocket 12. Count that extra piece when comparing inventories. It took shelf 157 at (43,27). The four withdrawn panels left the wardrobe as the only display and the clock or TV in shelf 8. The four withdrawn attachments left the wardrobe and panel displayed and shelf 8 empty. In both cases the selected item was in pocket 12. Each saved layout advanced one generation with no attachment links.
+
+R1954–55 loaded all eight saved towns in fresh processes. The driver moved from (1296,1007) to (2096,2144) at 540 and returned at 1020. All remaining displays unloaded and returned. No withdrawn display returned. The inventory comparison covered all four residents and the layout checks included each item's storage ownership. This covers both panel widths on EUR Welcome amiibo in Azahar. Physical storage interaction is still pending.
+
+Use `python tools/compare_mount_wardrobe.py local` with the private snapshots and traces. The 16 little-endian words are local records at (40,30) plus 256 if the flag is enabled, sample, pocket 12, input, ready actors, shelves 8 and 2, support and mount models, mount state, total records, player clip, pocket 13, shelves 158 and 159, and player action. The restart traces substitute X and Z coordinates for state and clip. The input driver and temporary dresser arrangement are absent from packaged builds.
+
 ## Table and TV
 
 A displayed item belongs to a specific dresser slot. Taking a supporting table out of storage also ends the displays that relied on it. Their items remain in storage. Taking only the TV leaves the table and paper tiger displayed. Returning an item to its original slot **before closing storage** preserves its display. Putting it back after closing storage and saving does not recreate the display. Use pocket Display to place it again.
