@@ -123,7 +123,7 @@ def check_save(prior, post, cycle, before, after, inv):
         for name in ('pockets', 'dresser'):
             key = 'Player 1 '+name
             buf = bytearray(inv[key])
-            for j in range(4, 12):
+            for j in before.keys() - after.keys():
                 struct.pack_into('<I', buf, 4*j, before[j][0] if name == 'pockets' else EMPTY)
             inv[key] = bytes(buf)
     if inventories(data) != inv or resident_key(data, 1) != KEY:
@@ -132,7 +132,17 @@ def check_save(prior, post, cycle, before, after, inv):
         gen = 40+cycle+delta
         name = f'{PREFIX}-{gen%2}.bin'
         raw = (post/name).read_bytes()
-        links = {j: (j-4)//2 for j in records if j >= 4}
+        # Both routes use four 2x2 tables. Derive the support from the
+        # expected cell so sparse and wide upper layouts work as well.
+        links = {}
+        for j, record in records.items():
+            if j >= 4:
+                x, z = record[1:3]
+                parents = [i for i in range(4) if 0 <= x-records[i][1] < 2
+                           and 0 <= z-records[i][2] < 2]
+                if len(parents) != 1:
+                    raise ValueError('Expected one table under each child')
+                links[j] = parents[0]
         if (decode(raw, KEY, gen%2) != (gen, records) or supports(raw) != links or
                 (not delta and raw != (prior/name).read_bytes())):
             raise ValueError(f'Layout mismatch generation {gen}')

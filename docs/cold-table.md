@@ -107,3 +107,34 @@ The verifier checks the previous generation, the new layout and its recovery cop
 ### Results
 
 All 20 models plus four repeats passed 24 Save and Quit operations and 48 cold pickups. Each slide committed at sample 597. On restart the table actor appeared at sample 3, the upper actor at 4 with the correct far Z of 944 and the attachment index at 5. The pull moved only the upper item back to Z 976. Table Z stayed at 960. Y at 710 started clip 167 across the table or 166 on the near side at 712. Pocket 12 received the upper item at 714. Its actor disappeared at 721 and the table remained. All inventory, checksum and layout comparisons passed. No gameplay change was needed for these cases.
+
+## Appliance poses and sound timing after cold loads
+
+R2145–49 compare all 30 tabletop models in classes 8, 9, 42 and 48 with both two-cell TVs. Use `python tools/check_table_poses.py local` with the private EUR Welcome amiibo 1.5 Azahar traces and save copies. These sessions used the Hardware32 diagnostic on the village side. No normal emulator profile or physical card was changed.
+
+### Results
+
+All 80 outdoor taps matched the indoor button, reach clip and native furniture state for 150 updates each when starting from the same pose and metronome beat. The comparison includes taps on opposite ends of wide items. All 40 pickups matched indoor input and player clip for 40 updates, with clip 166 starting at +2 and pocket transfer outdoors at +4. The 24 Save and Quit snapshots passed checks for native checksums, resident inventories, positions, rotations, attachments, power, previous layout and pending journal.
+
+The outdoor checks observed 330 sound starts including beats. Of 80 tap pairs, 72 matched all three sampled sound handles by cue ID throughout the window. Eight had a one-update difference at release. Positive values mean the outdoor handle lasted longer.
+
+| Item | Initial pose | Difference | Occurrences |
+|---|---|---|---|
+| 2C1B | 1 | −1 | 1 |
+| 2CA5 | 3 | +1 | 2 |
+| 2E88 | 1 | −1 | 1 |
+| 2EED | 3 | −1 | 1 |
+| 2F06 | 1 | +1 | 1 |
+| 2F21 | 3 | +1 | 1 |
+| 2FB5 | 1 | +1 | 1 |
+
+Eight of 60 repeated indoor taps also differed by one update at release. Both directions on 2E88 started cue 010008F5. The older [floor report](appliances.csv) recorded one cached ID change because the ID stayed the same. Keep native sound timing. This checks handles, not audible volume, masking, hardware output or the rendered picture. Retain the earlier R1088 bread box observation.
+
+The first indoor metronome stop at 1520 occurred 16 updates after the accent. The two outdoor stops were 72 and 48 updates after the accent. Comparing those taps directly yielded 32 and 16 unequal pose samples. R2149 A and B delayed the indoor taps by 56 and 32 updates respectively. At matching phase both stop sequences and the corresponding cues agreed. The actor enters state 1 at the next 40-update boundary relative to its running start and reaches state 2 another 21 updates later in these recordings.
+
+### Reproduction
+
+* Use the [four-table setup](tabletop-audit.md#powered-items-on-adjacent-tables) in poseTopA/B/C/D/U/V/Y/Z. Take the corresponding column of ITEMS in the checker. Put five children facing south on the near rows, first at X 40 and 42 on row 26, then at 40, 41 and 42 on row 30. The first child spans two cells. Alternate saved pose 1 and 2 by profile plus child index parity.
+* R2145 and R2146 hold A for five updates at 320 plus 220 times the child index. Approach the first piece from the left cell on the first boot and the right on the second. R2147 uses Y. Save as in the four-table setup after each run. Keep 4,400 rows with five nine-word child groups. Replace the flag with class and the state with the native pose byte. Append three live cue IDs from audio offsets 4C, 50 and 54 hex to each group. Keep words 56–63 as before.
+* R2148 uses a fresh indoor copy per column. Clear the dresser at 16. Display a ranch table at 260 and the first four items of the column in sequence, substituting 2FF9 for the repeated 2A96 in Z. Start at 520 with 720 updates per item. Use the [pocket controls](tabletop-audit.md#reproduction) at X 240 Z 399. Tap A at +280 and +500 for five updates each, then Y at +660. R2149 replaces the second items in A and B with metronomes and adjusts the first tap as above. Neither indoor run saves.
+* Record 6,200 indoor rows of 32 words. After the usual eight leading fields record pocket 12, item, one-based table slot, actor pointer, pose byte, class, one-based parent slot, three live cues and XYZ float bits. Pad the remaining words. The checker compares live IDs without relying on handle order and rejects changed onsets or missing cues.
