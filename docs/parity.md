@@ -54,7 +54,8 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Repeat [loaded-table early releases with tools](tabletop-audit.md#sliding-a-loaded-table-with-a-tool-equipped) from both ends of the ranch table. Fix the right-hand twitch.
 - [x] Match [equipped independent slides](tabletop-audit.md#sliding-the-tv-independently-with-tools) with both empty-handed grips and the indoor TV travel path.
 - [x] Check [adjacent table recovery](recovery.md#adjacent-tables-and-interrupted-saves) with rotated supports, both pickup distances, a blocked group and a damaged layout checksum.
-- [ ] Validate every seat approach and full power-state coverage.
+- [x] Check both [saved poses on 53 floor models](recovery.md#cold-starts-for-floor-appliances-and-opening-poses) and compare transition duration for 50.
+- [ ] Validate every seat approach and remaining power states, including the wall appliance 2CD6.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
 - [x] Compare the green lamp shade with indoor photos and observe light on the character.

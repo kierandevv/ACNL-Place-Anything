@@ -569,6 +569,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [Ayers Rock on all 35 four-cell supports](tabletop-audit.md#ayers-rock-on-every-four-cell-support) through both pickups at 11 heights.
 - [x] Compare [independent and whole-table turns](tabletop-audit.md#turning-the-rock-and-turning-the-table) in both directions with Ayers Rock on all 35 four-cell supports.
 - [x] Fix [equipped slide transitions](tabletop-audit.md#sliding-a-loaded-table-with-a-tool-equipped) and verify both approaches, 84 moves, pickups and stowing. Recheck foot positions at equal idle duration.
+- [x] Check [53 floor models across both resting poses](recovery.md#cold-starts-for-floor-appliances-and-opening-poses) through three launches and 24 native saves.
 - [x] Verify [adjacent table recovery](recovery.md#adjacent-tables-and-interrupted-saves) across 24 saves and eight damaged layout copies. Repeat the native slot and flower clearance cases.
 - [x] Fix the [independent slide grip](tabletop-audit.md#sliding-the-tv-independently-with-tools) and verify 28 equipped trials from both ends on Azahar.
 - [ ] Trace any repeat of D's R2085 shovel interruption. Check tool visibility on hardware.

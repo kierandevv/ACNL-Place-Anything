@@ -159,3 +159,25 @@ All 24 main saves passed. Seven layouts restored both tables, all four children 
 R2095 uses two copies of the D result from R2093. Stand on the flower at 350, press Y at 372 and move away at 480. The three actors appeared on 481–483. The laptop's parent index was still unset at 483 and both links were valid at 484. In Z only, move out of streaming range at 900 and return at 1100. Both copies restored all three pieces and saved the flower in pocket 0. Capture 4,200 rows with Start at 1500 and confirmations at 1608 and 1708. The unchanged layout remained at generation 42.
 
 R2096 restarts both saves and picks up the metronome, laptop and table at 360, 480 and 600. The flower remained in pocket 0. The table used the next available pocket, 6. Both generation 43 layouts were empty and each of the six furniture pieces had exactly one pocket copy. These checks cover a damaged layout checksum with an intact matching pending copy. They do not simulate loss of the SD card or an interrupted native save on hardware.
+
+## Cold starts for floor appliances and opening poses
+
+R2099–2101 cover all 53 floor-placeable models in classes 8, 9, 10, 42 and 48 on EUR Welcome amiibo 1.5. The wall appliance 2CD6 is excluded. These cases use the saved pose bits. The two resting states can mean different things for different models.
+
+Run `python tools/check_floor_poses.py local` with the private Azahar snapshots. For each A/B/C/D/U/V/Y/Z copy, start with R2092's A seed town and replace the first seven dresser slots and layouts. Use the IDs in each column from top to bottom as slots 0–6.
+
+| Tile X,Z | A | B | C | D | U | V | Y | Z |
+|---|---|---|---|---|---|---|---|---|
+| 40,28 | 303A | 2C91 | 2E58 | 3025 | 3082 | 2A96 | 2B45 | 2E37 |
+| 39,25 | 2E56 | 2E57 | 2E63 | 2F9C | 2FA2 | 30A6 | 30C6 | 2B46 |
+| 42,25 | 2B55 | 2B84 | 2B85 | 2B86 | 2BAA | 2BF4 | 2C1B | 2C32 |
+| 39,32 | 2C40 | 2C41 | 2C84 | 2CA5 | 2D00 | 2D3A | 2D53 | 2D5D |
+| 42,32 | 2D9C | 2DA9 | 2E50 | 2E72 | 2E88 | 2E9F | 2ECD | 2EDC |
+| 45,25 | 2EE0 | 2EE2 | 2EE7 | 2EED | 2F06 | 2F21 | 2F22 | 2F63 |
+| 45,29 | 2F9B | 2FB5 | 2FF9 | 2FFB | 301D | 2B84 | 2B85 | 2B86 |
+
+Seed generations 39 and 40 with turn zero, height 112 and saved pose 1. Recompute the second resident-section checksum for the first player and both layout fingerprints. Boot from `poseSeed{lab}` and then use the preceding `mount{run}{lab}/post` files for each subsequent boot. Position the player facing north on the centreline 15 units past the south edge, 40 updates before tapping. Hold A for five updates starting at 320 and repeat every 180 updates. Start at 1700, confirm at 1808 and 1908 and wait for title.
+
+Capture 4,400 rows of 64 words in Pa files. Use the eight leading fields from the adjacent-table test, followed by seven groups of item, class, native pose, saved pose, actor state, pending budget and actor XZ. Two-cell furniture can switch pivot ends on approach. During collection the driver appended these traces to R2092–94. Preserve the joined recordings privately, check both consecutive zero-based tick sequences and separate after the original 3,600 rows. Both suites passed again after separation.
+
+All 24 Save and Quit operations passed. Each of 56 placements including three repeats changed from pose 1 to 2, back to 1 on the next launch, then to 2 again. The 50 [indoor references](appliances.csv) matched transition duration in both directions. For 2C1B, 301D and 2BF4 the check covers the observed state sequence and persistence only. The metronome passes through state 1 while stopping. Each previous layout stayed intact and the updated payload changed only generation, saved pose bits and checksum. All pocket and dresser bytes stayed unchanged. These tests do not measure sound, screen contents, startup appearance before update 250 or hardware performance.
