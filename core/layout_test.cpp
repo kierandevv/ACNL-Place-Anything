@@ -575,6 +575,28 @@ int main() {
         assert(!view.replace(cluster.pieces[39],cluster.pieces[45]));
         assert(view.replace(cluster.pieces[38],cluster.pieces[45]));
         assert(!view.replace(cluster.pieces[38],cluster.pieces[39]));
+        View approach{};
+        Record old{}, incoming{};
+        old.x=34; old.z=30;
+        incoming.x=44; incoming.z=30;
+        approach.update(39,30,39,30);
+        approach.update(40,30,40,30);
+        assert(!approach.replace(old,incoming));
+        assert(approach.replace(old,incoming,true));
+        old.x=35;
+        assert(!approach.replace(old,incoming,true)); // Only one tile farther.
+        incoming.x=43;
+        assert(approach.replace(old,incoming,true));
+        incoming.x=37;
+        assert(!approach.replace(old,incoming,true)); // Behind the walker.
+        incoming.x=40; incoming.z=33;
+        assert(!approach.replace(old,incoming,true)); // Perpendicular.
+        approach.update(40,29,40,29);
+        approach.update(40,30,40,30);
+        assert(approach.replace(old,incoming,true));
+        approach.update(32,30,32,30);
+        approach.update(40,30,40,30);
+        assert(!approach.replace(old,incoming,true)); // Warp clears direction.
         // Support numbers and shelf indices must survive beyond 127.
         Layout high{key,18,{}};
         high.pieces[179]={0x29E4,65,68,2,11,179,112,0,0,0};

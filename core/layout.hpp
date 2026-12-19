@@ -263,12 +263,14 @@ struct View {
     unsigned rank(const Record& p) const {
         return range(p)*64+2*distance(x+dx,z+dz,p)+distance(cx,cz,p);
     }
-    bool replace(const Record& old,const Record& next) const {
+    bool replace(const Record& old,const Record& next,bool lookAhead=false) const {
         const unsigned far=range(old);
         const unsigned close=range(next);
-        // Keep a two-tile gap to prevent back-and-forth swaps. Only a
-        // missing piece within reach can displace a mid-range actor.
-        return far>=close+2 && (far>6 || (close<=2 && far>3));
+        // Keep a two-tile gap to prevent back-and-forth swaps. With
+        // extra model space start earlier for pieces ahead of a walker.
+        if (far<close+2) return false;
+        if (far>6 || (close<=2 && far>3)) return true;
+        return lookAhead && far>4 && dx*(int(next.x)-x)+dz*(int(next.z)-z)>0;
     }
 };
 inline const Record& anchor(const Layout& layout,const Record& p) {

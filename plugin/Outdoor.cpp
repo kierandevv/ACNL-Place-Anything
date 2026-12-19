@@ -4342,8 +4342,10 @@ void restoreVillage(u32 player,bool entering) {
     // Group local restores on town entry or after a distant jump.
     // Preserve the normal order on walking approaches.
     const bool group=actorLimit>24 && !view.dx && !view.dz;
+    const bool lookAhead=actorLimit==32 && routing.extra;
 #else
     constexpr bool group=false;
+    constexpr bool lookAhead=false;
 #endif
     // next clears deferrals at the end of a pass. A villager may move
     // or a table may finish initializing before control returns.
@@ -4377,7 +4379,7 @@ void restoreVillage(u32 player,bool entering) {
         const auto& p=layout.pieces[recordIndex[i]];
         const auto& base=outdoor::anchor(layout,p);
         const unsigned d=view.range(base);
-        if (d<=farthest || (d<=outdoor::keepRadius && (!incoming || !view.replace(base,*incoming)))) continue;
+        if (d<=farthest || (d<=outdoor::keepRadius && (!incoming || !view.replace(base,*incoming,lookAhead)))) continue;
         const auto actor=traces[i].actor.load();
         if (!actor || actor==sittingActor || actor==grip.actor ||
             (d<=outdoor::keepRadius && actor==musicSource)) continue;

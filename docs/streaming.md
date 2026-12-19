@@ -1,5 +1,29 @@
 # Phase 2 • outdoor streaming and save compatibility
 
+## Walking through 48 saved pieces
+
+[Measurements](cluster-walk.csv) · [Checker](../tools/check_cluster_walk.py)
+
+Use the R2217 layouts on EUR Welcome amiibo 1.5 with a 32-piece cap. In private copies reserve dresser slots 32–47 for cushions at columns 33–36 and 47–50 on rows 27 and 29. Recompute both layouts, the second resident-section checksum and the recovery file using `extend`. Start alternating profiles at X 864 or 1600, Z 912. Use horizontal stick input for up to 240 updates starting at 70 of each 420-update crossing. Walk ten passes, reversing direction between passes. Sample the destination at 390. Record 6,000 rows per boot and compare the first 4,200 town updates.
+
+R2268 encountered a tree at (45,28) and occupied tiles at (48,27), (48,29) and (49,29). R2269 cleared those four cells in copies and updated the native town checksum. NPC contact could still change the route. Keep these observations separate from R2272 onward, which reposition NPCs away from the corridor in the diagnostic driver to isolate streaming. Production never moves villagers for this purpose.
+
+Words 5 and 7 contain player X and Z. Words 6 and 8 form the 48-bit active record mask, word 9 the actor slot mask, words 10–11 the first matrix update mask and 12–13 the 30-update mask. Words 16–47 give the one-based record for each occupied slot. Use the R2225 admission word at 62. R2281 alone records the first sample with a secondary pool in bit 20 of word 60. A negative pool_at value means no observation.
+
+A gap counts one saved piece without a first matrix update for one sample at the specified tile distance, starting at update 70. Use the larger horizontal axis difference to the nearest occupied cell, including both axes of a 2×2 table. Separate records at the same location count separately. A gap is a proxy for possible pop-in. The trace does not determine actual screen visibility or audible changes.
+
+| Run | Model memory and policy | One tile | Two tiles | Three tiles | Actor removals | Model refusals |
+|---|---|---:|---:|---:|---:|---:|
+| 2272 | Single pool, original | 1,707 | 3,285 | 15,462 | 1,865 | 1,242 |
+| 2273 | Single pool, earlier swaps | 1,969 | 2,571 | 10,127 | 1,838 | 1,254 |
+| 2276 | Optional pool, original | 0 | 1,216 | 9,356 | 1,680 | 0 |
+| 2277 | Optional pool, earlier swaps throughout | 0 | 0 | 1,965 | 1,680 | 0 |
+| 2281 | Earlier swaps after allocation | 0 | 0 | 2,082 | 1,680 | 0 |
+
+Each controlled run reached all 80 endpoints in eight copies, saw all 48 models per copy and peaked at 32 simultaneous actors. No child stayed active without its table. All 56 boots preserved inventories and the expected recovery and layout data. The optional pool was requested directly in the test variants. In R2281 it became available at updates 56–193 depending on the profile.
+
+Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsened the one-tile result with one pool. The extra rule allows an incoming piece ahead of the last short move to displace a piece five or six tiles away if the incoming piece is at least two tiles closer. A warp clears the direction. Normal eviction exclusions still protect occupied seats, held pieces and active music. R2281 reduced three-tile gaps by 77.7% against R2276 without increasing removals. These tests cover a straight corridor. Turns, physical frame delivery, render visibility and single-pool delays remain open.
+
 ## Limits and controls
 
 The offline EUR Welcome amiibo 1.5 build for Azahar now tracks up to **180 pieces per resident**. Each display holds one real regular dresser slot, including each tabletop piece. Clothes and other items already in the dresser reduce your available capacity. A resident with 52 other dresser items can display up to 128 pieces. No game save fields were expanded.
