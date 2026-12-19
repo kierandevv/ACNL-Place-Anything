@@ -424,7 +424,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [Shuffle eligibility and manual selection](selector.md#shuffle-with-a-small-library) across eight library sizes.
 - [x] Check [full-scale samples during repeated starts](stereo-mix.md#repeated-stops-and-full-scale-samples) and compare a sustained lower theme level with ordinary fades.
 - [x] Measure the [position-dependent record release on Stop](stereo-mix.md#isolated-phonograph-release) at two projections with isolated audio.
-- [ ] Isolate pickup and song changes and check masking in the full outdoor mix.
+- [x] Isolate [pickup and song changes](stereo-mix.md#isolated-handoff-and-pickup) with two active source choices.
+- [ ] Check masking in the full outdoor mix and repeat the 32.5 ms pickup difference with matched loop phase.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
 - [x] Verify [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for short taps, long holds, drag cancellation and re-entry.
 - [x] Compare [D-pad release, Shuffle, scrolling and drag selection](selector.md#scrolling-and-shuffle) on two players. Include libraries of 5, 8, 18, 32 and 91 songs and all arrow holds from 1 to 32 updates.

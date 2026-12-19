@@ -203,3 +203,20 @@ Run `python tools/compare_record_release.py local` with private traces and stere
 | D town, normal projection | 240 | 5417, 5914, 5408 | 34, 23, 38 |
 
 The cue ended three updates after fade began at 304 and seven at 240. Town reproduced both outcomes when given the corresponding projection. The shipping projection produces a faint 165–181 ms tail even where a different indoor listener would hear none. Keep the fixed reference because the town origin is unrelated to the room. These measurements cover Stop only. The attempted fourth start did not enter playback, so the later pickup cannot establish its release. Audibility against town ambience and on console speakers remains open.
+
+### Isolated handoff and pickup
+
+R1730 placed 2CFE west of 2C46. Walking to the other player changed the indoor listener position. In C the first handoff used X 192, with gain 0.128 and pan −0.819. Both channels contained the decay. Counting the extra left samples alone would have missed it.
+
+R1731 used two unobstructed listener positions 64 units apart. A started at X 240, moved east to 304 and returned. C started at 304 and visited 240. B and D reproduced those paths outdoors with a private change of detached projection at update 1300. The shipped plugin always uses 240. Only the phonograph loop passed the R1729 filter. The other player's cue was checked in the trace.
+
+Start song 0 on 2C46 at 660, select song 3 on 2CFE at 1100, return to song 0 on 2C46 at 1480 and pick it up at 1760. All four runs entered steady playback at 692, 1138 and 1518 with the expected sources. Fades started at 1115, 1495 and 1768 and lasted six updates. The pocket received 2C46 at 1761 and the remaining stereo stayed silent after fade-out through 2019.
+
+| Event at X 240 | House left-only frames / peak | Town left-only frames / peak |
+| --- | ---: | ---: |
+| Switch away from phonograph | 5425 / 13 | 5559 / 51 |
+| Pick up playing phonograph | 6558 / 11 | 7621 / 11 |
+
+At X 304 neither event produced a left-only tail in either scene. At 240 the measured differences were 4.1 ms on change and 32.5 ms on pickup. The game reported identical gain, pan and release timing at matched coordinates. The recordings differ in phase and length. A fixed shift of the game fade is unsupported. Full-mix masking and console audibility remain open.
+
+The same comparison command now requires R1729 and R1731. The trace has 16 unsigned words per update covering item, index, pocket, menu, song, sequence state, source index, handle, relative X and depth, attenuation, object offset 0x24, gain, pan, player action and mechanical cue. Each R1731 file has 2020 rows. The recorder stopped after the trace and left an unfinished container. The extracted audio includes at least 35 seconds after the last burst in every profile.
