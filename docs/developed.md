@@ -92,11 +92,20 @@ After an unobstructed west exit the player was standing at (1328,1008) by 255. T
 
 ### Public bench audio
 
-R1877 and R1879 repeated the front approaches without restoring displays. R1878 and R1880 loaded 29 or 31 displays. All 64 entry and exit cues across A8–AF were 1.5937 to 1.6793 dB louder with displays. The furniture listener was also projecting public seats into indoor sound space. R1881 traced both sound calls to the seat position at actor offset 0x2E0. For a matching work block and public seat type, keep the game's outdoor transform at sound start and update. This check also covers the public hammock, which needs its own recording.
+R1877 and R1879 repeated the front approaches without restoring displays. R1878 and R1880 loaded 29 or 31 displays. All 64 entry and exit cues across A8–AF were 1.5937 to 1.6793 dB louder with displays. The furniture listener was also projecting public seats into indoor sound space. R1881 traced both sound calls to the seat position at actor offset 0x2E0. For a matching work block and public seat type, keep the game's outdoor transform at sound start and update. This check also covers the [public hammock](#public-hammock-audio).
 
 R1882 and R1883 repeated the loaded runs after the change. All 64 active durations matched the controls, with gain differences from −0.0223 to +0.0218 dB and minimum channel correlation 0.9999933. Metal bench entry lasted 2,803 samples in all three conditions. The earlier handle observation did not predict a cut in these recordings.
 
 Run `python tools/compare_bench_audio.py local` with NumPy and the private traces and stereo files. The muted Azahar recording build isolated cues 01000957 through 01000959 by silencing unrelated sources. Extract the 32,728 Hz audio with FFmpeg `-map 0:a:0 -c:a copy -f s16le`. Stopping after capture left incomplete container tails. Check all eight bursts and trailing silence per file and compare input and player positions across 1,280 updates. These measurements exclude the full mix and physical speakers. R1871–83 passed building and town checks with unchanged inventories and no logged unmapped accesses or exceptions.
+
+### Public hammock audio
+
+R1884–87 used the same recording method with public project C8 at (42,31) and only cues 0100095A and 0100095B audible in the capture. Run `python tools/compare_bench_audio.py local --hammock` on the private recordings and traces. R1884 and R1886 disabled restoration in the driver. R1885 and R1887 loaded displays. Alternate X 1360 and 1392 for four 400-update trials per profile. Walk toward the hammock on updates 40–83 and return to the starting side on 210–229.
+
+- R1884–85 approached from Z 1088 in U/V with 29 displays and Z 928 in Y/Z with 31. Twelve pairs matched throughout. The other four started at X 1392, Z 928 on the tile occupied by cushion record 6 at (43,29). The walk diverged at update 42. The loaded player reached the hammock two updates earlier, starting clip 186 at 65 and the entry cue at 82. From contact at 63 through 103 the player matched control updates 65–105. The checker excludes the overlapping walk at 42–62 and compares the remaining rest and exit without shifting.
+- R1886–87 repeated all eight north approaches from the clear tile at Z 976. Input, clip, action, position and heading matched throughout all eight pairs. Clip 186 began at 54 and the cue at 71. The exit clip and sound began at 213 in every run. No timing compensation was added to the plugin.
+
+All 48 entry and exit recordings matched active durations with absolute gain differences below 0.0004 dB and channel correlation above 0.99999. The captured containers ended early on shutdown. All eight bursts per file and at least one second of trailing silence were present. Building and town checks passed with unchanged inventories and no logged unmapped accesses or exceptions. These are isolated Azahar results. Full outdoor mixing, physical playback and opposite-side exits with dense displays remain separate checks.
 
 ### Custom building warning
 

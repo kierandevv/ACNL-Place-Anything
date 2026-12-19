@@ -321,7 +321,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [32 public bench approaches and exits](developed.md#sitting-on-public-benches) with and without restored displays. Track the one-update metal bench handle difference.
 - [x] Check [side approaches, blocked landings and alternate exits](developed.md#public-bench-side-entry-and-blocked-exits) on all eight public bench styles.
 - [x] Compare [64 recorded public bench cues](developed.md#public-bench-audio) and correct their level with displays loaded.
-- [ ] Compare the public hammock audio against a control with no displays.
+- [x] Compare [48 public hammock cues](developed.md#public-hammock-audio) against controls with no displays, including a clear approach after a cushion overlap.
+- [ ] Compare opposite-side hammock exits with dense displays and check the full outdoor audio mix.
 - [ ] Repeat bench coexistence, seating, memory and both save paths on hardware.
 - [ ] Verify a player-directed project over active and dormant displays, including collision beyond the anchor.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
