@@ -452,6 +452,7 @@ bool musicActive() {
 }
 // The extension supplies instrument banks, while three shared sequences
 // belong to the house group. Queue one native request at a time on heap 4.
+void queueInstrument();
 void loadEffects() {
     if (!soundQueue || !soundStage || !matches(0x952CA4,soundStage)) return;
     const u32 loader=*reinterpret_cast<const u32*>(0x94CD20);
@@ -637,6 +638,7 @@ bool musicUpdate() {
     if (boxOwner!=~0u && !boxPaused) finishMusicBox(false);
     if (switchActor) finishSwitch();
     if (soundQueue) loadEffects();
+    else if (instrumentQueue) queueInstrument();
     finishPickup();
     const bool pickingRecord=selectingSong;
     finishServiceMenu();
@@ -687,6 +689,7 @@ bool musicExit() {
     mixStereo(false);
     recordTail=0;
     tailHeightChanged=false;
+    instrumentQueue=0;
     boxLoader=0;
     effectHeap=0;
     soundQueue=0;
@@ -923,6 +926,54 @@ void trackFinished(u32 mgr,const uint32_t* library) {
     } else reinterpret_cast<void(*)(u32,u32)>(0x331414)(mgr+0x71C,currentSong);
 }
 
+bool reserveInstrument(unsigned i) {
+    if (instrumentBlocks[i].load()) return true;
+    const auto size=effectsData::instrumentSize(i);
+    if (!matches(outdoor::expHeapType+0x18,0x55DF28) ||
+        !matches(outdoor::expHeapType+0x1C,0x55DB34)) return false;
+    // After model admission the spare device block can be in either
+    // parent. Keep headroom for the scene and later building activity.
+    u32 stage=0,parent=0;
+    if (!Process::Read32(0x952C48,stage) || stage<0x14000000 || stage>=0x40000000 ||
+        !matches(stage,outdoor::expHeapType)) return false;
+    if (largestBlock(stage)>=size+128*1024+4096) parent=stage;
+    else if (!Process::Read32(outdoor::structureSite,parent) || parent<0x14000000 ||
+             parent>=0x40000000 || !matches(parent,outdoor::expHeapType) ||
+             !matches(parent+32,outdoor::structureBytes) || !matches(parent+36,stage) ||
+             largestBlock(parent)<size+outdoor::structureReserve+4096) return false;
+    const auto block=reinterpret_cast<u32(*)(u32,u32,int)>(0x55DF28)(parent,size,32);
+    if (!block || (block&31)) return false;
+    instrumentParents[i]=parent;
+    instrumentBlocks[i]=block;
+    return true;
+}
+void queueInstrument() {
+    using namespace outdoor::effectsData;
+    instrumentQueue&=~instrumentReadyMask.load();
+    if (!instrumentQueue || !instrumentArchive.load() || !boxLoader.load() ||
+        !soundStage || !matches(0x952CA4,soundStage)) return;
+    const u32 mgr=*reinterpret_cast<const u32*>(0x94CD20);
+    if (!mgr || reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x71CF7C))(mgr,4)) return;
+    const unsigned i=__builtin_ctz(instrumentQueue);
+    instrumentQueue&=~(1u<<i);
+    if (!reserveInstrument(i)) return;
+    effectHeap=*reinterpret_cast<const u32*>(mgr+0x24);
+    instrumentJob=i+1;
+    if (reinterpret_cast<int(*)(u32,u32,u32)>(0x2BCF14)(mgr,instruments[i].cue,4)<0) {
+        instrumentJob=0;
+        effectHeap=0;
+    }
+}
+bool instrumentReady(u32 cue) {
+    for (unsigned i=0;i<effectsData::instrumentCount;++i) {
+        if (effectsData::instruments[i].cue!=cue) continue;
+        if (instrumentReadyMask.load()&(1u<<i)) return true;
+        instrumentQueue|=1u<<i;
+        return false;
+    }
+    return true;
+}
+
 // The native instrument normally registers its chord tracker during
 // indoor initialization. Outdoors the service may only exist on first A.
 void playNote(u32 actor) {
@@ -935,6 +986,7 @@ void playNote(u32 actor) {
         !matches(vt+0x74,0x32C00C) || !matches(vt+0x78,0x32C0A0) ||
         !Process::Read32(audio+0x84,info) || !info || !Process::Read32(info,sound) ||
         !sound || !startMusicService()) { event=MusicBusy; return; }
+    if (!instrumentReady(sound)) { event=MusicBusy; return; }
     reinterpret_cast<void(*)(u32)>(0x32C00C)(audio);
     if (!matches(audio+0xA0,musicInstance+0x244)) { event=MusicBusy; return; }
     const u8 note=reinterpret_cast<u8(*)(u32)>(0x32C0A0)(audio);

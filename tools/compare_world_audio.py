@@ -66,20 +66,20 @@ def notes(rows, item):
     return [next(i for i in range(1, 120) if not rows[t+i][6]) for t in starts]
 
 
-def attacks(room, town, item, pickup):
-    expected = list(range(641, pickup-50, 60))
+def attacks(room, town, item, pickup, first=640):
+    expected = list(range(first+1, pickup-50, 60))
     for rows in (room, town):
         if rows[pickup+1][2] != item:
             raise ValueError(f'{item:04X} missing pickup')
-        starts = [t for t in range(640, pickup) if rows[t][6] and not rows[t-1][6]]
+        starts = [t for t in range(first, pickup) if rows[t][6] and not rows[t-1][6]]
         if starts != expected or any(rows[t][10] for t in starts):
             raise ValueError(f'{item:04X} missing or late instrument attack')
-        for t in range(640, pickup):
+        for t in range(first, pickup):
             r = rows[t]
-            held = int((t-640) % 60 < 5 and t <= expected[-1]+3)
+            held = int((t-first) % 60 < 5 and t <= expected[-1]+3)
             if r[0] != item or r[2] != 0x7ffe or r[7] != held or r[13] != 2:
                 raise ValueError(f'{item:04X} unexpected actor or input at {t}')
-    for t in range(640, pickup):
+    for t in range(first, pickup):
         for j in (5, 10, 12, 15):
             if room[t][j] != town[t][j]:
                 raise ValueError(f'{item:04X} mismatch at {t} in field {j}')

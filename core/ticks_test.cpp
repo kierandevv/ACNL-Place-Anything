@@ -51,6 +51,42 @@ int main(int argc,char** argv) {
     for (auto bank:banks)
         assert(storage[(waveBytes+bank.offset)/4]==0x4B4E4243);
 
+    std::vector<uint32_t> inst(instrumentBytes/4);
+    auto buffer=reinterpret_cast<char*>(inst.data());
+    archive.seekg(0x68D420+instrumentWaveStart);
+    assert(archive.read(buffer,instrumentWaves));
+    archive.seekg(0x68D420+instrumentBankStart);
+    assert(archive.read(buffer+instrumentWaves,instrumentBytes-instrumentWaves));
+    unsigned allocated=0;
+    for (unsigned i=0;i<instrumentCount;++i) {
+        const auto& spec=instruments[i];
+        const auto waves=waveEnd(i)-spec.waves;
+        std::vector<uint8_t> block(instrumentSize(i));
+        allocated+=block.size();
+        std::memcpy(block.data(),buffer+spec.waves,waves);
+        std::memcpy(block.data()+waves,buffer+instrumentWaves+spec.bank,block.size()-waves);
+        assert(instrumentDataValid(i,block.data()));
+        for (unsigned off:{0u,waves,instrumentSize(i)-1}) {
+            block[off]^=1;
+            assert(!instrumentDataValid(i,block.data()));
+            block[off]^=1;
+        }
+        const auto bank=inst.data()+(instrumentWaves+spec.bank)/4;
+        assert(bank[0]==0x4B4E4243 && bank[3]<=bankEnd(i)-spec.bank);
+        const auto table=bank+(40+bank[11])/4;
+        assert(table[0]==spec.count);
+        const uint32_t location=i%2 ? 0xfff00000 : 0x100000;
+        bindInstrument(storage,i,location);
+        for (unsigned j=0;j<spec.count;++j) {
+            assert(table[1+2*j]==0x05000005 && table[2+2*j]==spec.first+j);
+            const auto row=storage+0x4C/4+(spec.first+j)*3;
+            const auto offset=0x428u+row[1]-location;
+            assert(offset%32==0 && offset+row[2]<=waveEnd(i)-spec.waves);
+            auto wave=inst.data()+(spec.waves+offset)/4;
+            assert(wave[0]==0x56415743 && wave[3]==row[2]);
+        }
+    }
+    assert(storage[0x48/4]==78 && allocated==instrumentBytes);
     for (auto bank:banks)
         if (bank.file>=1616 && bank.file<=1618)
             assert(storage[(waveBytes+bank.offset+0x9C)/4]==54+bank.file-1616);

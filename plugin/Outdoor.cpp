@@ -440,7 +440,7 @@ u32 largestBlock(u32 heap) {
 }
 // Keep the original stage decision. The game owns the resulting heap
 // and destroys it with the stage. Never redirect the indoor buffers.
-Hook soundHook, groupHook, effectHook;
+Hook soundHook, groupHook, effectHook, clearSoundHook;
 // The worker may run concurrently with the scene. Scope the override to
 // exactly one stage-owned bank. A zero pointer leaves the loader untouched.
 std::atomic<u32> effectHeap{0};
@@ -471,6 +471,12 @@ bool loadCommands(u32 loader,u32 heap,u32 chunk,const effectsData::Sequence& seq
 // loader only after all commands, the wave archive and the bank are live.
 static_assert(outdoor::songCount==effectsData::boxCount,"Music box song count");
 std::atomic<u32> boxLoader{0};
+std::atomic<u32> instrumentArchive{0};
+std::atomic<u32> instrumentBlocks[effectsData::instrumentCount]{};
+std::atomic<u32> instrumentHeap{0};
+u32 instrumentParents[effectsData::instrumentCount]{};
+std::atomic<u32> instrumentJob{0},instrumentReadyMask{0};
+unsigned instrumentQueue=0;
 alignas(32) uint8_t tracks[effectsData::trackBytes+effectsData::boxBytes]{};
 void loadBoxes(u32 loader,u32 heap,u32 chunk) {
     using namespace outdoor::effectsData;
@@ -515,9 +521,39 @@ void loadSamples(u32 loader,u32 heap,u32 chunk) {
     for (auto bank:effectsData::banks)
         set(loader,bank.file,block+effectsData::waveBytes+bank.offset);
     loadBoxes(loader,heap,chunk);
+    if (boxLoader.load()==loader) {
+        instrumentHeap=heap;
+        instrumentArchive=block;
+    }
 }
 void disposeTracks(u32,u32,void*) {
+    instrumentArchive=0;
+    instrumentReadyMask=0;
+    instrumentJob=0;
+    // The stage parent outlives this room. Let the driver drop references
+    // before clearStageAudio returns the device blocks to their owners.
+    using namespace outdoor::effectsData;
+    for (unsigned i=0;i<instrumentCount;++i) {
+        const auto block=instrumentBlocks[i].load();
+        if (block) reinterpret_cast<void(*)(u32,u32,u32)>(0x4D3F30)(
+            block,instrumentSize(i),0);
+    }
     reinterpret_cast<void(*)(void*,u32,u32)>(0x4D3F30)(tracks,sizeof(tracks),0);
+}
+void clearStageAudio(u32 heap) {
+    // SoundHeap::Clear waits for queued disposal commands after releasing
+    // its lock. Do not recycle a sample while the sound thread can read it.
+    reinterpret_cast<void(*)(u32)>(0x4D4020)(heap);
+    if (heap!=instrumentHeap.load()) return;
+    instrumentHeap=0;
+    for (unsigned i=effectsData::instrumentCount;i--;) {
+        const auto block=instrumentBlocks[i].exchange(0);
+        const auto parent=instrumentParents[i];
+        instrumentParents[i]=0;
+        if (block && parent && (matches(0x952C48,parent) || matches(outdoor::structureSite,parent)) &&
+            matches(parent,outdoor::expHeapType) && matches(outdoor::expHeapType+0x1C,0x55DB34))
+            reinterpret_cast<void(*)(u32,u32)>(0x55DB34)(parent,block);
+    }
 }
 
 // Called only from the village group request on the sound worker.
@@ -560,7 +596,37 @@ void prepareExtension(u32 loader,u32 heap,u32 chunk) {
 }
 
 
+bool loadInstrument(u32 loader,unsigned i,u32 chunk) {
+    using namespace outdoor::effectsData;
+    const u32 block=instrumentBlocks[i].load(),archive=instrumentArchive.load();
+    if (!block || !archive || boxLoader.load()!=loader) return false;
+    const auto& spec=instruments[i];
+    const auto waves=waveEnd(i)-spec.waves,bank=bankEnd(i)-spec.bank;
+    const auto methods=*reinterpret_cast<const u32* const*>(loader);
+    const auto get=reinterpret_cast<u32(*)(u32,u32)>(methods[4]);
+    const auto set=reinterpret_cast<u32(*)(u32,u32,u32)>(methods[2]);
+    const auto read=reinterpret_cast<int(*)(u32,u32,u32,int,u32,u32)>(0x1413E8);
+    if (get(loader,waveFile)!=archive || get(loader,spec.file) ||
+        read(loader,groupFile,block,waves,instrumentWaveStart+spec.waves,chunk)!=int(waves) ||
+        read(loader,groupFile,block+waves,bank,instrumentBankStart+spec.bank,chunk)!=int(bank) ||
+        !instrumentDataValid(i,reinterpret_cast<const uint8_t*>(block)) ||
+        archive!=instrumentArchive.load() || boxLoader.load()!=loader) return false;
+    reinterpret_cast<void(*)(u32,u32)>(0x140A0C)(block,instrumentSize(i));
+    bindInstrument(reinterpret_cast<uint32_t*>(archive),i,block-archive);
+    set(loader,spec.file,block+waves);
+    if (get(loader,spec.file)!=block+waves) return false;
+    instrumentReadyMask.fetch_or(1u<<i);
+    return true;
+}
 bool loadSequence(u32 data,u32 id,u32 flags,u32 chunk,u32 heap) {
+    const unsigned job=instrumentJob.load();
+    if (job && job<=effectsData::instrumentCount && id==effectsData::instruments[job-1].cue &&
+        heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000) {
+        const bool loaded=loadInstrument(data+12,job-1,chunk);
+        effectHeap=0;
+        instrumentJob=0;
+        return loaded;
+    }
     if (heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000 &&
         (id==0x06000006 || outdoor::sharedEffect(id))) {
         if (id!=0x06000006) flags=1;
@@ -583,6 +649,10 @@ unsigned soundQueue=0;
 bool soundSetup(u32 mask,u32 stage) {
     const bool original=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
     boxLoader=0;
+    instrumentArchive=0;
+    instrumentQueue=0;
+    instrumentJob=0;
+    instrumentReadyMask=0;
     effectHeap=0;
     soundStage=0;
     soundQueue=0;
@@ -1070,6 +1140,7 @@ bool profile() {
         guard(0x71CF6C,0xE5900010) &&
         guard(0x71CF78,0xEAE85E8D) &&
         guard(0x2FF020,0xEBF8B6DC) &&
+        guard(0x2BD0F8,0xEB085BC8) && guard(0x4D4020,0xE92D4070) &&
         guard(0x773574,0xE92D4070) &&
         guard(0x773314,0xE590320C) &&
         guard(0x4D3F74,0xE92D47F0) &&
@@ -3876,6 +3947,9 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     creating=index;
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
+    if (actor && param && outdoor::family(param[17])==outdoor::Family::Instrument)
+        for (unsigned i=0;i<effectsData::instrumentCount;++i)
+            if (effectsData::instruments[i].item==u16(request.item)) instrumentQueue|=1u<<i;
 #ifdef OUTDOOR_WALL_TRIAL
     if (actor && param && request.layer && request.type) {
         const auto mount=outdoor::wallMount(param[25]>>4,param[23]&15);
@@ -4317,6 +4391,7 @@ void AddOutdoor(PluginMenu* menu) {
     musicUpdateHook.Initialize(0x693924,reinterpret_cast<u32>(&musicUpdate)).SetFlags(USE_LR_TO_RETURN);
     musicExitHook.Initialize(0x69124C,reinterpret_cast<u32>(&musicExit)).SetFlags(USE_LR_TO_RETURN);
     effectHook.Initialize(0x2FF020,reinterpret_cast<u32>(&loadSequence)).SetFlags(USE_LR_TO_RETURN);
+    clearSoundHook.Initialize(0x2BD0F8,reinterpret_cast<u32>(&clearStageAudio)).SetFlags(USE_LR_TO_RETURN);
     groupHook.Initialize(gameSite(0x6B1FFC),reinterpret_cast<u32>(&stageAudioGroup)).SetFlags(USE_LR_TO_RETURN);
     soundHook.Initialize(0x611968,reinterpret_cast<u32>(&soundSetup)).SetFlags(USE_LR_TO_RETURN);
     shortResetHook.InitializeForMitm(0x4E7508,reinterpret_cast<u32>(&shortResetAnimation));
@@ -4368,7 +4443,7 @@ void AddOutdoor(PluginMenu* menu) {
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedLeftHook,&bedRightHook,&bedInHook,&bedOutHook,&seatEffectHook,&frontClearHook,&leftClearHook,&rightClearHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
-                   &drawPlayerHook,&drawExchangeHook,&effectHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
+                   &drawPlayerHook,&drawExchangeHook,&effectHook,&clearSoundHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;
     for (auto hook:hooks) {

@@ -405,7 +405,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match switching between two playing or paused boxes. Test pickup during opening, rapid taps and completion after resume.
 - [x] Compare room changes and streaming during active and paused playback.
 - [x] Compare stereo coexistence, eight approach directions, walking gain and music box capacity in the 32-piece trial.
-- [ ] Check the remaining instrument output and physical hardware audio.
+- [x] Identify recorded notes for 35 floor instruments, [restore seven missing banks](sound-banks.md#seven-silent-instruments) and check memory through 36 house returns.
+- [ ] Repeat the seven instruments on physical speakers and compare loudness, overlapping notes and additional pitches. Stress rapid exits while loading.
 - [ ] Check further resident and loan states for payments. Neither tested furniture menu offered a payment choice with 98,000 Bells of debt.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
 - [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.

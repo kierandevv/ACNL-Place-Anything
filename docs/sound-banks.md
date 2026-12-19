@@ -1,5 +1,41 @@
 # Furniture sounds and instrument notes
 
+## Seven silent instruments
+
+The voice handle and note clock could both be correct when the player heard nothing. The village loaded the shared sequence but lacked seven instrument banks in house group 5. The compact wave archive ended at 61. These instruments need waves 64–77. The toy piano (2ED6) was one of them.
+
+| Item | Cue in hex | Bank file | Wave indices |
+|---|---|---:|---|
+| 2ED6 | 01000969 | 1766 | 64–65 |
+| 2F91 | 0100096A | 1767 | 66 |
+| 2FA0 | 0100096B | 1768 | 67 |
+| 2F86 | 0100096C | 1769 | 68 |
+| 2FA1 | 0100096D | 1770 | 69 |
+| 2FA6 | 0100096F | 1772 | 70–74 |
+| 2EE6 | 01000970 | 1773 | 75–77 |
+
+Display or restoration queues each required bank once per town visit. The native sound worker reads the two ranges directly into one aligned device allocation. It checks the combined hash before updating that bank's wave offsets and publishing the address. The original samples keep their encoding and rate. The regular house path is unchanged. If the bank is still unavailable, pressing A requests another load and reports that music is unavailable. The player may need to tap again. No additional files belong on the SD card.
+
+The seven blocks cost at most 243,104 bytes together before allocator overhead. The largest individual request is 86,400 bytes. Repeated placements share a loaded bank until scene teardown. Prefer the stage heap if 128 KiB plus one page can remain, otherwise check the structure heap with its 384 KiB reserve plus one page. Neither the initial heap split nor the model and TV reservations changed. R1793 used an extra 243,104-byte staging array and exceeded the 2 MiB plugin warning threshold. The final build removes that array.
+
+### Reproducing the audio comparison
+
+Run `python tools/compare_instrument_audio.py local` with NumPy, the four private trace directories under local/azdense{A,B,C,D}/user/sdmc/Vapecord, and their aRUNPROFILE.pcm recordings. R1791 used [the 35 instruments](instruments.csv) and repeated 2AB7 to complete the final pair. Use A/C for even indices and B/D for odd, house first. R1794 and R1799 used the twelve entries in RETEST. Use the R1002 fields from [note timing](timing.md#repeated-instrument-presses). In the retests replace the menu and audio fields at indices 3–4 with the ready mask and pending work. Record the instrument's actual cue at index 11.
+
+Each trial lasts 1,040 updates. Face north at house (240,367) or town (1296,1007). Open pockets at 15, touch slot 12 at 65 and choose Display at 120. Tap A eleven times starting at 300, every 60 updates for five updates. Pick up at 960. All 396 paired presses in R1791 passed the voice onset, clip, gain and clock checks. The seven models above all scored below 0.10 in the recording. R1792 confirmed the cue assignments. Its last A/C pickup failed and that run is excluded from the output check.
+
+At 32,728 Hz compare a 7,600-sample mono window with an indoor excerpt of the same instrument and signed note, allowing 190 ms of alignment in either direction. Use the recording offsets in the reader. They are specific to these boots. Whiten overlapping 512-sample frames to reduce background music. Compare the strongest match with the strongest control taken 30,000 samples earlier. Require at least 0.16 and a lead of at least 0.10. These empirical thresholds measure signal identity, not loudness. Stopping the private emulators after capture left the Matroska trailers incomplete. Every scored PCM window was present.
+
+R1794 and the post-cleanup R1799 each passed 132 paired presses. Every corrected model matched in both recordings. The weakest corrected R1799 result was 0.184 against 0.064 for 2EE6. Across R1791 and the twelve-model retests, every floor instrument has at least one matching recorded note. This does not verify every pitch, polyphony, or physical speakers.
+
+### Releasing the device blocks
+
+R1795 forced all seven requests while 32 actors were ready. All four emulator profiles crashed entering the house. R1796 reproduced the crash with all seven allocations left in the stage parent. No additional banks, a single bank and an experimental explicit free all completed the transition. Invalidating the sound addresses alone left the parent allocations in place. The final implementation submits disposal through the sound heap callback, waits for the original SoundHeap::Clear to finish at the guarded call at 0x2BD0F8 and frees each block through its recorded owner. The callback itself cannot safely assume the driver has finished reading the data.
+
+R1797 and R1798 use four isolated EUR WA profiles each. Move to (1296,912) at 100, queue all seven banks at 280 and inspect at 345. Enter the house and walk out again. Each 16-word snapshot holds visit index, ready mask, verified bank mask, cumulative release count, active slots, ready actors, stage and structure openings, archive address and seven block addresses (R1797) or parent addresses (R1798). The diagnostic verifies each allocation's hash and native registration. The masks are forced for this pressure test, independently of the displayed models.
+
+All 24 house returns at 32 pieces and 12 at 16 pieces restored the full actor count and all seven banks. Each return counted seven releases. Minimum stage openings were 302,240 and 103,732 bytes respectively. Both parent openings were stable after the first return in each profile. These timings and allocations still need physical console checks.
+
 ## Washer and clock allocation history
 
 R396 measured both voice handles while opening and closing furniture. The washer switches worked but their lid sounds stopped after the first update. Bank 1529, including waves 40–48 of archive 2245, belongs to the indoor group. The same bank supplies the closing cue for 303A.

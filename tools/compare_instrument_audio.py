@@ -1,0 +1,129 @@
+"""Compare naturally matching notes in private EUR WA Azahar recordings."""
+import argparse
+import csv
+from pathlib import Path
+from struct import Struct
+
+import numpy as np
+
+from compare_eject import read
+from compare_pcm import align, RATE, read as pcm
+from compare_receiver_audio import excerpt
+from compare_world_audio import attacks
+
+ROOT = Path(__file__).resolve().parents[1]
+SPAN = 1040
+TAPS = range(300, 960, 60)
+BANKS = {0x2ed6: 0, 0x2f91: 1, 0x2fa0: 2, 0x2f86: 3,
+         0x2fa1: 4, 0x2fa6: 5, 0x2ee6: 6}
+RETEST = (0x2ed6, 0x2ee6, 0x2f86, 0x2f91, 0x2fa0, 0x2fa1,
+          0x2fa6, 0x2bf0, 0x2be4, 0x2ab7, 0x2e75, 0x2f9f)
+
+
+def whiten(stereo):
+    # Short overlapping frames reduce interference from tonal background
+    # music. Retain one common timing for both channels in the mono sum.
+    signal = np.diff(stereo.mean(axis=1))
+    window = np.sqrt(np.hanning(512))
+    padded = np.pad(signal, (256, 512))
+    frames = np.lib.stride_tricks.sliding_window_view(padded, 512)[::256]
+    spectrum = np.fft.rfft(frames*window)
+    level = abs(spectrum)
+    floor = max(.5*np.median(level), .001*level.max(), 1e-6)
+    decoded = np.fft.irfft(spectrum/(level+floor))*window
+    return (decoded[1:, :256]+decoded[:-1, 256:]).ravel()[:len(signal)]
+
+
+def match(x, y):
+    delay = align(x[:, None], y[:, None])
+    clip = y[delay:delay+len(x)]
+    return float(np.dot(x, clip)/max(np.linalg.norm(x)*np.linalg.norm(clip), 1e-10))
+
+
+def compare(room, town, indoor, outdoor, start, lag):
+    # Match the signed note actually selected by the chord tracker. Never
+    # compare different pitches just because the player pressed A together.
+    scores = []
+    controls = []
+    for t in TAPS:
+        same = [u for u in TAPS if room[u+1][8] == town[t+1][8]]
+        if not same:
+            continue
+        index = round((start+.033426*t)*RATE)
+        sample = whiten(excerpt(outdoor, index, 7600))
+        control = whiten(excerpt(outdoor, index-30000, 7600))
+        for u in same:
+            centre = start+lag+.033426*u
+            ref = whiten(excerpt(indoor, round((centre-.19)*RATE), 7600+round(.38*RATE)))
+            scores.append(match(sample, ref))
+            controls.append(match(control, ref))
+    if not scores:
+        raise ValueError('No shared pitch')
+    return max(scores), max(controls)
+
+
+def inspect(root, run, items, times):
+    scores = {}
+    for col, pair in enumerate(('AC', 'BD')):
+        paths = [root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin' for lab in pair]
+        logs = [read(path, len(items)//2*SPAN) for path in paths]
+        audio = [pcm(root/f'a{run}{lab}.pcm') for lab in pair]
+        base, lag = times[col]
+        for j, item in enumerate(items[col::2]):
+            room, town = [log[j*SPAN:(j+1)*SPAN] for log in logs]
+            attacks(room, town, item, 960, first=300)
+            if run >= 1794 and item in BANKS:
+                bit = 1 << BANKS[item]
+                if any(not row[3] & bit for row in town[300:960]):
+                    raise ValueError(f'{item:04X} missing registered bank')
+                if any(room[t+1][11] != town[t+1][11] or not room[t+1][11] for t in TAPS):
+                    raise ValueError(f'{item:04X} wrong instrument cue')
+            start = base+j*(.017+SPAN*.033426)
+            result = compare(room, town, *audio, start, lag)
+            print(f'R{run} {item:04X} note {result[0]:.3f} control {result[1]:.3f}')
+            scores.setdefault(item, []).append(result)
+    return scores
+
+
+def check_returns(rows, cap, visits):
+    if len(rows) != visits+1:
+        raise ValueError('Missing room returns')
+    for i, row in enumerate(rows):
+        if (row[:4] != (i, 127, 127, 7*i) or row[4].bit_count() != cap or row[5] != cap
+                or row[6] < 98304 or row[7] < 384*1024 or not all(row[8:])):
+            raise ValueError(f'Incomplete banks, releases or actors at visit {i}')
+        if i > 1 and row[6:8] != rows[1][6:8]:
+            raise ValueError('Heap opening changed across returns')
+
+
+def returns(root):
+    record = Struct('<16I')
+    for run, cap, visits in ((1797, 32, 6), (1798, 16, 3)):
+        for lab in 'ABCD':
+            path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
+            check_returns(list(record.iter_unpack(path.read_bytes())), cap, visits)
+        print(f'R{run} {4*visits} returns at {cap} pieces')
+
+
+def main(root):
+    returns(root)
+    with (ROOT/'docs/instruments.csv').open() as source:
+        items = [int(row['item'], 16) for row in csv.DictReader(source)]
+    if len(set(items)) != 35 or len(items) != 35:
+        raise ValueError('Instrument list changed')
+    before = inspect(root, 1791, items+[items[0]], [(62.61, 28.8)]*2)
+    after = inspect(root, 1794, RETEST, [(62.60, 28.94), (62.73, 28.63)])
+    final = inspect(root, 1799, RETEST, [(62.61, 28.8)]*2)
+    for item in items:
+        if item in BANKS and before[item][0][0] >= .1:
+            raise ValueError(f'{item:04X} expected original missing sample')
+        for score, control in after.get(item, before[item])+final.get(item, []):
+            if score < .16 or score-control < .1:
+                raise ValueError(f'{item:04X} insufficient note evidence')
+    print('35 models with matching notes, including all seven bank corrections')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    main(parser.parse_args().root)
