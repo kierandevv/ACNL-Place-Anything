@@ -42,6 +42,27 @@ Retry Display at 1020 and press Y at 1210 and 1410. The checker tracks the last 
 
 All 12 original refusals logged the generic obstruction. The 12 repeats logged the correct support, approach or occupancy hint. All 24 retained the refused item, accepted the corrected attempt and returned the original pocket IDs. Mounts used clips 169 and 170 with transfers at Y+4 and Y+1 respectively. Both supports used clip 37. No live slots remained at the end. The logs verify the notification text sent to the HUD. Physical display readability remains untested.
 
+### Full pockets after a restart
+
+Keep **Y** for pickup even with new wall placement switched off. With full pockets, dismiss the game's warning and free a slot. Pick up the item first. Free another slot if needed before collecting the panel.
+
+R1940–41 start from the R1924–25 save pairs in separate EUR Welcome amiibo Azahar profiles at cap 16 without the wall flag. The player faces the restored support at X 1296 Z 1007. Pocket indices below start at zero. The private driver temporarily fills 12 and 13 with copies of 14 and 15, then empties 14 and 15 one at a time to finish the rearrangement. Only the final state is saved. The plugin handles both transfers.
+
+| Update | Input or check |
+|---|---|
+| 290, 350 | Fill pockets and attempt Y on the mounted item |
+| 450, 530 | B to dismiss and return to play |
+| 660, 730 | Free pocket 14 and retry Y |
+| 850, 950, 1030 | Try Y on the support with full pockets and dismiss |
+| 1150, 1210 | Free pocket 15 and retry Y |
+| 1350, 1458 | START and confirm Save and Quit |
+
+R1936 reached both pickups but the scripted START went only to the game pad. VapeCord checks the controller separately and the layout generation stayed unchanged. Exclude that run from save evidence. R1940–41 also supplied START to VapeCord's IsSTARTDown in the private driver. Packaged builds use the original controller check.
+
+All 16 full-pocket attempts entered action 41 with idle clip 12. The dresser slots and displayed models stayed intact. All eight mounted items returned to pocket 14 using clip 169 or 170. The panel returned to pocket 15 using clip 37. R1942–43 restarted each saved town, moved to (2096, 2144) and returned to (1296, 1007). None of the pieces reappeared. All eight saves advanced one layout generation, cleared both records and preserved the expected pockets and dressers for all four residents, including the original IDs for dual-use items.
+
+Run `python tools/compare_full_mount.py local` with the private traces and snapshots. Each row contains 16 little-endian words. Record local piece count plus 256 if the flag is enabled, sample, pocket 12, buttons, ready actors, dresser 158 and 159, panel and mount IDs, state, total record count, player clip, pockets 13 through 15 and player action. The restart driver replaces state and clip with player X and Z. The host loan test exercises each alternate slot and checks that a nonzero appearance prevents a return into that slot. Real console warning text and timing still need confirmation.
+
 ### Switching builds in Azahar
 
 Run `python tools/compare_mount_recovery.py local` on the private EUR Welcome amiibo 1.5 trials. Start with 16 simple panels carrying lights, from the four [panel density profiles](panel-density.md). Approach (40,29) or (43,29) from the south. The target lamps in order are 2A0A, 2A0A, 2D77 and 2D0A. The 16 trace words are local record count, sample, pocket 12, input, ready actors, simple panels, lit attachments, support and upper model IDs, upper state, total record count, player clip, pocket 13, player X/Z and player action.

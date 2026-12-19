@@ -1,7 +1,39 @@
 #include "loan.hpp"
 #include <cassert>
 using namespace outdoor;
+// A mount and its support can each encounter full pockets. An empty
+// word with a nonzero appearance is still unavailable for a return.
+static void mountFallback() {
+    constexpr uint32_t tv=0x12343064, panel=0x2f3c;
+    for (unsigned slot=0;slot<16;++slot) {
+        if (slot==12 || slot==13) continue;
+        Inventory inv{};
+        for (unsigned i=0;i<16;++i) inv.items[i]=100+i;
+        uint32_t shelves[180]{};
+        shelves[158]=shelves[159]=emptyItem;
+        Storage s{&inv,shelves};
+        Loan upper,base;
+        inv.items[12]=panel;
+        inv.items[13]=tv;
+        assert(base.store(s,12,159,panel) && upper.store(s,13,158,tv));
+        inv.items[12]=112;
+        inv.items[13]=113;
+        assert(upper.restore(s)==Return::full);
+        inv.items[slot]=emptyItem;
+        inv.appearance[slot]=1;
+        assert(upper.restore(s)==Return::full && upper.intact(s) && base.intact(s));
+        inv.appearance[slot]=0;
+        assert(upper.restore(s)==Return::ok && inv.items[slot]==tv);
+        assert(base.restore(s)==Return::full && base.intact(s));
+        inv.items[12]=emptyItem;
+        assert(base.restore(s)==Return::ok && inv.items[12]==panel);
+        assert(inv.items[13]==113 && inv.items[slot]==tv);
+        assert(shelves[158]==emptyItem && shelves[159]==emptyItem);
+    }
+}
+
 int main() {
+    mountFallback();
     Inventory bag{};
     bag.items[0]=0x2BC7;
     bag.items[1]=emptyItem;
