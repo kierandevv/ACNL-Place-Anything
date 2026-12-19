@@ -146,6 +146,7 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Verify heap ownership, fallback, [heavy clusters](heavy.md), room transitions and repeated unloads on Azahar. Record actual limits and package the hardware test.
 - [x] Test [three developed layouts](developed.md) with custom building models, both save options and cold reloads. Reserve space for the observed native town actor.
 - [x] Verify [optional Hardware32 model memory](panel-density.md#hardware32-with-regular-graphics-sizes) on Azahar without increasing graphics heaps. Validate all bank owners before allocation, compare flag off and on, test failed method checks, low caps, streaming, 12 house returns and four cold saves.
+- [x] Test [extra model memory and custom buildings](developed.md#extra-model-pool-with-custom-buildings) across three layouts and both emulated console types. Check 18 house returns, six cold saves, 24 distance returns and the remaining stage margin.
 - [ ] Confirm the optional model bitmap method and stage headroom on physical European cartridges, both device types and custom building layouts. Keep this option off by default.
 - [ ] Check physical timing, unrelated towns, other model sets and live building changes before changing standard limits.
 

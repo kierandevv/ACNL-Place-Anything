@@ -1,5 +1,6 @@
 """Check optional Hardware32 model memory against the single-pool baseline."""
 import argparse
+import struct
 from pathlib import Path
 
 from compare_mount_recovery import snapshot
@@ -51,6 +52,51 @@ def check(rows, run):
     return min((r[11] for r in rows if r[10]), default=None)
 
 
+def check_building_run(root, profile, run, start, post):
+    log = (root/f'wall{run}{profile}.log').read_text(errors='replace')
+    prefix = 'LayeredFS replacement file in use for /Strc/'
+    paths = {line.split(prefix, 1)[1] for line in log.splitlines() if prefix in line}
+    if len(paths) != 318 or 'UnmappedAccess' in log or 'Exception Type' in log:
+        raise ValueError('Missing custom models or emulator memory error')
+    seed = (start/'garden_plus.dat').read_bytes()
+    saved = (post/'garden_plus.dat').read_bytes()
+    # Native startup writes even without Save and Quit. These fixtures
+    # advance once on opening, twice with a save and again on cold boot.
+    advances = (1, 1, 2, 3)[run-1970]
+    if int.from_bytes(saved[:4], 'little') != int.from_bytes(seed[:4], 'little') + advances:
+        raise ValueError('Unexpected native save counter')
+    records = saved[0x4be88:0x4bf50]
+    kinds = {kind for kind, x, z in struct.iter_unpack('<HBB', records)}
+    if (saved[0x4be84] != 50 or records != seed[0x4be88:0x4bf50]
+            or len(kinds) != {'B': 26, 'C': 40}.get(profile, 32)):
+        raise ValueError('Wrong building layout or modified structure')
+
+
+def buildings(root):
+    for i in '0123BC':
+        start = root/f'extra{i}' if i in 'BC' else root/f'mount1917{i}/pre'
+        before = snapshot(start)
+        pieces, links = before[2:]
+        if (len(pieces) != 32 or len(links) != 16 or len(set(links.values())) != 16
+                or any(pieces[parent][0] != 0x2fe3 for parent in links.values())
+                or len({pieces[child][0] for child in links}) != (1 if i in '01' else 16)):
+            raise ValueError('Unexpected panel or lamp fixture')
+        folder = root/f'azdense{i}/user/sdmc/Vapecord'
+        for run in range(1970, 1974):
+            post = root/f'mount{run}{i}/post'
+            try:
+                # Same driver and timing as R1964-67 with LayeredFS enabled.
+                rows = read(folder/f'Pa{run}.bin', 1580 if run == 1972 else 1600)
+                opening = check(rows, run-6)
+                check_building_run(root, i, run, start, post)
+                if snapshot(post) != before:
+                    raise ValueError('Inventory, generation or layout changed')
+            except ValueError as error:
+                raise ValueError(f'R{run} profile {i}: {error}') from error
+            print(run, i, rows[320][4], opening)
+    print('Six controls, 18 house returns and six custom-building cold saves passed')
+
+
 def compare(root):
     openings = []
     for i in range(4):
@@ -75,4 +121,6 @@ def compare(root):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    compare(parser.parse_args().root)
+    parser.add_argument('--buildings', action='store_true', help='Check R1970-73 instead')
+    args = parser.parse_args()
+    (buildings if args.buildings else compare)(args.root)

@@ -6,7 +6,7 @@ Build with `./build.ps1 -PoolTrial -WallTrial` to produce `local/WallPoolTrial.3
 
 ## Hardware32 with regular graphics sizes
 
-R1964–67 used the Hardware32 configuration, a cap of 32 and the regular 168 KiB graphics areas. Four isolated European Welcome amiibo 1.5 Azahar profiles in New 3DS mode loaded the same town with the R1917 starting layouts. Two used repeated lights and two used mixed lights. New wall placement stayed disabled. The diagnostic plugin sampled the restored actors and drove the player. It supplied no items or layout changes.
+R1964–67 used the Hardware32 configuration, a cap of 32 and the regular 168 KiB graphics areas. Four isolated European Welcome amiibo 1.5 Azahar profiles loaded the same town with the R1917 starting layouts. Profiles 0 and 2 used New 3DS mode and 1 and 3 used Old 3DS mode. Two used repeated lights and two used mixed lights. New wall placement stayed disabled. The diagnostic plugin sampled the restored actors and drove the player. It supplied no items or layout changes.
 
 | Checkpoint | Single pool | Extra pool enabled |
 |---|---:|---:|
@@ -24,6 +24,8 @@ R1968 forced the method check at 0082D154 to fail in the diagnostic plugin. All 
 Run `python tools/compare_extra_pool.py local` on the private traces and save copies. Start beside the panels at (1328,976), move to (2096,2144) at 330 and 910 and return at 580 and 1160. For R1966 instead visit the house at 340, 660 and 980, returning to the panels each time. Use START at 1350 and confirm at 1458. R1967 boots the R1966 saves. R1964–65 used the same diagnostic binary with the flag absent then present.
 
 Each row has 16 little-endian words. Record verified method, sample, cap, record count, ready actors, panels, lit mounts, last admission model and stage openings, total model capacity, extra heap pointer, current stage opening, player X and Z, live slot mask and secondary selection. R1966 substitutes completed house visits and held buttons for X and Z. Traces contain 1,600 rows or 1,580 for Save and Quit.
+
+See [custom building comparisons](developed.md#extra-model-pool-with-custom-buildings) for the same test with LayeredFS enabled.
 
 ## What ran out
 

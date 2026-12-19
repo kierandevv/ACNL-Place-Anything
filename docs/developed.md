@@ -10,6 +10,25 @@ Hardware32, European Welcome amiibo 1.5, Azahar, offline. These are three synthe
 
 The cluster used eight fans, a green lamp, a desktop TV and 22 ordinary cushions. A local diagnostic driver populated the first layout in memory on each disposable copy and supplied movement and menu inputs. Restarts only moved the player to the cluster. No save states or layout reinjection were used on reload. The driver ran muted with a 650% speed limit. This measures correctness under repeated loads. Physical console timing and manual placement need separate tests.
 
+## Extra model pool with custom buildings
+
+R1970–73 repeat the [Hardware32 panel comparison](panel-density.md#hardware32-with-regular-graphics-sizes) on EUR Welcome amiibo 1.5 in Azahar. Each town held 50 normal buildings, 16 simple panels and 16 mounted lights. All profiles used cap 32, regular graphics heaps and a disabled wall placement flag. The trials compare restoring existing mounts with and without `OutdoorPool.flag`.
+
+| Layout | Profile | Emulated device | Distinct normal IDs | Replacement set | Lights |
+|---|---|---|---:|---|---|
+| A | 0, 1 | New, Old | 32 | Padded | Repeated |
+| A | 2, 3 | New, Old | 32 | Padded | Mixed |
+| B | B | Old | 26 | Padded | Mixed |
+| C | C | New | 40 | Compact | Mixed |
+
+Profiles 0–3 use the same R1917 saves as the stock runs. For B and C, copy the matching building section including its checksum at offsets 0x4BE80 through 0x5033B from the corresponding developed town into a disposable copy of profile 2. Keep its town and furniture records together. The location of the house and panel cluster must be clear. C uses the compact building files because the padded set failed independently of the plugin.
+
+Run `python tools/compare_extra_pool.py local --buildings` with the private snapshots and traces. Use the same timing as R1964–67, with LayeredFS enabled throughout. Start with the flag absent for R1970 and present for R1971–73. R1972 visits the house three times and saves. R1973 starts from that save in a fresh process. The native counter advances once even on a normal boot, so the checker expects advances of one, one, two and three from the seed. It checks all 50 building entries, each resident's inventory, layout records and links, save checksums, and the emulator logs for all 318 distinct replacement paths and memory errors.
+
+All six single-pool controls stopped at 24 pieces. With the extra pool all six reached 32, including 16 lit mounts. All 18 house returns, six cold starts and 24 distance returns with the flag enabled restored the full group. Each resident retained the expected inventory. The 50 normal building entries, outdoor generation, support links and saved placement records matched their starting values. The 24 logs reported 318 distinct replacement paths each and no unmapped accesses or application exceptions.
+
+The minimum sampled stage opening after allocating the extra pool was 139,424 bytes in A and B and 189,748 bytes in C. A and B had only 8,352 bytes above the 128 KiB guard at that checkpoint. C differs in layout as well as asset padding, so the gap cannot be attributed to compaction alone. These samples do not measure total free memory, unsampled loading spikes or performance on a physical console. Keep the extra pool optional.
+
 ## Two independent failures in C
 
 1. The original padded override set produced 1,352 UnmappedAccess log entries even with the plugin disabled. The same no-plugin check produced zero with stock buildings and zero with the compact set. The untouched padded configuration failed this test. Avoid saving if the game reports memory errors.
