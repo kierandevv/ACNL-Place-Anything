@@ -193,7 +193,10 @@ struct Grip {
     bool shifted=false;
     bool drawer=false;
     bool upper=false;
+    bool floorNote=false;
 } grip;
+u32 returningInstrument=0;
+unsigned noteTail=0;
 Hook pickupYawHook, attachmentHook, matrixHook, throwHook, pickupHook, unloadHook, pressHook, toolHook, chairLoopHook, benchLoopHook;
 Hook bedLeftHook, bedRightHook, bedInHook, bedOutHook, digHook;
 Hook drawPlayerHook, drawExchangeHook;
@@ -620,10 +623,12 @@ bool loadInstrument(u32 loader,unsigned i,u32 chunk) {
 }
 bool loadSequence(u32 data,u32 id,u32 flags,u32 chunk,u32 heap) {
     const unsigned job=instrumentJob.load();
+    // musicExit clears the shared effect queue before the native worker
+    // drains. Keep ownership until heap 4 is cleared. A late request must
+    // cancel here instead of falling through to the full native loader.
     if (job && job<=effectsData::instrumentCount && id==effectsData::instruments[job-1].cue &&
-        heap && heap==effectHeap.load() && flags==~0u && chunk==0x20000) {
-        const bool loaded=loadInstrument(data+12,job-1,chunk);
-        effectHeap=0;
+        heap && heap==instrumentHeap.load()) {
+        const bool loaded=flags==~0u && chunk==0x20000 && loadInstrument(data+12,job-1,chunk);
         instrumentJob=0;
         return loaded;
     }
@@ -2338,6 +2343,14 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
                 // update. Starting before it advances the voice by one tick.
                 switchSlot=target;
                 switchActor=hit;
+                if (floorSwitch) {
+                    // A note during the return to idle plays without a new reach.
+                    if (noteTail && returningInstrument==hit) {
+                        grip=Grip{};
+                        return true;
+                    }
+                    grip.floorNote=true;
+                }
             }
             const auto id=requests[target].item&0xffff;
             const auto frames=!grip.reachOnly && outdoor::warmsHands(id) ? 5 : outdoor::gripFrames(param[17]);
@@ -3142,6 +3155,7 @@ void followDragAudio(u32 player) {
 
 void restoreVillage(u32 player,bool entering=false);
 bool input(u32 player) {
+    if (noteTail) --noteTail;
     const bool ok=HookContext::GetCurrent().OriginalFunction<bool,u32>(player);
 #ifdef OUTDOOR_BENCHMARK
     benchmark::sample(player);
@@ -3248,7 +3262,27 @@ bool input(u32 player) {
             grip.holdBlend=turned ? 2 : 4;
         }
     };
+    // Re-strike during the final hand pose. The indoor action stays
+    // continuous, even when the first tap lasted only one poll.
+    if (grip.floorNote && (grip.finishReach || grip.hold.ticks==1) &&
+        ok && held && stamp[14]==0x40 && stamp[19] &&
+        inTown() && readyActor(i)==gripActor && facingPreview(player)==int(i) &&
+        *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
+        *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold)) {
+        switchSlot=i;
+        switchActor=gripActor;
+        if (grip.finishReach) {
+            grip.finishReach=false;
+            grip.hold={};
+            *reinterpret_cast<u16*>(player+0x5C0)=6;
+            return ok;
+        }
+    }
     if (grip.finishReach) {
+        if (grip.floorNote) {
+            returningInstrument=gripActor;
+            noteTail=3;
+        }
         if (ok && inTown() && traces[i].actor.load()==gripActor && readyActor(i)==gripActor &&
             *reinterpret_cast<const u8*>(player+0x1A9)==196 &&
             *reinterpret_cast<const u16*>(player+0x8CA)==u16(Motion::hold))

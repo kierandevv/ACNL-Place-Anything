@@ -36,6 +36,33 @@ R1797 and R1798 use four isolated EUR WA profiles each. Move to (1296,912) at 10
 
 All 24 house returns at 32 pieces and 12 at 16 pieces restored the full actor count and all seven banks. Each return counted seven releases. Minimum stage openings were 302,240 and 103,732 bytes respectively. Both parent openings were stable after the first return in each profile. These timings and allocations still need physical console checks.
 
+### Leaving while a bank loads
+
+R1801 exposed a race in six of twelve house entries. Room exit cleared the shared effect heap reference before the worker identified the instrument request. The ordinary sequence loader then received the request. All six visits recovered. Queue only against the registered instrument heap and retain that identity through sound heap teardown. A pending matching request cancels when its loader is gone.
+
+Use the R1797 setup with three entries per profile. Near the door at (2096,2144), request 2EE6 at update 55 and press A at 59–61. Delay the first three requests for cue 01000970 before dispatch in A/C and inside the handler in B/D. The delay exists only in the diagnostic build. Queue all seven banks on the last return.
+
+| Run | Active | Delay | Pending at musicExit | Fell through | Cancelled |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R1800 control | 32 | 2.5 s | 0/12 | 0 | 0 |
+| R1801 before fix | 16 | 8 s | 12/12 | 6 | 6 |
+| R1802 fixed | 16 | 8 s | 12/12 | 0 | 12 |
+| R1803 fixed | 32 | 8 s | 12/12 | 0 | 12 |
+
+All 24 delayed exits after the fix drained before heap clear. All actors returned and all seven banks registered on each final visit. R1803 ended with 303,264 bytes available in the largest stage block and at least 493,036 in the structure heap.
+
+Replay with the instrument checker above. Retain fields 0–8. Fields 9–14 count delays, pending requests at musicExit, dispatch misses, cancellations, handled requests and pending jobs at heap clear. Field 15 packs the current job and two visit masks starting at bits 8 and 16 for pending work at door input and during sampled room loading. R1800 lacks those masks. The overlapping runs observed pending work at the door and in musicExit, outside the sampled loading flag.
+
+### Rapid floor instrument taps
+
+R1804 exposed 27 extra reach frames per instrument at four updates between presses. Eleven pairs reproduced it. The twelfth outdoor trial kept 2F91 in pockets during Display and is excluded. R1805 and R1806 also found missing second notes when the hand was still up.
+
+With a two-update initial tap, the house continues the same reach at a gap of three updates, sounds a note during the return to idle at four or five and reaches again at six. A longer first press moves those boundaries. The fix checks the hand pose and fresh A edge while the instrument still owns the grip. During the two following input updates the same actor can sound without restarting the reach. Tabletop input keeps its own targeting rules.
+
+Use the R1799 trace fields and setup. R1808 uses only the first pair of instruments. Begin 15 double taps at update 300, 40 updates apart. Hold the first press two polls in A/C or one in B/D. Cycle the gap between press starts through 3, 4 and 5. For each group of three use a second hold of 1, 2, 3, 4 or 21 polls. R1809 uses all twelve retest models. Begin six blocks at 300 through 800 in steps of 100. During the first 70 updates of each block, start two-poll presses every 4, 6, 8, 10, 12 or 14 updates respectively.
+
+The checker compares note starts, cues, clocks, player clips, actor states, gains, bank readiness and pickup. R1808 passed 60 paired notes and R1809 passed 684. The emulator traces do not measure overlapping speaker output or require identical chord choices.
+
 ## Washer and clock allocation history
 
 R396 measured both voice handles while opening and closing furniture. The washer switches worked but their lid sounds stopped after the first update. Bank 1529, including waves 40–48 of archive 2245, belongs to the indoor group. The same bank supplies the closing cue for 303A.

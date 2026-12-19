@@ -5,11 +5,37 @@ try:
 except ImportError:
     np = None
 else:
-    from compare_instrument_audio import SPAN, TAPS, check_returns, compare, whiten, match
+    from compare_instrument_audio import SPAN, TAPS, check_pending, check_returns, compare, whiten, match, rapid_pair
 
 
 @unittest.skipIf(np is None, 'Instrument recordings require NumPy')
 class InstrumentAudio(unittest.TestCase):
+    def test_rapid_reach_and_voice(self):
+        item = 0x2ed6
+        rows = [[item, i, 0x7ffe, 1, 0, 0, 1, int(i in (300, 304)), 0, 0,
+                 0 if i in (301, 305) else 1, 23, 12, 2, 6, 0] for i in range(SPAN)]
+        rows[961][2] = item
+        starts = {300, 304}
+        self.assertEqual(rapid_pair(rows, rows, item, starts), 2)
+        for tick, field, value in ((304, 7, 0), (305, 6, 0), (305, 11, 42), (306, 12, 159),
+                                   (307, 10, 0), (307, 3, 0), (961, 2, 0x7ffe)):
+            bad = rows.copy()
+            bad[tick] = rows[tick].copy()
+            bad[tick][field] = value
+            with self.assertRaises(ValueError):
+                rapid_pair(rows, bad, item, starts)
+
+    def test_pending_worker_must_cancel_before_heap_clear(self):
+        rows = [(i, mask, mask, i, 0xffff, 16, 103732, 1009116, 1,
+                 i, i, 0, i, i+7*(i == 3), 0, door)
+                for i, mask, door in ((0, 0, 0), (1, 0, 512), (2, 0, 1536), (3, 127, 3584))]
+        check_pending(rows, 16, overlap=True)
+        for field in (1, 2, 3, 9, 10, 11, 12, 13, 14, 15):
+            bad = list(rows[-1])
+            bad[field] ^= 1
+            with self.assertRaises(ValueError):
+                check_pending(rows[:-1]+[tuple(bad)], 16, overlap=True)
+
     def test_release_and_heap_recovery(self):
         rows = [(i, 127, 127, 7*i, 0xffffffff, 32, 302240, 493020)+(1,)*8
                 for i in range(7)]

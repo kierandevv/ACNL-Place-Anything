@@ -953,16 +953,14 @@ void queueInstrument() {
     if (!instrumentQueue || !instrumentArchive.load() || !boxLoader.load() ||
         !soundStage || !matches(0x952CA4,soundStage)) return;
     const u32 mgr=*reinterpret_cast<const u32*>(0x94CD20);
-    if (!mgr || reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x71CF7C))(mgr,4)) return;
+    if (!mgr || !instrumentHeap.load() || !matches(mgr+0x24,instrumentHeap.load()) ||
+        reinterpret_cast<bool(*)(u32,u32)>(gameSite(0x71CF7C))(mgr,4)) return;
     const unsigned i=__builtin_ctz(instrumentQueue);
     instrumentQueue&=~(1u<<i);
     if (!reserveInstrument(i)) return;
-    effectHeap=*reinterpret_cast<const u32*>(mgr+0x24);
     instrumentJob=i+1;
-    if (reinterpret_cast<int(*)(u32,u32,u32)>(0x2BCF14)(mgr,instruments[i].cue,4)<0) {
+    if (reinterpret_cast<int(*)(u32,u32,u32)>(0x2BCF14)(mgr,instruments[i].cue,4)<0)
         instrumentJob=0;
-        effectHeap=0;
-    }
 }
 bool instrumentReady(u32 cue) {
     for (unsigned i=0;i<effectsData::instrumentCount;++i) {

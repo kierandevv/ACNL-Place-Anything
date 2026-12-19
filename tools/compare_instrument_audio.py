@@ -85,6 +85,44 @@ def inspect(root, run, items, times):
     return scores
 
 
+def rapid_pair(room, town, item, starts):
+    if len(room) != SPAN or len(town) != SPAN:
+        raise ValueError('Missing rapid instrument trial')
+    if room[961][2] != item or town[961][2] != item:
+        raise ValueError('Rapid trial pickup failed')
+    for tick in range(300, 960):
+        a, b = room[tick], town[tick]
+        if (a[0] != item or a[2] != 0x7ffe or
+                (a[7] == 1 and room[tick-1][7] == 0) != (tick in starts) or a[13] == 999 or
+                any(a[k] != b[k] for k in (0, 1, 2, 5, 7, 10, 12, 13, 15))):
+            raise ValueError(f'{item:04X} rapid input, state or clip mismatch at {tick}')
+        if item in BANKS and not b[3] & (1 << BANKS[item]):
+            raise ValueError('Rapid trial bank missing')
+        if tick-1 in starts:
+            if a[10] or not a[6] or not b[6] or not a[11] or a[11] != b[11]:
+                raise ValueError(f'{item:04X} missing or wrong note at {tick}')
+        elif tick > 300 and not a[10]:
+            raise ValueError('Unexpected extra note')
+    return len(starts)
+
+
+def rapid(root):
+    for run in (1808, 1809):
+        total = 0
+        for col, pair in enumerate(('AC', 'BD')):
+            items = RETEST[col::2] if run == 1809 else [RETEST[col]]
+            logs = [read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin', len(items)*SPAN)
+                    for lab in pair]
+            if run == 1809:
+                starts = {300+100*k+d for k in range(6) for d in range(0, 70, 4+2*k)}
+            else:
+                starts = {300+40*k+d for k in range(15) for d in (0, 3+k%3)}
+            for j, item in enumerate(items):
+                room, town = [log[j*SPAN:(j+1)*SPAN] for log in logs]
+                total += rapid_pair(room, town, item, starts)
+        print(f'R{run} {total} paired rapid notes')
+
+
 def check_returns(rows, cap, visits):
     if len(rows) != visits+1:
         raise ValueError('Missing room returns')
@@ -96,6 +134,23 @@ def check_returns(rows, cap, visits):
             raise ValueError('Heap opening changed across returns')
 
 
+def check_pending(rows, cap, *, overlap, original_miss=False):
+    if len(rows) != 4:
+        raise ValueError('Missing pending-load transition')
+    for i, row in enumerate(rows):
+        ready = 127 if i == 3 else 0
+        if (row[:4] != (i, ready, ready, i) or row[4].bit_count() != cap or row[5] != cap
+                or row[6] < 98304 or row[7] < 384*1024 or not row[8]):
+            raise ValueError(f'Failed to restore pending-load visit {i}')
+        # Final visit queues all seven banks after three delayed requests.
+        busy = i if overlap else 0
+        missed = i if original_miss else 0
+        accepted = i-missed+(7 if i == 3 else 0)
+        door = ((1 << (i+1))-2) << 8 if overlap else 0
+        if row[9:] != (i, busy, missed, busy-missed, accepted, 0, door):
+            raise ValueError(f'Unexpected instrument worker history at visit {i}')
+
+
 def returns(root):
     record = Struct('<16I')
     for run, cap, visits in ((1797, 32, 6), (1798, 16, 3)):
@@ -103,10 +158,17 @@ def returns(root):
             path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
             check_returns(list(record.iter_unpack(path.read_bytes())), cap, visits)
         print(f'R{run} {4*visits} returns at {cap} pieces')
+    for run in (1800, 1801, 1802, 1803):
+        for lab in 'ABCD':
+            path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
+            check_pending(list(record.iter_unpack(path.read_bytes())), 32 if run in (1800, 1803) else 16,
+                          overlap=run != 1800, original_miss=run == 1801 and lab in 'AC')
+        print(f'R{run} 12 delayed loads, room returns and subsequent registrations checked')
 
 
 def main(root):
     returns(root)
+    rapid(root)
     with (ROOT/'docs/instruments.csv').open() as source:
         items = [int(row['item'], 16) for row in csv.DictReader(source)]
     if len(set(items)) != 35 or len(items) != 35:
