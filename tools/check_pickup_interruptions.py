@@ -5,7 +5,7 @@ import struct
 
 from check_table_power import actor, layout, check_save
 from check_floor_poses import ROW
-from check_layout import check_town, check_buildings, resident_key, pending_candidate
+from check_layout import check_town, check_buildings, resident_key, pending_candidate, fingerprint
 from check_cold_slides import KEY, PREFIX, EMPTY
 
 from check_recovery import inventories
@@ -116,13 +116,14 @@ def snapshots(root, lab, run):
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = list(ROW.iter_unpack(path.read_bytes()))
     play = [r for r in rows if r[3] != 0xffffffff]
-    saving = run in (2160, 2161, 2164, 2165, 2166)
+    saving = run in (2160, 2161, 2164, 2165, 2166, 2172, 2175)
     if (len(rows) != 3400 or len(play) < 862 or rows[-1][2] != (94 if saving else 0)
             or any(t != r[1] or r[0] != 'ABCDUVYZ'.index(lab) for t, r in enumerate(rows))
             or any(r[2] != 0 or t != r[3] for t, r in enumerate(play))):
         raise ValueError(f'Incomplete boot R{run} {lab}')
-    if saving or run == 2169:
-        if [play[t][4] for t in (650, 758, 820, 858)] != [8, 1, 128 if run == 2169 else 0, 1]:
+    continuing = run in (2169, 2173)
+    if saving or continuing:
+        if [play[t][4] for t in (650, 758, 820, 858)] != [8, 1, 128 if continuing else 0, 1]:
             raise ValueError('Unexpected save input')
     post = root/f'mount{run}{lab}/post'
     data = (post/'garden_plus.dat').read_bytes()
@@ -217,6 +218,83 @@ def check_refresh(root):
     print('Verified stale recovery fallback and clean-save repair for eight save copies')
 
 
+def guarded_files(original, lab):
+    """Reconstruct each private negative fixture without touching the save."""
+    files = original.copy()
+    name = f'{PREFIX}.pending'
+    journal = bytearray(files.pop(name))
+    if journal[:1816] != files[f'{PREFIX}-0.bin'] or len(journal) != 1828:
+        raise ValueError('Unexpected baseline journal')
+    if lab == 'A':
+        return files
+    if lab == 'B':
+        del journal[-4:]
+    elif lab == 'C':
+        journal[-1] ^= 1
+    else:
+        if lab == 'D':
+            journal[1815] ^= 1
+        elif lab == 'Y':
+            journal[:1816] = files[f'{PREFIX}-1.bin']
+        else:
+            if lab == 'U':
+                journal[4] ^= 1
+            elif lab == 'V':
+                struct.pack_into('<II', journal, 1816, 1, 2)
+                struct.pack_into('<I', journal, 8, 43)
+            elif lab == 'Z':
+                journal[12:1812] = files[f'{PREFIX}-1.bin'][12:1812]
+            else:
+                raise ValueError(lab)
+            struct.pack_into('<I', journal, 1812, fingerprint(journal[:1812]))
+        struct.pack_into('<I', journal, 1824, fingerprint(journal[:1824]))
+    files[name] = bytes(journal)
+    return files
+
+
+def check_guards(root):
+    for n, lab in enumerate('ABCDUVYZ'):
+        original = root/f'mount2136{lab}/post'
+        source = root/f'guard2172{lab}'
+        expected = guarded_files(layout_files(original), lab)
+        native = (original/'garden_plus.dat').read_bytes()
+        if (layout_files(source) != expected or expected == layout_files(original)
+                or (source/'garden_plus.dat').read_bytes() != native):
+            raise ValueError(f'Invalid journal fixture {lab}')
+        records = layout(n, 1)
+        inv = inventories((root/f'mount2165{lab}/post/garden_plus.dat').read_bytes())
+        for run in (2172, 2173):
+            play, post, data = snapshots(root, lab, run)
+            check_actors(play, n, 0, records)
+            if (play[250][7] != 42 or inventories(data) != inv
+                    or data[0x6c28:0x6c2c] == native[0x6c28:0x6c2c]
+                    or int.from_bytes(data[:4], 'little') != int.from_bytes(native[:4], 'little')+2
+                    or layout_files(post) != expected):
+                raise ValueError(f'Unexpected clean save R{run} {lab}')
+            if run == 2173:
+                if len(play) < 1500 or play[-1][5:8] != (12, 6, 42):
+                    raise ValueError(f'Failed to resume {lab}')
+                check_actors(play[-620:], n, 3, records)
+
+        prior = root/f'mount2172{lab}/post'
+        play, post, data = snapshots(root, lab, 2175)
+        check_actors(play, n, 1, records)
+        pockets = bytearray(inv['Player 1 pockets'])
+        struct.pack_into('<I', pockets, 4*n, EMPTY)
+        inv['Player 1 pockets'] = bytes(pockets)
+        after = records.copy()
+        del after[4]
+        check_save(prior, post, 2, records, after, inv, pocket_slots={4: n})
+        if layout_files(post) != layout_files(root/f'mount2166{lab}/post'):
+            raise ValueError(f'Retry differs from the healthy control {lab}')
+        play, restart, data = snapshots(root, lab, 2176)
+        check_actors(play, n, 2, records)
+        if (play[250][7] != 43 or inventories(data) != inv
+                or layout_files(restart) != layout_files(post)):
+            raise ValueError(f'Failed to reload the new layout {lab}')
+    print('16 guarded clean saves, eight changed saves and eight cold reloads passed')
+
+
 def compare(root):
     inv = inventories((root/'waseedA/garden_plus.dat').read_bytes())
     for case, (a, b) in enumerate(zip('ABCD', 'UVYZ')):
@@ -241,3 +319,4 @@ if __name__ == '__main__':
     for start in (2160, 2165):
         check_cold(Path(sys.argv[1]), start)
     check_refresh(Path(sys.argv[1]))
+    check_guards(Path(sys.argv[1]))

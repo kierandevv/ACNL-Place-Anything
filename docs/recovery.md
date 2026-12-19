@@ -240,3 +240,26 @@ Use the eight [R2136 layouts](tabletop-audit.md#powered-items-on-adjacent-tables
 The host recovery test also rejects a different key, generation, changed power, corrupt journal and unusable checksum pair. It simulates cutting the 12-byte update after each byte. Physical SD writes and actual power loss still need separate testing.
 
 All 16 repaired layouts matched the original generation 42 files byte for byte. Both regular slots stayed unchanged during the preceding clean saves. The corrected retries and subsequent restarts passed in all eight copies. This verifies the specific interrupted pickups and simulated checksum damage on EUR Welcome amiibo in Azahar.
+
+### Recovery files that must stay untouched
+
+R2172 and R2173 repeat the failed pickups above in separate EUR Welcome amiibo 1.5 Azahar copies. Start from the same R2136 files each time. Change only the pending file using `guarded_files` in [the pickup checker](../tools/check_pickup_interruptions.py).
+
+| Profile | Pending file |
+|---|---|
+| A | Missing |
+| B | Final four bytes missing |
+| C | Incorrect outer checksum |
+| D | Invalid layout checksum inside an intact envelope |
+| U | Different synthetic resident key |
+| V | Generation 43 with unrelated player checksums (1, 2) |
+| Y | Previous generation 41 |
+| Z | Generation 42 with the previous eight power settings |
+
+Recalculate checksums after the deliberate changes in U through Z. Both regular slots remain intact throughout the setup. These cases test refusal to refresh an unrelated or invalid recovery copy when the furniture has stayed put.
+
+All eight Save and Quit runs and eight Save and Continue runs changed the native pocket checksum and advanced the save counter by two. Both layout slots and every supplied pending file stayed byte-identical. A stayed absent. Each continue returned to the village with four tables, eight attached items and the expected power states at generation 42.
+
+R2175 starts from R2172. Free the same pocket as in R2166, retry Y and save. Each changed layout produced generation 43 and a fresh recovery file. All eight matched the respective healthy R2166 controls byte for byte across layout files and resident inventories. The valid generation 42 stayed in slot 0.
+
+R2176 restarts from R2175 without saving. All eight runs restored 11 pieces with the expected attachments and power states. The picked-up item remained in its pocket and the outdoor files stayed unchanged. Run `python tools/check_pickup_interruptions.py local` with the private traces and snapshots to repeat the comparison. Physical SD write failures and other title profiles still need separate tests.
