@@ -1442,7 +1442,7 @@ Five models carried other cues during the movement window. For 2B10, 3038, 3036,
 
 [Movement handle durations](special-movement.csv) count consecutive samples with the expected cue across any of the three slots. Of 88 moves, 79 matched exactly and eight differed by one update. The push on 3037 lasted 19 updates indoors and 22 outdoors. This is the first candidate for a paired recording with elapsed time. A handle count alone cannot distinguish a playback difference from a difference in game update rate.
 
-The [R2460–67 recordings](sound-banks.md#large-furniture-slides) confirmed silent large slides despite valid handles and verified the bank fix.
+The [R2460–67 recordings](sound-banks.md#large-furniture-slides) confirmed silent large slides despite valid handles and verified the bank fix. [R2472–73](sound-banks.md#rollers-and-floating-furniture) compared the remaining roller and floating cues, including the different tape liner sounds on reversal.
 
 ## R1723–24 · Mower motor decay
 

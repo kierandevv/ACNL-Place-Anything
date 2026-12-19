@@ -3,9 +3,18 @@ import unittest
 import numpy as np
 
 from compare_slide_audio import compare_wave, seconds
+from compare_pcm import RATE, isolated_ranges
 
 
 class SlideAudioTests(unittest.TestCase):
+    def test_short_gap_between_motors(self):
+        sound = np.zeros((18*RATE, 2), dtype=np.int16)
+        sound[16*RATE:16*RATE+20] = 1
+        sound[16*RATE+9700:16*RATE+9720] = 1
+        with self.assertRaisesRegex(ValueError, 'complete playback'):
+            isolated_ranges(sound, 2)
+        self.assertEqual(len(isolated_ranges(sound, 2, gap=.2)), 2)
+
     def test_tick_wrap(self):
         before, after = [0]*16, [0]*16
         before[14] = 0xffffffff

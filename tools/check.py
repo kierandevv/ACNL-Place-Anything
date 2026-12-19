@@ -10,6 +10,7 @@ import tempfile
 
 import catalog
 import compare
+import sound
 import verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,7 +202,9 @@ def main():
             if args.catalog and source.stem == 'catalog_test':
                 inputs = [args.catalog]
             if args.sound and source.stem == 'ticks_test':
-                inputs = [args.sound]
+                required = set()
+                sound.verify(args.sound.read_bytes(), house_banks=required)
+                inputs = [args.sound, *map(str, sorted(required))]
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
             if source.stem == 'stage_test':

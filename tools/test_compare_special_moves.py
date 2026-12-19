@@ -25,6 +25,17 @@ class MovementTests(unittest.TestCase):
         self.rows[355][8] = EXPECTED[self.item]
         verify(self.rows, self.item)
 
+    def test_reverse_liner(self):
+        for i, row in enumerate(self.rows):
+            row[10] = unpack('<I', pack('<f', 272 if 377 <= i < 442 else 240))[0]
+        self.rows[354][7] = 0x10008a8
+        self.rows[419][8] = 0x10007d8
+        verify(self.rows, self.item, 0x10008a8, pull_cue=0x10007d8, axis=10, step=32)
+        with self.assertRaisesRegex(ValueError, 'travel'):
+            verify(self.rows, self.item, 0x10008a8, pull_cue=0x10007d8, axis=10)
+        with self.assertRaisesRegex(ValueError, 'cue starts'):
+            verify(self.rows, self.item, 0x10007d8, pull_cue=0x10008a8, axis=10, step=32)
+
     def test_double_cue(self):
         self.rows[354][8] = EXPECTED[self.item]
         with self.assertRaisesRegex(ValueError, 'cue starts'):

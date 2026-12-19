@@ -1,5 +1,20 @@
 # Furniture sounds and instrument notes
 
+## Rollers and floating furniture
+
+The [paired recording results](roller-audio.csv) cover 80 pushes and pulls on 36 models in EUR WA 1.5 on Azahar. All matched the indoor duration. Of these, 64 matched both channels sample for sample. The largest peak difference was 20 in signed 16-bit units and the highest RMS error was 0.641 rounded to three decimals. These recordings isolate the sounds. They do not measure masking in the outdoor mix or speaker output.
+
+| Run | Models and approach | Results |
+|---|---|---|
+| R2472 | All 23 class 55 models, office cabinet, tricycle and seven floating models. Push north and pull back. | 64 comparisons using cues 010008A4 through 010008A7. The floating sounds lasted 57,188–57,190 stereo frames depending on the trial. |
+| R2473 | Stroller, clackercart, sticker tape liner and lawn mower from opposite ends. | 16 comparisons. Feeding tape east produced 19,382 frames of tape sound. Reversing west produced 21,421 frames of scrape. All four mower movements matched the indoor motor exactly. |
+
+Run `python tools/compare_roller_audio.py local` with the [private recording setup](#recording-procedure). Use the listed cue IDs as the recording filter for R2472. For R2473 pass 01000876–01000878, 010008A8 and 010007D8. Keep villagers off the test route. Record eight 600-update trials per profile in R2472 and two in R2473. For the second R2473 trial, approach from the opposite side. The liner moves on X and the others on Z. Buffer 300 updates per trace write. Group audio using 200 ms of silence because the next mower sound can start less than 300 ms after the previous one ends. Check all onsets against the game clock within 50 ms of drift across the recording. Require matching cue, travel, grip, pickup, duration and the same stereo tolerances used for large slides.
+
+### Checking bank coverage
+
+With `--sound`, `tools/check.py` now follows all 575 bank references from 562 cues in sequences 626, 627 and 629 in the hash-checked European sound archive. Thirteen cues have two references. Exclude banks supplied by groups 0, 1 and 6 and check for standalone bank files outside group 5. For the remaining 18 house banks, the compiled host test requires exactly one entry per bank across the compact and on-demand lists. This catches a missing loader entry. Runtime registration, successful allocation and actual output still need emulator or hardware tests.
+
 ## Large furniture slides
 
 R2460 reproduced a silent push and pull in EUR Welcome amiibo 1.5 on Azahar. The seven large models in the outdoor test all produced cue 01000964 at updates 354 and 419. None reached the isolated stereo recording. Office cabinet 2F58 played both times on the same build using cue 010008A6. The indoor 3037 reference gave 35,199 stereo frames per movement. An indoor interruption prevented the second B trial on 3036.

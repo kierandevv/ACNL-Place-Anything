@@ -1,5 +1,6 @@
 #include "module.hpp"
 #include <cassert>
+#include <cstdlib>
 #include <fstream>
 #include <cstring>
 #include <vector>
@@ -21,6 +22,15 @@ int main(int argc,char** argv) {
     }
     assert(size==sequenceBytes);
     if (argc==1) return 0;
+    // tools/check.py supplies the house-only banks found in the three
+    // shared sequences. Each must have exactly one loading path.
+    for (int arg=2;arg<argc;++arg) {
+        const unsigned file=std::strtoul(argv[arg],nullptr,10);
+        unsigned owners=0;
+        for (auto bank:banks) owners+=bank.file==file;
+        for (auto bank:instruments) owners+=bank.file==file;
+        assert(owners==1);
+    }
     std::ifstream archive(argv[1],std::ios::binary);
     uint8_t sequence[sequenceBytes]={};
     for (const auto& seq:sequences) {

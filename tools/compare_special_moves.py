@@ -21,9 +21,11 @@ EXPECTED = {item: cue for cue, items in CUES.items() for item in items}
 REPEAT = {0x3030, 0x3033, 0x3034, 0x3035}
 
 
-def verify(rows, item, cue=None):
+def verify(rows, item, cue=None, *, pull_cue=None, axis=11, step=-32):
     if cue is None:
         cue = EXPECTED[item]
+    if pull_cue is None:
+        pull_cue = cue
     if len(rows) != 600 or any(r[0] != item or r[5] != int(i < 138 or i >= 521) for i, r in enumerate(rows)):
         raise ValueError(f'{item:04X} wrong item or pocket transfer')
     starts = []
@@ -33,25 +35,26 @@ def verify(rows, item, cue=None):
         if r[13] != state or not r[9]:
             raise ValueError(f'{item:04X} movement failed at {i}')
         # Continuous effects can own the first handle. Count across all three.
-        before = rows[i-1][6:9].count(cue)
-        now = r[6:9].count(cue)
-        if now > before:
-            starts.extend([i]*(now-before))
-    if starts != [354, 419]:
+        for sound in {cue, pull_cue}:
+            before = rows[i-1][6:9].count(sound)
+            now = r[6:9].count(sound)
+            if now > before:
+                starts.extend([(i, sound)]*(now-before))
+    if starts != [(354, cue), (419, pull_cue)]:
         raise ValueError(f'{item:04X} cue starts {starts}')
-    z = value(rows[300][11])
-    if value(rows[400][11]) != z-32 or value(rows[480][11]) != z:
+    origin = value(rows[300][axis])
+    if value(rows[400][axis]) != origin+step or value(rows[480][axis]) != origin:
         raise ValueError(f'{item:04X} incorrect travel')
     if rows[521][13] != 6 or rows[550][9]:
         raise ValueError(f'{item:04X} pickup did not finish')
 
 
-def compare_motion(room, town, item, movement=None):
+def compare_motion(room, town, item, movement=None, *, pull_cue=None):
     if movement is None:
         movement = EXPECTED[item]
 
     def companions(row):
-        return sorted(cue for cue in row[6:9] if cue and cue != movement)
+        return sorted(cue for cue in row[6:9] if cue and cue not in (movement, pull_cue))
 
     for i in range(300, 600):
         a, b = room[i], town[i]
