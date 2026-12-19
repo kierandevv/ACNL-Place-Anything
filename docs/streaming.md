@@ -273,6 +273,34 @@ All 3,206 buffered arrivals had a matrix on the following update. With periodic 
 
 R2550 U departed from the clear westbound route at update 138 and stopped at X 1025.30. R2552 positioned a native snowball at X 1328, Y 112, Z 912 at update 78 in A, B, U and V. Those four missed the first endpoint. B and U matched R2550 U for all 420 X and Z samples, one with periodic writes and one without. A and V followed different paths. The original run did not record the obstruction. The checker retains the five misses separately and rejects additional missed legs.
 
+#### Waiting for a slot on turns
+
+R2553 repeated the single-pool control and R2554 used the synchronized equal-distance forecast. The private Hardware32 probes buffered 4,200 field updates per town before writing. They retained the R2504 inputs, layout copies, building overrides and villager relocation. No deliberate snowball intervention. The private buffers triggered a plugin heap size warning. Neither buffer ships in the normal plugin.
+
+Run `python tools/check_slot_wait.py local` with the [admission checker](../tools/check_slot_wait.py). Each row holds 16 little-endian words. Word 0 packs the field index, profile at bit 16 and direction at bit 28. Words 1–2 are player X and Z. Words 3–6 are the live and first-matrix masks, 7 is slot occupancy and 8–9 are the nearby mask. In word 10, bit 30 marks a pool decision, bits 8–15 give the zero-based record and the low byte reports status. Bit 28 marks a changed choice and bit 31 a pressure retirement. Words 11–13 give model and stage observations and flags. Words 14–15 hold the 30-matrix mask.
+
+Track each record from the first sample where it is nearby and inactive. Restart the clock if it leaves that set. The first pool check divides the interval into selection and time after the first request. The latter includes any later reprioritization. A nearby piece may still be outside the screen, deferred or waiting for support. These intervals do not measure visible pop-in.
+
+| Turn admissions, updates 1260–3539 | Control | Equal distance |
+|---|---:|---:|
+| Admissions | 1,628 | 1,490 |
+| Selection, median / 95th percentile | 158 / 222 | 162 / 223 |
+| After first request, median / 95th percentile | 0 / 45 | 0 / 43 |
+| Combined, median / 95th percentile / maximum | 167 / 222 / 587 | 178 / 224 / 1,332 |
+| Full registry / model refusals | 1,411 / 1,645 | 1,383 / 1,559 |
+| Minimum live / updates below 16 | 7 / 606 | 10 / 152 |
+| Turn stops with 32 active | 73 / 96 | 71 / 96 |
+
+Intervals are grouped by admission time and can begin before the turn phase. Unfinished waits and those that left range are excluded from percentiles. Count all missing matrix samples separately, even for records never admitted. Each cell below counts record-updates at exactly the indicated player distance. Values are before first request / after first request / admitted without a matrix.
+
+| Distance | Control | Equal distance |
+|---|---:|---:|
+| One tile | 1,590 / 898 / 225 | 678 / 420 / 169 |
+| Two tiles | 2,918 / 792 / 187 | 1,808 / 727 / 188 |
+| Three tiles | 13,767 / 4,908 / 733 | 11,752 / 6,399 / 717 |
+
+Neither trial missed a piece on the player tile. Across the complete traces all 2,365 control and 2,215 forecast admissions registered their first matrix one update later. The alternative improved close coverage but held records 37 and 45 on Y in the nearby set for 1,332 updates before admission. The former had already been requested 1,153 updates earlier. Keep the existing policy while testing priority changes against both local gaps and long waits. The compact trace omits device link and power words, so the earlier device tests remain separate.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
