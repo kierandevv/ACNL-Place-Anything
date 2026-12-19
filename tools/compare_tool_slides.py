@@ -19,7 +19,18 @@ def inventory(t, outside, lead=0):
     return tool, table, tv
 
 
-def check(rows, extra, tool, outside, east, centre, lead=0):
+def slide(t, independent):
+    buttons, clip, state = movement(t, (80, 36, 46)[t//160])
+    if independent:
+        if buttons & 1:
+            buttons |= 512
+        if clip in (161, 163):
+            clip = 159
+        state = 2
+    return buttons, clip, state
+
+
+def check(rows, extra, tool, equip, east, centre, lead=0, *, independent=False, mask=15):
     table, tv = rows[705-lead][7:9]
     if not table or not tv or table == tv:
         raise ValueError('Missing table or TV')
@@ -27,20 +38,22 @@ def check(rows, extra, tool, outside, east, centre, lead=0):
     for poll, (row, detail) in enumerate(zip(rows, extra, strict=True)):
         if row[0] != 0x2d31 or row[:2] != detail[:2] or detail[6] != tool:
             raise ValueError('Incorrect tool or TV')
-        if (*detail[7:9], row[2]) != inventory(poll, outside, lead):
+        if (*detail[7:9], row[2]) != inventory(poll, equip, lead):
             raise ValueError(f'Pocket counts at {poll}')
         # Only the post-equipment approach and actions move earlier indoors.
         t = poll + lead
         if 705 <= t < 1145:
             q = t-705
-            buttons, clip, state = movement(q, (80, 36, 46)[q//160])
+            buttons, clip, state = slide(q, independent)
+            if independent and detail[5] != mask:
+                raise ValueError(f'Changed support footprint at {t}')
             if row[3:9] != (buttons, clip, state, 2, table, tv) or row[15] != 32768:
                 raise ValueError(f'Grip or movement at {t}')
             shift = 32 if 57 <= q < 217 or q >= 377 else 0
             if (xyz(row, 12) != (x, y+24, z+16-shift) or
-                    (state == 2 and xyz(row, 9) != (x, y, z-shift))):
+                    (state == 2 and xyz(row, 9) != (x, y, z if independent else z-shift))):
                 raise ValueError(f'Attachment at {t}')
-            step = 32 if 59 <= q < 219 or q >= 379 else 0
+            step = 32 if not independent and (59 <= q < 219 or q >= 379) else 0
             if xyz(detail, 2) != (x + (16 if east else -16), y, z+47-step):
                 raise ValueError(f'Player drift at {t}')
         if 1175 <= t < 1335:
@@ -53,11 +66,11 @@ def check(rows, extra, tool, outside, east, centre, lead=0):
             overlay = 0 if tool == 0x3361 else 3 if tool in VARIANTS or tool == 0x334d else 2
             clear = (706 <= t < 786 or 866 <= t < 925 or 1026 <= t < 1085 or
                      1176 <= t < 1206 or 1286 <= t < 1312)
-            if detail[9] != (overlay if outside and not clear else 0):
+            if detail[9] != (overlay if equip and not clear else 0):
                 raise ValueError(f'Tool layer at {t}')
         if t >= 1371 and detail[9]:
             raise ValueError('Tool layer after stow')
-        if poll in (550, 1370) and row[3] != ((16 if poll == 550 else 128) if outside else 0):
+        if poll in (550, 1370) and row[3] != ((16 if poll == 550 else 128) if equip else 0):
             raise ValueError('Missing equip or stow input')
 
 

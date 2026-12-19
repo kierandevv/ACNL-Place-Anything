@@ -173,7 +173,8 @@ bool playMotion(u32 player,Motion motion,s16 frames=0,const u16* yaw=nullptr,uns
     // The hands are already on the furniture. Starting a slide clip
     // reactivates the tool layer, so clear it before the next pose.
     const bool sliding=motion==Motion::pushBegin || motion==Motion::pullBegin ||
-                       motion==Motion::push || motion==Motion::pull;
+                       motion==Motion::push || motion==Motion::pull ||
+                       (motion==Motion::hold && grip.upper && grip.drag.moving());
     freeHands(player,id,sliding ? 0.f : 3.f);
     return true;
 }

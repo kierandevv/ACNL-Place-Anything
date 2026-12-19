@@ -279,3 +279,21 @@ Run `python tools/compare_tool_slides.py local` with private EUR Welcome amiibo 
 R2087 passed 28 paired trials comprising 84 moves, including 56 early releases. Both pickup clips, the player and table paths, TV position, pocket counts and tool layer flags passed. All 28 ended with exactly one of each item in pockets. This includes the east-end shovel replay. The earlier dialogue interruption remains unexplained.
 
 From grip update +4 through the last hold, the largest hand coordinate difference fell from 0.238217 to 0.001599 game units. The peak foot difference was 0.413942 at equal poll numbers and 0.001023 after matching idle duration in R2088. The first four updates still include the equipped starting pose outdoors and empty hands indoors, with a peak hand difference of 11.246051. Settled pickups starting at +6 differed by at most 0.000245 for hands and feet. The flag check cannot establish tool visibility on every rendered frame. Further tests should cover interrupted grips, independent movement and physical hardware.
+
+## Sliding the TV independently with tools
+
+Hold L + A to move the TV across the ranch table. The support and player stay in place. The house moves the loaded table on this input, so compare the TV path with the indoor model and the stationary player with a separate empty-handed town control.
+
+R2089 found that the transition from wind-up to a stationary hold restarted the tool layer for five updates (+34 through +38). The largest measured hand difference was 0.767329 units. Of 27 clean pairs, 25 reproduced the difference and two slingshot cases had no active overlay. A trial 5 never placed the table. Its table stayed in pockets, the paired equipped trial succeeded, and R2090 repeated both. The diagnostic did not retain the reason for that placement refusal.
+
+The fix uses the same immediate tool-layer clear as a loaded slide only when entering hold during an active upper-item slide. Initial reach, ordinary stationary grips, tap handling and the return to idle keep their existing transitions. No new storage or hook is required.
+
+### Independent movement checks
+
+Use `python tools/compare_tool_tabletop.py local` with private EUR Welcome amiibo 1.5 traces. Repeat the [equipped route](#sliding-a-loaded-table-with-a-tool-equipped) in four town pairs, with the tool in pockets on A/C/U/Y and equipped on B/D/V/Z. Hold L with A and skip the repositioning across the table. Test from both ends. The player picks up the TV across the table first, then the support from the same spot.
+
+- R2089 records the original problem. R2090 repeats after the correction. Compare the upper model's relative XYZ with the loaded-table R2087 house reference, including the full push, pull and second push. Require a stationary player root, unchanged table, attached TV, expected clips, two pickups and one copy of each item after stowing.
+- R2090 U trial 4 placed the table one tile west. The actor centre was X 1280 and the two-column scan saw mask 5. The player at X 1296 was now on the east end. Compare that trial with Z's east approach. Use the clean west-end empty-hand U trial 4 from R2089 to check V. The change only affects equipped players.
+- R2091 repeats all empty-handed controls with 126 idle updates before the first grip. Reuse the R2090 equipped captures. This matches the idle duration without changing the player's timing in the mod.
+
+All 28 equipped trials passed 84 independent slides with 56 early releases. From grip update +4 to the last hold, the sampled hand coordinates matched the empty-handed town controls exactly. Peak foot difference was 0.639426 game units at equal poll numbers and zero at equal idle duration. The first four updates still include different starting poses with a peak hand difference of 11.246041. Both pickup comparisons from +6 matched. These results cover the sampled joints and tool flags on EUR Welcome amiibo in Azahar. They do not establish hardware tool visibility or independent sliding indoors.

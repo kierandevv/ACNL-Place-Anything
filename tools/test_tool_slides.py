@@ -1,6 +1,6 @@
 import unittest
 
-from compare_tool_slides import inventory
+from compare_tool_slides import inventory, slide
 
 
 class EquippedTable(unittest.TestCase):
@@ -16,3 +16,13 @@ class EquippedTable(unittest.TestCase):
         self.assertEqual(inventory(1286, True), (0, 1, 1))
         self.assertEqual(inventory(1286, False), (1, 1, 1))
         self.assertEqual(inventory(1371, True), (1, 1, 1))
+
+    def test_independent_grip(self):
+        self.assertEqual(slide(27, True), (0x40000201, 159, 2))
+        self.assertEqual(slide(29, True), (0x40000201, 162, 2))
+        self.assertEqual(slide(36, True), (513, 159, 2))
+        self.assertEqual(slide(36, False), (1, 163, 4))
+        self.assertEqual(slide(160+29, True), (0x80000201, 160, 2))
+        self.assertEqual(slide(160+36, True), (0, 159, 2))
+        self.assertEqual(slide(160+61, True), (0, 12, 2))
+        self.assertEqual(slide(320+46, True), (0, 159, 2))
