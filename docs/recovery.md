@@ -61,6 +61,23 @@ Use the same four R2020 starting saves and the resident switch checker. R2028–
 
 All 12 R2030–32 profiles reached generation 2 with only the centre seat transferred. The four R2032 profiles kept generation 1 in memory during the second visit, then wrote generation 2 on the successful retry. These failures are simulated inside the diagnostic plugin. They do not test physical media loss.
 
+### Switching residents after both writes fail
+
+If the native save succeeds but the regular layout write fails, the plugin records a checksum of that committed layout and its player stamps. When a different resident starts, the plugin has one last chance to write the first resident's recovery file before replacing the layout in memory. It checks the original resident key and both player checksums, leaves a newer matching journal alone and verifies the encoded layout against the recorded checksum before writing. Only the original resident's next load can validate the dresser and publish the repaired slot. This uses the existing journal buffer and adds no per-frame work or file format change.
+
+Keep the game open and retry saving with the affected resident whenever possible. The switch retry requires writable storage. Closing the game before either copy can be written still loses unsaved layout changes.
+
+Repeat the R2027 resident sequence using the four R2020 seeds. Fail the first pending and ordinary writes for player two. Use `python tools/compare_resident_switch.py local` to check the two fault markers, both residents' files and inventories and all three visits. R2033 did not trigger Start and is excluded. Use the 8,000-sample profiles 0–3 for R2034–36.
+
+- R2034 reproduced the missing retry in all four runs of the previous build. The pocket and remaining seat appeared correct because the dresser check removed the stale display. Both files still held generation 1.
+- R2035 wrote generation 2 to the recovery file on the resident switch. After the mayor saved, all four returns to player two published the same payload to the regular slot. The mayor's files stayed byte-identical.
+- R2036 changes one captured player checksum in profiles 0 and 1 and the remaining seat's in-memory rotation in 2 and 3, immediately before the retry. Record guard reason 1 or 2 as a little-endian word. All four runs left the old files untouched.
+- R2037 starts U, V, Y and Z from the four R2035 final saves in order. Select player two, position the player as in R2027, send no pickup or save input and record 2,400 samples. The traces contained 941–942 gameplay samples, short of the planned 1,000. All four loaded generation 2 with the remaining seat. R2038 was excluded because renaming the diagnostic files accidentally changed an instruction guard. The plugin refused to start. The replacement diagnostics use the production guard.
+- R2039 repeats those cold starts with 3,200 samples. At gameplay sample 1,070 place the player in front of the remaining seat and press Y at 1,150–1,153. The first pickup filled the last free pocket. All four trials showed the full-pocket action 41 and retained the seat.
+- R2040 uses the same four R2035 saves in profiles 0–3. At sample 1,070 move item 3057 from pocket 13 to empty dresser slot 178 in diagnostic memory. Record sample, pockets 12–13 and dresser slots 178–179 as five little-endian words at 1,070, 1,150, 1,300 and 1,500. In all four runs the second seat transferred from dresser slot 179 to pocket 13. The first seat and item 3057 stayed put. No seat actor remained.
+
+The 12 cold starts preserved both residents' on-disk layouts and inventories. The second pickup was deliberately left unsaved. These checks use private synthetic EUR Welcome amiibo saves on Azahar and simulated write failures. Physical SD failure is untested.
+
 ## Write and load order
 
 - After the game serializes the player and before its commit request starts, a dirty outdoor layout is encoded at the next generation. The plugin writes and verifies a 1,828-byte pending file. Its first 1,816 bytes are the ordinary version 5 format. The trailer holds both stored player CRC32Cs and a 32-bit FNV-1a checksum of all preceding bytes. No fields are added to the native save. The existing I/O buffer is reused.

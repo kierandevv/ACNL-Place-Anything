@@ -60,6 +60,21 @@ class ResidentSwitchTests(unittest.TestCase):
             gameplay(list(map(tuple, rows)), 20, 10, 0x29ef, 2029)
         gameplay(list(map(tuple, rows)), 20, 10, 0x29ef, 2028)
 
+    def test_two_failed_writes_with_intervening_mayor_save(self):
+        rows = history()
+        next(r for r in rows if r[0] == 1 and r[2] == 94)[8] = 1
+        gameplay(rows, 20, 10, 0x29ef, 2035)
+        for run in (2034, 2036):
+            with self.assertRaises(ValueError):
+                gameplay(rows, 20, 10, 0x29ef, run)
+        for i, row in enumerate(rows):
+            if row[0] == 2 and row[6]:
+                rows[i] = row[:8] + (1,) + row[9:]
+        for run in (2034, 2036):
+            gameplay(rows, 20, 10, 0x29ef, run)
+        with self.assertRaises(ValueError):
+            gameplay(rows, 20, 10, 0x29ef, 2035)
+
     def test_rejects_stale_state(self):
         for cycle, sample, field, value in (
             (0, 350, 5, 0), (0, 650, 5, 0), (1, 0, 15, 1), (1, 401, 12, 1),

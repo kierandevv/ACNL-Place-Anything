@@ -1562,11 +1562,37 @@ bool publishLayout(unsigned generation) {
     return putFile(path,&journal.data,sizeof(journal.data)) &&
            readLayout(path,layout.key,scratchLayout) && samePayload(generation);
 }
+bool retryCommitted=false;
+u32 committedDigest=0;
+
+bool storeJournal(outdoor::SaveStamp target) {
+    const auto path=pendingPath(layout.key);
+    return putFile(path,&journal,sizeof(journal)) && readPending(path,layout.key,target) &&
+           samePayload(layout.generation+1);
+}
+
+// A different resident is about to reuse the only in-memory layout.
+// Retry the old resident's journal only for the exact failed commit.
+// Their own next load still checks the dresser and regular generations.
+void retryBeforeSwitch() {
+    if (!retryCommitted || !dirty || !loadedStamp.usable()) return;
+    for (const auto& entry:startStamps) {
+        if (entry.key!=layout.key || !(entry.stamp==loadedStamp)) continue;
+        if (readPending(pendingPath(layout.key),layout.key,loadedStamp) &&
+            scratchLayout.generation>layout.generation) return;
+        journal.encode(layout,loadedStamp);
+        if (journal.checksum==committedDigest && !storeJournal(loadedStamp))
+            event=SaveFailed;
+        return;
+    }
+}
 void openLayout(u32 key) {
     // Room transitions keep unsaved edits. A title-screen Continue runs
     // startGarden again, even when the same resident was selected.
     const bool cached=layout.key==key;
     if (cached && !startingGame) return;
+    if (startingGame && !cached) retryBeforeSwitch();
+    retryCommitted=false;
     startingGame=false;
     const auto inventory=storage();
     const auto current=playerStamp(inventory);
@@ -1623,10 +1649,8 @@ bool canWrite() {
 }
 bool stageLayout(outdoor::SaveStamp target) {
     if (!canWrite() || !target.usable() || target==loadedStamp) return false;
-    const auto path=pendingPath(layout.key);
     journal.encode(layout,target);
-    return putFile(path,&journal,sizeof(journal)) && readPending(path,layout.key,target) &&
-           samePayload(layout.generation+1);
+    return storeJournal(target);
 }
 // Direct Start calls inside the two native commit steps. Failure to stage
 // must never veto the game's own save or change the result of Start.
@@ -1650,7 +1674,15 @@ void committed(u32 step) {
         const auto inventory=storage();
         if (resident(inventory)==layout.key) {
             loadedStamp=playerStamp(inventory);
-            if (dirty) event=writeLayout() ? Saved : SaveFailed;
+            retryCommitted=false;
+            if (dirty) {
+                event=writeLayout() ? Saved : SaveFailed;
+                if (dirty && canWrite()) {
+                    journal.encode(layout,loadedStamp);
+                    committedDigest=journal.checksum;
+                    retryCommitted=true;
+                }
+            }
         } else if (dirty) event=SaveFailed;
     }
     reinterpret_cast<void(*)(u32)>(gameSite(0x81C180))(step);

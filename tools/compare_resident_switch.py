@@ -10,14 +10,17 @@ from compare_turn_pickup import read
 
 
 DIRECT = (2028, 2029, 2030)
-FAILED = (2027, 2028, 2029, 2031, 2032)
+DOUBLE_FAILURE = (2032, 2034, 2035, 2036)
+UNCHANGED = (2034, 2036)  # Old build and deliberately mismatched retries.
+FAILED = (2027, 2028, 2029, 2031) + DOUBLE_FAILURE
 
 
 def gameplay(rows, mayor, second, item, run):
     visits = 2 if run in DIRECT else 3
     for cycle in range(visits):
         phase = [r for r in rows if r[0] == cycle]
-        select_mayor = (cycle == 1 and run in (2025, 2026, 2027, 2031)) or (cycle == 2 and run == 2025)
+        select_mayor = ((cycle == 1 and run not in DIRECT and run != 2032) or
+                        (cycle == 2 and run == 2025))
         key = mayor if select_mayor else second
         active = [r for r in phase if r[6]]
         if not phase or phase[0][2] != 94 or not active or any(r[6:8] != (key, key) for r in active):
@@ -38,7 +41,8 @@ def gameplay(rows, mayor, second, item, run):
         if key == mayor:
             expected = (12, 0x7ffe, 32, 17, 0, 9)
         else:
-            unpublished = cycle == 0 or run == 2028 or (run == 2032 and cycle == 1)
+            unpublished = (cycle == 0 or run in (2028, *UNCHANGED) or
+                           (run == 2032 and cycle == 1))
             expected = (1 if unpublished else 2, item, 1, 1, 1, 0)
         for r in active[399:600]:
             if r[8:14] != expected or r[15].bit_count() != expected[3]:
@@ -65,7 +69,7 @@ def compare(root, run, i):
     prefix = f'Outdoor-{second:08X}'
     prior, latest = prefix+'-1.bin', prefix+'-0.bin'
     # R2028 kept the pickup in memory but failed to repair slot zero.
-    required = set(old) if run == 2028 else set(old) | {latest}
+    required = set(old) if run in (2028, *UNCHANGED) else set(old) | {latest}
     if current[prior] != old[prior] or set(current) != required:
         raise ValueError('Wrong layout rotation')
     generation, records = decode(old[prior], second, 1)
@@ -73,9 +77,12 @@ def compare(root, run, i):
         raise ValueError('Unexpected starting layout')
     item = records.pop(178)[0]
     journal = current[prefix+'.pending']
-    if decode(journal[:1816], second, 0) != (2, records):
+    if run in UNCHANGED:
+        if current != old:
+            raise ValueError('Unexpected retry or changed prior layout')
+    elif decode(journal[:1816], second, 0) != (2, records):
         raise ValueError('Unexpected staged pickup result')
-    if (len(journal) != 1828 or (run != 2028 and journal[:1816] != current[latest]) or
+    if (len(journal) != 1828 or (latest in current and journal[:1816] != current[latest]) or
             fingerprint(journal[:-4]) != int.from_bytes(journal[-4:], 'little')):
         raise ValueError('Unexpected second player journal')
     if run == 2028:
@@ -97,15 +104,72 @@ def compare(root, run, i):
     gameplay(read(folder/f'Pa{run}.bin', 5000 if run in DIRECT else 8000), mayor, second, item, run)
     if run in FAILED and (folder/f'Missed{run}.bin').read_bytes() != struct.pack('<I', second):
         raise ValueError('Expected one failed second-resident write')
-    if run == 2032 and (folder/'StageMiss2032.bin').read_bytes() != struct.pack('<I', second):
+    if run in DOUBLE_FAILURE and (folder/f'StageMiss{run}.bin').read_bytes() != struct.pack('<I', second):
         raise ValueError('Expected one failed journal write')
-    print(run, i, 'original missed repair reproduced' if run == 2028 else 'pickup verified', f'{item:04X}')
+    if run == 2036 and (folder/'Guard2036.bin').read_bytes() != struct.pack('<I', 1 if i < 2 else 2):
+        raise ValueError('Expected changed stamp or changed layout')
+    status = {2028: 'original missed repair', 2034: 'original lost retry', 2036: 'retry rejected'}
+    print(run, i, status.get(run, 'pickup verified'), f'{item:04X}')
+
+
+def cold_reload(root, i, run):
+    initial = root/f'mount2035{i}/post'
+    lab = str(i) if run == 2040 else 'UVYZ'[i]
+    final = root/f'mount{run}{lab}/post'
+    before, after = ((p/'garden_plus.dat').read_bytes() for p in (initial, final))
+    check_buildings(after)
+    check_town(after)
+    if int.from_bytes(after[:4], 'little') != int.from_bytes(before[:4], 'little')+1:
+        raise ValueError('Expected one cold start')
+    bag = inventories(before)
+    if inventories(after) != bag:
+        raise ValueError('Inventory changed after cold start')
+    for player in (1, 2):
+        key = resident_key(before, player)
+        if resident_key(after, player) != key or layouts(initial, key) != layouts(final, key):
+            raise ValueError('Resident or layout changed during cold start')
+    second = resident_key(before, 2)
+    pockets = struct.unpack_from('<16I', bag['Player 2 pockets'])
+    item = pockets[12]
+    if 0x7ffe in pockets:
+        raise ValueError('Expected full pockets after first pickup')
+    rows = read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin', 2400 if run == 2037 else 3200)
+    active = [r for r in rows if r[6]]
+    required = 940 if run == 2037 else 1500
+    if (rows[0][2] != 94 or len(active) < required or
+            [r[4] for r in active] != list(range(1, len(active)+1))):
+        raise ValueError('Missing cold reload samples')
+    for r in active[399:1149]:
+        if r[5:14] != (0, second, second, 2, item, 1, 1, 1, 0) or r[15].bit_count() != 1:
+            raise ValueError('Wrong seat or pocket after cold start')
+    if run in (2039, 2040):
+        if [(r[4], r[5]) for r in active if r[5]] != [(t, 2048) for t in range(1150, 1154)]:
+            raise ValueError('Expected one Y pickup')
+    if run == 2039:
+        for r in active[1150:]:
+            if r[6:15] != (second, second, 2, item, 1, 1, 1, 0, 41) or r[15].bit_count() != 1:
+                raise ValueError('Expected full-pocket dialogue and intact seat')
+    if run == 2040:
+        seat = struct.unpack_from('<I', bag['Player 2 dresser'], 179*4)[0]
+        snapshot = root/f'azdense{lab}/user/sdmc/Vapecord/Seat2040.bin'
+        if list(struct.iter_unpack('<5I', snapshot.read_bytes())) != [
+                (t, item, 0x7ffe if t <= 1150 else seat, pockets[13], seat if t <= 1150 else 0x7ffe)
+                for t in (1070, 1150, 1300, 1500)]:
+            raise ValueError('Wrong seat transfer after freeing a pocket')
+        for r in active[1299:]:
+            if r[6:14] != (second, second, 2, item, 0, 0, 0, 0) or r[15]:
+                raise ValueError('Remaining seat did not clear after pickup')
+    print(run, i, 'cold reload verified', f'{item:04X}')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     args = parser.parse_args()
-    for run in range(2025, 2033):
+    for run in (*range(2025, 2033), 2034, 2035, 2036):
         for profile in range(4):
             compare(args.root, run, profile)
+    for profile in range(4):
+        cold_reload(args.root, profile, 2037)
+        cold_reload(args.root, profile, 2039)
+        cold_reload(args.root, profile, 2040)
