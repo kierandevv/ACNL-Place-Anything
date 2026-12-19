@@ -12,6 +12,23 @@ LOOP = {0x2c40: 0x841, 0x2c41: 0x844, 0x2b45: 0x83e, 0x2e50: 0x8f8,
         0x2e56: 0x8fb, 0x2e57: 0x8fe, 0x2e58: 0x901, 0x2ecd: 0, 0x2f9c: 0x9cb}
 
 
+COLD = {
+    1832: (0x2c40, 0x2c41, 0x2b45, 0x2e57),
+    1837: (0x2e50, 0x2e56, 0x2ecd, 0x2f9c),
+    1841: (0x2e58, 0x2e57, 0x2e50, 0x2ecd),
+}
+
+
+def initial_pose(item):
+    return 1 if item in (0x2c40, 0x2c41, 0x2f9c) else 3
+
+
+def placement(item, power):
+    # Facing north from (40,31), the spherical radar occupies rows 29 and 30.
+    z = 29 if item == 0x2e58 else 30
+    return struct.pack('<I6B', item, 40, z, power*4, 12, 159, 112)
+
+
 def check_rest(rows, item, pose, state, handles):
     # Allow a recurring effect to release between starts. Reject any
     # opening or closing cue, including before the model becomes ready.
@@ -30,7 +47,7 @@ def check_rest(rows, item, pose, state, handles):
 def room_pair(room, town, item, changed):
     if len(room) != 1600 or len(town) != 1600:
         raise ValueError('Incomplete room trial')
-    initial = 1 if item in (0x2c40, 0x2c41, 0x2f9c) else 3
+    initial = initial_pose(item)
     pose = 4-initial if changed else initial
     for rows, scene in ((room, 3), (town, 0)):
         if any(rows[t][15] != (int(changed) if t < 800 else 1)
@@ -76,13 +93,13 @@ def rooms(root):
     print('21 paired returns, one interrupted indoor repeat excluded')
 
 
-def cold(root, name, item):
+def cold(root, name, item, first):
     start = root/'coldMotor1753/start'
     key = fingerprint((start/'garden_plus.dat').read_bytes()[0x5646:0x5646+44])
     previous, baseline, original, journal = snapshot(start, key, 16, 20)
     prior = original
-    for step, run in enumerate(range(1832, 1836)):
-        folder = root/f'coldAppliances1832/{run}/{name}'
+    for step, run in enumerate(range(first, first+4)):
+        folder = root/f'coldAppliances{first}/{run}/{name}'
         outside = step < 2
         gen = min(17+step, 19)
         garden, inv, raw, pending = snapshot(folder, key, gen, 20+outside)
@@ -93,10 +110,12 @@ def cold(root, name, item):
                 raise ValueError('Damaged fallback')
         elif pending != journal or raw != prior:
             raise ValueError('Passive boot changed the layout')
-        power = 2 if (name in 'UV') == (step == 0) else 1
+        initial = initial_pose(item)
+        pose = 4-initial if step == 0 else initial
+        power = (pose+1)//2
         payload = bytearray(original[12:-4])
         if outside:
-            struct.pack_into('<I6B', payload, 0, item, 40, 30, power*4, 12, 159, 112)
+            payload[:10] = placement(item, power)
         expected = baseline.copy()
         field, index = ('Player 1 dresser', 159) if outside else ('Player 1 pockets', 12)
         slots = bytearray(expected[field])
@@ -115,7 +134,7 @@ def cold(root, name, item):
         if step == 3 and any(row[2] != item or any(row[8:12]) or row[14] for row in rows):
             raise ValueError('Passive restart changed ownership')
         if step in (1, 2):
-            check_rest(rows[:800], item, 3 if (step == 1) == (name in 'UV') else 1, 13, 6)
+            check_rest(rows[:800], item, 4-initial if step == 1 else initial, 13, 6)
         if outside:
             if any(row[5] != power or row[13] != 2*power-1 or row[11] != item
                    for row in rows[1000:1400]):
@@ -130,5 +149,8 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     root = parser.parse_args().root
     rooms(root)
-    for name, item in zip('UVYZ', (0x2c40, 0x2c41, 0x2b45, 0x2e57)):
-        cold(root, name, item)
+    if {item for group in COLD.values() for item in group} != set(ORDER):
+        raise ValueError('Cold trials must cover the floor catalogue')
+    for first, items in COLD.items():
+        for name, item in zip('UVYZ', items, strict=True):
+            cold(root, name, item, first)

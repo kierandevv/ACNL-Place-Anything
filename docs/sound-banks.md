@@ -81,6 +81,22 @@ Run `python tools/compare_appliance_restore.py local` on the private EUR WA prof
 
 R1832–35 used the private generation 16 motor fixture with 20 placements. U, V, Y and Z tested 2C40, 2C41, 2B45 and 2E57. Display at 440 on boot one. Tap at 800 on boots one and two. Pick up at 800 on boot three. Save at 1400 after each of those boots. On boot four check the pocket without saving. Use the motor save trace with live cues in words 6 and 7. All 12 saves retained the other 20 placements, inventory, checksums, journal stamp and previous generation. Both stored poses restored without extra opening or closing requests. The final boots returned each appliance to pocket 12 with no remaining reservation.
 
+R1837–40 and R1841–44 repeated the same four-boot cycle. The verifier now chooses the expected pose from the model ID. The spherical radar occupies rows 29 and 30. The other eight models start at row 30. The nine floor models passed both power states and final pickup. In total, 12 cycles including three repeats produced 36 saves and 12 passive reloads. All retained the 20 other placements, inventory outside the test slots, fallback generation and journal stamp.
+
+| Runs | U | V | Y | Z |
+| --- | --- | --- | --- | --- |
+| R1832–35 | Automatic washer 2C40 | Washer/dryer 2C41 | Amazing machine 2B45 | Crew's monitor 2E57 |
+| R1837–40 | Hologram machine 2E50 | Captain's monitor 2E56 | 24-hour-shop sign 2ECD | Brick oven 2F9C |
+| R1841–44 | Spherical radar 2E58 | Crew's monitor 2E57 | Hologram machine 2E50 | 24-hour-shop sign 2ECD |
+
+### Crew's monitor beep length
+
+R1830 showed an earlier handle release outside. R1845 and R1846 measured the actual output of cue 010008FE. Every profile produced seven duration groups from about 290 to 668 ms in approximately 63 ms steps. Both scenes requested beeps every 24 updates during steady operation. The isolated recordings contained sound in all 448 measured windows. Median RMS per profile and run ranged from 298.83 to 302.11 in signed 16-bit sample units. Shorter handle lifetimes tracked shorter recordings in both scenes. The tests support leaving the native sound lengths alone. They cannot identify the individual sample in the earlier unrecorded R1830 event.
+
+Run `python tools/compare_crew_monitor.py local` with NumPy. Use the room return protocol above, replacing fields 10 and 11 with the two raw handles and using the [private cue filter](stereo-mix.md#isolated-phonograph-release). A and B are indoors, C and D outdoors. In R1845 use two 1,200-update windows. A and C switch off at 520. B and D leave the monitor running. All switch at 1720 and pick up at 2300. Count requests in the powered part of the second visit, ending before shutdown or pickup. The profiles have different amounts of time in range during restoration.
+
+R1846 stays in one scene for 3,200 updates. Switch at 520 and 800. Count 91 requests per profile before Y at 3000. Register the audio using the first twelve starts after the quiet interval. Check a 1,960-frame stereo window centred 170 ms after each predicted start. Do not count the shortened sound at pickup. For duration measurements split on 10 ms of silence. Two outdoor pairs were too close to split, leaving 360 separately measurable beeps. The Pearson correlation of handle lifetime with recorded length was 0.917–0.941 across the four profiles. The recorder stopped without closing the containers. The checker requires at least one second of trailing audio and the expected cadence. This comparison excludes other cues and physical speaker response.
+
 ## Washer and clock allocation history
 
 R396 measured both voice handles while opening and closing furniture. The washer switches worked but their lid sounds stopped after the first update. Bank 1529, including waves 40–48 of archive 2245, belongs to the indoor group. The same bank supplies the closing cue for 303A.

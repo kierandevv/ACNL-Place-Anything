@@ -483,7 +483,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [equipped hand poses](engine.md#hand-poses-with-equipped-tools) for washer and bell contact, reaction and pickup. Verify subsequent free tool actions.
 - [x] Preserve [untouched and selected TV power](rect-turn.md#television-power-replay) across streaming on all floor and tabletop broadcasts (class 41).
 - [x] Fix [appliance startup](sound-banks.md#restoring-appliance-poses-without-an-extra-switch-sound) and compare both poses on all nine class 10 floor models after room changes. Verify four through 12 saves and four pickup reloads.
-- [ ] Repeat the remaining five floor appliances across cold boots, compare recurring 2E57 audio and test startup on hardware.
+- [x] Verify [all nine floor appliances across cold boots](sound-banks.md#cold-saves). Check 36 saves and 12 final reloads, including three repeats.
+- [x] Compare [crew's monitor beep lengths](sound-banks.md#crews-monitor-beep-length) and recurring requests in 448 isolated windows.
+- [ ] Test appliance startup and recurring effects on physical hardware.
 
 ## Tabletop progress
 
