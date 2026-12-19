@@ -55,7 +55,8 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Match [equipped independent slides](tabletop-audit.md#sliding-the-tv-independently-with-tools) with both empty-handed grips and the indoor TV travel path.
 - [x] Check [adjacent table recovery](recovery.md#adjacent-tables-and-interrupted-saves) with rotated supports, both pickup distances, a blocked group and a damaged layout checksum.
 - [x] Check both [saved poses on 53 floor models](recovery.md#cold-starts-for-floor-appliances-and-opening-poses) and compare transition duration for 50.
-- [ ] Validate every seat approach and remaining power states, including the wall appliance 2CD6.
+- [x] Compare [2CD6 wall appliance timing](wall.md#wall-appliance-power-after-a-cold-start) with the room. Check both resting poses, the loop handle and pickup saves.
+- [ ] Validate every seat approach and remaining power states, including simultaneous device effects.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
 - [x] Compare the green lamp shade with indoor photos and observe light on the character.
