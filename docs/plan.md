@@ -315,6 +315,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [project conflicts and cold recovery](recovery.md#street-lamp-projects-and-stored-furniture) with a street lamp over single items and tables across eight disposable towns.
 - [x] Reproduce [live street lamp overlap](ground-restore.md#live-project-anchors) with temporary town records. Protect matched anchors and verify recovery of single pieces and tabletop groups.
 - [x] Check a project before furniture admission, mismatched IDs, a stale project after building removal and linked tabletop recovery in R1852–53.
+- [x] Handle [locked spots](ground-restore.md#locked-spots) during initial restoration and live play, including brief changes and linked tables.
+- [ ] Check saved tile locks across a cold boot and verify behaviour when toggling VapeCord's lock bypass.
 - [x] Check [wall changes](ground-restore.md#wall-changes-beyond-the-anchor) before and after restoration and the native fountain footprint.
 - [x] Restore furniture around [all eight public benches](developed.md#public-benches-and-fountains). Verify 32 displays alongside four public seats on Hardware32 in Azahar.
 - [x] Repeat with compact custom buildings and two distance returns. Check block ownership, table links, inventories and logs.

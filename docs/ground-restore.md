@@ -123,3 +123,17 @@ Use the four R1850 profiles and target cells. In the disposable driver only, cha
 - U/Y never admitted the obstructed group. V/Z hid the single piece or table group after 10 updates.
 - Full counts returned after 71, 71, 61 and 71 updates in U/V/Y/Z. Both children linked one update after the full count. No trip out of range was needed. The later distance unload and return also passed.
 - Both runs retained the four residents' pockets and dresser contents, building list and project record. They simulate field changes independently of the donation and construction sequence.
+
+## Locked spots
+
+A native lock can reserve a tile even if its item is empty and it has no wall. Placing a lock under furniture now hides the affected group after the usual eight positive observations. Remove the lock and stand clear to let the furniture return locally. Ownership, collision, capacity and the other ground checks still apply. The mod never removes the lock itself.
+
+The live scan uses the same wall and locked spot check as placement. The retry uses the placement ground check on each footprint cell before checking town reservations. This adds a lock lookup to the sampled live cell and to relevant retry cells, with no extra scan, timer or saved data. The cost with many locks on a physical console remains unmeasured.
+
+Run `python tools/compare_ground_changes.py --locks U V Y Z` with the four private trace directories. Use the R1854 profiles in muted EUR Welcome amiibo 1.5 Azahar. Call VapeCord's CreateLockedSpot with type 12 hex in room zero without sending a packet and ClearLockedSpot with argument 4. The test driver alone makes these calls. At (43,29) in U/V the lock affects a cushion. At (41,30) in Y/Z it covers part of a table with two attachments. Keep the R1854 trace format with word 5 for the current lock index, 13 for lock presence and 14 for the last creation result.
+
+- **R1890 before the fix.** Lock at update 0 in U/Y or 730 in V/Z. Unlock at 1250. U/Y remained hidden through 1699 and recovered only after leaving and returning. V/Z stayed visible through the lock. All four traces fail the corrected checks.
+- **R1891 after the fix.** U/Y stayed hidden during the lock. V/Z hid the affected group ten updates after locking. All four recovered the full count 61–83 updates after unlocking without leaving the area.
+- **R1892 transient changes.** A five-update lock at 600 left every group visible. Lock again at 730, briefly unlock from 1100 through 1119 and release permanently at 1250. The groups hid after 10–15 updates and stayed hidden through the brief gap. All four recovered within 83 updates. Both tables had both children linked at 1400 and after the distance round trip.
+
+All twelve trials retained pocket and dresser inventories, building data and the project record. Town and building checks passed without logged exceptions or unmapped accesses. The private profiles were restored after testing. These trials changed locks in memory without saving. They do not cover loading a town with persistent locks or concurrent use of VapeCord's bypass option.

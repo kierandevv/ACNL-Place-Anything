@@ -1411,11 +1411,16 @@ void setChoice(u32 menu,int index,const outdoor::Choice* source) {
 bool fieldWall(int x,int z) {
     return reinterpret_cast<bool(*)(int,int,int)>(0x2FCA74)(x,z,0);
 }
+// A locked spot can cover an empty tile without changing the field wall.
+// Use the same restriction for admission, live scans and local retries.
+bool fieldRestricted(int x,int z) {
+    return fieldWall(x,z) || Game::GetLockedSpotIndex(x,z,0)!=0xFFFFFFFF;
+}
 bool clearGround(void* map,uint16_t x,uint16_t z) {
     if (!map || x<16 || x>=96 || z<16 || z>=80) return false;
-    if (fieldWall(x,z)) return false;
+    if (fieldRestricted(x,z)) return false;
     auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
-    return item && item->ID==0x7FFE && Game::GetLockedSpotIndex(x,z,0)==0xFFFFFFFF;
+    return item && item->ID==0x7FFE;
 }
 u32 townSave() {
     return reinterpret_cast<u32(*)()>(0x2FB340)();
@@ -3013,7 +3018,7 @@ void checkLiveGround(u32 player,const outdoor::Storage& inventory) {
     const int i=stream.groundScan.check(previews.cells,liveActors.occupied & ~previews.upper,
         [](unsigned x,unsigned z) {
             auto item=Game::GetItemAtWorldCoords(x,z,Game::GetCurrentMap());
-            if ((item && item->ID!=0x7FFE) || fieldWall(x,z)) return true;
+            if ((item && item->ID!=0x7FFE) || fieldRestricted(x,z)) return true;
             const auto garden=townSave();
             return garden && reservedByTown(garden,x,z);
         });
@@ -4089,11 +4094,8 @@ bool groundEmpty(const acnl_outdoor::Placement& area,void* map) {
     const auto garden=townSave();
     if (!garden) return false;
     for (unsigned z=area.y;z<area.endY();++z)
-        for (unsigned x=area.x;x<area.endX();++x) {
-            auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
-            if (!item || item->ID!=0x7FFE || fieldWall(x,z) ||
-                reservedByTown(garden,x,z)) return false;
-        }
+        for (unsigned x=area.x;x<area.endX();++x)
+            if (!clearGround(map,x,z) || reservedByTown(garden,x,z)) return false;
     return true;
 }
 Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=false) {
