@@ -426,7 +426,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Clear Kiki after restarting. Verify the unchanged replay payload and one pending CAT Machine coupon after Save and quit.
 - [x] Collect the replay coupon, verify the saved balance and reject a second claim before and after a cold boot.
 - [x] Resume and clear Cyrus after coupon collection. Verify each minigame's CAT Machine bonus source separately.
-- [ ] Complete the harder Story replay and verify the umbrella.
+- [x] Reach [stage five and decline another attempt](engine.md#r1849-stage-five-and-declining-a-retry) against Isabelle. Verify the next bonus, town save and seven placements.
+- [ ] Clear Isabelle and Cornimer on the harder replay. Verify the fruit-panel umbrella.
 - [x] Verify [Score Attack and dress delivery](engine.md#r1848-score-attack) after a cold restart with seven outdoor placements.
 - [ ] Test the remaining islands, island map reward, dialogue branches and handheld variants.
 - [x] Compare [selector timing, playback and record loop release](stereo-mix.md#selector-timing-and-stopping-a-song) for 2C46 and 2CFE through both menus.

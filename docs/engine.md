@@ -906,6 +906,12 @@ R1849 used the same save after a cold boot. At town hall, Receive Coupons identi
 
 For a single-source comparison, add `--bonus puzzle` to `--game claim`. The bonus was in the last of five pending fields at 0x8DE4 for player one. The earlier Desert Island Escape award used 0x8DDC and passed `--bonus island`. These checks reject mixed sources. Omit the bonus option to test a combined payout. After the coupon test, Continue resumed Cyrus with the extra panels. Clearing his match advanced (3, 7) to (4, 7) without changing the Easy scores, island records or seven reservations.
 
+### R1849 Stage five and declining a retry
+
+The harder replay reached (5, 7). After the three preliminary boards, Isabelle won the opponent match. During retries the save still matched the entire archived stage-five file. Choose No at Play again, then Start and Quit Game from the mode screen. The outdoor furniture returned. Save and quit in town retained the exact Puzzle League payload, island records and 16,941 top score.
+
+The stage-five checkpoint had 15 coupons and none pending. The town save had 15 and one pending in the Puzzle League field. After restarting, the CAT Machine named Puzzle League and offered one. Collecting and saving raised the balance to 16 with zero pending. Both saves passed the seven-placement check at generation 15. The additional award occurred during the run covering stages four and five and Isabelle retries. The observations do not isolate the triggering action.
+
 ## Player and actor animation audit (EUR WA 1.5)
 
 A desktop TV (2F28) placed from pockets in the resident's house provided the first reference. Each update recorded the player's action, actual model clip, action frame, map position and yaw. A separate model callback recorded the actor state and world pivot. These are different clocks. Action 196 alone cannot identify a pose, and seeing a switch change state cannot establish that the player used the right clip.
