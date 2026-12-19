@@ -4075,14 +4075,27 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         // Reject an inconsistent allocator table before taking any stage space.
         if (!routing.valid(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),
                            bits,bank)) return false;
-        bytes=reserveTV(bytes,stage,[]{
-            for (const auto& piece : layout.pieces) {
-                if (!piece.item) continue;
-                const auto param=parameters(&piece.item);
-                if (param && param[17]==41) return true;
+        bool carriedTV=false;
+        bytes=reserveTV(bytes,stage,[&]{
+            auto television=[](const u32& item) {
+                const auto param=parameters(&item);
+                return param && param[17]==41;
+            };
+            for (const auto& piece : layout.pieces)
+                if (piece.item && television(piece.item)) return true;
+            const auto bag=storage().bag;
+            if (!bag) return false;
+            for (const auto& item : bag->items) {
+                if (outdoor::placeableId(item & 0xffff) && television(item)) {
+                    carriedTV=true;
+                    return true;
+                }
             }
             return false;
         });
+        // A newly displayed TV changes bank reuse after pickup. Keep
+        // the same size and switch point at both tested pressure levels.
+        if (carriedTV) bytes=tvFallbackBytes;
         u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
         const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
         if (!create(u32(temp),bytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])
@@ -4099,6 +4112,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
                           *reinterpret_cast<u8*>(next+modeOffset));
         routing.extra=next;
         routing.bytes=bytes;
+        routing.carriedTV=carriedTV;
         modelPoolBytes+=bytes;
     }
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||

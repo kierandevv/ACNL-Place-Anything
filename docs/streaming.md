@@ -572,7 +572,7 @@ The two private towns had a tabletop 2F28 on opposite rotations. After the first
 
 R2649 Y saw no opening change. R2651 and R2654 captured the NextTV relocation in both towns. R2652 Y had three model refusals after playback. In R2654 the 204 KiB pool used the existing 136 KiB switching threshold instead of 144 KiB. This removed the refusals but missing matrix samples within three tiles on Y increased from 172 to 176. V stayed at 100. The 208 KiB pool keeps 144 KiB.
 
-R2653 repeated the uninterrupted straight walk with 208 KiB in B, C, V and Y, 216 KiB elsewhere. All 80 stops and 33,600 movement, occupancy, matrix, admission and readiness samples matched R2642. R2655 cold-started all eight R2634 saves with 180 KiB of pressure. The four TV towns used 204 KiB, the others 216 KiB. All 24 stops matched, with no missing matrices through two tiles after update 70 on the three crossings. Neither run had a model refusal. Run `python tools/check_tv_stage.py local` to verify the private traces. Test a newly placed TV in a town with no saved TVs separately.
+R2653 repeated the uninterrupted straight walk with 208 KiB in B, C, V and Y, 216 KiB elsewhere. All 80 stops and 33,600 movement, occupancy, matrix, admission and readiness samples matched R2642. R2655 cold-started all eight R2634 saves with 180 KiB of pressure. The four TV towns used 204 KiB, the others 216 KiB. All 24 stops matched, with no missing matrices through two tiles after update 70 on the three crossings. Neither run had a model refusal. Run `python tools/check_tv_stage.py local` to verify the private traces. See [first TV placement](#first-tv-placement-from-pockets) for towns with no saved TVs.
 
 ### When the camera trails the player
 
@@ -607,6 +607,27 @@ R2667 kept both cushions. At update 3554 R2668 retired only actor 17 and R2669 r
 | 18 | 3584 | 15.00000 | 14.23654 |
 
 Removing the other cushion did not change the first contact at 3560. In R2661, R2662, R2665 and R2666 B the player centre followed the same radius of 15 around (1216,896) for updates 3560–3567. The angle along the arc varied at 3561. Neither path entered the 15-unit clearance around either live cushion over the 560 reversal updates. This rules out clipping those two corners in the recorded samples. It does not identify why the original run advanced farther along the arc or establish indoor equivalence. Do not correct the player position from the plugin on this evidence.
+
+### First TV placement from pockets
+
+At the same tight 32-slot allocation decision, check the resident's sixteen pockets if the layout contains no TV. A carried TV selects the 204 KiB pool and a 128 KiB switching threshold for that pool's lifetime. The check skips non-furniture IDs. A saved TV still takes precedence. The choice is fixed until teardown, even after pickup. No extra scan runs during ordinary walking. A TV obtained only after pool creation cannot affect this decision.
+
+Run `python tools/check_tv_pockets.py local` with private EUR WA Azahar traces. The four towns A, D, U and Z each began with 48 saved placements. The driver inserted a desktop TV into empty slot 12 in memory at update zero. It opened pockets at 550, tapped that slot at 600 and pressed A at 655. Display moved the TV to dresser slot 159 at 673, at tile (31,28). Actor state reached 2 at 720. Two short taps from contact switched it on at 875 and off at 2605. The native programme heap moved during playback. Pickup at 2791 returned the only pocket copy to slot 1 in A and U or 2 in D and Z. The driver checked runtime ownership and the on-disk control save separately. This was an unsaved placement and pickup cycle.
+
+| Run | Pressure and model pool in KiB | Smallest opening after setup in bytes | Model refusals after pickup |
+|---|---|---:|---|
+| 2672 control | 176 / 216 | 126112 | 0 |
+| 2673 saved-TV policy applied to pockets | 176 / 208 | 134304 | 21 in Z |
+| 2674 same policy | 180 / 204 | 134304 | 21 in Z |
+| 2675 switch at 128 KiB, D and Z only | 180 / 204 | 134304 | 0 |
+| 2676 switch at 128 KiB | 176 / 208 | 134304 | 20 in D |
+| 2677 disable earlier camera swaps | 176 / 208 | 134304 | 21 in Z |
+| 2678 carried-TV policy | 180 / 204 | 134304 | 0 |
+| 2679 carried-TV policy | 176 / 204 | 138400 | 0 |
+
+All 24 post-pickup stops in R2678–79 matched. On each four-town route the walk from update 3010 had 12 missing matrix samples at three tiles and none closer. R2670 tried a blocked placement. R2671 kept the TV at the full registry limit in A and U. In D and Z a four-update press one unit beyond normal contact started a reach but left the TV off. R2672 onward used contact distance, accounting for the game's collision correction. See [reach distance](reach.md#reach-distance).
+
+R2680–81 left the TV in pockets for all 4,200 updates. R2680 matched all 40 stops. In R2681 A the visitor queue included record 43 at update 20. Five west stops lacked that cushion, leaving 35 of 40 matches. The queue also covers loose snowballs and cannot identify the blocker. No model refusal occurred. R2683 repeated A and matched all ten stops. Keep the original failure visible. Verify a TV acquired after allocation, longer save cycles and physical performance separately.
 
 ### Earlier fallback measurements
 

@@ -98,7 +98,7 @@ inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
     return stage>=secondaryBytes+keep ? secondaryBytes : 0;
 }
 // NextTV can move into the largest opening on a programme change.
-// A saved TV can be switched on later. Check only at pool creation.
+// A saved or carried TV can be switched on later. Check only at pool creation.
 template<class HasTV>
 inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,HasTV hasTV) {
     constexpr auto target=secondaryReserve+nextTVBytes;
@@ -145,6 +145,8 @@ struct ModelRouting {
     uint32_t extra=0;
     bool secondary=false;
     bool recovering=false;
+    // A carried TV can be displayed and returned while these banks stay live.
+    bool carriedTV=false;
     // Retain the original size after allocation reduces the stage opening.
     uint32_t bytes=secondaryBytes;
     uint8_t previous[(nativeSlots+7)/8]{};
@@ -169,7 +171,7 @@ struct ModelRouting {
         if (!occupied && mainBytes>=modelBytes) return false;
         if (mainBytes<modelBytes && extraBytes>=modelBytes) return true;
         if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
-        const auto threshold=switchThreshold(bytes);
+        const auto threshold=carriedTV ? 128u*1024 : switchThreshold(bytes);
         return preferExtra || (mainBytes<threshold && extraBytes>=threshold);
     }
 
