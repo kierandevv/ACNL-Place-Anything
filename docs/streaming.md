@@ -24,6 +24,44 @@ Each controlled run reached all 80 endpoints in eight copies, saw all 48 models 
 
 Only use earlier swaps at cap 32 with the secondary heap allocated. R2273 worsened the one-tile result with one pool. The extra rule allows an incoming piece ahead of the last short move to displace a piece five or six tiles away if the incoming piece is at least two tiles closer. A warp clears the direction. Normal eviction exclusions still protect occupied seats, held pieces and active music. R2281 reduced three-tile gaps by 77.7% against R2276 without increasing removals. These tests cover a straight corridor. Turns, physical frame delivery, render visibility and single-pool delays remain open.
 
+## Direction changes in crowded views
+
+The [direction trials](walk-direction.csv) repeat the 148 KiB pressure route with 48 records before Save and Continue and 47 after pickup. Each run has 48 stops. Compare the first three 420-update crossings in each visit. Classify a missing matrix as ahead when the target's X coordinate is strictly ahead of the player tile in the commanded direction. The control had 1,404 missing record samples at distance three, all ahead. These are possible visual gaps, not a count of visible pop-ins.
+
+| Run | Policy after secondary allocation | Gaps at 3 tiles | At 4 | At 5 | Removals |
+|---|---|---:|---:|---:|---:|
+| 2407 | Previous polling and two-tile margin | 1,404 | 5,444 | 6,600 | 992 |
+| 2416 | Poll at tile crossing | 966 | 4,902 | 6,586 | 992 |
+| 2417 | Allow a one-tile advantage across the player | 420 | 3,540 | 6,448 | 992 |
+| 2418 | Both changes | 288 | 3,140 | 6,346 | 992 |
+| 2423 | Immediate poll and projected distance | 260 | 1,409 | 5,189 | 992 |
+| 2458 | Final adjacent crossing policy, 240 KiB | 966 | 4,902 | 6,586 | 992 |
+| 2459 | Final adjacent crossing policy, 256 KiB | 966 | 4,902 | 6,586 | 992 |
+
+R2417–18 required the old piece to be behind, at least four tiles away and farther than the new piece ahead. R2423 also considered equal distances when projecting one tile forward gave the new piece a two-tile advantage. All five runs matched every stop with zero gaps within two tiles. Reversal tests below check the cost of those gains. Run `python tools/check_continue_walk.py local --direction`.
+
+R2458 repeated the 148 KiB pressure test. R2459 used 128 KiB of pressure. Both matched all 48 stops across pickup and Save and Continue, with zero gaps through two tiles, no model refusals and no model evictions. R2458 reduced missing samples at three tiles by 31.2% versus R2407 with the same number of removals. All eight fixtures use EUR Welcome amiibo 1.5 in Azahar.
+
+### Repeated turns
+
+The [turn trials](walk-turns.csv) start with the same three crossings. At 1260, alternate between X 1210 and 1460 for twelve legs of 190 updates. Sample each target at offset 180 with the four tables and eight appliances ready. Reverse stick direction every 14 updates from 3540 through 4099. Check for continuing removals at rest from 4150 through 4299. The driver moves villagers off the route. Run `python tools/check_walk_turns.py local`.
+
+R2427, R2429 and R2430 limited each leg to 155 stick updates. Four west-end starts reached only X 1392 on the first eastbound leg, so all three runs scored 92 of 96 stops. R2429 required the projected advantage and a strictly closer incoming piece. D had 19 model refusals with 30 one-tile gaps and 46 two-tile gaps across the turn interval. R2430 allowed projected ties as in R2423. It had no three-tile gaps during the twelve legs, but removals rose from 1,304 in R2427 to 1,504. The later driver allows 180 stick updates to reach the first target.
+
+| Secondary pool | Poll at crossing | Turn targets | Turn removals | Three-tile gaps on turns | Four-tile gaps on turns |
+|---|---|---:|---:|---:|---:|
+| 240 KiB, R2440 | Previous | 96/96 | 1,352 | 2,156 | 10,636 |
+| 240 KiB, R2441 | Immediate | 96/96 | 1,352 | 1,524 | 9,676 |
+| 256 KiB, R2442 | Previous | 96/96 | 1,352 | 2,156 | 10,636 |
+| 256 KiB, R2443 | Immediate | 96/96 | 1,352 | 1,524 | 9,676 |
+| 240 KiB, R2454 | Immediate on adjacent crossings | 96/96 | 1,352 | 1,524 | 9,676 |
+
+All five runs held the two-tile replacement margin. None had a model refusal or a gap within two tiles. In the separate rapid interval each immediate-poll run removed eight pieces across the eight profiles, compared with zero for its control. The minimum active count dropped from 32 to 31, and four-tile gaps fell from 152 to 12. No removals continued in the rest interval. R2441 V's rapid traversal differed from R2440 V by up to 1.165 world units on one axis. The traces do not isolate the cause.
+
+R2447 and R2448 repeat the 240 KiB route with a diagnostic reposition to X 1344, Z 912 at update 3535, five updates before the rapid turns. R2447 saw eight two-tile gaps, all for record 25 at 3552–53 in B, D, V and Z. R2448 polled immediately on the jump and added twelve gaps for record 23. At 3536 A had no eligible victim. Its next attempt came at 3547. The earlier control had found a victim at 3538. The trace does not record the camera position.
+
+The final policy polls the next update on ordinary tile crossings after a second heap is allocated at cap 32. A jump past an adjacent tile keeps the previous three-update delay unless an earlier poll is already due. The single-pool policy, full actor exclusions, two-tile distance margin and 12-update idle interval remain unchanged. R2453 returned to the same eight two-tile gaps as the jump control, with 68 rapid removals in each run. No removals continued at rest. These jump results use an artificial reposition and cannot establish visible pop-in during normal play.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.

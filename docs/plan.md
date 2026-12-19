@@ -591,6 +591,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Add a [256 KiB fallback for the optional pool](streaming.md#smaller-secondary-pool) under measured stage pressure. Verify all 80 walking stops and 32 town approaches including 24 house returns on EUR WA Azahar.
 - [x] Verify [pickup, both save paths and checksum recovery under stage pressure](streaming.md#saving-with-the-fallback-active). Compare all 47 remaining pieces, eight tabletop devices and all residents' inventory bytes on cold restart.
 - [x] Reproduce [model pressure on the Continue walk](streaming.md#walking-after-save-and-continue). Verify earlier fallback allocation for crowded views and a 240 KiB option under increased pressure across 96 stops.
+- [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.
+- [x] Verify [Save and Continue at both pool sizes](streaming.md#direction-changes-in-crowded-views) after the crossing change. R2458 and R2459 matched 96 of 96 stops combined.
 - [ ] Identify the 20,480-byte stage reduction on R2389 B/C and the first westbound slowdown on R2400 V. Repeat the constrained route on physical hardware.
 - [ ] Repeat the full-registry candidate with turns, occupied seats and a mixed heavy route before enabling it. Verify that handoffs preserve seated player and villager behavior.
 - [ ] Address the single-pool dip to seven live pieces during continuous swaps. Check turns and actual screen visibility of the final attachment. Recheck the two unexplained R2239 Y gaps. Measure simultaneous villager waits and CPU cost on physical hardware.

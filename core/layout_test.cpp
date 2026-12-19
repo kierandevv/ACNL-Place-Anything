@@ -3,6 +3,9 @@
 #include <initializer_list>
 using namespace outdoor;
 int main() {
+    assert(adjacentStep(-32,63.99f) && adjacentStep(63.99f,-32));
+    assert(!adjacentStep(-32.01f,0) && !adjacentStep(0,-32.01f));
+    assert(!adjacentStep(64,0) && !adjacentStep(0,64));
     {
         RecordSet retained{};
         assert(!retained.exceeds(0));

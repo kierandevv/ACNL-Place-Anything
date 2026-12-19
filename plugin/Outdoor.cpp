@@ -3364,14 +3364,22 @@ bool input(u32 player) {
         // Check a tile crossing promptly while walking. Standing still
         // keeps the 12-update poll, including for camera-only motion.
 #ifdef OUTDOOR_HARDWARE32
-        const unsigned crossingPoll=actorLimit==32 && !poolMethod ? 1u : streamPoll;
+        const unsigned crossingPoll=actorLimit==32 && (!poolMethod || routing.extra) ? 1u : streamPoll;
 #else
         constexpr unsigned crossingPoll=streamPoll;
 #endif
         if (untilPoll>crossingPoll && !loading && stream.view.x) {
             const auto pos=reinterpret_cast<const float*>(player+0x14);
             const float dx=pos[0]-stream.view.x*32, dz=pos[2]-stream.view.z*32;
-            if (dx<0 || dx>=32 || dz<0 || dz>=32) untilPoll=crossingPoll;
+            if (dx<0 || dx>=32 || dz<0 || dz>=32) {
+                unsigned delay=crossingPoll;
+#ifdef OUTDOOR_HARDWARE32
+                // After a jump the camera can still point at the previous
+                // cluster. Preserve the settle time for that case.
+                if (poolMethod && !outdoor::adjacentStep(dx,dz)) delay=streamPoll;
+#endif
+                if (untilPoll>delay) untilPoll=delay;
+            }
         }
         if ((!grip.actor || grip.waiting) && --untilPoll==0) {
             untilPoll=idlePoll;

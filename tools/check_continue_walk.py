@@ -24,17 +24,21 @@ def reached(row, east, records):
             and mask & required == required and devices_match(row, required, records))
 
 
-def measure(play, n, records):
+def measure(play, n, records, directional=False):
     if len(play) < 1260:
         raise ValueError('Incomplete return walk')
     play = play[:1260]
     check_route(play, records)
     stops = sum(reached(r, (i+n) % 2 == 0, records) for i, r in enumerate(play[390::420]))
-    gaps = [0]*4
+    gaps = [0]*(6 if directional else 4)
+    behind = removals = 0
+    last = play[69][6] | play[69][8] << 32
     for row in play[70:]:
         x, z = pos(row)
         mask = row[10] | row[11] << 32
         live = row[6] | row[8] << 32
+        removals += (last & ~live).bit_count()
+        last = live
         ready = row[12] | row[13] << 32
         if (live.bit_count() != row[9].bit_count() or mask & ~live or ready & ~mask
                 or sum(1 << (i-1) for i in row[16:48] if i) != live
@@ -43,8 +47,11 @@ def measure(play, n, records):
             raise ValueError('Invalid active set or unparented device')
         for i, piece in records.items():
             d = distance(piece, int(x//32), int(z//32))
-            if d < 4 and not mask & (1 << i):
+            if d < len(gaps) and not mask & (1 << i):
                 gaps[d] += 1
+                if d == 3 and directional:
+                    east = (n + row[3]//420) % 2 == 0
+                    behind += (piece[1]-int(x//32)) * (1 if east else -1) <= 0
     allocated = [r for r in play if r[15]]
     stage = min(r[63] for r in play[70:])
     if stage < 128*1024:
@@ -53,10 +60,11 @@ def measure(play, n, records):
         raise ValueError('Pool changed size while live')
     return [stops, max(r[15] for r in play)//1024, stage,
             sum((r[62] & 255) == 53 for r in play), sum(eviction_runs(play)),
-            min(r[9].bit_count() for r in play[70:]), *gaps]
+            min(r[9].bit_count() for r in play[70:]), *gaps] + (
+                [behind, removals] if directional else [])
 
 
-def check(root, run, n, lab):
+def check(root, run, n, lab, directional=False):
     files, inv, original, shelf = expected(root/f'open2269{lab}', n, True)
     saved = decode(files[f'{PREFIX}-1.bin'], KEY, 1)[1]
     check_files(root/f'mount{run}{lab}/post', files, inv)
@@ -68,7 +76,7 @@ def check(root, run, n, lab):
         raise ValueError('Invalid Save and Continue route')
     first, back = [[r for r in g if r[3] != 0xffffffff]
                    for room, g in groupby(rows, key=lambda r: r[2]) if room == 0]
-    pressure = 128 if run in (2396, 2402, 2403, 2408) else 148
+    pressure = 128 if run in (2396, 2402, 2403, 2408, 2459) else 148
     if any(r[14] != pressure*1024 for r in first[70:1260]):
         raise ValueError('Unexpected pressure fixture')
     if (any(r[3] != i or r[60] >> 31 for visit in (first, back) for i, r in enumerate(visit))
@@ -78,10 +86,10 @@ def check(root, run, n, lab):
             or any(shelf+1 in r[16:48] for r in back)):
         raise ValueError('Incorrect restoration or transfer')
     for visit, (play, records) in enumerate(((first, original), (back, saved))):
-        metrics = measure(play, n, records)
-        if run in (2407, 2408):
+        metrics = measure(play, n, records, directional)
+        if run in (2407, 2408, 2458, 2459):
             stops, pool, stage, refusals, evictions, minimum, *gaps = metrics
-            if (stops != 3 or pool != (240 if run == 2407 else 256)
+            if (stops != 3 or pool != (240 if pressure == 148 else 256)
                     or refusals or evictions or any(gaps[:3])):
                 raise ValueError(f'Crowded fallback regression R{run} {lab} visit {visit}')
         yield [run, lab, visit]+metrics
@@ -89,8 +97,12 @@ def check(root, run, n, lab):
 
 if __name__ == '__main__':
     writer = csv.writer(sys.stdout, lineterminator='\n')
+    directional = '--direction' in sys.argv
     writer.writerow(['run', 'profile', 'after_save', 'matched', 'pool_kib', 'min_stage',
-                     'refusals', 'model_evictions', 'min_active', 'gap0', 'gap1', 'gap2', 'gap3'])
-    for run in (2393, 2394, 2395, 2396, 2400, 2402, 2403, 2407, 2408):
+                     'refusals', 'model_evictions', 'min_active', 'gap0', 'gap1', 'gap2', 'gap3']
+                    + (['gap4', 'gap5', 'gap3_not_ahead', 'removals'] if directional else []))
+    runs = (2407, 2416, 2417, 2418, 2423, 2458, 2459) if directional else (
+        2393, 2394, 2395, 2396, 2400, 2402, 2403, 2407, 2408)
+    for run in runs:
         for n, lab in enumerate('ABCDUVYZ'):
-            writer.writerows(check(Path(sys.argv[1]), run, n, lab))
+            writer.writerows(check(Path(sys.argv[1]), run, n, lab, directional))

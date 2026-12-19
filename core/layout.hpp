@@ -188,6 +188,10 @@ inline bool supportBacked(const Layout& layout,unsigned n,Storage s) {
 // Preload a fringe around the view and retain a wider band
 // so walking across the threshold does not rebuild on every step.
 constexpr unsigned loadRadius=10, keepRadius=13;
+// Offset in world units from the previous tile's minimum corner.
+inline bool adjacentStep(float dx,float dz) {
+    return dx>=-32 && dx<64 && dz>=-32 && dz<64;
+}
 inline unsigned distance(int x,int z,const Record& other) {
     const int dx=other.x>x ? other.x-x : x-other.x;
     const int dz=other.z>z ? other.z-z : z-other.z;
