@@ -26,6 +26,22 @@ The three clocks 3057, 305A and 3067 kept their original models on both surfaces
 
 Use `python tools/compare_mount_recovery.py local --ordinary` with the private traces. The checker requires the expected non-wall IDs and transfer times independently in each run so a shared placement failure cannot pass.
 
+### Refused mounts and retries
+
+An incompatible width used to say “Clear the tile ahead” even when a panel was necessary. With wall placement enabled, follow the support hint for a simple panel or glass partition. Approach the front. If the panel already holds a piece, take it down with **Y** before using **Display** again. Dual-use furniture can still use a compatible tabletop or a free floor spot.
+
+Use `python tools/compare_mount_recovery.py local --refusals` on R1930–35. Each trial uses one of 29E9, 2F81, 3057 or 3064 in pocket 13. Start at X 1296 Z 1007 facing north. Enable the startup flag and keep cap 16. These are unsaved Hardware32 diagnostic runs on EUR Welcome amiibo in Azahar. The first run in each pair captures the old feedback.
+
+| Runs | First attempt | Correction |
+|---|---|---|
+| 1930 / 1933 | Display the other panel width from pocket 12, then the item | Y at 540, Display the matching support from pocket 14 |
+| 1931 / 1934 | Display the correct support, then try from Z 945 facing south | Return to the front |
+| 1932 / 1935 | Mount the item, then try the other compatible item from pocket 14 | Y at 800 to clear the panel |
+
+Retry Display at 1020 and press Y at 1210 and 1410. The checker tracks the last placement result, all three pocket words, both models, active slots and the player motion sequence. It allows action 22 to end at +235 or +236 after opening pockets. In R1930 and R1933 profile 0 it ended at 496 and 495 respectively during the rejected attempt. Pickup timing stays exact.
+
+All 12 original refusals logged the generic obstruction. The 12 repeats logged the correct support, approach or occupancy hint. All 24 retained the refused item, accepted the corrected attempt and returned the original pocket IDs. Mounts used clips 169 and 170 with transfers at Y+4 and Y+1 respectively. Both supports used clip 37. No live slots remained at the end. The logs verify the notification text sent to the HUD. Physical display readability remains untested.
+
 ### Switching builds in Azahar
 
 Run `python tools/compare_mount_recovery.py local` on the private EUR Welcome amiibo 1.5 trials. Start with 16 simple panels carrying lights, from the four [panel density profiles](panel-density.md). Approach (40,29) or (43,29) from the south. The target lamps in order are 2A0A, 2A0A, 2D77 and 2D0A. The 16 trace words are local record count, sample, pocket 12, input, ready actors, simple panels, lit attachments, support and upper model IDs, upper state, total record count, player clip, pocket 13, player X/Z and player action.

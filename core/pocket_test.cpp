@@ -20,6 +20,9 @@ int main() {
         assert(panelModel(item,0x2fe3)==item+(id==0x3057 || id==0x305a || id==0x3067));
         assert(panelModel(item,0x2f3c)==item+(id==0x3064));
         assert(panelModel(item,0)==item);
+        assert(panelModel(item,0x29f0)==item);
+        assert(dualPanel(id)==(id==0x3064 ? 0x2f3c :
+            id==0x3057 || id==0x305a || id==0x3067 ? 0x2fe3 : 0));
     }
     for (unsigned kind=0;kind<16;++kind) for (unsigned shape=0;shape<16;++shape) {
         const auto mount=wallMount(kind,shape);

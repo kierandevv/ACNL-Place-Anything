@@ -60,7 +60,7 @@ u32 choiceOwner=0, selected=0;
 
 
 enum Event : u32 { None, Supported, Unsupported, Failed, Listed, Blocked, Busy,
-                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull, Recovered, StageFailed };
+                   NoManager, Full, Invalid, Sent, Refused, Large, Wall, Unreadable, WrongSize, NoBuffer, Unready, NotLinked, Removed, WaitForActor, StorageFull, PocketsFull, Changed, Stored, Switched, NoSwitch, Declined, Seat, SeatBusy, Grab, Turn, Push, Pull, MoveBlocked, Bed, Restored, Saved, SaveFailed, LayoutBad, Waiting, StorageOpened, Detached, MusicOn, MusicOff, NoRecords, MusicBusy, Note, ChooseSong, Registered, LayoutFull, LowMemory, ClearTable, ModelFull, GraphicsFull, Recovered, StageFailed, NeedSimplePanel, NeedGlassPartition, FacePanel, PanelOccupied };
 const char* messages[] = {
     "", "Pocket Display enabled", "Unsupported game profile", "Hook conflict",
     "Display available", "Clear the tile ahead", "Offline town only",
@@ -77,8 +77,11 @@ const char* messages[] = {
     "Check outdoor files and dresser", "Restoring outdoor furniture",
     "Storage", "Dresser item moved. Display removed.",
     "Loading music", "Music stopped", "Bring an unregistered song", "Music unavailable", "Instrument note", "Choose a song to register", "Song registered", "Outdoor layout full", "Not enough stage memory", "Pick up the items on top first", "Not enough model memory", "Not enough graphics memory",
-    "Recovered outdoor layout", "Layout backup unavailable"
+    "Recovered outdoor layout", "Layout backup unavailable",
+    "Use a simple panel", "Use a glass partition",
+    "Face the front of the panel", "Remove the mounted item first"
 };
+static_assert(sizeof(messages)/sizeof(*messages)==PanelOccupied+1);
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
@@ -4330,15 +4333,22 @@ Event preview(u32 owner) {
     const int base=previews.cells.slotAt(pos.x,pos.z);
     u8 support=0;
     // Only the request uses the wall model. The loan still owns selected.
-    const u32 model=placeMounts && base>=0 ? outdoor::panelModel(selected,u16(requests[base].item)) : selected;
+    const u16 supportId=base>=0 ? u16(requests[base].item) : 0;
+    const u32 model=placeMounts ? outdoor::panelModel(selected,supportId) : selected;
+    bool mounting=false;
     if (placeMounts) {
         if (model!=selected) {
             if (eligible(&model,&shape)!=Listed) return Invalid;
             item=&model;
         }
         const auto mount=mountFor(item);
-        if (mount.panel && (base<0 || !mount.fits(u16(requests[base].item),
-                requests[base].rotation,pos.rotation))) return Blocked;
+        // Dual-use pieces keep their ordinary form on tables and bare ground.
+        const u16 required=mount.panel ? mount.panel :
+            (supportId==0x2fe3 || supportId==0x2f3c ? outdoor::dualPanel(u16(selected)) : 0);
+        if (required && required!=supportId)
+            return required==0x2fe3 ? NeedSimplePanel : NeedGlassPartition;
+        mounting=mount.panel!=0;
+        if (mounting && !mount.fits(supportId,requests[base].rotation,pos.rotation)) return FacePanel;
     }
     if (base>=0) {
         const auto nBase=recordIndex[base];
@@ -4347,7 +4357,7 @@ Event preview(u32 owner) {
         if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,
                 [&](const acnl_outdoor::Placement& area) {
                     return layout.fitsOn(nBase,tableBounds,area,surfaceShape);
-                },pos.x,pos.z)) return Blocked;
+                },pos.x,pos.z)) return mounting && layout.carries(nBase) ? PanelOccupied : Blocked;
         if (!previews.reserveTop(index)) return Full;
         support=nBase+1;
     } else if (!outdoor::findAnchor(*item,shape,pos.x,pos.z,pos.rotation,cell>>16,cell&65535,

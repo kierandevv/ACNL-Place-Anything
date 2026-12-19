@@ -170,6 +170,82 @@ def ordinary(root):
     print('Four paired tabletop and four paired floor trials passed')
 
 
+def check_retry_motion(rows, case, wide):
+    # The action leaves pockets one update before the idle clip appears.
+    expected = [(12, 6)] * len(rows)
+    menus = ((0, 260, 640, 900), (0, 260, 900), (0, 260, 520, 900))[case]
+    for start in menus:
+        close = start + 235
+        if rows[close][14] == 22:
+            close += 1
+        expected[start+16] = (12, 22)
+        expected[start+17:close] = [(26, 22)] * (close-start-17)
+        expected[close] = (26, 6)
+    pickups = [(1210, 169+wide), (1410, 37)]
+    if case == 0:
+        pickups.append((540, 37))
+    elif case == 2:
+        pickups.append((800, 169+wide))
+    for start, clip in pickups:
+        end = start + (27 if clip == 37 else 31)
+        expected[start+1] = (12, 196)
+        expected[start+2:end] = [(clip, 196)] * (end-start-2)
+        expected[end] = (clip, 6)
+    for t, (r, state) in enumerate(zip(rows, expected)):
+        if r[13:15] != state:
+            raise ValueError(f'Unexpected clip/action {r[13:15]} at {t}, expected {state}')
+
+
+def refusals(root):
+    """Check incompatible width, rear approach and occupied panel, then retry."""
+    items = (0x29e9, 0x2f81, 0x3057, 0x3064)
+    models = (0x29e9, 0x2f81, 0x3058, 0x3065)
+    for i, item in enumerate(items):
+        folder = root/f'azdense{i}/user/sdmc/Vapecord'
+        wide = i % 2
+        right, wrong = (0x2f3c, PANEL) if wide else (PANEL, 0x2f3c)
+        delay = 1 if wide else 4
+        for case in range(3):
+            old, new = (read(folder/f'Pa{run+case}.bin', 1600) for run in (1930, 1933))
+            for rows in (old, new):
+                check_retry_motion(rows, case, wide)
+            occupied = case == 2
+            denied = 658 if occupied else 398
+            retry = 778 if case == 0 else 1038
+            reason = (57+wide, 59, 60)[case]
+            for t, (a, b) in enumerate(zip(old, new)):
+                error = f'profile {i}, case {case}, update {t}'
+                sent = 10 if t >= 138 else 0
+                if denied <= t < retry:
+                    if (a[5], b[5]) != (5, reason):
+                        raise ValueError(f'Wrong refusal at {error}')
+                elif a[5] != sent or b[5] != sent:
+                    raise ValueError(f'Wrong Display result at {error}')
+                if (a[0] != 1 or a[:5] != b[:5] or a[6] != b[6] or a[8] != b[8]
+                        or a[10:13] != b[10:13] or a[15] != b[15]):
+                    raise ValueError(f'Input, models or motion changed at {error}')
+                first = occupied and 398 <= t < 800+delay
+                second = 1038 <= t < 1210+delay
+                child = models[i] if first else 0
+                if second:
+                    child = models[i ^ 2 if occupied else i]
+                base = right if 138 <= t < 1411 else 0
+                if case == 0:
+                    base = wrong if 138 <= t < 541 else right if 778 <= t < 1411 else 0
+                if (b[6], b[8]) != (base, child) or bool(a[7]) != bool(child) or bool(b[7]) != bool(child):
+                    raise ValueError(f'Unexpected display at {error}')
+                pockets = [wrong if not case else right, item, (right, wrong, items[i ^ 2])[case]]
+                if base:
+                    pockets[2 if not case and base == right else 0] = EMPTY
+                if child:
+                    pockets[2 if occupied and second else 1] = EMPTY
+                if [b[2], b[3], b[10]] != pockets:
+                    raise ValueError(f'Lost or duplicated item at {error}')
+            if new[-1][15]:
+                raise ValueError(f'Incorrect pickup in case {case}, profile {i}')
+    print('12 original refusals, 12 specific messages and all 24 retries passed')
+
+
 def compare(root):
     for i in range(4):
         folder = root/f'azdense{i}/user/sdmc/Vapecord'
@@ -189,10 +265,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--refusals', action='store_true', help='Check R1930-35 instead')
     mode.add_argument('--ordinary', action='store_true', help='Check R1928-29 instead')
     mode.add_argument('--opt-in', action='store_true', help='Check R1923-27 instead')
     args = parser.parse_args()
-    if args.ordinary:
+    if args.refusals:
+        refusals(args.root)
+    elif args.ordinary:
         ordinary(args.root)
     elif args.opt_in:
         opt_in(args.root)

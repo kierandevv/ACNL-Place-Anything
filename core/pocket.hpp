@@ -15,14 +15,15 @@ inline bool wallSwitch(unsigned kind,unsigned flags) {
 }
 // Four dual-use pieces have separate model IDs on a wall. Preserve the
 // pocket ID and customization in storage and in the saved layout.
-inline uint32_t panelModel(uint32_t item,uint16_t panel) {
-    switch (uint16_t(item)) {
-    case 0x3057: case 0x305a: case 0x3067:
-        return panel==0x2fe3 ? item+1 : item;
-    case 0x3064:
-        return panel==0x2f3c ? item+1 : item;
-    default: return item;
+inline uint16_t dualPanel(uint16_t item) {
+    switch (item) {
+    case 0x3057: case 0x305a: case 0x3067: return 0x2fe3;
+    case 0x3064: return 0x2f3c;
+    default: return 0;
     }
+}
+inline uint32_t panelModel(uint32_t item,uint16_t panel) {
+    return panel && dualPanel(uint16_t(item))==panel ? item+1 : item;
 }
 // Native mounting classes use different origins, both sixteen units
 // ahead of the actor. Only a matching flat panel can own a mount.
