@@ -23,6 +23,17 @@ Run `python tools/compare_adjacent_seats.py local` on private EUR WA Azahar trac
 
 Use 1,400 rows for R2006–07 and 1,600 for R2005 and R2008. Each row contains 16 little-endian words. Record item, sample, pocket 12, held input, clip, centre phase, neighbour phase, occupied actor, neighbour actor, centre actor, landing width, player XYZ floats, yaw and action. For the villager runs replace the occupied actor with NPC X/Z packed high/low. R2008 records the occupied actor in place of neighbour phase.
 
+### West approach and a blocked placement
+
+R2009 checked the R2004 difference before displaying either test seat. In each of four indoor profiles and four town profiles, set the player at 24 positions for ten samples each with no input. Use indoor X 208, 240 and 272 at both Z 368 and 336 plus depths 31, 33, 35 and 37. Add (1056, 112, 608) in town. At X 208 the house corrected Z 403 and 405 to 401 on the next sample. The player remained idle. None of the other sampled locations shifted. No test chair was present, so changing outdoor seating timing to compensate would introduce a mismatch on clear ground.
+
+Move the seats one tile north to Z 336 and 944 respectively. Start the R2006 schedule after the 240 control samples and use depth 37 for both approaches. The west approaches now matched through entry without adjusting either starting distance. Seven complete outdoor sequences, including three additional east placement controls, matched their indoor references over 14 visits. The largest player axis difference was 0.000123 units or less.
+
+- In R2009 D the first Display kept the stool in pocket 12. Exclude this open side from occupied-seat comparisons. R2010 D reported Blocked. R2011 D traced the refusal to the tile reservation. The same east layout succeeded in B, V and Z. R2012 D found yellow cosmos (00AE) at (41,29) without a wall, lock or structure reservation.
+- R2013 D left pocket 13 empty in the disposable fixture. After the same refusal, position the player on the flower at 500 and press Y at 522. Action 61 started at 523. Pocket 13 received 000D293E at 530. Restart the placement sequence at 680 without replacing the stool in pocket 12. Display at 800 transferred that stool at 818. Both seat visits, blocked side exits, clear front exits and pickups passed. The test made no town save.
+
+Run the adjacent seat checker above. R2009–12 have 1,640 samples, R2013 has 2,080. Use the R2006 fields with absolute sample indices. During placement R2010–13 put the result in word 7. From R2011 the next byte identifies the failed check (4 for reservation). In R2012 word 10 at refusal contains the ground ID with flags for wall, lock and structure in bits 16–18. R2013 uses word 10 for pocket 13 until sample 1200.
+
 ## Search budget
 
 Clear paths skip the search and terrain checks. Start a blocked walk with a 15 × 15 search. When that window clips a route, a 35 × 35 fallback can reach around longer rows. A far goal can also extend from a boundary. Check ground and height along candidate paths and reuse results during replanning. An occupied goal can end the walk at a nearby reachable tile.
