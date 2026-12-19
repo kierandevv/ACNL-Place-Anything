@@ -24,17 +24,22 @@ struct Snapshot {
     Span holes[32];
     unsigned count=0;
 
-    bool fits(Span block, uint32_t bytes) const {
-        if (!block.start || block.start>=block.end) return false;
+    uint32_t capacity(Span block) const {
+        if (!block.start || block.start>=block.end) return 0;
         for (unsigned i=0; i<count; ++i) {
             const Span hole=holes[i];
             if (hole.start>block.end) break;
             if (hole.end==block.start) block.start=hole.start;
             else if (hole.start==block.end) block.end=hole.end;
-            else if (hole.end>block.start) return false;
+            else if (hole.end>block.start) return 0;
         }
         const uint32_t pad=(-(block.start+16u))&4095u;
-        return block.end-block.start>=16u+pad && block.end-block.start-16u-pad>=bytes;
+        const auto size=block.end-block.start;
+        return size>16u+pad ? size-16u-pad : 0u;
+    }
+
+    bool fits(Span block, uint32_t bytes) const {
+        return bytes && capacity(block)>=bytes;
     }
 };
 

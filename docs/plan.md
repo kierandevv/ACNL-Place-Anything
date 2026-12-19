@@ -625,6 +625,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] [Observe both loose snowballs without relocation](streaming.md#passive-winter-observations) with scripted and free villagers.
 - [x] [Recheck the R2239 Y returns](developed.md#delayed-table-and-model-pressure) and replay delayed player clearance with the single and optional pools.
 - [x] Resolve the D and Z late table removals on the forced [single-pool return route](developed.md#single-pool-recovery-after-a-late-table). R2578 reached 32 on all 96 returns in EUR WA Azahar.
+- [x] Reproduce the seven-piece dip and compare [three estimates of contiguous space](streaming.md#repeated-removals-without-enough-contiguous-memory) on 48-record turns. Keep the existing policy pending improvements to three-tile coverage and the long wait for record 45 on Y.
 - [ ] Isolate the A and C collision failures if they recur. Address the single-pool dip to seven live pieces during continuous swaps. Check turns and actual screen visibility of the final attachment. Measure simultaneous villager waits and CPU cost on physical hardware.
 - [x] Compare [30 tabletop appliances and two wide TVs](cold-table.md#appliance-poses-and-sound-timing-after-cold-loads) with fresh indoor traces across 80 taps, 40 pickups and 24 outdoor saves. Record one-update cue differences separately.
 - [x] Reproduce [pre-tap movement](navigation.md#sideways-movement-before-a-tabletop-tap) with and without the tables. Check the target against player position at the press.

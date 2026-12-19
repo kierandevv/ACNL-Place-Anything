@@ -285,6 +285,25 @@ The [late table fix](developed.md#single-pool-recovery-after-a-late-table) also 
 
 Keep the smaller budget for larger layouts. R2579 and R2553 matched active masks on A, B, U and V. On C, D, Y and Z the first different admission involved the same requested record with a different allocator result at 31, 24, 17 and 23 active respectively. None was a sibling tie at 30. Initial openings varied by up to 532 bytes. The extra 74 low-occupancy updates in R2579 warrant repeat runs with matched allocator conditions. The moving route remains open.
 
+#### Repeated removals without enough contiguous memory
+
+In R2579 D, updates 2265–2271 removed seven pieces for record 18 while the largest aligned opening stayed at 91,068 bytes. At 2287 the player had moved farther west. Five more removals for record 17 left seven actors. At 2292 the opening reached 221,476 bytes and record 17 joined. The native admission requirement remains 96,000 bytes.
+
+R2580–83 replayed the single-pool 48-record route in eight private EUR WA Azahar towns each. After a model refusal, compare only equally distant candidates that pass the existing safety checks. Prefer the first predicted fit. If none fits, score the aligned opening after merging adjacent holes in the [heap snapshot](../core/forecast.hpp). R2580 takes a strictly larger estimate of at least 48,000 bytes. R2581 accepts any strict improvement. R2583 uses R2580 only after four model-pressure removals since the last non-model-full pool decision. Idle updates do not reset that counter. These are diagnostic policies only.
+
+| Run | Model removals | Longest streak | Minimum active | Updates below 16 | Full stops / 96 | Twelve ready / 96 | Missing matrix samples at 1 / 2 / 3 tiles | Longest completed wait |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| R2582 control | 1,300 | 20 | 7 | 680 | 78 | 95 | 2,993 / 4,201 / 17,797 | 587 |
+| R2580 half threshold | 1,097 | 18 | 7 | 358 | 70 | 95 | 1,844 / 3,301 / 20,592 | 1,331 |
+| R2581 any gain | 1,149 | 18 | 9 | 469 | 76 | 94 | 2,659 / 3,803 / 19,083 | 1,330 |
+| R2583 delayed | 1,099 | 18 | 6 | 344 | 69 | 95 | 1,755 / 3,259 / 20,507 | 1,331 |
+
+The [checker](../tools/check_slot_wait.py) counts consecutive model removals across changes of request in updates 1260–3539. R2582 used the same binary as R2581 with the selector disabled. It reproduced R2579 across 33,600 samples except word 12, repurposed for forecast counters. In seven towns the first difference between R2581 and R2582 was a changed removal. B matched throughout.
+
+At R2581 Y update 4113, cushion 26 passed the pool check but entered the player queue. Z 914.881 was only 13.119 units from the tile edge at 928. The checker accepts this case only when the inactive cushion leaves the nearby mask alone, the actor mask stays unchanged, the player queue grows by one and the measured position violates the 15-unit clearance.
+
+Keep the normal selection. All three alternatives reduced close gaps but increased three-tile gaps and more than doubled the longest completed wait. On Y, cushion 45 entered range at 1352 in all four runs. The control requested it at 1533. R2580 and R2583 first requested it at 2683 and R2581 at 2682. Every first request succeeded immediately. The delay was entirely in selection. Compare the ordering of equally distant pending pieces before changing allocation again. Compare actual screen coverage and hardware timing separately.
+
 #### Waiting for a slot on turns
 
 R2553 repeated the single-pool control and R2554 used the synchronized equal-distance forecast. The private Hardware32 probes buffered 4,200 field updates per town before writing. They retained the R2504 inputs, layout copies, building overrides and villager relocation. No deliberate snowball intervention. The private buffers triggered a plugin heap size warning. Neither buffer ships in the normal plugin.

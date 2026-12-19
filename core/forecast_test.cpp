@@ -42,6 +42,15 @@ int main() {
     Snapshot holes;
     auto take=[&]{return observe(lock,[&]{return heap.snapshot(holes);});};
     assert(take() && holes.count==2);
+    // Left and right coalescing, then 16-byte header and 4 KiB alignment.
+    assert(holes.capacity({h+60000,h+70000})==110016-4096);
+    assert(holes.capacity({h+60000,h+69996})==69996-4096);
+    assert(holes.capacity({h+60004,h+70000})==110016-61440);
+    assert(!holes.capacity({h+59996,h+70000}));
+    assert(!holes.capacity({h+60000,h+70004}));
+    assert(!holes.capacity({h+60000,h+60000}));
+    assert(!holes.capacity({h+60004,h+61440}));
+    assert(!holes.fits({0,0},0));
     assert(holes.fits({h+60000,h+70000},96000));
     assert(!holes.fits({h+60000,h+69996},96000));
     assert(!holes.fits({h+59996,h+70000},96000));

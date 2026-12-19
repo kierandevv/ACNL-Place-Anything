@@ -1,6 +1,6 @@
 import unittest
 
-from check_slot_wait import Queue, check_delay, gap_phase, percentile
+from check_slot_wait import Queue, check_delay, checked_request, gap_phase, percentile, pressure_streaks
 
 
 class SlotWait(unittest.TestCase):
@@ -34,6 +34,30 @@ class SlotWait(unittest.TestCase):
                      (1, 1, 0, (1 << 30) | 8), (1, 0, 0, 1 << 30)]:
             with self.assertRaises(ValueError):
                 Queue().update(0, *args)
+
+    def test_clearance_after_successful_pool_check(self):
+        old = [0]*16
+        old[8] = 1
+        row = [0]*16
+        row[1], row[2], row[10], row[13] = 1492, 914.88, 1 << 30, 256
+        records = [(0x2d42, 46, 29)]
+        self.assertEqual(checked_request(old, row, records), 0)
+        for index, value in [(2, 913), (3, 1), (8, 1), (13, 0), (13, 512), (10, (1 << 30) | 53)]:
+            bad = row.copy()
+            bad[index] = value
+            self.assertEqual(checked_request(old, bad, records), bad[10])
+
+    def test_model_pressure_runs(self):
+        def row(mask, old=0, status=53):
+            event = (3 << 30) | (old << 16) | status if old else 0
+            return [0]*3 + [mask & 0xffffffff, mask >> 32] + [0]*5 + [event]
+
+        rows = [row((1 << 47) | 7), row(7, 48), row(6, 1), row(4, 2, 8), row(0, 3)]
+        self.assertEqual(list(pressure_streaks(rows, range(1, 5))), [2, 1])
+        self.assertEqual(list(pressure_streaks(rows, range(2, 4))), [1])
+        for invalid in [row(1, 48), row(7, 2), row(7, 49), row(15, 48)]:
+            with self.assertRaisesRegex(ValueError, 'pressure'):
+                list(pressure_streaks([rows[0], invalid], range(1, 2)))
 
     def test_nearest_rank(self):
         self.assertEqual(percentile(range(1, 21), 95), 19)

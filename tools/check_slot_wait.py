@@ -90,6 +90,27 @@ def gap_phase(queue, k):
     return 'outside'
 
 
+def checked_request(previous, row, records):
+    """The pool check precedes footprint validation. A blocked cushion can leave nearby."""
+    event = row[10]
+    if not previous or event >> 28 != 4 or event & 255:
+        return event
+    k = event >> 8 & 255
+    if k >= len(records) or records[k][0] != 0x2d42:
+        return event
+    bit = 1 << k
+    old = previous[8] | previous[9] << 32
+    nearby = row[8] | row[9] << 32
+    if (old ^ nearby != bit or nearby & bit or previous[3:5] != row[3:5]
+            or (row[3] | row[4] << 32) & bit
+            or not 0 < (row[13] >> 8 & 255) <= 4 or row[13] != previous[13]+256):
+        return event
+    x, z = records[k][1:3]
+    dx = max(abs(row[1] - (32*x+16))-16, 0)
+    dz = max(abs(row[2] - (32*z+16))-16, 0)
+    return 0 if dx*dx + dz*dz < 225 else event
+
+
 def inspect(rows, mode, records, gaps):
     if len(rows) != 4200:
         raise ValueError('Incomplete trace')
@@ -108,7 +129,8 @@ def inspect(rows, mode, records, gaps):
             raise ValueError('Inconsistent slot or matrix count')
         if r[10] & (1 << 29) and (not t or r[7] != rows[t-1][7]):
             raise ValueError('Transfer changed slot occupancy')
-        queue.update(t, r[8] | r[9] << 32, live, drawn, r[10], records)
+        request = checked_request(rows[t-1] if t else None, r, records)
+        queue.update(t, r[8] | r[9] << 32, live, drawn, request, records)
         if not (math.isfinite(r[1]) and math.isfinite(r[2])):
             raise ValueError('Invalid player position')
         if t < 1260 and t % 420 == 390:
@@ -138,6 +160,29 @@ def inspect(rows, mode, records, gaps):
     return queue, (minimum, below, full, changes), missed
 
 
+def pressure_streaks(rows, window=TURN):
+    """Consecutive removals after model refusal, independent of request changes."""
+    length = 0
+    for t in window:
+        row = rows[t]
+        event = row[10]
+        if event >> 31:
+            old = (event >> 16 & 255) - 1
+            before = rows[t-1][3] | rows[t-1][4] << 32
+            after = row[3] | row[4] << 32
+            if (not t or not event & (1 << 30) or not 0 <= old < 48
+                    or before & ~after != 1 << old or after & ~before):
+                raise ValueError('Inconsistent pressure removal')
+            if event & 255 == 53:
+                length += 1
+                continue
+        if length:
+            yield length
+            length = 0
+    if length:
+        yield length
+
+
 def check_delay(rows):
     denied = {}
     for t, r in enumerate(rows):
@@ -159,11 +204,28 @@ def percentile(samples, p):
     return sorted(samples)[(len(samples)*p+99)//100-1]
 
 
+def check_control(root):
+    for lab in 'ABCDUVYZ':
+        def samples(v):
+            return ROW.iter_unpack(path(root, v, lab, 'Pa').read_bytes())
+        matched = True
+        for t, (reference, control, trial) in enumerate(zip(
+                samples(2579), samples(2582), samples(2581), strict=True)):
+            # Forecast diagnostics replace the structure opening in word 12.
+            if reference[:12] != control[:12] or reference[13:] != control[13:]:
+                raise ValueError(f'Control drift {lab} at {t}')
+            if matched and (trial[:12] != control[:12] or trial[13:] != control[13:]):
+                if trial[10] >> 28 != 13 or trial[10] & 255 != 53 or trial[:3] != control[:3]:
+                    raise ValueError(f'Drift before first replacement {lab} at {t}')
+                matched = False
+
+
 def verify(root, run):
     delays = []
     refused = Counter()
     frames = Counter()
     gaps = Counter()
+    streaks = Counter()
     stops = at_limit = low = 0
     for mode, lab in enumerate('ABCDUVYZ'):
         records = check_recovery(root, run, lab)
@@ -171,6 +233,7 @@ def verify(root, run):
             raise ValueError('Emulator memory error')
         rows = list(ROW.iter_unpack(path(root, run, lab, 'Pa').read_bytes()))
         queue, metrics, missed = inspect(rows, mode, records, gaps)
+        streaks.update(pressure_streaks(rows))
         expected = [390, 810, *range(1440, 3540, 380)] if (run, lab) == (2556, 'V') else []
         if missed != expected:
             raise ValueError(f'Unexpected missed endpoints R{run} {lab} {missed}')
@@ -190,6 +253,7 @@ def verify(root, run):
         print(run, lab, *metrics, len(turns), len(queue.cancelled), len(queue.near),
               sum(t in TURN for t, _, _ in queue.transfers))
     print('Twelve records at 30 matrices, full stops, updates below 16', stops, at_limit, low)
+    print('Model removals, streak lengths', sum(n*c for n, c in streaks.items()), dict(sorted(streaks.items())))
     for d in range(4):
         print('Distance', d, *(gaps[d, phase] for phase in ('outside', 'unselected', 'requested', 'matrix')))
     print('Turn admissions', len(delays), 'refusals', dict(refused), 'all matrices', dict(frames))
@@ -198,5 +262,6 @@ def verify(root, run):
 
 
 if __name__ == '__main__':
-    for run in (*range(2553, 2559), 2577, 2579):
+    check_control(Path(sys.argv[1]))
+    for run in (*range(2553, 2559), 2577, 2579, *range(2580, 2584)):
         verify(Path(sys.argv[1]), run)
