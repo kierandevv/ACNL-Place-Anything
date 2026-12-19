@@ -297,7 +297,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify [all four recliner headings](engine.md#r217-rotated-recliner), forward exits and pickup after the fourth turn.
 - [x] Repeat [occupied seat and blocked exit comparisons](floor-sweep.md#occupied-seats-and-blocked-exits) and verify clear retries after a villager moves away.
 - [x] Check [villagers walking across the landing during stand-up](navigation.md#walking-across-a-seat-exit) and release after last pickup.
-- [ ] Check adjacent seating with another resident and scripted movement during stand-up.
+- [x] [Protect occupied stools during turns](navigation.md#turning-between-adjacent-seats). Check adjacent seating in both orders with a villager on the landing, refusals, clear retries and pickup.
+- [ ] Check scripted movement during stand-up and repeat adjacent seat tests with other residents. Track the unequal west approach in R2004 separately.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.
 - [x] Protect [observed entrances](engine.md#r169193--protected-entrances) and verify Re-Tail, town hall, station and home round trips.

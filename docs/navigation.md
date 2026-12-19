@@ -11,6 +11,18 @@ The game still owns walking, collision, animation and the requested destination.
 - **Clearance.** Read current villager positions once per footprint check. Apply the same 15.5 world units of clearance used by walking collision, including the player's retreat tile for a pull. Do not retain pointers into the villager list.
 - **Route changes.** Invalidate cached directions at both ends of a move or shrink. Skip an unnecessary return to the centre when the villager is already aligned within half a unit of the next leg. A room reset drops the temporary bounds.
 
+## Turning between adjacent seats
+
+A player on the polka-dot stool enters action 174 for 16 updates before trying a side exit or turning back to the front. This action number is distinct from seated animation clip 174. Previously the outdoor player update cleared the occupied actor after the first turn update. The native seat lookup restored it when the turn ended. R2006 recorded 15 missing ownership samples per turn across eight turns. The seat still rendered. The gap removed its protection against streaming and ground reconciliation. Keep the actor through action 174 as well as actions 121–127. A turn alone never reserves the landing.
+
+Run `python tools/compare_adjacent_seats.py local` on private EUR WA Azahar traces. Display the neighbour first at 120 and the centre seat at 380. Use ranch chair 29EF and polka-dot stool 2A6A in both orders, with the neighbour to the west or east. At 520 and 840 approach each seat from the south. Walk north at +16, try Y at +90, push toward the other seat at +130 and exit south at +220. Collect the centre seat at 1180, then free test pocket 12 in memory and collect the neighbour at 1280. Do not save.
+
+- R2004 started both approaches 37 units away. At the west seat only, the indoor player shifted from depth 37 to 33 before moving. This made entry two updates earlier in the house. R2006 and R2007 start the second approach at 33 in both scenes to compare identical positions.
+- R2006 paired A/B, C/D, U/V and Y/Z indoors and outdoors. R2007 repeated the outdoor inputs after the fix. Across eight visits the player retained the correct seat during every turn. Seated Y left both seats intact. The other seat blocked all side exits. The clip, action and heading matched indoors from 520 through 1159. The largest axis difference was 0.000123 units or less after subtracting the scene offset.
+- R2005 and R2008 used the same seat orders outdoors in B/D/V/Z and 0/1/2/3. Space the visits 420 updates apart. Position a listed walker on the front landing from +200 through +294. Move them clear at +295 and retry at +315. Delay both pickups by 200. All eight front exits were refused, all eight retries succeeded and the landing was reserved only after a successful check. Movement, clips, actions and landing timing matched before and after the fix. This controls a walking NPC. It does not test another human player or a scripted event.
+
+Use 1,400 rows for R2006–07 and 1,600 for R2005 and R2008. Each row contains 16 little-endian words. Record item, sample, pocket 12, held input, clip, centre phase, neighbour phase, occupied actor, neighbour actor, centre actor, landing width, player XYZ floats, yaw and action. For the villager runs replace the occupied actor with NPC X/Z packed high/low. R2008 records the occupied actor in place of neighbour phase.
+
 ## Search budget
 
 Clear paths skip the search and terrain checks. Start a blocked walk with a 15 × 15 search. When that window clips a route, a 35 × 35 fallback can reach around longer rows. A far goal can also extend from a boundary. Check ground and height along candidate paths and reuse results during replanning. An occupied goal can end the walk at a nearby reachable tile.

@@ -138,6 +138,9 @@ int main() {
     for (int n=0;n<10;++n) assert(!contact.update(7,2,0));
     assert(contact.update(7,2,0) && !contact.update(7,2,0));
     assert(!sittingAction(120) && sittingAction(123) && sittingAction(126) && !sittingAction(128));
+    for (unsigned action : {121u,123u,124u,174u,124u,127u,124u,174u,124u,125u,126u})
+        assert(sittingAction(action));
+    assert(!sittingAction(6) && !sittingAction(173) && !sittingAction(175));
     for (unsigned dir=1;dir<=4;++dir) {
         Hold blocked{};
         for (unsigned n=0;n<grabFrames;++n) blocked.update(true,dir);

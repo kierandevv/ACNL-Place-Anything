@@ -191,7 +191,11 @@ struct SeatContact {
         return ticks<11 && ++ticks==11;
     }
 };
-inline bool sittingAction(unsigned action) { return action>=121 && action<=127; }
+// A swivel seat turns in place (174) before checking the exit. Keep
+// the occupied actor protected until the player actually leaves it.
+inline bool sittingAction(unsigned action) {
+    return (action>=121 && action<=127) || action==174;
+}
 // Only a straight approach stopped at the collision face can request
 // a seat. Give native walking contact the first opportunity to take over.
 inline bool seatContact(float x,float z,float previousX,float previousZ,uint16_t yaw) {
