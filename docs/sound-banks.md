@@ -1,5 +1,15 @@
 # Furniture sounds and instrument notes
 
+## Quarter turns
+
+[R2474–76 results](turn-audio.csv) cover 88 paired stick inputs across 39 models on EUR WA Azahar. All 84 successful turns started cue 010007DA once at the same update indoors and outside. The isolated stereo recordings lasted 14,206–14,208 frames at 32,728 Hz. Each matched its reference duration and 71 matched sample for sample. Maximum peak error was 23 and maximum RMS error was 1.5343 in signed 16-bit units. No half-turn cue appeared.
+
+R2474 covered all 26 six- and nine-cell models, five wheeled or roller models and 2B10. On 2F48 an indoor interruption began after both turns. The trace reached clip 28 at update 466, over five seconds after the preceding sample. Retain the two sound comparisons and compare motion up to release. R2475 repeated 2F48 through pickup and added seven two- and four-cell models.
+
+For 2A5F, 2C44, 2AB7 and 2B45, the first left input in R2475 left the player holding the item and the furniture stationary in both scenes. The right input then succeeded. The four zero-frame rows indicate no rotation sound. The filter excludes refusal sounds. R2476 used right then left from the same starting tile. All eight turns succeeded with identical indoor and outdoor PCM.
+
+Run `python tools/compare_turn_audio.py local` with the [recording setup](#recording-procedure), passing only 010007DA and 01000965. Record eight trials per profile in R2474, two in R2475 and one in R2476. Face north at the front, hold A at 320–464 and send left at 347–358 and right at 412–423, reversing the order for R2476. Check state 3 and sound at 348 and 413, player clips 165 and 164 beginning one update later for 24 updates each, actor angle and Y pickup. Keep onset drift within 50 ms across each recording. This covers floor furniture from one approach. Tabletop sound, the full outdoor mix and physical speakers need separate comparisons.
+
 ## Rollers and floating furniture
 
 The [paired recording results](roller-audio.csv) cover 80 pushes and pulls on 36 models in EUR WA 1.5 on Azahar. All matched the indoor duration. Of these, 64 matched both channels sample for sample. The largest peak difference was 20 in signed 16-bit units and the highest RMS error was 0.641 rounded to three decimals. These recordings isolate the sounds. They do not measure masking in the outdoor mix or speaker output.
