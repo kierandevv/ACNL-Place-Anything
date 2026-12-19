@@ -139,3 +139,23 @@ R1708 advanced the clock a day in those four copies. C and D had no furniture at
 For R1709 close the copies and clear just the project, matching building and its count, then update the two checksums. Preserve unrelated changes from the prior day. Restart without editing either furniture layout. Across the eight profiles all 252 placements returned, including both tables with two linked children each. The four residents' pocket and dresser contents matched the pretrial copies. This tests cold recovery with prepared project data. Player-driven construction, donations and demolition remain open.
 
 Run `python tools/compare_projects.py local` with the private traces. Each 16-word sample records actor count, index, four project words, active mask, wall mask, dormant mask, table actor, child count, linked count, placement mask, ground item, lock and input. The 5-by-5 masks use bit 12 for the anchor. Sample them every 100 updates after settling.
+
+## Adjacent tables and interrupted saves
+
+R2092–98 use disposable EUR Welcome amiibo 1.5 profiles in muted Azahar. Run `python tools/check_adjacent.py local` on the private snapshots and traces. The initial layout is prepared in copies. The game performs the pickups, Save and Quit operations, and recovery.
+
+### Layout and controls
+
+1. For A/B/C/D/U/V/Y/Z use n from 0 through 7. Start from the corresponding R2006 pre-save. Clear the first resident's pockets in the copy. Reserve dresser slots 0–5 for two ranch tables (29F0), metronome (2BF4), laptop (2D56), judge's bell (2B22) and globe (2B7B). Recalculate both player checksums.
+2. Seed generations 39 and 40 with the same six pieces. Table anchors are (40,29) and (42,29) with height 112. Place the four upper items in columns 40–43. The left two use row 29 and the right two row 30 for even n. Reverse rows for odd n. Turn each piece by (n + dresser slot) modulo four. Use pocket and reservation numbers matching the dresser slots. In U/V/Y/Z use record order 4, 2, 1, 5, 3, 0 and point each child at its parent record plus one. This tests children appearing before their support in the file.
+3. R2092 starts from `adjseed{lab}`. Face north from Z 1007 at each target column centre. Press Y for four updates at 360 and 480 on the inner pair, near first. Press Start at 900 and confirm at 1008 and 1108. R2093 starts from `mount2092{lab}/post`. Target the outer columns west then east and collect the two tables at 600 and 720. Save again.
+4. R2094 starts from the R2092 saves with just the last checksum byte of generation 41 XORed with 1 in `adjbad{lab}`. Keep the matching pending copy and repeat R2093. Require the original generation 41 bytes back in the repaired slot, correct actors and pickups in town, and valid generation 42 and recovery copy after saving.
+5. Record 3,600 rows of 64 little-endian words in Pa files. Store profile, tick, room, gameplay sample, buttons, clip, action, generation, 16 pocket words, then up to six groups of item, yaw, XYZ and slot in the high half with parent in the low half. Finish with count, player XZ and heading. The plugin index differs from the engine slot by one on C. R2097 and R2098 repeat C's initial and damaged boots using the actual slot found by matching the actor pointer in the game's table.
+
+### Results and the blocked table
+
+All 24 main saves passed. Seven layouts restored both tables, all four children and the expected rotations. D's flower at (41,29) blocked the left table. The table and both attached items stayed reserved while the right-hand table remained usable. All eight checksum failures recovered generation 41. The previous file, resident identity, inventory ownership, saved links and native checksums passed. Direct slot checks on C confirmed both supports and the correct children in both repeats.
+
+R2095 uses two copies of the D result from R2093. Stand on the flower at 350, press Y at 372 and move away at 480. The three actors appeared on 481–483. The laptop's parent index was still unset at 483 and both links were valid at 484. In Z only, move out of streaming range at 900 and return at 1100. Both copies restored all three pieces and saved the flower in pocket 0. Capture 4,200 rows with Start at 1500 and confirmations at 1608 and 1708. The unchanged layout remained at generation 42.
+
+R2096 restarts both saves and picks up the metronome, laptop and table at 360, 480 and 600. The flower remained in pocket 0. The table used the next available pocket, 6. Both generation 43 layouts were empty and each of the six furniture pieces had exactly one pocket copy. These checks cover a damaged layout checksum with an intact matching pending copy. They do not simulate loss of the SD card or an interrupted native save on hardware.

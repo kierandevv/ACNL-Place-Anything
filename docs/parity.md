@@ -53,7 +53,7 @@ Scope is the latest original and Welcome amiibo releases in each region, offline
 - [x] Separate [native pocket timing from the grip](tabletop-audit.md#grabbing-after-pockets-close). Check hands, feet and early releases without tools.
 - [x] Repeat [loaded-table early releases with tools](tabletop-audit.md#sliding-a-loaded-table-with-a-tool-equipped) from both ends of the ranch table. Fix the right-hand twitch.
 - [x] Match [equipped independent slides](tabletop-audit.md#sliding-the-tv-independently-with-tools) with both empty-handed grips and the indoor TV travel path.
-- [ ] Check recovery on adjacent tables with multiple upper items, including a rotated support and both pickup distances.
+- [x] Check [adjacent table recovery](recovery.md#adjacent-tables-and-interrupted-saves) with rotated supports, both pickup distances, a blocked group and a damaged layout checksum.
 - [ ] Validate every seat approach and full power-state coverage.
 - [x] Trace music initialization, registration, track changes and teardown.
 - [x] Observe pickup, hold, switch, both turns, push and pull clip IDs in the EUR WA village.
