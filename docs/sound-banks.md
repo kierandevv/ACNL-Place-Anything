@@ -67,6 +67,20 @@ R1811 repeated the six blocks with one-poll presses every 2 through 7 updates on
 
 The emulator traces do not measure overlapping speaker output or require identical chord choices.
 
+## Restoring appliance poses without an extra switch sound
+
+R1827 and the paired R1828 exposed an extra opening on 2B45. The room already had pose 1 when sampled after re-entry. Town entered transition 0 at 984, reached 1 at 1035 and retained cue 0100083D through 1057. The previous correction in [R81](engine.md#r81--restoring-power-and-audio) fixed stale motors by replaying a transition. It could also replay the lid sound.
+
+R1829 set both native power flags before the first stationary update. Guard the class 10 actor table and switch method before calling the existing switch initializer. Only restore a known saved state. Leave Display and normal A handling alone. Retain the old transition fallback if the actor still reaches the wrong resting pose. The actor count, save format and heap sizes are unchanged.
+
+R1830 and R1831 exercised all nine floor models in class 10, first with a changed pose and then untouched. R1831 B stopped in the house at action 42 and clip 28 during its final repeat of 2C40. R1836 repeated that washer and 2E57 from fresh boots. All 21 completed pairs restored the expected pose and cue set, then matched the first switch cue onsets, player clips and pickup. The wall item 2CD6 is outside this check. Recurring handles can still expire at different times. For example R1830 on 2E57 lost its first outdoor 010008FE at 1353 while the house kept it until the next start at 1360. These traces identify requests and live handles, without measuring mixed sound.
+
+Run `python tools/compare_appliance_restore.py local` on the private EUR WA profiles. Use A/C and B/D, room first. Each 1,600-row trial records two 800-update windows separated by a house exit and return or the reverse. In each window face north at (272,431) or (1296,1007) at 180 and 460. Display from pocket 12 at 310 in the first window. Tap A for five updates at 520 when changing the initial pose and always in the second window. Pick up at 720 in the second window. The 16 words are item, sample, pocket 12, action, clip, pose, visit phase, saved power plus one or zero if absent, two live cue IDs, cached cue, audio flags, actor phase, actor address, room and buttons.
+
+### Cold saves
+
+R1832–35 used the private generation 16 motor fixture with 20 placements. U, V, Y and Z tested 2C40, 2C41, 2B45 and 2E57. Display at 440 on boot one. Tap at 800 on boots one and two. Pick up at 800 on boot three. Save at 1400 after each of those boots. On boot four check the pocket without saving. Use the motor save trace with live cues in words 6 and 7. All 12 saves retained the other 20 placements, inventory, checksums, journal stamp and previous generation. Both stored poses restored without extra opening or closing requests. The final boots returned each appliance to pocket 12 with no remaining reservation.
+
 ## Washer and clock allocation history
 
 R396 measured both voice handles while opening and closing furniture. The washer switches worked but their lid sounds stopped after the first update. Bank 1529, including waves 40–48 of archive 2245, belongs to the indoor group. The same bank supplies the closing cue for 303A.

@@ -4034,6 +4034,15 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
             reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(
                 actor,outdoor::motorPower(u16(request.item),power),0);
     }
+    else if (param && param[17]==10 && !request.type && power) {
+        // Seed the saved switch before the first actor update. Replaying
+        // the full lid transition here also plays its one-shot sound.
+        const u32 vt=*reinterpret_cast<const u32*>(actor);
+        const auto tv=tvTable.load();
+        if (outdoor::linkedTable(tv) && vt==tv-0x2ACD4+0x2883C &&
+            outdoor::poseOffset(tv,vt,*reinterpret_cast<const u32*>(vt+0x98),10))
+            reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(actor,power==2,0);
+    }
     else if (param && param[17]==41 && !request.type) {
         // A stationary village TV otherwise starts on, even when Display
         // left it off. Set its initial flags before the first model update.
