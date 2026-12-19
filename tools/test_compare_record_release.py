@@ -1,11 +1,28 @@
 import unittest
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    raise unittest.SkipTest('PCM checks require NumPy')
 
-from compare_record_release import measure, ownership
+from compare_record_release import measure, mixer, ownership
 
 
 class RecordRelease(unittest.TestCase):
+    def test_song_precedes_mechanical_pan(self):
+        for mechanical in (False, True):
+            rows = [[0]*16 for _ in range(12)]
+            for i, row in enumerate(rows):
+                row[8] = i
+                values = (1., 0.) if i < 4+mechanical else (.01253, -1.)
+                row[9:11] = np.asarray(values, dtype='<f4').view('<u4')
+            mixer(rows, 4, mechanical)
+            with self.assertRaises(ValueError):
+                mixer(rows, 4, not mechanical)
+            rows[5][8] -= 1
+            with self.assertRaises(ValueError):
+                mixer(rows, 4, mechanical)
+
     def test_positions(self):
         clip = np.ones((5700, 2), dtype=np.int16)
         self.assertEqual(measure(clip, False), (0, 0))

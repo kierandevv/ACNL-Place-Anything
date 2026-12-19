@@ -1,12 +1,25 @@
 """Synthetic signals only. No private sound or game data."""
 import unittest
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    raise unittest.SkipTest('PCM checks require NumPy')
 
-from compare_motor import MOTOR, locate, measure, time_handles, windows
+from compare_motor import MOTOR, isolated_error, locate, measure, time_handles, windows
 
 
 class MotorTests(unittest.TestCase):
+    def test_isolated_decay(self):
+        ref = np.ones((61365, 2), dtype=np.int16)
+        ref[:39000] = 12000
+        self.assertEqual(isolated_error(ref, ref), 0)
+        quiet = ref.copy()
+        quiet[-1000:, 1] = 0
+        for bad in (ref[:-1], quiet, -ref):
+            with self.assertRaises(ValueError):
+                isolated_error(ref, bad)
+
     def test_boundary_and_multiple_events(self):
         rng = np.random.default_rng(72)
         signal = rng.normal(0, 500, (640, 2))

@@ -1029,6 +1029,12 @@ bool profile() {
         guard(0x331430,0xE5802794) &&
         guard(0x20B2AC,0xE5C01037) &&
         guard(0x20B55C,0xE5C02037) &&
+        guard(0x3217F4,0xE92D4070) &&
+        guard(0x321808,0xE5901794) &&
+        guard(0x32182C,0xE12FFF32) &&
+        guard(0x32188C,0x1D800A33) &&
+        guard(0x3218B4,0x1B068BC9) &&
+        guard(0x3218C0,0xEB100EA0) &&
         guard(0x321E08,0xE3A0100F) &&
         guard(0x321E0C,0xE5C42019) &&
         guard(0x321E10,0xE5841020) &&

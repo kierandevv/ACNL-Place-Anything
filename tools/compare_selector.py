@@ -128,7 +128,7 @@ def reach_routes(folder, item):
         check_reach(house[start:start+150], town[start:start+150], length)
 
 
-def player_models(profiles):
+def player_models(profiles, filename='Pa684.bin'):
     expected = {
         0x2adb, 0x2b82, 0x2c47, 0x2c48, 0x2c4e, 0x2c4f, 0x2c50,
         0x2cfe, 0x2d8a, 0x2dae, 0x2def, 0x2e94, 0x2a5e,
@@ -136,8 +136,8 @@ def player_models(profiles):
         0x2d61, 0x2e18, 0x2e96, 0x30a0, 0x30c5, 0x2c46,
     }
     for indoor, outdoor in ((1, 0), (3, 2)):
-        left = list(blocks((profiles[indoor] / 'Pa684.bin').read_bytes()))
-        right = list(blocks((profiles[outdoor] / 'Pa684.bin').read_bytes()))
+        left = list(blocks((profiles[indoor] / filename).read_bytes()))
+        right = list(blocks((profiles[outdoor] / filename).read_bytes()))
         if len(left) != 13 or len(right) != 13:
             raise ValueError('Missing music player trials')
         for house, town in zip(left, right):

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from compare_pcm import RATE, align, correlation, read as pcm
+from compare_pcm import RATE, align, correlation, isolated_ranges, read as pcm
 from compare_turn_pickup import read
 from compare_wheels import MOTOR, starts
 
@@ -110,6 +110,50 @@ def time_handles(rows, ticks):
     return np.array(lengths)
 
 
+def isolated_error(reference, sample):
+    """Bound both channels separately through the quiet final decay."""
+    if sample.shape != reference.shape or len(sample) != 61365:
+        raise ValueError('Truncated or extended isolated motor')
+    errors = []
+    edges = [0, round(1.1*RATE), round(1.2*RATE), round(1.4*RATE), len(sample)]
+    for left, right in zip(edges, edges[1:]):
+        segment = reference[left:right].astype(float)
+        energy = np.linalg.norm(segment, axis=0)
+        if not np.all(energy):
+            raise ValueError('Silent motor reference')
+        errors.append(max(np.linalg.norm(sample[left:right]-segment, axis=0)/energy))
+    if max(errors) > .05:
+        raise ValueError(f'Isolated motor differs by window {errors}')
+    return max(errors)
+
+
+def isolated(root):
+    ticks = [354, 504, 954, 1104, 1254]
+    reference = None
+    for run, delays in ((1732, [0, .16, .31, .35, .39]),
+                        (1733, [.355, .36, .365, .37, .375])):
+        for lab in 'ABCD':
+            rows = read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin', 1480)
+            if [t for t, cue in starts(np.asarray(rows)) if cue == MOTOR] != ticks:
+                raise ValueError('Unexpected motor sequence')
+            lengths, seconds, gaps = time_handles(rows, ticks).T
+            if (np.any(gaps < delays) or np.any(gaps > np.array(delays)+.1)
+                    or min(seconds) < 1.2 or max(seconds) > 1.4):
+                raise ValueError('Wrong motor delay or lifetime')
+            audio = pcm(root/f'mow{run}{lab}.pcm')
+            regions = isolated_ranges(audio, len(ticks))
+            clips = [audio[s] for s in regions]
+            positions = [s.start for s in regions]
+            times = [time_sample(rows[t]) for t in ticks]
+            if max(abs(np.diff(positions)/RATE-np.diff(times))) > .01:
+                raise ValueError('Motor spacing diverges from game time')
+            if reference is None:
+                reference = clips[0]
+            errors = [isolated_error(reference, clip) for clip in clips]
+            print(f'R{run}{lab} handles {lengths.astype(int).tolist()}, '
+                  f'exact {errors.count(0)}/5, largest relative error {max(errors):.4f}')
+
+
 def baseline(root):
     trials = []
     ticks = [354, 504, 954, 1104, 1254]
@@ -207,6 +251,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     root = parser.parse_args().root
+    isolated(root)
     baseline(root)
     clean = np.vstack([compare(root, trial) for trial in (1723, 1724)])
     house = np.median(clean, axis=0)

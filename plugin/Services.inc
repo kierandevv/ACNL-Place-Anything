@@ -788,6 +788,26 @@ void stopStereo(u32 actor,int fadeFrames,bool pickup) {
             auto& height=*reinterpret_cast<u8*>(mgr+0x724+0x37);
             if (height==1) { height=0; tailHeightChanged=true; }
         }
+        // The song takes its final spatial sample before StopMusic unbinds
+        // the source. The mechanical loop keeps the previous mix for one
+        // more update. Let the native player apply its faders to the song
+        // without advancing the loop's cached distance or pan.
+        if (tail && pickup) {
+            const u32 obj=mgr+0x724;
+            outdoor::detachedRecord(reinterpret_cast<float*>(obj+8),0.f);
+            if (*reinterpret_cast<const u8*>(musicInstance+0x19)==7 &&
+                *reinterpret_cast<const u32*>(musicInstance+16)) {
+                u32 cached[6];
+                auto spatial=reinterpret_cast<void*>(obj+0x18);
+                __builtin_memcpy(cached,spatial,sizeof(cached));
+                auto& counter=*reinterpret_cast<int*>(obj+0x40);
+                const int previous=counter;
+                counter=1;
+                reinterpret_cast<void(*)(u32)>(0x3217F4)(musicInstance);
+                __builtin_memcpy(spatial,cached,sizeof(cached));
+                counter=previous;
+            }
+        }
         // Only delay a silent request with time left before binding.
         // Live handles retain their original fade schedule.
         if (tail && fadeFrames==6 && matches(musicInstance+16,0) &&
@@ -795,16 +815,6 @@ void stopStereo(u32 actor,int fadeFrames,bool pickup) {
             *reinterpret_cast<const u32*>(musicInstance+0x20)>1)
             cancelManager=mgr;
         else reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,fadeFrames);
-        // Pickup loses the actor before the first fade update. Stop
-        // from the selector still uses the previous position twice.
-        if (tail && pickup) {
-            const u32 obj=mgr+0x724;
-            outdoor::detachedRecord(reinterpret_cast<float*>(obj+8),0.f);
-            // A zero counter reuses gain and pan calculated before the
-            // pickup detached the sound. Mark the new position dirty.
-            auto& counter=*reinterpret_cast<int*>(obj+0x40);
-            if (!counter) counter=1;
-        }
         recordTail=tail ? 8 : 0;
         *reinterpret_cast<int*>(mgr+0x850)=-1;
         *reinterpret_cast<int*>(mgr+0x854)=-1;

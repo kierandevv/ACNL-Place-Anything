@@ -7,6 +7,16 @@ import numpy as np
 RATE = 32728
 
 
+def isolated_ranges(sound, count):
+    """Find solo cues after the private volume filter takes effect at boot."""
+    active = np.flatnonzero(sound.any(axis=1))
+    bursts = np.split(active, np.flatnonzero(np.diff(active) > .3 * RATE) + 1)
+    plays = [b for b in bursts if len(b) and b[0] > 15 * RATE]
+    if len(plays) != count or len(sound) - plays[-1][-1] < RATE:
+        raise ValueError(f'Expected {count} complete playback windows')
+    return [slice(int(b[0]), int(b[-1])+1) for b in plays]
+
+
 def read(path):
     if path.stat().st_size % 4:
         raise ValueError(f'truncated stereo sample in {path}')

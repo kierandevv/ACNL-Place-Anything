@@ -171,7 +171,8 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [x] Check [special movement sounds](engine.md#r172022--special-movement-sounds) on 44 floor models, covering 88 pushes and pulls, grip clips, travel and pickup.
 - [x] Compare [26 outdoor mower recordings](engine.md#r172324--mower-motor-decay) against indoor playback through the late sound windows.
 - [x] Reproduce [28-update motor handles with recorded output](engine.md#r172527--elapsed-motor-time) under controlled delays and isolate the background at R1724 D update 1104.
-- [ ] Recheck the six ambiguous indoor motor tails with cleaner controls. Check any natural recurrence of the short handle with timestamps.
+- [x] Recheck the six ambiguous indoor motor tails with [isolated controls](engine.md#r173233--isolated-mower-decay).
+- [ ] Compare the level difference during northward pushes. Check any natural recurrence of the short handle with timestamps.
 - [ ] Confirm the motor and reversed wheel motion on the original European cartridge. Check short sound tails on the console speakers.
 - [x] Compare grab, release, turn, push, pull and blocked movement with the indoor fan. Use [the native audio events](engine.md#r260-paired-results) for floor and independent tabletop actions. The indoor grab and release had no separate sound request.
 - [x] Match the player pocket rustle to the shrink sound on floor and tabletop pickups. Check full pockets in Azahar and cancellation, changed clips and duplicate dispatch in host tests.
@@ -425,7 +426,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [full-scale samples during repeated starts](stereo-mix.md#repeated-stops-and-full-scale-samples) and compare a sustained lower theme level with ordinary fades.
 - [x] Measure the [position-dependent record release on Stop](stereo-mix.md#isolated-phonograph-release) at two projections with isolated audio.
 - [x] Isolate [pickup and song changes](stereo-mix.md#isolated-handoff-and-pickup) with two active source choices.
-- [ ] Check masking in the full outdoor mix and repeat the 32.5 ms pickup difference with matched loop phase.
+- [x] Repeat the 32.5 ms pickup difference with matched loop phase and correct [song and mechanical mixer order](stereo-mix.md#pickup-mixer-order) across the player tests.
+- [ ] Check masking in the full outdoor mix and compare pickup at other listening positions on hardware.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
 - [x] Verify [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for short taps, long holds, drag cancellation and re-entry.
 - [x] Compare [D-pad release, Shuffle, scrolling and drag selection](selector.md#scrolling-and-shuffle) on two players. Include libraries of 5, 8, 18, 32 and 91 songs and all arrow holds from 1 to 32 updates.
