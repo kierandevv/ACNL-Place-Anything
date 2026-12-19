@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from check_minigames import check_claim, check_gifts, check_score, check_story, checksum, compare, compare_puzzle, new_attachments, records
+from check_minigames import check_claim, check_gifts, check_replay, check_score, check_story, checksum, compare, compare_puzzle, new_attachments, records
 from check_recovery import crc32c
 
 
@@ -80,6 +80,19 @@ class MinigameTest(unittest.TestCase):
                         story(0, 6, 3270), story(7, 7, 3270), story(8, 8, 3270)):
             with self.assertRaises(ValueError):
                 check_story(old, invalid)
+
+    def test_replay_keeps_prior_clear_and_scores(self):
+        def replay(stage, best=7, second=8866):
+            data = fixture()
+            struct.pack_into('<II', data, 0x52c34, stage, best)
+            struct.pack_into('<III', data, 0x52c9c, 16941, 0, second)
+            struct.pack_into('<I', data, 0x52c30, checksum(data[0x52c34:0x53424]))
+            return data
+
+        self.assertEqual(check_replay(replay(0), replay(1)), (0, 1))
+        for invalid in (replay(0), replay(2, best=2), replay(3), replay(2, second=0)):
+            with self.assertRaises(ValueError):
+                check_replay(replay(1), invalid)
 
     def test_easy_leaderboard_shift(self):
         def result(*scores, stage=7):

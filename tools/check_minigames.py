@@ -117,6 +117,19 @@ def easy_scores(data):
     return scores
 
 
+def check_replay(before, after):
+    """Check adjacent replay checkpoints after a previous Story clear."""
+    compare_puzzle(before, after)
+    (start, prior), (end, best) = (struct.unpack_from('<II', data, 0x52c34)
+                                   for data in (before, after))
+    if prior != 7 or best != 7 or not 0 <= start < end <= 6 or end != start + 1:
+        raise ValueError('Expected the next Story replay checkpoint')
+    scores = easy_scores(before)
+    if not scores[0] or scores != easy_scores(after):
+        raise ValueError('Missing or changed Easy leaderboard during replay')
+    return start, end
+
+
 def check_score(before, after):
     """Require one new first-place result with no change to Story or island data."""
     compare_puzzle(before, after)
@@ -169,7 +182,7 @@ if __name__ == '__main__':
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
     parser.add_argument('--player', type=int, default=1)
-    parser.add_argument('--game', choices=('island', 'puzzle', 'claim', 'story', 'gifts', 'score'), default='island')
+    parser.add_argument('--game', choices=('island', 'puzzle', 'claim', 'story', 'gifts', 'score', 'replay'), default='island')
     parser.add_argument('--mail', action='store_true', help='Also report increases in attached item counts')
     args = parser.parse_args()
     try:
@@ -177,6 +190,9 @@ if __name__ == '__main__':
         if args.game == 'gifts':
             check_gifts(before, after, args.player)
             print('Fruit-panel wall and floor collected once each. Both games unchanged.')
+        elif args.game == 'replay':
+            start, end = check_replay(before, after)
+            print(f'Replay advanced from {start} to {end}. Prior clear, Easy scores and island records retained.')
         elif args.game == 'score':
             old, new = check_score(before, after)
             print(f'Easy high score {old} to {new}. Story and island records unchanged.')

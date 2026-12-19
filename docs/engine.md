@@ -892,6 +892,16 @@ Run `python tools/check_minigames.py before.dat after.dat --game score --mail` w
 
 Story stayed at (0, 7). Both town saves passed `check_layout.py` at generation 15 with seven reservations including the tabletop item and handheld. All eight player checksums passed.
 
+### R1848 Story replay
+
+From the saved outdoor handheld, choose Story and answer Tortimer with **Bring it on!**. Tap Play without an amiibo. The extra peach panels were visible in the opening match. A test driver that treated them as immovable missed legal swaps. Include them when comparing play or retry counts.
+
+The first three preliminary rounds left the Puzzle League block unchanged. After the match with Tortimer the two words at 0x52C34 changed from (0, 7) to (1, 7). After Queenie they read (2, 7) and Kiki appeared. Run `python tools/check_minigames.py previous.dat next.dat --game replay` on adjacent intermediate checkpoints. The normal first-clear check expects both words to advance together. Replay keeps the prior clear at 7. The checker verifies all five Easy scores and island records. It does not infer difficulty from those two words or accept a final reset as proof of victory.
+
+The Queenie checkpoint matched the on-disk town byte for byte before exiting the emulator. Generation 15 retained seven reservations and all eight player checksums. After a full restart, open the restored handheld, select Story and accept the Continue prompt. Kiki returned with two completed opponents. Her board still included peach panels.
+
+After defeating Kiki, the game showed a CAT Machine reward prompt and advanced to Cyrus. At (3, 7) the household still had 14 coupons and zero pending. Quit Game during the next stage and use Save and quit in town. The Puzzle League payload stayed identical and the wallet still held 14, with one coupon now pending. Check the town save before treating a missing pending coupon at the match checkpoint as lost.
+
 ## Player and actor animation audit (EUR WA 1.5)
 
 A desktop TV (2F28) placed from pockets in the resident's house provided the first reference. Each update recorded the player's action, actual model clip, action frame, map position and yaw. A separate model callback recorded the actor state and world pivot. These are different clocks. Action 196 alone cannot identify a pose, and seeing a switch change state cannot establish that the player used the right clip.

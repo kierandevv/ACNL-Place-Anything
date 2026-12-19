@@ -422,7 +422,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [ ] Isolate each prize trigger from mail delivery timing.
 - [x] Confirm Continue opens stage 6 after a cold start with stage 5 complete. Check both Story markers and the Easy entry again after a loss.
 - [x] Clear normal Story stages 6 and 7. Check the final checkpoint, all five modes, Easy score and harder replay option after restarting.
-- [ ] Complete the harder Story replay and verify the umbrella.
+- [x] Verify [harder replay checkpoints](engine.md#r1848-story-replay) through Queenie. Resume Kiki with extra panels from the restored outdoor handheld.
+- [x] Clear Kiki after restarting. Verify the unchanged replay payload and one pending CAT Machine coupon after Save and quit.
+- [ ] Check collection of the replay coupon and resume Cyrus. Complete the harder Story replay and verify the umbrella.
 - [x] Verify [Score Attack and dress delivery](engine.md#r1848-score-attack) after a cold restart with seven outdoor placements.
 - [ ] Test the remaining islands, island map reward, dialogue branches and handheld variants.
 - [x] Compare [selector timing, playback and record loop release](stereo-mix.md#selector-timing-and-stopping-a-song) for 2C46 and 2CFE through both menus.
