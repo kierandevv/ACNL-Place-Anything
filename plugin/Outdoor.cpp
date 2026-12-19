@@ -1723,7 +1723,8 @@ void committed(u32 step) {
         }
         layout={};
     }
-    unloadedKey=0;
+    // Save and Continue can return indoors without reopening the town.
+    // Keep the identity until openLayout or startGarden starts a new session.
     reinterpret_cast<void(*)(u32)>(gameSite(0x81C180))(step);
 }
 

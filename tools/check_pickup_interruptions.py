@@ -70,8 +70,8 @@ def check(rows, case, outside, interrupt=False):
                 raise ValueError('Missing successful pickup cue')
 
 
-def check_actors(play, n, step, records):
-    full = 0xffff if n < 4 else 0xefff
+def check_actors(play, n, step, records, *, mask=None):
+    full = mask if mask is not None else (0xffff if n < 4 else 0xefff)
     for t in range(250, 620):
         row = play[t]
         expected = full

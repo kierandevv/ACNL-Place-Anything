@@ -263,3 +263,26 @@ All eight Save and Quit runs and eight Save and Continue runs changed the native
 R2175 starts from R2172. Free the same pocket as in R2166, retry Y and save. Each changed layout produced generation 43 and a fresh recovery file. All eight matched the respective healthy R2166 controls byte for byte across layout files and resident inventories. The valid generation 42 stayed in slot 0.
 
 R2176 restarts from R2175 without saving. All eight runs restored 11 pieces with the expected attachments and power states. The picked-up item remained in its pocket and the outdoor files stayed unchanged. Run `python tools/check_pickup_interruptions.py local` with the private traces and snapshots to repeat the comparison. Physical SD write failures and other title profiles still need separate tests.
+
+### Repeated saves inside a house
+
+Saving twice without going outside exposed a recovery gap. The first Save and Continue cleared the remembered resident key. The second native save could change the player's inventory checksum again while the outdoor layout stayed unloaded. Both regular layout files remained good, but if the newest later failed validation, its backup no longer matched the save.
+
+Keep the resident key and generation across commits. The next town load or new game session clears that identity. No actor or inventory pointer survives through this mechanism. Each indoor commit still checks the active resident, reloads the matching slot and validates the generation, dresser reservations and journal before updating its final 12 bytes.
+
+#### Reproduction on EUR Welcome amiibo 1.5 in Azahar
+
+R2177 used the earlier code and R2178 used the fix. Start each visit from the corresponding R2136 copy with four tables and eight powered items. Walk through the front door. At indoor update 140 put item 2BC7 in empty pocket 0 in the test copy. At 220 press Start, then A at 328 and 428. Add Down at 390 for Save and Continue. Repeat 900 updates later with pocket 1 on the two-save routes.
+
+| Copies | First save | Second save |
+|---|---|---|
+| A, U | Continue | None |
+| B, V | Quit | None |
+| C, Y | Continue | Continue |
+| D, Z | Continue | Quit |
+
+Record 4,200 rows of 64 words per visit. Words 0–4 contain the case index, update, room, indoor counter or FFFFFFFF and input. Words 5–8 carry active and unloaded keys followed by active and unloaded generations. Check all resident inventories and native checksums. In both builds, both layout slots stayed byte-identical. All four double saves left a stale journal in R2177. All eight visits ended with matching journals in R2178.
+
+R2181 and R2182 each restarted eight private copies after flipping one bit in the last checksum byte of slot 0. Use the R2162 town trace format. Before the fix the four two-save cases fell back to generation 41, reversing all eight child power settings. The single-save controls recovered generation 42. After the fix all eight recovered generation 42 and restored slot 0 byte for byte. Check actor positions, attachments and power over 370 updates per boot. Native startup advances the save counter once and can change the first player checksum after Quit. The inventory checksum and all pocket and dresser contents stayed intact.
+
+Run `python tools/check_house_saves.py local` with the private captures. This covers recovery from damage introduced before the restart. Damage after a further startup without an explicit save remains a separate case because the first checksum can change.
