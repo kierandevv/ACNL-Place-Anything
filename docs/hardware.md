@@ -36,7 +36,7 @@ A one-line marker from an older install cannot prove the backup is intact. The i
 
 After building Hardware32 run `./tools/test_hardware.ps1` in PowerShell 7. It packages both editions and uses new disposable card directories under local. No SD argument is accepted. Tests cover existing and absent plugins, a second install, a missing or altered backup, a newly introduced backup, migration of a one-line marker, restoration and preservation of a pending file. Both editions previously restored a deliberately damaged file. All four cases passed after the change. Physical SD writes and power loss still require separate testing.
 
-A clean export of 8a5b5c7 and a fresh local clone of the pinned VapeCord commit reproduced both existing plugin files byte for byte. SHA-256 for the standard Azahar build was `FAFC5AB4311F5E625E38B4EBB318D36BF26C6C950D7A725BB17D93A1116031F0`. Hardware32 was `5057F2CDC25D9833FAB0BB2E7C123CA6F42A3835D7AF90C31F011330D6611817`. This comparison used the same Windows toolchain for both builds.
+A clean export of 6ef422d and a fresh local clone of the pinned VapeCord commit reproduced both existing plugin files byte for byte. SHA-256 for the standard Azahar build was `D210B4750FD8ED54AC54E7289466006E6256A35416D0A96EBC8E83F7CB10DCFE`. Hardware32 was `C6CBC6A5BDD1C4ED88FC8474F5FF36DBD225910017423E85AB310115FE93C485`. This comparison used the same Windows toolchain for both builds.
 
 ## Experimental 32-piece hardware test
 
