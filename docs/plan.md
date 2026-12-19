@@ -195,6 +195,8 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [ ] Repeat [villager walks](test.md#villagers-and-furniture) during live pickup and movement on console. Check spontaneous schedules, special events and performance at the active limit.
 - [x] Check [lawn mower and wheeled furniture](engine.md#r171016--wheeled-furniture) motor, wheel direction, side slides and turns in paired EUR WA Azahar trials. Include the [sticker tape liner](engine.md#r171719--sticker-tape-liner) and its forward-only cue.
 - [x] Check [special movement sounds](engine.md#r172022--special-movement-sounds) on 44 floor models, covering 88 pushes and pulls, grip clips, travel and pickup.
+- [x] Compare [release through pickup and simultaneous sound cues](engine.md#release-pickup-and-sound-duration) in the same 44 pairs. Record movement handle durations separately.
+- [ ] Record the 3037 push with elapsed time and check the seven other non-mower [handle differences](special-movement.csv) against audio before changing playback. The [isolated mower tests](engine.md#r173233--isolated-mower-decay) already cover shorter handles.
 - [x] Compare [26 outdoor mower recordings](engine.md#r172324--mower-motor-decay) against indoor playback through the late sound windows.
 - [x] Reproduce [28-update motor handles with recorded output](engine.md#r172527--elapsed-motor-time) under controlled delays and isolate the background at R1724 D update 1104.
 - [x] Recheck the six ambiguous indoor motor tails with [isolated controls](engine.md#r173233--isolated-mower-decay).

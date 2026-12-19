@@ -1432,7 +1432,15 @@ R1720 compared four moves from opposite sides of office cabinet 2F58 and asteroi
 - Indoor clip 28 interrupted pickup of 3030 and 3033. The following 3034 and 3035 could not display on the occupied cells. R1722 ran those four items first on separate launches. The checker requires the original interruption, checks the original town trials independently and selects the repeats for paired comparisons.
 - In all 44 successful pairs, one item left pockets at 138 and returned at 521. All 88 movement cues started at 354 or 419. The player clips, facing, actor yaw and movement phases agreed during the grab. Relative actor positions agreed within 0.0001 on each horizontal axis. An ongoing effect may occupy another handle, so compare the count of the expected cue across all three rather than the handle index.
 
-Run `python tools/compare_special_moves.py local` against the original private captures. This check covers one direction of approach and one push and pull per model. It does not measure speaker output, sound tails or interaction while customized.
+Run `python tools/compare_special_moves.py local --report local/special-movement.csv` against the original private captures. This check covers one direction of approach and one push and pull per model. It does not measure speaker output, sound tails or interaction while customized.
+
+### Release, pickup and sound duration
+
+Rechecking the same R1721–22 traces through sample 599 found matching inputs, player clips, facing, actor yaw and motion states across all 44 pairs. Each actor kept its identity from 300 through 527 and disappeared at 528. Relative X and Z still agreed through the last actor sample. This comparison covers visible animation state in the trace. The outdoor action ID differs from the indoor ID during grip and pickup.
+
+Five models carried other cues during the movement window. For 2B10, 3038, 3036, 303B and 3030, the other cue IDs and counts matched at each sample from 300 through 519 regardless of handle slot. On 3030, 10009D6 changed to 10009D7 at 369 and 10009D8 at 435, returning to 10009D6 one update after each change.
+
+[Movement handle durations](special-movement.csv) count consecutive samples with the expected cue across any of the three slots. Of 88 moves, 79 matched exactly and eight differed by one update. The push on 3037 lasted 19 updates indoors and 22 outdoors. This is the first candidate for a paired recording with elapsed time. A handle count alone cannot distinguish a playback difference from a difference in game update rate.
 
 ## R1723–24 · Mower motor decay
 
