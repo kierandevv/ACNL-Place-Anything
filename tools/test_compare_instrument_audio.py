@@ -14,11 +14,19 @@ class InstrumentAudio(unittest.TestCase):
         item = 0x2ed6
         rows = [[item, i, 0x7ffe, 1, 0, 0, 1, int(i in (300, 304)), 0, 0,
                  0 if i in (301, 305) else 1, 23, 12, 2, 6, 0] for i in range(SPAN)]
-        rows[961][2] = item
-        starts = {300, 304}
+        for t in range(305, SPAN):
+            rows[t][6] = 2
+        rows[300][6] = 0
+        for t in range(960, SPAN):
+            rows[t][2] = item if t > 960 else 0x7ffe
+            rows[t][7] = 2048 if t < 965 else 0
+            rows[t][12] = 37 if 962 <= t < 988 else 12
+        starts = {300: 1, 304: 1}
+        with self.assertRaises(ValueError):
+            rapid_pair(rows, rows, item, {300: 2, 304: 1})
         self.assertEqual(rapid_pair(rows, rows, item, starts), 2)
-        for tick, field, value in ((304, 7, 0), (305, 6, 0), (305, 11, 42), (306, 12, 159),
-                                   (307, 10, 0), (307, 3, 0), (961, 2, 0x7ffe)):
+        for tick, field, value in ((304, 7, 0), (305, 6, 0), (305, 6, 1), (305, 11, 42), (306, 12, 159),
+                                   (307, 10, 0), (307, 3, 0), (961, 2, 0x7ffe), (987, 12, 12)):
             bad = rows.copy()
             bad[tick] = rows[tick].copy()
             bad[tick][field] = value

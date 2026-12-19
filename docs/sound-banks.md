@@ -61,7 +61,11 @@ With a two-update initial tap, the house continues the same reach at a gap of th
 
 Use the R1799 trace fields and setup. R1808 uses only the first pair of instruments. Begin 15 double taps at update 300, 40 updates apart. Hold the first press two polls in A/C or one in B/D. Cycle the gap between press starts through 3, 4 and 5. For each group of three use a second hold of 1, 2, 3, 4 or 21 polls. R1809 uses all twelve retest models. Begin six blocks at 300 through 800 in steps of 100. During the first 70 updates of each block, start two-poll presses every 4, 6, 8, 10, 12 or 14 updates respectively.
 
-The checker compares note starts, cues, clocks, player clips, actor states, gains, bank readiness and pickup. R1808 passed 60 paired notes and R1809 passed 684. The emulator traces do not measure overlapping speaker output or require identical chord choices.
+The checker compares note starts, cues, clocks, player clips, actor states, gains, bank readiness and pickup. R1808 passed 60 paired notes and R1809 passed 684. R1810 repeated R1809 with the remaining 23 models in CSV order and 2AB7 as the last control. All 1,368 paired presses passed. The combined R1809 and R1810 tests cover 25 single-cell, eight two-cell and two four-cell instruments. Across all three runs the checker now requires identical A hold durations, live actor phase 2 and an empty display slot in pockets until pickup. Press Y at 960 for five polls. The item returned at 961, clip 37 ran from 962 through 987 and idle clip 12 returned at 988 in every trial.
+
+R1811 repeated the six blocks with one-poll presses every 2 through 7 updates on 2BEE, 2CF0, 2EE6 and 2ED6. All 452 paired attacks matched. At the fastest setting each instrument produced 35 attacks during one continuous 71-update hand pose. The checker requires a different live voice handle on every attack in all four runs. In R1811 each scene had 428 attacks with the previous handle still present one update earlier.
+
+The emulator traces do not measure overlapping speaker output or require identical chord choices.
 
 ## Washer and clock allocation history
 

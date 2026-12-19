@@ -85,41 +85,55 @@ def inspect(root, run, items, times):
     return scores
 
 
-def rapid_pair(room, town, item, starts):
+def rapid_pair(room, town, item, presses):
+    held = {t for start, length in presses.items() for t in range(start, start+length)}
     if len(room) != SPAN or len(town) != SPAN:
         raise ValueError('Missing rapid instrument trial')
-    if room[961][2] != item or town[961][2] != item:
-        raise ValueError('Rapid trial pickup failed')
+    for tick in range(960, SPAN):
+        expected = (0x7ffe if tick == 960 else item, 2048 if tick < 965 else 0,
+                    37 if 962 <= tick < 988 else 12)
+        for row in (room[tick], town[tick]):
+            if (row[2], row[7], row[12]) != expected:
+                raise ValueError(f'{item:04X} rapid trial pickup mismatch at {tick}')
     for tick in range(300, 960):
         a, b = room[tick], town[tick]
         if (a[0] != item or a[2] != 0x7ffe or
-                (a[7] == 1 and room[tick-1][7] == 0) != (tick in starts) or a[13] == 999 or
+                a[7] != (tick in held) or a[13] != 2 or
                 any(a[k] != b[k] for k in (0, 1, 2, 5, 7, 10, 12, 13, 15))):
             raise ValueError(f'{item:04X} rapid input, state or clip mismatch at {tick}')
         if item in BANKS and not b[3] & (1 << BANKS[item]):
             raise ValueError('Rapid trial bank missing')
-        if tick-1 in starts:
+        if tick-1 in presses:
             if a[10] or not a[6] or not b[6] or not a[11] or a[11] != b[11]:
                 raise ValueError(f'{item:04X} missing or wrong note at {tick}')
+            if a[6] == room[tick-1][6] or b[6] == town[tick-1][6]:
+                raise ValueError(f'{item:04X} stale instrument voice at {tick}')
         elif tick > 300 and not a[10]:
             raise ValueError('Unexpected extra note')
-    return len(starts)
+    return len(presses)
 
 
-def rapid(root):
-    for run in (1808, 1809):
+def rapid(root, catalog):
+    extra = [item for item in catalog if item not in RETEST]+[0x2ab7]
+    if len(extra) != 24 or len(catalog) != 35 or len(set(catalog)) != 35:
+        raise ValueError('Instrument list changed')
+    single_poll = (0x2bee, 0x2cf0, 0x2ee6, 0x2ed6)
+    for run, order in ((1808, RETEST[:2]), (1809, RETEST), (1810, extra), (1811, single_poll)):
         total = 0
         for col, pair in enumerate(('AC', 'BD')):
-            items = RETEST[col::2] if run == 1809 else [RETEST[col]]
+            items = order[col::2]
             logs = [read(root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin', len(items)*SPAN)
                     for lab in pair]
-            if run == 1809:
-                starts = {300+100*k+d for k in range(6) for d in range(0, 70, 4+2*k)}
+            if run == 1811:
+                presses = {300+100*k+d: 1 for k in range(6) for d in range(0, 70, 2+k)}
+            elif run >= 1809:
+                presses = {300+100*k+d: 2 for k in range(6) for d in range(0, 70, 4+2*k)}
             else:
-                starts = {300+40*k+d for k in range(15) for d in (0, 3+k%3)}
+                presses = {300+40*k: 2-col for k in range(15)}
+                presses.update({303+40*k+k%3: (1, 2, 3, 4, 21)[k//3] for k in range(15)})
             for j, item in enumerate(items):
                 room, town = [log[j*SPAN:(j+1)*SPAN] for log in logs]
-                total += rapid_pair(room, town, item, starts)
+                total += rapid_pair(room, town, item, presses)
         print(f'R{run} {total} paired rapid notes')
 
 
@@ -168,11 +182,9 @@ def returns(root):
 
 def main(root):
     returns(root)
-    rapid(root)
     with (ROOT/'docs/instruments.csv').open() as source:
         items = [int(row['item'], 16) for row in csv.DictReader(source)]
-    if len(set(items)) != 35 or len(items) != 35:
-        raise ValueError('Instrument list changed')
+    rapid(root, items)
     before = inspect(root, 1791, items+[items[0]], [(62.61, 28.8)]*2)
     after = inspect(root, 1794, RETEST, [(62.60, 28.94), (62.73, 28.63)])
     final = inspect(root, 1799, RETEST, [(62.61, 28.8)]*2)

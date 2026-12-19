@@ -407,7 +407,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare stereo coexistence, eight approach directions, walking gain and music box capacity in the 32-piece trial.
 - [x] Identify recorded notes for 35 floor instruments, [restore seven missing banks](sound-banks.md#seven-silent-instruments) and check memory through 36 house returns.
 - [x] Fix [late instrument requests](sound-banks.md#leaving-while-a-bank-loads) and repeat 24 delayed room exits at 16 and 32 active pieces on EUR WA Azahar.
-- [x] Match [rapid floor instrument taps](sound-banks.md#rapid-floor-instrument-taps) in 744 paired notes on EUR WA Azahar.
+- [x] Match [rapid floor instrument taps](sound-banks.md#rapid-floor-instrument-taps) across all 35 models in 2,564 paired notes on EUR WA Azahar, including controls and double taps. Verify pickup clip timing.
 - [ ] Repeat the seven instruments on physical speakers and compare loudness, overlapping notes and additional pitches.
 - [ ] Check further resident and loan states for payments. Neither tested furniture menu offered a payment choice with 98,000 Bells of debt.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
