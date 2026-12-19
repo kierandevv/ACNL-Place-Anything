@@ -188,3 +188,18 @@ R1352 shortened the position hold on both paths. That moved Stop gain one update
 The pickup path now sets the reference position on the attached source and marks a zero update counter dirty. The normal sound update calculates its own distance, volume and pan. This follows [SoundObj::UpdateChanged](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/src/Sound/dSoundObj.cpp#L47-L55). The runtime and executable checks cover the position stores and counter update. This adds no mixer hook or new sound instance. The selector's Stop path retains its original timing.
 
 The [26-model checks](selector.md#tapping-a-stopped-song) compare the pickup window including release. The house X 304 control still reaches zero gain and releases the cue earlier. The outdoor reference is fixed because there is no equivalent room origin in town. A handle timing comparison cannot isolate that low-level sound in the full village recording.
+
+### Isolated phonograph release
+
+R1728 compared ten stops and pickup per town run. The normal outdoor background prevented clean subtraction. R1729 kept only cue `0x01000867` audible in four private EUR WA Azahar captures. The test filter returned zero for other cues at the [external volume read](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/lib/nw/src/nw/snd/internal/snd_BasicSound.cpp#L121-L180). It is absent from the distributed plugin.
+
+Run `python tools/compare_record_release.py local` with private traces and stereo PCM at 32,728 Hz. Each profile played three times. Stop at (160,170) triggered six updates of sequence fade starting at 530, 730 and 930. Measure from the last nonzero right sample to the last nonzero left sample.
+
+| Profile | Detached X magnitude | Left-only frames | Absolute peaks |
+| --- | ---: | --- | --- |
+| A house | 304 | 0, 0, 0 | none |
+| B town, experimental projection | 304 | 0, 0, 0 | none |
+| C house | 240 | 5575, 5557, 5557 | 34, 38, 38 |
+| D town, normal projection | 240 | 5417, 5914, 5408 | 34, 23, 38 |
+
+The cue ended three updates after fade began at 304 and seven at 240. Town reproduced both outcomes when given the corresponding projection. The shipping projection produces a faint 165–181 ms tail even where a different indoor listener would hear none. Keep the fixed reference because the town origin is unrelated to the room. These measurements cover Stop only. The attempted fourth start did not enter playback, so the later pickup cannot establish its release. Audibility against town ambience and on console speakers remains open.

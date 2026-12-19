@@ -393,7 +393,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match switching between two playing or paused boxes. Test pickup during opening, rapid taps and completion after resume.
 - [x] Compare room changes and streaming during active and paused playback.
 - [x] Compare stereo coexistence, eight approach directions, walking gain and music box capacity in the 32-piece trial.
-- [ ] Check the remaining four-update record tail away from the reference position. Check the remaining instrument output and physical hardware audio.
+- [ ] Check the remaining instrument output and physical hardware audio.
 - [ ] Check further resident and loan states for payments. Neither tested furniture menu offered a payment choice with 98,000 Bells of debt.
 - [x] Launch Desert Island Escape and Puzzle League from the house and town. End each game, return to town, decline a second launch and pick up the console.
 - [x] Open and cancel all eight handheld models outdoors. Verify the player returns to idle.
@@ -423,7 +423,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [stopped-row taps, Play, Stop and pickup](selector.md#tapping-a-stopped-song) on 26 players, including 44 timing checks on the phonograph.
 - [x] Compare [Shuffle eligibility and manual selection](selector.md#shuffle-with-a-small-library) across eight library sizes.
 - [x] Check [full-scale samples during repeated starts](stereo-mix.md#repeated-stops-and-full-scale-samples) and compare a sustained lower theme level with ordinary fades.
-- [ ] Isolate the [position-dependent record loop release](selector.md#which-player-owns-the-song) in the outdoor mix.
+- [x] Measure the [position-dependent record release on Stop](stereo-mix.md#isolated-phonograph-release) at two projections with isolated audio.
+- [ ] Isolate pickup and song changes and check masking in the full outdoor mix.
 - [x] Compare [active and silent player pickup during shuffle](selector.md#shuffle-pickup-and-a-second-player), saving, cold boot and repeat streaming in two 32-piece towns.
 - [x] Verify [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for short taps, long holds, drag cancellation and re-entry.
 - [x] Compare [D-pad release, Shuffle, scrolling and drag selection](selector.md#scrolling-and-shuffle) on two players. Include libraries of 5, 8, 18, 32 and 91 songs and all arrow holds from 1 to 32 updates.
