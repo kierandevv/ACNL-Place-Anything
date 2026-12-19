@@ -533,7 +533,27 @@ See the [per-town control and recovery metrics](routing-recovery.csv). All 20,16
 
 R2635 cold-started all eight R2634 saves. All 24 stops matched but B lost 20,480 bytes of stage opening at update 1216 with no request recorded. Its opening fell from 142,496 to 122,016 bytes. This failed the sustained 128 KiB margin check while staying above the 96 KiB admission minimum. R2637 repeated B from the same saved files and retained 142,496 bytes. Keep the original margin failure separate from the successful repeat.
 
-In R2636 A, record 43 entered the visitor queue and was missing at five west stops. In B the stage opening fell from 146,592 to 126,112 bytes at 1455. The decision was a registry refusal. Neither profile produced a model refusal. The [slot checker](../tools/check_slot_wait.py) reports them separately. The source of the intermittent 20,480-byte reduction remains unknown. R2638 repeated the straight walk and matched all 80 stops, with no model refusals or gaps through two tiles.
+In R2636 A, record 43 entered the visitor queue and was missing at five west stops. In B the stage opening fell from 146,592 to 126,112 bytes at 1455. The decision was a registry refusal. Neither profile produced a model refusal. The [slot checker](../tools/check_slot_wait.py) reports them separately. These traces did not record the allocator. See the [programme change reproduction](#tv-programme-changes-in-a-tight-stage). R2638 repeated the straight walk and matched all 80 stops, with no model refusals or gaps through two tiles.
+
+### TV programme changes in a tight stage
+
+R2642–46 used eight private European Welcome amiibo 1.5 Azahar towns, 48 placements, the optional Hardware32 pool, 318 building overrides and a 176 KiB pressure allocation. R2642 staggered the emulated start from 06:27 by 30 seconds per town. R2643–46 targeted 06:27:30. These are clock settings, not measured in-game transition times. Run `python tools/check_tv_stage.py local` with the private traces. The diagnostic reader sampled the locked stage free list and newest allocations on opening changes and three updates later. None of that instrumentation ships.
+
+In B at updates 1936 and 2006 in the two controls, the aligned opening fell from 146,592 to 126,112 bytes. The newest native heap was `NextTV` (name pointer 0x343600, size 20,480). The programme selector at 0x343390 in the European WA executable loads the stage parent and requests that size. A new block plus its 16-byte header occupied the start of the largest opening. Another block of the same size became free elsewhere. The number of allocations stayed at 172. This is fragmentation during a programme change. No furniture requested space on either update. The older R2389 and R2635–36 logs cannot independently prove ownership.
+
+| Run | Secondary model pool | B after change, bytes | Model refusals | Matched stops |
+|---|---|---:|---:|---:|
+| 2642 | 216 KiB | 126,112 | 0 | 80/80 |
+| 2643 | 216 KiB | 126,112 | 0 | 75/80 |
+| 2644 | 204 KiB everywhere | 138,400 | 119 | 80/80 |
+| 2645 | 208 KiB everywhere | 134,304 | 28 | 75/80 |
+| 2646 | 204 KiB for saved powered TVs in tight stages | 138,400 | 0 | 80/80 |
+
+A had a visitor queued at its five missed stops in R2643. D missed five stops in R2645. A repeated refusal can concern the same model. Comparing only stops would hide the R2644 regressions in D, U and Y.
+
+When the existing policy selects 216 KiB and the opening is below 372 KiB, check saved power at allocation time. Use 204 KiB if any saved piece has power 2 and native family 41. B and C met the condition. V and Y had TVs saved off. No per-frame scan, changes to TV playback, or resizing of a live pool. R2646 matched R2642 on movement, occupancy, matrices, requests and readiness across 33,600 updates. Missing matrices within three tiles still occur on the walk.
+
+R2647 cold-started the R2634 saves with 180 KiB of pressure. B went from 154,784 to 134,304 bytes at update 1086. All 24 stops matched and each town showed all 47 remaining records over the crossings. Inventory, layout and device checks passed with no model refusals or missing matrices within two tiles after update 70 through the third crossing. These results do not guarantee 128 KiB for every opening. Test lower margins, TV activation after creation, heavier mixtures with powered TVs, occupied seats and physical hardware separately.
 
 ### Earlier fallback measurements
 
@@ -570,7 +590,7 @@ The three initial pairs used 4,800 samples per boot. R2387–89 used 5,400. Ever
 
 ### Walking after Save and Continue
 
-R2389 B and C lost 20,480 bytes of aligned stage space at updates 507 and 133 respectively. Neither sample recorded a furniture admission. The opening fell from 416,928 to 396,448 bytes. The original allocator responsible remains unidentified. A separate failure appeared in R2376 after Continue even with the secondary heap active. Both heaps could fall below 96,000 aligned bytes. R2394 V reproduced this with 94,636 bytes in the primary and 89,008 in the secondary at update 129.
+R2389 B and C lost 20,480 bytes of aligned stage space at updates 507 and 133 respectively. Neither sample recorded a furniture admission. The opening fell from 416,928 to 396,448 bytes. Those traces lack allocator names. The later TV reproduction explains a matching drop in B but does not identify the original requests. A separate failure appeared in R2376 after Continue even with the secondary heap active. Both heaps could fall below 96,000 aligned bytes. R2394 V reproduced this with 94,636 bytes in the primary and 89,008 in the secondary at update 129.
 
 Run `python tools/check_continue_walk.py local` for the [per-copy measurements](continue-walk.csv). Use the same EUR WA corridor, 48 saved records and 32 active slots. Reserve a 148 KiB temporary stage child to reproduce the smaller opening, or 128 KiB for the previous case. Three 420-update crossings precede the switch, pickup and Save and Continue sequence from R2376. Repeat three crossings after returning to the village. Verify the 47 remaining records, inventory, journal, links and power. After east-side pickup an additional distant record may fill the free slot. Require every other expected record and 32 ready actors there. West-side pickup reduces the west count to 21.
 

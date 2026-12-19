@@ -4059,7 +4059,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     using namespace outdoor;
     if (!poolMethod || !arena.structureParent) return true;
     // Select only on creation. Stage space drops after the allocation.
-    const auto bytes=routing.extra ? routing.bytes :
+    auto bytes=routing.extra ? routing.bytes :
         extraBudget(actorLimit,modelPoolBytes.load(),stage);
     if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[]{
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
@@ -4075,6 +4075,14 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         // Reject an inconsistent allocator table before taking any stage space.
         if (!routing.valid(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),
                            bits,bank)) return false;
+        bytes=reserveTV(bytes,stage,[]{
+            for (const auto& piece : layout.pieces) {
+                if (!piece.item || piece.power!=2) continue;
+                const auto param=parameters(&piece.item);
+                if (param && param[17]==41) return true;
+            }
+            return false;
+        });
         u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
         const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
         if (!create(u32(temp),bytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])

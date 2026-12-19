@@ -230,7 +230,8 @@ def cold(root, n, lab, directional=False, save=2605, restart=None):
             raise ValueError('Emulator memory error')
     metrics = measure(play, n, saved, directional)
     stops, pool, stage, refusals, evictions, minimum, *gaps = metrics
-    if stops != 3 or pool != 216 or refusals or evictions or any(gaps[:3]):
+    expected_pool = 204 if restart == 2647 and lab in 'BC' else 216
+    if stops != 3 or pool != expected_pool or refusals or evictions or any(gaps[:3]):
         raise ValueError(f'Cold fallback regression {lab} {metrics}')
     return [restart, lab, 1]+metrics
 

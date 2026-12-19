@@ -55,6 +55,14 @@ int main() {
     constexpr auto fallback=fallbackBytes+secondaryReserve+poolAllowance;
     constexpr auto small=smallFallbackBytes+secondaryReserve+poolAllowance;
     constexpr auto tight=tightFallbackBytes+secondaryReserve+poolAllowance;
+    unsigned scans=0;
+    auto powered=[&](){ ++scans; return true; };
+    assert(reserveTV(smallFallbackBytes,small,powered)==smallFallbackBytes);
+    assert(reserveTV(tightFallbackBytes,tight+nextTVBytes,powered)==tightFallbackBytes);
+    assert(!scans);
+    assert(reserveTV(tightFallbackBytes,367776,[]{return false;})==tightFallbackBytes);
+    assert(reserveTV(tightFallbackBytes,367776,powered)==tvFallbackBytes);
+    assert(reserveTV(tightFallbackBytes,363680,powered)==tvFallbackBytes && scans==2);
     assert(!extraBudget(32,maxModels,tight-1));
     assert(!extraBudget(32,maxModels-8192,tight));
     assert(extraBudget(32,maxModels,tight)==tightFallbackBytes);
