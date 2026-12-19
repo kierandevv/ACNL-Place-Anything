@@ -47,6 +47,20 @@ Use the R2020 snapshots for four private EUR Welcome amiibo 1.5 profiles. Select
 
 Run `python tools/compare_resident_switch.py local` with the private snapshots and captures. Each trace contains 8,000 rows of 16 little-endian words. Record visit, overall sample, room, visit age, gameplay sample, input, live resident key, layout key, generation, pocket 12, saved record count, actors with 30 matrix updates, corresponding seat and panel counts, player action and active slot mask. Check room 94 for title and 96 for the quit transition. The R2027 four-byte fault marker contains the affected resident key. The native counter advances five times per run for three openings and two saves. These cases exercise offline selection in a synthetic two-resident town.
 
+### Reopening the same resident after a write failure
+
+The mod used to return early whenever the requested resident already owned the layout in memory. That is appropriate for ordinary room transitions, which must retain unsaved changes. After Save and Quit the native commit can succeed while the layout write fails. Selecting the same resident again then skipped recovery. The furniture looked right in memory even as the regular file stayed one generation behind. Startup changed the player's checksum, so a later cold boot could lose the opportunity to apply the pending layout.
+
+The game-start hook now marks the next outdoor load as a new session. It consumes the original resident checksums even when the resident key is unchanged. A newer matching recovery file goes through the normal generation, dresser and slot checks. When neither write succeeded, a dirty layout can remain in memory for another save if the original player checksums match the last commit and no newer matching recovery copy is available. This fallback cannot survive process exit. There is no new save format or per-frame file access.
+
+Use the same four R2020 starting saves and the resident switch checker. R2028–30 have 5,000 samples per run. On the first title return choose player two again at menu age 360 with Down, followed by A at 421. Stop after the second visit. Verify the title generation, original slot, pending payload, both inventories and final slot independently.
+
+- R2028 replicated the old failure in all four profiles. The second visit showed one seat and one collected item but still reported generation 1. Only the pending file had generation 2. Its original checksum pair no longer matched the rewritten player record.
+- R2029 repeated the same injected publication failure with the fix. On all four reloads the regular generation 2 file matched the pending payload. The recovery retained generation 1 and preserved the other resident's files.
+- R2030 uses ordinary writes. R2031 repeats R2027 with the intervening mayor save. R2032 uses U, V, Y and Z with the R2020 seeds in order. Fail both the pending and regular writes once. Reopen player two, save normally and reopen player two a third time. Confirm both fault markers independently.
+
+All 12 R2030–32 profiles reached generation 2 with only the centre seat transferred. The four R2032 profiles kept generation 1 in memory during the second visit, then wrote generation 2 on the successful retry. These failures are simulated inside the diagnostic plugin. They do not test physical media loss.
+
 ## Write and load order
 
 - After the game serializes the player and before its commit request starts, a dirty outdoor layout is encoded at the next generation. The plugin writes and verifies a 1,828-byte pending file. Its first 1,816 bytes are the ordinary version 5 format. The trailer holds both stored player CRC32Cs and a 32-bit FNV-1a checksum of all preceding bytes. No fields are added to the native save. The existing I/O buffer is reused.

@@ -45,6 +45,21 @@ class ResidentSwitchTests(unittest.TestCase):
         next(r for r in rows if r[0] == 1 and r[2] == 94)[8] = 1
         gameplay(rows, 20, 10, 0x29ef, 2027)
 
+    def test_direct_reload_requires_published_generation(self):
+        rows = [list(r) for r in history() if r[0] != 1]
+        for r in rows:
+            if r[0] == 2:
+                r[0] = 1
+                if r[2] == 94:
+                    r[7:9] = 10, 1
+        gameplay(list(map(tuple, rows)), 20, 10, 0x29ef, 2029)
+        for r in rows:
+            if r[0] == 1 and r[6]:
+                r[8] = 1
+        with self.assertRaises(ValueError):
+            gameplay(list(map(tuple, rows)), 20, 10, 0x29ef, 2029)
+        gameplay(list(map(tuple, rows)), 20, 10, 0x29ef, 2028)
+
     def test_rejects_stale_state(self):
         for cycle, sample, field, value in (
             (0, 350, 5, 0), (0, 650, 5, 0), (1, 0, 15, 1), (1, 401, 12, 1),

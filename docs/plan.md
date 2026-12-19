@@ -301,6 +301,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Isolate the [R2004 west approach difference](navigation.md#west-approach-and-a-blocked-placement) without the seats. Compare 14 relocated visits and recover a blocked placement by picking up a flower.
 - [x] [Test a second resident](recovery.md#switching-residents) on a synthetic two-resident town. Compare eight seat visits, save two seats and verify per-resident isolation and pending recovery across 16 restarts.
 - [x] Verify [same-session resident switches](recovery.md#switching-without-restarting-azahar) in four repeated mayor controls, four ordinary round trips and four interrupted writes followed by a mayor save and recovery.
+- [x] Fix [missed recovery on immediate resident reload](recovery.md#reopening-the-same-resident-after-a-write-failure). Verify direct recovery, normal publication, an intervening mayor save and a second save after two simulated write failures.
 - [ ] Check scripted movement during stand-up and repeat on naturally created residents and physical hardware.
 - [x] Reject structure-marked ground and reserve player-house approaches. Compare live NPC tile results with the native check.
 - [x] Test recovery with a copied placement over a doorway and a simulated temporary obstruction on a nine-cell piece. Verify the other actors load and inventory stays backed. Reuse the same lamp pocket after two refusals.

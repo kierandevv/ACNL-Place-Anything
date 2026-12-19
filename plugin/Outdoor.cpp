@@ -1530,7 +1530,9 @@ struct StartStamp {
     u32 key;
     outdoor::SaveStamp stamp;
 } startStamps[4]{};
+bool startingGame=false;
 u32 startGarden() {
+    startingGame=true;
     const auto garden=reinterpret_cast<u32(*)()>(0x2FAE78)();
     for (unsigned i=0;i<4;++i) {
         const auto base=garden+0x20+i*0xA480;
@@ -1561,16 +1563,29 @@ bool publishLayout(unsigned generation) {
            readLayout(path,layout.key,scratchLayout) && samePayload(generation);
 }
 void openLayout(u32 key) {
-    if (layout.key==key) return;
-    layout={key,0,{}};
-    dirty=layoutError=false;
+    // Room transitions keep unsaved edits. A title-screen Continue runs
+    // startGarden again, even when the same resident was selected.
+    const bool cached=layout.key==key;
+    if (cached && !startingGame) return;
+    startingGame=false;
     const auto inventory=storage();
-    loadedStamp=playerStamp(inventory);
-    auto original=loadedStamp;
+    const auto current=playerStamp(inventory);
+    auto original=current;
     for (auto& entry:startStamps) {
         if (entry.key==key) original=entry.stamp;
         entry={};
     }
+    // If both writes failed, keep the in-memory retry for that exact
+    // committed save. Otherwise use the normal slot and journal checks.
+    if (cached && dirty && original.usable() && original==loadedStamp &&
+        (!readPending(pendingPath(key),key,original) ||
+         scratchLayout.generation<=layout.generation)) {
+        loadedStamp=current;
+        return;
+    }
+    layout={key,0,{}};
+    dirty=layoutError=false;
+    loadedStamp=current;
     for (unsigned slot=0;slot<2;++slot) {
         const auto path=layoutPath(key,slot);
         if (File::Exists(path)==0) continue;
