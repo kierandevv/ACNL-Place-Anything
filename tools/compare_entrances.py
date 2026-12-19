@@ -1,4 +1,4 @@
-"""Check the isolated R1691–1700 doorway trials against recorded inputs."""
+"""Check the isolated R1691–1705 doorway trials against recorded inputs."""
 import argparse
 from pathlib import Path
 
@@ -55,7 +55,34 @@ def check_variants(root):
         round_trip(lab, rows, 38, sample=182, extra=0 if lab in 'YZ' else 32)
 
 
+def check_tents(root):
+    visits = 0
+    for run in (1701, 1705):
+        types = set()
+        for lab in 'ABCDUVYZ':
+            path = root / f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
+            rows = read(path, 1000)
+            building = rows[0][0]
+            if building == 0xFC:
+                continue
+            if building not in (0x5E, 0x60):
+                raise ValueError(f'Unknown event in {lab}')
+            for r in rows[26:28]:
+                protected = run == 1705
+                if bool(r[8] & 4) == protected or bool(r[9] & 4) != protected:
+                    raise ValueError(f'Unexpected tent protection in {run}{lab}')
+            if rows[28][9] & 4 or not rows[28][8] & 4:
+                raise ValueError('Lost usable tile south of tent')
+            round_trip(lab, rows, 54 if building == 0x5E else 53, sample=182)
+            types.add(building)
+            visits += 1
+        if types != {0x5E, 0x60}:
+            raise ValueError(f'Incomplete event coverage in {run}')
+    return visits
+
+
 def compare(root):
+    tents = check_tents(root)
     check_variants(root)
     blocked = placed = 0
     public = (0x50, 0x54, 0x58)
@@ -100,7 +127,7 @@ def compare(root):
                 raise ValueError(f'Room round trip failed in {lab}')
     if (blocked, placed) != (45, 23):
         raise ValueError(f'Unexpected counts {blocked}, {placed}')
-    print(f'{blocked} aligned refusals, {placed} placements with pickup, 24 room returns')
+    print(f'{blocked} aligned refusals, {placed} placements with pickup, 24 permanent building returns, {tents} tent returns')
 
 
 if __name__ == '__main__':

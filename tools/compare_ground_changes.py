@@ -118,6 +118,32 @@ def live(rows, i, run):
         raise ValueError('Broken tabletop links')
 
 
+def doorway(rows, i, run):
+    mask = MASKS[i]
+    start = 730 if i%2 else (100 if run != 1704 else 1)
+    building = 0x51 if run != 1704 else (0x5e if i < 2 else 0x60)
+    for t, r in enumerate(rows):
+        if r[5] != (building if start <= t < 1250 else 0xfc):
+            raise ValueError('Missing structure change')
+        if r[2] != EMPTY or r[7] != EMPTY or r[15]:
+            raise ValueError('Pocket, ground or input changed')
+    if run == 1702:
+        expect(rows, 660, 1700, mask)
+        return
+    if i%2:
+        expect(rows, 660, start+1, mask)
+    hidden = mask & ~(0x60 if i == 0 else 0x40 if i == 1 else 0x10c)
+    expect(rows, max(start+64, 660), 1250, hidden)
+    if i >= 2 and any(any(r[9:12]) for r in rows[810:1250]):
+        raise ValueError('Live table or children on doorway')
+    for first, last in ((1400, 1700), (2300, 2400)):
+        expect(rows, first, last, mask)
+        if i >= 2 and any(not r[9] or r[10:12] != (2, 2) for r in rows[first:last]):
+            raise ValueError('Failed to relink tabletop group')
+    if any(r[6] for r in rows[1920:2000]):
+        raise ValueError('Missing distance unload')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='U V Y Z')
@@ -129,6 +155,8 @@ def main():
         multiple(read(folder/'Pa1682.bin', 2400), i)
         for run in range(1683, 1687):
             live(read(folder/f'Pa{run}.bin', 2400), i, run)
+        for run in range(1702, 1705):
+            doorway(read(folder/f'Pa{run}.bin', 2400), i, run)
         print(folder, f'{delay} updates' if delay else 'temporary gap refused')
 
 

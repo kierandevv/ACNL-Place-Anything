@@ -268,7 +268,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Protect [observed entrances](engine.md#r169193--protected-entrances) and verify Re-Tail, town hall, station and home round trips.
 - [x] Measure [villager, station, police, café and town hall returns](engine.md#r169598--villagers-and-public-buildings) and verify protected police and café entrances.
 - [x] Retest the third row at all three renovated halls and confirm it stays usable at the classic hall (R1700).
-- [ ] Validate new construction and temporary entrances on other layouts.
+- [x] Verify [Katrina and Redd](engine.md#r1701-and-r1705--visiting-merchants) on the current plaza. Recheck [entrance changes](ground-restore.md#changing-entrances) under single pieces and linked tabletops.
+- [ ] Validate new construction, campsite and temporary entrances on other layouts.
 - [x] Check [moving villagers during throws and northward pushes](navigation.md#throw-and-push) and verify passage after moving the player clear.
 - [x] R17 persistence on EUR WA Azahar. Check the full item in each reserved slot, restore after a house visit and cold boot and write the layout after both save options. Confirm a pickup removes its record.
 - [x] Verify [all 26 large models after pushing and turning](wide.md#large-furniture-across-cold-restarts), including cold restarts, a player occupying the footprint, full pockets, a successful retry and a second cold boot. Verify open and closed 303A separately.

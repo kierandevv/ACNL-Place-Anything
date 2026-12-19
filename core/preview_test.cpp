@@ -71,17 +71,26 @@ int main(int argc,char** argv) {
             assert(clearOfPlayer(p,{x+sx*9.f,z+sz*12.f}));
         }
     }
-    Structure buildings[56]{};
+    Structure buildings[townStructures]{};
+    static_assert(sizeof(buildings)==0xE8,"SvStrc town and event entries");
     for (auto& b:buildings) b={0xFC,65,65};
     assert(!houseAccess(buildings,56,65,65));
     for (unsigned id=0;id<256;++id) {
         buildings[55]={uint16_t(0x100|id),65,65};
-        const bool entrance=id<4 || (id>=8 && id<=17) || (id>=76 && id<=78) || (id>=80 && id<=88);
+        const bool entrance=id<4 || (id>=8 && id<=17) || (id>=76 && id<=78) ||
+            (id>=80 && id<=88) || id==94 || id==96;
         for (int z=63;z<=69;++z) for (int x=62;x<=68;++x)
             assert(houseAccess(buildings,56,x,z)==(entrance && x==65 && z>=65 &&
                 z<=((id>=81 && id<=83) ? 68 : 67)));
     }
     buildings[55]={0x58,65,65};
+    for (unsigned i=56;i<townStructures;++i) {
+        buildings[i]={uint16_t(i==56 ? 0x5E : 0x60),91,43};
+        assert(houseAccess(buildings,townStructures,91,45));
+        assert(!houseAccess(buildings,townStructures,91,46));
+        buildings[i]={0xFC,91,43};
+        assert(!houseAccess(buildings,townStructures,91,45));
+    }
     auto freeTile=[](void* data,uint16_t x,uint16_t z) {
         return !houseAccess(static_cast<const Structure*>(data),56,x,z);
     };

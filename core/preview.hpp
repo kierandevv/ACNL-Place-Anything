@@ -11,6 +11,7 @@ struct Structure {
     uint8_t x,z;
 };
 static_assert(sizeof(Structure)==4,"Unexpected structure entry size");
+constexpr unsigned townStructures=56+2; // Regular buildings followed by event slots.
 // Preserve the front corridor from the anchor to the exit position.
 // Homes, police stations, cafe, town hall, station and Re-Tail use the centre.
 // Do not reserve a corridor for mailboxes or unrelated public works.
@@ -21,7 +22,8 @@ inline bool houseAccess(const Structure* entries,unsigned count,int x,int z) {
         const unsigned id=b.id&255;
         // Renovated town halls exit one tile farther south than classic.
         if (z==b.z+3 && (id<0x51 || id>0x53)) continue;
-        if (id<4 || (id>=8 && id<=0x11) || (id>=0x4C && id<=0x58 && id!=0x4F)) return true;
+        if (id<4 || (id>=8 && id<=0x11) || (id>=0x4C && id<=0x58 && id!=0x4F) ||
+            id==0x5E || id==0x60) return true;
     }
     return false;
 }

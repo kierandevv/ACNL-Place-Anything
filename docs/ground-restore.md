@@ -85,3 +85,13 @@ R1683–R1686 used the same four isolated profiles and coordinates as the hidden
 - R1685 and R1686 removed the fruit after just five updates in U and Y. No furniture disappeared. In V and Z insert the fruit at 1129. The immediate Y took neither item. The cushion cleared at 1160 and the table at 1169. In R1686 approach again at 1220 and press Y at 1260. Both profiles collected the fruit at 1268. The table and both children were back at 1393, with both links still correct after another distance return.
 
 The same checker reads R1683–R1686. Word 2 is the available pocket, 9 the actor for record 2, 10 the count of its live children and 11 the number linked to its native slot. These were in-memory field changes. This test does not cover construction, multiplayer or permanent map edits.
+
+## Changing entrances
+
+R1702–04 used the four R1683 profiles. Instead of fruit, insert a structure entry in memory so that its last protected tile falls on (43,29) for U/V or (41,30) for Y/Z. Clear the entry at sample 1250, move away at 1700 and return at 2000. Confirm both pocket and ground stay empty throughout. No native building model or permanent public works edit is involved.
+
+- R1702 used slot 55 and renovated town hall 51. Both single pieces and the table with two children remained visible in the protected area.
+- R1703 repeated the change at 100 or 730. The existing live scan now checks entrance access on the same single floor cell per eligible update. It still needs eight consecutive blocked observations before releasing a group. The delayed V and Z groups went away at 740 and 738. All four profiles were restored by 1382.
+- R1704 used Katrina in slot 56 for U/V and Redd in slot 57 for Y/Z. Insert at 1 before the approach or 730 after loading. Profile U had two affected floor records and recovered both by 1382. V and Z hid their affected groups at 760 and 758. Both tables had their two children linked again at 1299 and after the distance return.
+
+The existing dormant retry checks the entrance and item together. This adds no timer, actor slot or persistent allocation. Each sampled cell can now read 58 structure entries. Frame cost on a physical console remains unmeasured. The test covers doorway changes, not all terrain edits made by native construction. Run `python tools/compare_ground_changes.py U V Y Z` with the private trace directories.
