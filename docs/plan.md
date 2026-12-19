@@ -608,7 +608,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.
 - [x] Verify [Save and Continue at both pool sizes](streaming.md#direction-changes-in-crowded-views) after the crossing change. R2458 and R2459 matched 96 of 96 stops combined.
 - [ ] Identify the 20,480-byte stage reduction on R2389 B/C and the first westbound slowdown on R2400 V. Repeat the constrained route on physical hardware.
-- [ ] Repeat the full-registry candidate with turns, occupied seats and a mixed heavy route before enabling it. Verify that handoffs preserve seated player and villager behavior.
+- [x] Compare [single-pool turns](streaming.md#single-pool-turns) with full-registry and two pressure thresholds. Keep all three experimental because full stops regressed.
+- [ ] Track aligned opening growth after each removal and test recovery at rest. Repeat the full-registry candidate with occupied seats and a mixed heavy route before enabling it. Verify that handoffs preserve seated player and villager behavior.
 - [ ] Address the single-pool dip to seven live pieces during continuous swaps. Check turns and actual screen visibility of the final attachment. Recheck the two unexplained R2239 Y gaps. Measure simultaneous villager waits and CPU cost on physical hardware.
 - [x] Compare [30 tabletop appliances and two wide TVs](cold-table.md#appliance-poses-and-sound-timing-after-cold-loads) with fresh indoor traces across 80 taps, 40 pickups and 24 outdoor saves. Record one-update cue differences separately.
 - [x] Reproduce [pre-tap movement](navigation.md#sideways-movement-before-a-tabletop-tap) with and without the tables. Check the target against player position at the press.

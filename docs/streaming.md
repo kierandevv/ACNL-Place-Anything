@@ -62,6 +62,23 @@ R2447 and R2448 repeat the 240 KiB route with a diagnostic reposition to X 1344,
 
 The final policy polls the next update on ordinary tile crossings after a second heap is allocated at cap 32. A jump past an adjacent tile keeps the previous three-update delay unless an earlier poll is already due. The single-pool policy, full actor exclusions, two-tile distance margin and 12-update idle interval remain unchanged. R2453 returned to the same eight two-tile gaps as the jump control, with 68 rapid removals in each run. No removals continued at rest. These jump results use an artificial reposition and cannot establish visible pop-in during normal play.
 
+### Single-pool turns
+
+Run `python tools/check_walk_turns.py local --single` for the [per-profile results](single-turns.csv). Use the 48-piece repeated turns above with cap 32, no secondary pool flag, no temporary stage allocation and custom building files. R2504 used the current loader. R2505 used the private R2316 [idle cushion transfer](#reusing-an-idle-cushion) only with all slots occupied. R2506 and R2507 additionally allowed the same transfer after a model refusal with at least 24 and 28 active pieces respectively. Each case retained the distance and clearance checks.
+
+The table covers updates 1260–3539 on eight EUR WA Azahar copies per policy. Each of the 96 targets requires the player to reach the endpoint and the four tables and eight devices to pass the readiness, link and power checks. The 32-active count measures all slots at that same update, independently of readiness. Gaps count missing first-matrix samples at the indicated distance. Transfers change the record in an existing slot and count toward outgoing records.
+
+| Run | Device targets | Stops with 32 active | Minimum active | Updates below 16 | Transfers | Gaps at 1 / 2 / 3 tiles |
+|---|---:|---:|---:|---:|---:|---:|
+| 2504 control | 95 | 73 | 7 | 606 | 0 | 2713 / 3897 / 19408 |
+| 2505 full only | 96 | 60 | 8 | 131 | 486 | 623 / 1528 / 20408 |
+| 2506 at least 24 | 96 | 36 | 22 | 0 | 814 | 0 / 198 / 43230 |
+| 2507 at least 28 | 96 | 48 | 13 | 5 | 735 | 55 / 360 / 25898 |
+
+At update 2960 in R2504 V the player reached X 1471 with 11 live pieces and a 93,784-byte aligned opening. Tables 0 and 2 and their children were absent. R2504 D reached seven at 2291. There were no missing samples on the player tile during the measured turns. All four policies passed the inventory, layout and journal checks. The transfer probes found no position error in the mature cushion actor or sampled matrix coordinates. These checks do not establish rendered visibility or seating safety.
+
+Keep reuse experimental. R2506 eliminated adjacent gaps on the turn legs but more than doubled three-tile gaps. All candidates reduced the number of full stops. A follow-up should measure whether the largest aligned opening actually grows after each retirement and prioritize maintaining coverage when stationary. No changes to shipped allocation policy or limits.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.
