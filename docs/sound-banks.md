@@ -16,6 +16,22 @@ Use disposable EUR WA profiles A/B/U/V indoors and C/D/Y/Z outdoors respectively
 
 Run `python tools/compare_slide_audio.py local` with Pa files under `voice2460<profile>/user/sdmc/Vapecord` and `voice<run><profile>.pcm` under the same local root. Check each model's motion, input, pocket transfer, cue identity and timing, then compare both channels from the first through the last nonzero sample. Allow 50 ms of clock difference in the push-to-pull interval, peak error 50 and RMS error 2 in signed 16-bit units. This isolates the movement sound. The full outdoor mix, playback under memory pressure and physical console output still need separate tests.
 
+### Slide recovery under memory pressure
+
+R2469 Y reproduced a second way a large slide could go silent. The game lacked space at placement and at the first grip. Releasing the temporary allocation while A was held left the bank missing for the entire push and pull. All eight moves completed with valid cue handles but silent output. Z freed the same reservation before the grip and recovered.
+
+On each successful floor push or pull wind-up, request the missing bank again. Skip the queue if already ready. This leaves the existing six-update wind-up, movement checks, allocation limits and audio dispatch unchanged. It adds no per-frame retry. A busy worker or continued memory pressure can still prevent playback.
+
+R2470 repeated the four setups. All 32 moves produced 35,199 stereo frames each, with RMS error at most 0.7531 against the R2466 A indoor reference. All eight banks were verified across 16 outdoor visits. Each of 12 house returns counted eight releases, and the largest free blocks in both heaps remained stable after the first return. R2468 was exploratory. Its reservations began after the bank was already present, and Y's first push was blocked. Keep that run out of the recovery comparison.
+
+R2471 disabled the recording filter. All 32 movements were identifiable with town music and environmental sounds present. Match the first difference of each stereo channel against the same indoor reference, retaining the lower correlation. Use the first push at 74.5 ± 1 seconds as a time reference. A four-second radius also picked up the louder pull, which uses nearly the same waveform. Predict subsequent onsets from the game clock within 80 ms. Require correlation of at least 0.20 and a lead of 0.15 over a control four seconds earlier. The lowest match was 0.3395 and the highest control was 0.0397. These results establish sound identity in this mix. They cannot establish equal perceived loudness on console speakers.
+
+#### Test route
+
+Use one 3037 at a time in muted EUR WA Hardware32 Azahar profiles, with villagers moved off the route. Repeat the 600-update movement test four times, entering the house and walking out between trials. Queue all seven additional instrument banks at update 5 in C, Y and Z or 184 in D. C loads the eight banks in the structure heap, D in the stage heap. In Y and Z reserve temporary structure memory at 100, leaving about 407,000 contiguous bytes. Release at 275 in Z or 330 in Y. Press A at 320, start moving at 347 and check the cue at 354. These trials force competing loads without needing seven more furniture actors.
+
+Use `python tools/check_slide_banks.py local` with the same private recording directories. Alongside each movement trace, write Bank files at updates 0, 150, 255, 310, 325, 350, 460 and 580. Each snapshot has 16 little-endian words covering visit, update, mode, queued mask, ready mask, verified registration and checksum mask, stage and structure ownership masks, cumulative release count, refused mask, largest free blocks, temporary allocation addresses, current job and archive pointer. Bit 7 is the slide bank. Bits 0–6 represent the instruments. See [results by visit](slide-banks.csv).
+
 ## Seven silent instruments
 
 The voice handle and note clock could both be correct when the player heard nothing. The village loaded the shared sequence but lacked seven instrument banks in house group 5. The compact wave archive ended at 61. These instruments need waves 64–77. The toy piano (2ED6) was one of them.

@@ -197,7 +197,8 @@ The first player report on 3DS was positive overall. Later logs identified a New
 - [x] Check [special movement sounds](engine.md#r172022--special-movement-sounds) on 44 floor models, covering 88 pushes and pulls, grip clips, travel and pickup.
 - [x] Compare [release through pickup and simultaneous sound cues](engine.md#release-pickup-and-sound-duration) in the same 44 pairs. Record movement handle durations separately.
 - [x] Record the 3037 push with elapsed time and check the seven other non-mower [handle differences](special-movement.csv). Restore the [missing large slide bank](sound-banks.md#large-furniture-slides) and compare isolated audio on all 13 affected models and a cabinet control.
-- [ ] Test large slide audio with competing instrument loads, repeated house returns and constrained memory. Listen in the full mix on hardware.
+- [x] Test [large slides under memory pressure](sound-banks.md#slide-recovery-under-memory-pressure) with all seven instrument loads. Recover audio when memory returns during a grip. Verify 32 isolated sounds and 32 in the full mix over 24 house returns on EUR WA Azahar.
+- [ ] Listen for large slides on hardware with music playing. Check delayed loads on a physical SD card and moves made under sustained memory pressure.
 - [x] Compare [26 outdoor mower recordings](engine.md#r172324--mower-motor-decay) against indoor playback through the late sound windows.
 - [x] Reproduce [28-update motor handles with recorded output](engine.md#r172527--elapsed-motor-time) under controlled delays and isolate the background at R1724 D update 1104.
 - [x] Recheck the six ambiguous indoor motor tails with [isolated controls](engine.md#r173233--isolated-mower-decay).

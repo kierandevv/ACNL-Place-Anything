@@ -484,6 +484,11 @@ std::atomic<u32> instrumentHeap{0};
 u32 instrumentParents[effectsData::instrumentCount]{};
 std::atomic<u32> instrumentJob{0},instrumentReadyMask{0};
 unsigned instrumentQueue=0;
+void requestSlideBank(u16 item) {
+    constexpr unsigned bit=1u<<effectsData::bigSlideBank;
+    if (effectsData::bigSlide(item) && !(instrumentReadyMask.load()&bit))
+        instrumentQueue|=bit;
+}
 alignas(32) uint8_t tracks[effectsData::trackBytes+effectsData::boxBytes]{};
 void loadBoxes(u32 loader,u32 heap,u32 chunk) {
     using namespace outdoor::effectsData;
@@ -2426,8 +2431,7 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
         grip.actor=actor;
         grip.index=i;
         // Retry a refused allocation once on a fresh approach.
-        if (effectsData::bigSlide(u16(requests[i].item)))
-            instrumentQueue|=1u<<effectsData::bigSlideBank;
+        requestSlideBank(u16(requests[i].item));
         grip.axis=axis;
         grip.hold=outdoor::Hold{};
         auto use=outdoor::SurfaceUse::upper;
@@ -3782,8 +3786,12 @@ bool input(u32 player) {
             const u16 yaw=outdoor::slideYaw(-step.dx,-step.dz,false);
             // Allow the refusal and return updates. An accepted slide
             // still replaces this clip on the normal sixth update.
-            if (playMotion(player,start.clip(),outdoor::windupFrames+2,&yaw)) drag=start;
-            else event=MoveBlocked;
+            if (playMotion(player,start.clip(),outdoor::windupFrames+2,&yaw)) {
+                drag=start;
+                // Memory can become available while the player holds A.
+                // Give the sound worker the wind-up without delaying motion.
+                if (!grip.upper) requestSlideBank(u16(requests[i].item));
+            } else event=MoveBlocked;
         }
     }
     if (held || drag.active()) consume();
@@ -4161,8 +4169,7 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
     const u32 actor=reinterpret_cast<u32(*)(const Arg*)>(factory)(&requests[index]);
     creating=previewSlots;
     // A single queued bank serves all large slide actors until town unload.
-    if (actor && effectsData::bigSlide(u16(request.item)))
-        instrumentQueue|=1u<<effectsData::bigSlideBank;
+    if (actor) requestSlideBank(u16(request.item));
     if (actor && param && outdoor::family(param[17])==outdoor::Family::Instrument)
         for (unsigned i=0;i<effectsData::instrumentCount;++i)
             if (effectsData::instruments[i].item==u16(request.item)) instrumentQueue|=1u<<i;
