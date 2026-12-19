@@ -257,6 +257,22 @@ Of the 75 two-update arrivals above, 71 began at a sample whose zero-based input
 
 Both runs reached all 160 endpoints combined and retained the same collision count relationship. All 4,258 newly active records received a first matrix before retirement. No unmapped accesses appeared in these logs. On the repeat, the extra update often followed the diagnostic write interval. Avoid attributing this delay to compact models or to the packaged plugin. Confirm timing with buffered observations outside the timed window before changing admission. These measurements do not distinguish time spent on storage from other work during the same update.
 
+#### Buffered first matrix comparison
+
+R2550 and R2551 used the same private Hardware32 binary, stock buildings, 48-piece layout and ten crossings per launch. Swap the groups between runs. Both groups kept the same 6,000 samples of 20 words in plugin memory and wrote the 480,000 bytes after the last observation. Four profiles also wrote 20 full rows every 20 updates. The other four made no route trace writes during measurement. Neither group wrote a separate snowball trace. Only the diagnostic binary triggered a packaging warning about the remaining plugin heap. The normal plugin contains no such buffer.
+
+Run `python tools/check_winter_entry.py local` on the archived captures. The compact row stores full-row words 0–11, 49, 51, 53, 55, 57, 60, 61 and 63. Cross-check all retained words against each periodic trace. Measure from live record admission to the first observed matrix for that record. Check collision counts, pocket and dresser inventories, saved layouts and the town and building checksums as above.
+
+| Run | Periodic writes, one update | Periodic writes, two updates | Memory only, one update | Memory only, two updates | Endpoints |
+|---|---:|---:|---:|---:|---:|
+| R2550 | 1,041 | 68 | 1,070 | 0 | 79/80 |
+| R2551 swapped | 1,051 | 60 | 1,088 | 0 | 80/80 |
+| R2552 snowball test | 1,034 | 54 | 1,048 | 0 | 76/80 |
+
+All 3,206 buffered arrivals had a matrix on the following update. With periodic writes, 182 of 3,308 took a second update. Of those 182, 178 were admitted at a zero-based input index divisible by 20. Prefer buffered measurements when evaluating loader timing. This comparison concerns the first matrix after admission. It does not measure how long a piece waited for a free slot, the first visible frame or console performance.
+
+R2550 U departed from the clear westbound route at update 138 and stopped at X 1025.30. R2552 positioned a native snowball at X 1328, Y 112, Z 912 at update 78 in A, B, U and V. Those four missed the first endpoint. B and U matched R2550 U for all 420 X and Z samples, one with periodic writes and one without. A and V followed different paths. The original run did not record the obstruction. The checker retains the five misses separately and rejects additional missed legs.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.

@@ -1,7 +1,9 @@
 import struct
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from check_winter_entry import LABS, ORDER, collision_sample, crossing, inspect
+from check_winter_entry import COMPACT, LABS, buffered, expand, ORDER, collision_sample, crossing, inspect
 
 
 class WinterEntry(unittest.TestCase):
@@ -68,3 +70,24 @@ class WinterEntry(unittest.TestCase):
             rows.append(tuple(r))
         with self.assertRaisesRegex(ValueError, 'Retired before'):
             crossing(rows, 0)
+
+    def test_compact_sample(self):
+        r = expand(tuple(range(20)))
+        self.assertEqual(r[:12], tuple(range(12)))
+        self.assertEqual(r[49:58:2], (12, 13, 14, 15, 16))
+        self.assertEqual(r[60:], (17, 18, 0, 19))
+
+    def test_buffered_capture(self):
+        with TemporaryDirectory() as tmp:
+            post = Path(tmp)
+            memory = post/'Memory2550.bin'
+            memory.write_bytes(bytes(COMPACT.size))
+            with self.assertRaisesRegex(ValueError, 'Partial'):
+                buffered(post, 4)
+            memory.write_bytes(bytes(COMPACT.size*6000))
+            self.assertEqual(len(buffered(post, 4)), 6000)
+            (post/'Pa2550.bin').write_bytes(bytes(256))
+            with self.assertRaisesRegex(ValueError, 'memory-only'):
+                buffered(post, 4)
+            with self.assertRaisesRegex(ValueError, 'disagree'):
+                buffered(post, 0)
