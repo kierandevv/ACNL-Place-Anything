@@ -64,4 +64,32 @@ R1750 tested class 7. Normal Display and stationary creation have different defa
 
 Run `python tools/compare_motor_stream.py local`. The reader uses the R1322–32 [floor index](floor-catalog.csv) to check each initial state independently in both scenes. Use R1556 timing with two 4100-update trials in each of A B C D U V Y Z. Use the reader's ITEMS order, the first eight then the second eight. Put the first three items on 29E5 and the others on the ground. Store the actor's method at vtable offset 0x98 in trace word 11 (zero-based). The two wall-only controls 2D71 and 2D75 follow the ordinary ground drop and pickup route.
 
-All 42 returns and 42 switches passed in EUR WA Azahar. The checker requires both switch bits from the first actor sample, the expected state from readiness, ten coast-down updates only when switching off, and the pocket transfers. This measures distance streaming. A separate cold-save and cartridge check is still needed for the three initially idle motors.
+All 42 returns and 42 switches passed in EUR WA Azahar. The checker requires both switch bits from the first actor sample, the expected state from readiness, ten coast-down updates only when switching off, and the pocket transfers. This measures distance streaming. The cold-save comparison below checks the three initially idle motors. Cartridge testing remains open.
+
+### Motor power across cold saves
+
+R1753–57 used four muted private EUR Welcome amiibo 1.5 Azahar profiles with Hardware32. Each started from a copy of the R1611 generation 16 fixture with 20 placements. U, V and Y used 2C2A, 2C3F and 309C respectively. Z used 2B3C as an initially running control. Use the floor at (40,30) to test power separately from support restoration. Use a fresh emulator process for every boot.
+
+| Run | Action | Expected committed layout |
+| --- | --- | --- |
+| 1753 | Insert one item at pocket 12 on poll 320. Use X, touch the slot and confirm Display at 440. | Generation 17, default power, 21 placements |
+| 1754 | Tap A at 800. | Generation 18, opposite power |
+| 1755 | Tap A at 800 again. | Generation 19, explicit original power |
+| 1756 | Press Y at 800. | Generation 20, original 20 placements |
+| 1757 | Observe without saving. | Generation 20 unchanged, item in pocket 12 |
+
+Use X 1296 and Z 1007 facing north. On the first four boots request Save and Quit at 1400 and confirm at 1508. Wait for both the game and layout to publish before closing. Collect 1640 eligible town polls on saving boots and 2000 on the final one. The 16 little-endian words are item, poll, pocket 12, action, clip, saved power, switch flags at 7A2 and 7A3, packed layout position/rotation/pocket, active actor, shelf plus one, backing item, actor phase, motor state, save request poll and input.
+
+Run `python tools/check_motor_saves.py local` with private Pa1753–57 traces and coldMotor1753/start and coldMotor1753/RUN/PROFILE snapshots. Each snapshot contains the game save, both committed layouts and the pending journal. The reader checks the resident, player and building checksums, both generations, journal stamps, the full layout payload and all four residents' pockets and dressers.
+
+All 16 native saves and four passive final boots passed. Switch flags matched from the first actor sample. A took effect at 806 and shutdown settled at 816. Pickup freed shelf 159 and returned one item at 801. No active motor or reservation reappeared during the final boot. The disposable profiles were restored and checked. This covers one uncustomized floor placement per model. Physical hardware remains a separate check.
+
+### Rotated motors on a table
+
+The same reader checks R1758–63. Begin again from the generation 16 fixture. U and Y use the mixer, V uses 309C and Z uses the merry-go-round. Display 29E5 at 440 and the motor at 700. Hold L+A at 870–949 and the stick at 897–905. Turn right in U and V and left in Y and Z. Record the table's presence in bit 0 of word 3, the matching parent link in bit 1, the table yaw from bit 2 and the upper actor quarter turn from bit 18.
+
+R1759 tapped A from the south after loading generation 17. All four players reached. Only 309C and 2B3C changed state. Both mixer layouts and journals remained byte-identical while the game saved. This is consistent with the mixer's [front-only indoor controls](reach.csv). A test that waited for all four layouts to advance could not finish, so this remains a separate side-approach control.
+
+Resume from R1758 for the main sequence. At 700 on R1760 and R1761 face the controls from 31 units east or west according to the turn. Use A at 800 on each boot. On R1762 approach from the south and use Y at 800. Save after each trial as above. On R1763 observe 2000 updates without input.
+
+All four upper pieces retained their heading and attachment after restarting. Each switched twice with the expected initial and saved power. Pickup returned only the upper item at 804, released shelf 158 and left the table on shelf 159. After a final restart the support remained unrotated and the item remained in pocket 12. Including the side control there were 20 game saves and four passive final boots. These tests check the actor link, orientation, state and inventory. They do not measure the rendered motor animation or sound.
