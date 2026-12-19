@@ -19,10 +19,10 @@ def relative(joints, frame):
     return (joints - frame[:, None, :, 3]) @ np.linalg.inv(basis.transpose(0, 2, 1))
 
 
-def capture(root, lab, run, outside):
+def capture(root, lab, run, outside, *, span=SPAN):
     folder = root/f'azdense{lab}/user/sdmc/Vapecord'
-    rows = read(folder/f'Pa{run}.bin', SPAN*5)
-    raw = np.fromfile(folder/f'Reach{run}.bin', '<u4').reshape(5*SPAN, 48)
+    rows = read(folder/f'Pa{run}.bin', span*5)
+    raw = np.fromfile(folder/f'Reach{run}.bin', '<u4').reshape(5*span, 48)
     if not np.array_equal(raw[:, 16:18], raw[:, :2]) or not np.all(raw[:, 18] == 31):
         raise ValueError('Missing bone or inconsistent sample')
     data = raw.view('<f4').astype(float)
