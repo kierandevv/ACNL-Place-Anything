@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 import sys
 
+from compare_receiver_audio import match
 from compare_pcm import RATE, isolated_ranges, read as pcm
 from compare_turn_pickup import read
 from compare_slide_audio import compare_wave, seconds
@@ -108,10 +109,39 @@ def compare(root):
         raise ValueError('Missing uninterrupted rotation trial')
 
 
+def floor_mix(root):
+    for pair in ('AC', 'BD', 'UY', 'VZ'):
+        room, cues = capture(root, 2474, pair[0], 8)
+        lab = pair[1]
+        guide, _ = capture(root, 2474, lab, 8)
+        rows = read(root/f'voice2460{lab}/user/sdmc/Vapecord/Pa2481.bin', 4800)
+        sound = pcm(root/f'voice2481{lab}.pcm')
+        anchor = None
+        for t in range(0, 4800, 600):
+            item = room[t][0]
+            verify(rows[t:t+600], item)
+            compare_motion(guide[t:t+600], rows[t:t+600], item, 0x10007da)
+            for k in (348, 413):
+                tick = t+k
+                ref = cues[tick]
+                delta = seconds(rows[tick])-seconds(rows[348])
+                centre = 74.4 if anchor is None else anchor+delta
+                score, at = match(ref, sound, centre, 1 if anchor is None else .08, 1)
+                if anchor is None:
+                    anchor = at
+                control, _ = match(ref, sound, at-4, .08, 1)
+                if score < .2 or score-control < .15:
+                    raise ValueError(f'Inconclusive mixed turn {pair}/{tick}')
+                yield pair, f'{item:04X}', tick, round(score, 4), round(control, 4)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    results = list(compare(parser.parse_args().root))
+    parser.add_argument('--mix', action='store_true', help='Compare the R2481 outdoor mix')
+    args = parser.parse_args()
+    results = list(floor_mix(args.root) if args.mix else compare(args.root))
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(('run', 'pair', 'item', 'stick', 'frames', 'peak_error', 'rms_error'))
+    writer.writerow(('pair', 'item', 'tick', 'score', 'control') if args.mix else
+                    ('run', 'pair', 'item', 'stick', 'frames', 'peak_error', 'rms_error'))
     writer.writerows(results)

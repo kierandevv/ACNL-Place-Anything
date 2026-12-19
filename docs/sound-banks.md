@@ -8,7 +8,25 @@ R2474 covered all 26 six- and nine-cell models, five wheeled or roller models an
 
 For 2A5F, 2C44, 2AB7 and 2B45, the first left input in R2475 left the player holding the item and the furniture stationary in both scenes. The right input then succeeded. The four zero-frame rows indicate no rotation sound. The filter excludes refusal sounds. R2476 used right then left from the same starting tile. All eight turns succeeded with identical indoor and outdoor PCM.
 
-Run `python tools/compare_turn_audio.py local` with the [recording setup](#recording-procedure), passing only 010007DA and 01000965. Record eight trials per profile in R2474, two in R2475 and one in R2476. Face north at the front, hold A at 320–464 and send left at 347–358 and right at 412–423, reversing the order for R2476. Check state 3 and sound at 348 and 413, player clips 165 and 164 beginning one update later for 24 updates each, actor angle and Y pickup. Keep onset drift within 50 ms across each recording. This covers floor furniture from one approach. Tabletop sound, the full outdoor mix and physical speakers need separate comparisons.
+Run `python tools/compare_turn_audio.py local` with the [recording setup](#recording-procedure), passing only 010007DA and 01000965. Record eight trials per profile in R2474, two in R2475 and one in R2476. Face north at the front, hold A at 320–464 and send left at 347–358 and right at 412–423, reversing the order for R2476. Check state 3 and sound at 348 and 413, player clips 165 and 164 beginning one update later for 24 updates each, actor angle and Y pickup. Keep onset drift within 50 ms across each recording. This covers floor furniture from one approach. The next two sections cover tabletop sound and the full outdoor mix.
+
+### Loaded tables and independent turns
+
+[R2477–80](table-turn-audio.csv) used the flat-screen TV 2D31 and desktop TV 2F28 on a ranch table 29F0. Holding A turns the table and carries the TV. Outdoors, L+A leaves the table fixed and turns only the TV. Indoors L+A turns the entire table, so there is no direct indoor equivalent for the independent control.
+
+The first isolated comparison differed in stereo balance. R2479 traced this to the equipment input. Right on the D-pad at 550 equipped the net outdoors but rotated the camera indoors. Indoor relative X went from 16 at 549 to 37.3553 at 731. Outdoor X stayed at 16. R2480 skipped this input. The support's projected coordinates, distance gain and pan then matched across the grip. All four loaded-table turns matched sample for sample.
+
+On the four independent turns the TV emitted the sound at its own height and location. The table stayed stationary. Compared with the indoor table sound, both channels had 95.94–97.51% of the reference amplitude, with correlation above 0.99998. The nonzero span was one stereo frame shorter. Keep the sound on the moving item. Matching the reference level by playing it on the stationary table would misplace the source.
+
+Player clips, yaw and turn timing agreed. Peak errors in lateral hand offsets and hand separation during the 48-update turn windows were below 0.004 world units in R2480 and 0.023 in the equipment trials. This measures three aspects of the pose, not full 3D hand contact.
+
+Run `python tools/compare_table_turn_audio.py local` with the private recording directories below. Use the [R1462 route](engine.md) with A/C and U/Y holding L+A, B/D and V/Z holding A. The first four profiles use 2D31, the others 2F28. Hold from 705 through 1169, turn at 730 and 950, then pick up at 1260 and 1420. Record 1,600 updates in 160-row batches. In Pa replace columns 2, 6 and 14 with tick low, table phase and parent index. In Arms replace 2, 8 and 9 with tick high and counts of quarter-turn handles on table and TV. R2479–80 add Pos files with 24 floats per update, recording XYZ and nine audio object words for each actor. R2477, R2479 and R2480 use the isolated rotation filter. R2478 repeats the equipped town route with normal audio.
+
+### Rotation in the outdoor mix
+
+R2478 detected all eight table and TV turns. The lowest first-difference correlation across both channels was 0.8694. R2481 repeated the R2474 town inputs without the sound filter. All [64 floor turns](turn-mix.csv) matched their indoor reference, with a minimum score of 0.3970 and maximum control of 0.0484.
+
+Run `python tools/compare_turn_audio.py local --mix`. Find the first floor turn within one second of 74.4 seconds, then predict later turns within 80 ms using the captured clock. For tables, search within one second of the corresponding neutral outdoor recording. Compare with a window four seconds earlier. Require a score of 0.20 or higher and a lead of at least 0.15. This identifies the sound in these mixes. Physical speaker balance remains untested.
 
 ## Rollers and floating furniture
 

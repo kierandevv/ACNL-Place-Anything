@@ -1,9 +1,24 @@
 import unittest
 
+import numpy as np
+
+from compare_table_turn_audio import levels
 from compare_turn_audio import TURN, verify
 
 
 class TurnAudioTests(unittest.TestCase):
+    def test_table_source(self):
+        reference = np.tile(np.array([[1000, -800], [-500, 300]]), (7104, 1))[:14207]
+        levels(reference, reference, False)
+        upper = reference[:-1]*.97
+        levels(reference, upper, True)
+        with self.assertRaisesRegex(ValueError, 'waveform'):
+            levels(reference, reference*.97, False)
+        with self.assertRaisesRegex(ValueError, 'level or pan'):
+            levels(reference, upper*[1, .99], True)
+        with self.assertRaisesRegex(ValueError, 'level or pan'):
+            levels(reference, upper[::-1], True)
+
     def test_motion_and_sound(self):
         rows = [[0]*16 for _ in range(600)]
         for t, row in enumerate(rows):
