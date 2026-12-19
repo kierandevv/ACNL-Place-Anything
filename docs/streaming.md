@@ -478,6 +478,27 @@ R2603 and R2604 did not open the save menu. The private input driver supplied a 
 
 The temporary allocation and test input are absent from packaged plugins. Physical 3DS testing is still needed. Keep the flag optional. The result does not change the single-pool dips on dense routes.
 
+### Stage pressure after loading
+
+The model heaps and stage have separate limits. A model retirement can make room for another model without increasing the largest aligned stage opening. The loader now checks the 96 KiB stage requirement before reporting a model shortage. A full registry still skips the normal pool scan, but checks the stage when a retained piece could otherwise be replaced. During a stage shortage it waits for the next poll. Models outside the retention area still unload normally. The three baseline slots keep their previous admission rule. Moving during a shortage can leave newly approached items temporarily absent.
+
+Run `python tools/check_stage_pressure.py local` against the private EUR WA Hardware32 traces. The eight towns used 48 saved records and a temporary 180 KiB allocation, leaving 363,680 bytes before the optional 216 KiB fallback. R2607 and R2608 tried additional allocations while walking. The 20 KiB and 52 KiB requests in R2607 left at least 122,016 and 103,732 bytes respectively. Neither run crossed the 98,304-byte limit. R2608 B lacked room for the second test phase and D had an occupied footprint. Keep these controls separate from the forced shortage.
+
+For R2609 and R2610, allocate 52 and 96 KiB from update 2400 through 3159. The largest opening fell to 89,248 bytes on A and V. Word 13 adds the second temporary allocation at bit 15 and the first at bit 19. The compact trace still records actor masks, actual stage opening, link and power errors, and replacement decisions.
+
+| Same two towns, 760 updates each | R2609 before | R2610 after |
+|---|---:|---:|
+| Lowest live count | 2 | 32 |
+| Pressure removals per town | 38 | 0 |
+| Missing matrix samples within three tiles, A | 11,686 | 3,974 |
+| Missing matrix samples within three tiles, V | 11,132 | 4,082 |
+
+One full-registry retirement followed by 37 low-stage retirements in each control repeatedly emptied the registry. R2610 kept exactly the same live records during the shortage in all eight towns. Swaps resumed after release. At updates 3340 and 3530 all eight held 32 pieces with the first 12 at 30 matrices. R2611 applied the shortage during a longer walk at 400–809, starting with 22 or 32 active. No pressure removal occurred. Normal distance unloading left 16 or six active respectively. The next successful request came seven or eleven updates after release.
+
+R2612 reproduced R2579 single-pool behavior byte for byte in all eight 4,200-sample traces. R2613 reused word 12 for the elapsed stage guard ticks and matched the other words. Across 583 nonzero samples the median was 0.00512 ms, the 95th percentile 0.02858 ms and the maximum 0.02864 ms at 268,123.48 ticks per millisecond. These measurements exclude the ordinary selection scan. Azahar timings do not establish physical CPU cost.
+
+R2614 forced the shortage at updates 400–634 before and after a native Save and Continue. The driver switched a tabletop item and picked up a cushion before saving. R2615 started separate emulator processes from those files with the 180 KiB fixture alone. All 48 pre-save and Continue crossing targets and all 24 cold targets matched. Run `python tools/check_continue_walk.py local --tight`. For R2614 the stage minimum column excludes the forced shortage, which is checked separately. D and Z still experienced 32 model refusals and 29 resulting removals after stage memory recovered. No cold crossing had a model refusal. Check both kinds of pressure separately.
+
 ### Earlier fallback measurements
 
 The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.

@@ -137,7 +137,7 @@ The first stationary 24-piece window averaged 95.3 microseconds per update in mo
 - R263 recomputed every cache hit independently on the game thread. All 19,679 hits out of 20,328 matrix calls matched the native 48-byte frame byte for byte. This run used accelerated emulation for correctness only. It is excluded from timing comparisons.
 - The regional address lookup in the player count helper scanned hundreds of entries per offline check. Resolve those two addresses once using VapeCord. Read the live game pointer and online count on every check. No network state or inventory ownership is cached.
 - Skip light selection only if the visual set is empty, the light is off and its fade has finished. Keep the native update. Count occupied actors directly from the same 38-entry table used by the existing registration check. Continue checking the pool owner, pending actors and model, stage and graphics budgets before admitting an item.
-- [Streaming](streaming.md) uses two record masks (48 bytes) in place of a 180-byte list and a four-byte count. A full configured actor limit can reject a request before heap probes. The parent scan visits tabletop slots only.
+- [Streaming](streaming.md) uses two record masks (48 bytes) in place of a 180-byte list and a four-byte count. A full registry skips the ordinary pool scan. A potential [replacement checks stage headroom](streaming.md#stage-pressure-after-loading) first. The parent scan visits tabletop slots only.
 
 #### Route results
 

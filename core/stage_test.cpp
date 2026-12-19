@@ -3,6 +3,13 @@
 #include <initializer_list>
 using namespace outdoor;
 int main() {
+    // Three native baseline slots are independent of the expansion.
+    assert(roomOnStage(baselineSlots-1,0));
+    for (unsigned count : {baselineSlots, 16u, 32u}) {
+        assert(!roomOnStage(count,89248));
+        assert(!roomOnStage(count,96*1024-1));
+        assert(roomOnStage(count,96*1024));
+    }
     // A private allocation policy belongs only to a fresh native model
     // heap. Do not overwrite a preconfigured or foreign allocator.
     for (const bool split : {false,true}) {

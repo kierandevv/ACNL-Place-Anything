@@ -4168,8 +4168,10 @@ Event poolStatus() {
 #endif
     modelRoom=models;
     stageRoom=stage;
-    if (!outdoor::roomForModel(pending,models)) return pending ? WaitForActor : ModelFull;
+    // Releasing a model cannot grow the stage heap. Report that limit
+    // first even when the model heap is also short of space.
     if (!outdoor::roomOnStage(occupied,stage)) return LowMemory;
+    if (!outdoor::roomForModel(pending,models)) return pending ? WaitForActor : ModelFull;
 #ifndef OUTDOOR_HARDWARE32
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
 #endif
@@ -4458,11 +4460,17 @@ void restoreVillage(u32 player,bool entering) {
         event=Changed;
         return;
     }
-    // A full registry needs no native heap probes until space opens up.
-    const Event status=unsigned(__builtin_popcount(liveActors.occupied))>=actorLimit ? Full : poolStatus();
+    // A full registry skips poolStatus. Check the stage only when a
+    // replacement is possible, before sacrificing a retained actor.
+    const unsigned occupied=__builtin_popcount(liveActors.occupied);
+    Event status=occupied>=actorLimit ? Full : poolStatus();
+    if (status==Full && victim!=previewSlots && occupied>=outdoor::baselineSlots &&
+        (!matches(0x952C48,arena.parent) ||
+         !outdoor::roomOnStage(occupied,largestBlock(arena.parent))))
+        status=LowMemory;
     if (status!=None) {
         const bool pressure=status==LowMemory || status==ModelFull || status==GraphicsFull || status==Full;
-        if (pressure && victim!=previewSlots) {
+        if (pressure && status!=LowMemory && victim!=previewSlots) {
             // Never sacrifice a live piece for an occupied or blocked tile.
             const Event eligibleNow=restoreOne(candidate,inventory,player,true);
             if (eligibleNow==Listed) {

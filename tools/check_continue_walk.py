@@ -24,7 +24,7 @@ def reached(row, east, records):
             and mask & required == required and devices_match(row, required, records))
 
 
-def measure(play, n, records, directional=False):
+def measure(play, n, records, directional=False, pressure_window=None):
     if len(play) < 1260:
         raise ValueError('Incomplete return walk')
     play = play[:1260]
@@ -53,7 +53,7 @@ def measure(play, n, records, directional=False):
                     east = (n + row[3]//420) % 2 == 0
                     behind += (piece[1]-int(x//32)) * (1 if east else -1) <= 0
     allocated = [r for r in play if r[15]]
-    stage = min(r[63] for r in play[70:])
+    stage = min(r[63] for r in play[70:] if not pressure_window or r[3] not in pressure_window)
     if stage < 128*1024:
         raise ValueError('Stage headroom lost')
     if allocated and any(r[15] != allocated[0][15] for r in play[allocated[0][3]:]):
@@ -77,8 +77,8 @@ def check(root, run, n, lab, directional=False):
     first, back = [[r for r in g if r[3] != 0xffffffff]
                    for room, g in groupby(rows, key=lambda r: r[2]) if room == 0]
     pressure = 128 if run in (2396, 2402, 2403, 2408, 2459) else 148
-    if run == 2605:
-        pressure = 176
+    if run in (2605, 2614):
+        pressure = 176 if run == 2605 else 180
         if len(back) < 1260:
             raise ValueError('Missing Continue crossing')
     if any(r[14] != pressure*1024 for r in first[70:1260]):
@@ -90,7 +90,23 @@ def check(root, run, n, lab, directional=False):
             or any(shelf+1 in r[16:48] for r in back)):
         raise ValueError('Incorrect restoration or transfer')
     for visit, (play, records) in enumerate(((first, original), (back, saved))):
-        metrics = measure(play, n, records, directional)
+        window = range(400, 635) if run == 2614 else None
+        if window:
+            blocked = play[window.start:window.stop]
+            if (not any(r[62] & 255 == 51 for r in blocked)
+                    or any(not 0 < r[63] < 96*1024 or not r[60] & (1 << 15)
+                           or r[62] >> 31 or (r[62] >> 30 and r[62] & 255 not in (8, 51))
+                           for r in blocked)
+                    or play[window.stop][60] & (1 << 15)):
+                raise ValueError('Late allocation or retirement mismatch')
+        metrics = measure(play, n, records, directional, window)
+        if window:
+            # These later model refusals occurred after the temporary
+            # stage allocation was released, with stage headroom restored.
+            expected_counts = {('D', 0): [6, 6], ('D', 1): [17, 15], ('Z', 1): [9, 8]}
+            if (metrics[:2] != [3, 216] or metrics[3:5] != expected_counts.get((lab, visit), [0, 0])
+                    or any(r[62] & 255 == 53 for r in play[:window.stop])):
+                raise ValueError(f'Late allocation recovery failed {lab} {metrics}')
         if run in (2407, 2408, 2458, 2459, 2605):
             stops, pool, stage, refusals, evictions, minimum, *gaps = metrics
             if (stops != 3 or pool != {128: 256, 148: 240, 176: 216}[pressure]
@@ -99,11 +115,12 @@ def check(root, run, n, lab, directional=False):
         yield [run, lab, visit]+metrics
 
 
-def cold(root, n, lab, directional=False):
+def cold(root, n, lab, directional=False, save=2605):
+    restart = save+1
     files, inv, _, shelf = expected(root/f'open2269{lab}', n, True)
     saved = decode(files[f'{PREFIX}-1.bin'], KEY, 1)[1]
-    check_files(root/f'mount2606{lab}/post', files, inv)
-    path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa2606.bin'
+    check_files(root/f'mount{restart}{lab}/post', files, inv)
+    path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{restart}.bin'
     rows = list(ROW.iter_unpack(path.read_bytes()))
     rooms = [room for room, _ in groupby(rows, key=lambda r: r[2])]
     play = [r for r in rows if r[3] != 0xffffffff]
@@ -112,14 +129,14 @@ def cold(root, n, lab, directional=False):
             or any(r[3] != i or r[60] >> 31 or shelf+1 in r[16:48]
                    for i, r in enumerate(play))):
         raise ValueError(f'Unexpected cold route {lab}')
-    for run in (2605, 2606):
+    for run in (save, restart):
         if b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower():
             raise ValueError('Emulator memory error')
     metrics = measure(play, n, saved, directional)
     stops, pool, stage, refusals, evictions, minimum, *gaps = metrics
     if stops != 3 or pool != 216 or refusals or evictions or any(gaps[:3]):
         raise ValueError(f'Cold fallback regression {lab} {metrics}')
-    return [2606, lab, 1]+metrics
+    return [restart, lab, 1]+metrics
 
 
 if __name__ == '__main__':
@@ -131,9 +148,9 @@ if __name__ == '__main__':
     runs = (2407, 2416, 2417, 2418, 2423, 2458, 2459) if directional else (
         2393, 2394, 2395, 2396, 2400, 2402, 2403, 2407, 2408)
     if '--tight' in sys.argv:
-        runs = (2605,)
+        runs = (2605, 2614)
     for run in runs:
         for n, lab in enumerate('ABCDUVYZ'):
             writer.writerows(check(Path(sys.argv[1]), run, n, lab, directional))
-            if run == 2605:
-                writer.writerow(cold(Path(sys.argv[1]), n, lab, directional))
+            if run in (2605, 2614):
+                writer.writerow(cold(Path(sys.argv[1]), n, lab, directional, run))
