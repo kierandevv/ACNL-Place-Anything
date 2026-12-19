@@ -1368,3 +1368,21 @@ On EUR Welcome amiibo 1.5, repeat the R1698 building choices at X 71, Z 54. Use 
 VapeCord's `Town_Buildings` has two event entries after the 56 regular entries. In EUR WA these are at garden offsets 4BF68 and 4BF6C. Scan the 58 entries together. Reserve the two centre tiles immediately south of Katrina's tent 5E and Redd's tent 60, plus the anchor itself. Both use the same +48 world-unit return point as the player house. The third row remains available.
 
 Boot eight copies of the town with clock offsets one day apart, starting around noon. Take the first occupied event entry and use the R1698 northward approach with A at 182. Log the event ID and coordinates in the same columns as R1693. Record the second event entry in word 4. Ignore empty event slots. R1701 produced one Katrina visit and two Redd visits. All three allowed placement on both centre tiles despite successful returns. R1705 produced two Katrina and three Redd visits. All five blocked both cells, entered rooms 54 or 53 respectively and settled within 0.1 units of the expected point. Redd's dialogue delayed the exit to sample 774. The event rotation varied across runs. Recheck both types using `python tools/compare_entrances.py local`. These are native events on one plaza layout. See [changing entrances](ground-restore.md#changing-entrances) for simulated conflicts under displayed furniture.
+
+## R1710–16 · Wheeled furniture
+
+Display the lawn mower (2B32). Stand at the handles facing the mower, hold A until the player grips it and move the stick forward and back. Each successful move along its axis starts the motor and rolls the wheels. The opposite end also works indoors. A side slide uses the floor scrape. Turning changes the rolling axis. A short tap does not start the motor.
+
+### Cause and implementation
+
+The initial comparison only tapped the mower. During pushes and pulls the game's class 43 callback uses the indoor movement record to decide whether the actor rolls. Its lookup at EUR WA 7450E0 has no matching record in town. The movement animation still advances but the sound falls through to the ordinary floor cue. R1710 confirmed that fallback for both mower and stroller. R1711 confirmed stationary outdoor wheels.
+
+Reuse the existing floor sound hooks at 571554 and 57171C. Check ownership, live grip, floor layer, wheeled vtable relative to the TV and class 43 before reading actor and target heading. Reverse the travel direction for pulls. Along the wheel axis use the native furniture audio dispatcher 5719D4, then start from the first frame at +1 via 572550 or from the last frame at −1 via 5740B8. Suppress the ordinary scrape when the native sound dispatcher accepts the call. No additional hooks, audio banks, per-frame polling or saved fields. The line marker belongs to a separate class.
+
+### Evidence
+
+Muted private EUR WA Azahar comparisons used pocket slot 12, Display, a held grip from sample 320 and directional input from 347 for 12 updates every 150. R1712 covered the four mower approaches. R1713 covered the clackercart (2B3B) and tricycle (2CEC). R1714 compared turned mower and stroller (2B38) side slides. R1715 recorded motor and sideways controls. R1716 repeated travel after two turns. The tricycle has a roller cue and no skeletal controller in either scene.
+
+Run `python tools/compare_wheels.py local` with the private Pa and Mow traces and the four R1715 PCM extracts. The checker compares player clips and facing, movement states, actor yaw and relative X/Z, wheel frame and speed, and native sound starts. In 84 paired movements including turns and 22 mower starts these agreed within 0.0001 world units for translation and exactly for the sampled animation fields and cue onsets. Some sound handles released at different updates. The mod uses its own player action state during the grip. The test compares clips, not raw action IDs.
+
+The motor cue was 01000876. Compare four 450 ms outdoor excerpts to four indoor moves using first differences on each stereo channel. Minimum correlation across the 16 matches was 0.498. Maximum against the indoor sideways control was 0.076. The original video dumps ended when the lab processes stopped. Only complete audio windows well before the end were used. This confirms an audible motor in the recorded mix. Exact volume, sound tails and 3DS speaker output remain unverified.
