@@ -63,12 +63,34 @@ def check_play(play, column, step, interrupted=False):
             raise ValueError(f'Wrong nearest light at {t}')
 
 
-def compare(root):
+def check_start(play, records, stride, baseline):
+    wrong = 0
+    for j, (item, _, _, _, power, _) in records.items():
+        if not power:
+            continue
+        b = 8+stride*j
+        first = next((t for t, r in enumerate(play[:25]) if r[b]), None)
+        if first is None:
+            raise ValueError(f'Missing light {item:04X}')
+        on = power-1
+        flag = 1 if baseline else on
+        wrong += int(flag != on)
+        if play[first][b:b+5] != (item, 0, flag, power, 120):
+            raise ValueError(f'First light flag {item:04X} at {first}')
+        for t in range(first+1, 250):
+            if play[t][b:b+5] != (item, on, on, power, 0):
+                raise ValueError(f'Light state {item:04X} at {t}')
+    return wrong
+
+
+def compare(root, start=2107):
+    baseline = start == 2107
+    wrong = 0
     for column, lab in enumerate('ABCDUVYZ'):
         prior = root/f'litSeed{lab}'
         inv = inventories((prior/'garden_plus.dat').read_bytes())
-        for run in range(2107, 2111 if column == 0 else 2110):
-            step = min(run-2107, 2)
+        for run in range(start, start+3+int(baseline and column == 0)):
+            step = min(run-start, 2)
             interrupted = run == 2109 and column == 0
             f = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
             rows = list(ROW.iter_unpack(f.read_bytes()))
@@ -77,6 +99,8 @@ def compare(root):
                     [k for k, _ in groupby(rows, lambda r: r[2])] != [94, 99, 0, 96, 94]):
                 raise ValueError(f'Incomplete boot R{run} {lab}')
             try:
+                records = decode((prior/f'{PREFIX}-{step%2}.bin').read_bytes(), KEY, step%2)[1]
+                wrong += check_start(play, records, 5, baseline)
                 check_play(play, column, step, interrupted)
             except ValueError as exc:
                 raise ValueError(f'R{run} {lab}: {exc}') from exc
@@ -101,8 +125,9 @@ def compare(root):
                 raise ValueError('Missing matching recovery copy')
             if not interrupted:
                 prior = post
-    print(len(ITEMS), 'models,', 216, 'switches, 24 clean saves and one interrupted interaction sequence')
+    print(f'R{start}: {wrong} initial flag mismatches, 66 models, 216 switches, 24 clean saves')
 
 
 if __name__ == '__main__':
     compare(Path(sys.argv[1]))
+    compare(Path(sys.argv[1]), 2126)

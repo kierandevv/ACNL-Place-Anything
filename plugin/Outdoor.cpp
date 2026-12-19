@@ -4100,6 +4100,20 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
         }
     }
     if (!actor) previews.release(index);
+    else if (param && !request.type && power==1 &&
+             (param[17]==1 || param[17]==2 || param[17]==6 || param[17]==61)) {
+        // Stationary creation defaults to on even for a saved off switch.
+        // Correct the flags before its first update. Keep the native state
+        // check in switchPiece once the model is ready.
+        const u32 vt=*reinterpret_cast<const u32*>(actor);
+        const auto tv=tvTable.load();
+        if (outdoor::linkedTable(tv) && vt) {
+            const auto method=*reinterpret_cast<const u32*>(vt+0x98);
+            if (param[17]==61 ? outdoor::effectSwitch(tv,vt,method,61) :
+                                 outdoor::powerStates(tv,vt,method)==2)
+                reinterpret_cast<void(*)(u32,u32,u32)>(gameSite(0x576F40))(actor,0,0);
+        }
+    }
     else if (param && param[17]==7 && !request.type && (param[25]>>4)<4) {
         // Seed the native switch before the first stationary update. A late
         // correction starts an unwanted loop and ten frames of coast-down.

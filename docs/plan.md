@@ -571,6 +571,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Fix [equipped slide transitions](tabletop-audit.md#sliding-a-loaded-table-with-a-tool-equipped) and verify both approaches, 84 moves, pickups and stowing. Recheck foot positions at equal idle duration.
 - [x] Verify [neighbouring floor lights](recovery.md#neighbouring-floor-lights-across-restarts) across 216 taps and 24 clean saves. Preserve the interrupted R2109 A sequence separately.
 - [x] Verify [16 mounted lights and effects](wall.md#mixed-wall-and-floor-lights-after-restart) with a floor lamp through 48 switches, 40 pickups and 24 saves.
+- [x] Correct [startup switch flags](recovery.md#saved-switch-flags-on-the-first-update) and exercise 136 models through 432 switches and 48 saves.
 - [x] Verify [wall appliance 2CD6](wall.md#wall-appliance-power-after-a-cold-start) against a fresh indoor reference, six cold loads and three pickup saves.
 - [x] Check [53 floor models across both resting poses](recovery.md#cold-starts-for-floor-appliances-and-opening-poses) through three launches and 24 native saves.
 - [x] Verify [adjacent table recovery](recovery.md#adjacent-tables-and-interrupted-saves) across 24 saves and eight damaged layout copies. Repeat the native slot and flower clearance cases.

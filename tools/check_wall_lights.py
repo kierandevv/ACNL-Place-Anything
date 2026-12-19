@@ -6,7 +6,7 @@ import sys
 
 from check_cold_slides import KEY, PREFIX, EMPTY
 from check_floor_poses import ROW
-from check_group_lights import floats
+from check_group_lights import check_start, floats
 from check_layout import (check_buildings, check_town, decode, pending_candidate,
                           resident_key, supports)
 from check_recovery import inventories
@@ -87,11 +87,12 @@ def check_play(rows, n, cycle):
                 raise ValueError(f'Pickup at {t}')
 
 
-def compare(root):
+def compare(root, start=2111):
+    wrong = 0
     for n, lab in enumerate('ABCDUVYZ'):
         prior = root/f'beam{lab}'
         inv = inventories((prior/'garden_plus.dat').read_bytes())
-        for cycle, run in enumerate(range(2111, 2114)):
+        for cycle, run in enumerate(range(start, start+3)):
             f = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
             rows = list(ROW.iter_unpack(f.read_bytes()))
             play = [r for r in rows if r[3] != 0xffffffff]
@@ -100,6 +101,7 @@ def compare(root):
                     [k for k, _ in groupby(rows, lambda r: r[2])] != [94, 99, 0, 96, 94]):
                 raise ValueError(f'Incomplete boot R{run} {lab}')
             try:
+                wrong += check_start(play, layout(n, cycle), 9, start == 2111)
                 check_play(play, n, cycle)
             except ValueError as exc:
                 raise ValueError(f'R{run} {lab}: {exc}') from exc
@@ -128,8 +130,9 @@ def compare(root):
             if raw != journal[:1816] or not pending_candidate(journal, KEY, stamp, inv['Player 1 dresser'], gen-1):
                 raise ValueError('Missing matching recovery copy')
             prior = post
-    print('16 wall models, 48 switches, 40 pickups and 24 cold sessions')
+    print(f'R{start}: {wrong} initial flag mismatches, 16 wall models, 48 switches, 40 pickups and 24 cold sessions')
 
 
 if __name__ == '__main__':
     compare(Path(sys.argv[1]))
+    compare(Path(sys.argv[1]), 2129)

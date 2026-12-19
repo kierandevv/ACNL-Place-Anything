@@ -211,3 +211,5 @@ Run `python tools/check_wall_lights.py local` on private EUR Welcome amiibo 1.5 
 Each Pa trace contains 4,000 rows of 64 little-endian words. Words 0–7 record lab, tick, room, gameplay sample, input, clip, player action and generation. Five nine-word groups hold item, pose, flag, saved power, pending restore count, pivot XYZ in hundredths and native parent index. Words 53–62 hold light enable, strength, XYZ, player XZ, light pointer, pocket mask and yaw.
 
 These are outdoor state checks with pre-mounted furniture. Compare rendered light spill separately. They do not test fresh placement or physical hardware.
+
+R2129–31 repeated this sequence after the [startup switch fix](recovery.md#saved-switch-flags-on-the-first-update). The same checker now reads both sets. In R2111–13, 36 saved-off devices across the mixed groups reported an on flag for the first sample. In R2129–31, all 72 device starts matched their saved flags, including the floor lamp. All 48 switches, 40 pickups and 24 saves still passed. The checks read actor flags and point-light parameters. Physical lighting and audible playback remain separate checks.
