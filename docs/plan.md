@@ -313,7 +313,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [ground changes without a pickup action](ground-restore.md#changes-without-a-pickup-action), several blocked records and full-pocket cancellation.
 - [x] Check [ground edits underneath active furniture](ground-restore.md#ground-items-beneath-a-visible-display), early Y, transient conflicts and restored child links.
 - [x] Check [project conflicts and cold recovery](recovery.md#street-lamp-projects-and-stored-furniture) with a street lamp over single items and tables across eight disposable towns.
-- [ ] Check live construction over active or dormant displays.
+- [x] Reproduce [live street lamp overlap](ground-restore.md#live-project-anchors) with temporary town records. Protect matched anchors and verify recovery of single pieces and tabletop groups.
+- [x] Check a project before furniture admission, mismatched IDs, a stale project after building removal and linked tabletop recovery in R1852–53.
+- [ ] Verify a player-directed project over active and dormant displays, including collision beyond the anchor.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
 - [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.
 - [ ] Verify physical SD removal and reinstall with the console powered off, and follow a complete public works construction sequence. Keep native backups for console trials.

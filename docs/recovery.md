@@ -52,6 +52,8 @@ The skipped-write driver allowed native saves to finish and omitted only the fin
 
 ## Street lamp projects and stored furniture
 
+If construction covers a display, keep the matching layout files and leave the reserved items in the dresser. A [matching project anchor](ground-restore.md#live-project-anchors) can temporarily hide a whole table and its contents. The group can return after the site and ground clear and the player steps away.
+
 The building list and the town project have separate CRC32Cs. On EUR Welcome amiibo the town checksum at 0x53424 covers bytes 0x53428 through 0x718FF. The project starts at 0x6E2A4, with state at +2 and the structure at +12. See [SvTownData](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/include/Sv/dSvTown.h#L610). The checker reports the state without assuming a donation or ceremony completed.
 
 Use private copies only. R1706 tried project states 1 and 2 with street lamp BE but no matching building. The game cleared all four records. R1707 retained projects in the four copies with matching regular building slot 55 at (41,30). State 1 remained 1 and 2 became 4. The two flag controls and the two adjacent-structure controls lacked a matching regular entry. None retained the project.

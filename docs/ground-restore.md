@@ -95,3 +95,19 @@ R1702–04 used the four R1683 profiles. Instead of fruit, insert a structure en
 - R1704 used Katrina in slot 56 for U/V and Redd in slot 57 for Y/Z. Insert at 1 before the approach or 730 after loading. Profile U had two affected floor records and recovered both by 1382. V and Z hid their affected groups at 760 and 758. Both tables had their two children linked again at 1299 and after the distance return.
 
 The existing dormant retry checks the entrance and item together. This adds no timer, actor slot or persistent allocation. Each sampled cell can now read 58 structure entries. Frame cost on a physical console remains unmeasured. The test covers doorway changes, not all terrain edits made by native construction. Run `python tools/compare_ground_changes.py U V Y Z` with the private trace directories.
+
+## Live project anchors
+
+A public works entry can be present in the save data while the sampled ground tile is empty. In R1850 all four test layouts still displayed furniture through a simulated street lamp project. The previous scan recognized doors and dropped items. A street lamp has no door.
+
+Placement, movement, restoration and the live scan now reserve the project anchor when the town project has a nonzero state and a regular structure matches its tile and low-byte ID. Event slots and IDs FC through FF cannot establish a match. This uses the existing 58-entry scan. There is no extra actor, allocation or polling loop. An active group waits for safe removal, so brief overlap is possible. Its dresser reservations stay intact.
+
+The EUR Welcome amiibo 1.5 Azahar trials used four isolated Hardware32 profiles. U and V had 30 pieces with a floor item at (43,29). Y and Z had 32 including a table covering (41,30) with two children. Temporarily change slot 55, the count and the [project record](recovery.md#street-lamp-projects-and-stored-furniture) in memory. Keep the tile empty. Move away at 1700 and return at 2000.
+
+- R1850 and R1851 set state 1 and ID 01BE in both records at sample 100 for U/Y and 730 for V/Z. Clear both at 1250. After the fix the affected group disappeared in 11, 10, 13 and 10 updates respectively. Counts recovered after 59, 71, 59 and 71 updates. Both tables regained both native links one update after their counts recovered.
+- R1852 started at 100 with state 2 and mismatched structure BD. All pieces stayed visible until the matching entry at 730. The groups disappeared in 10 or 11 updates and stayed hidden through a change to state 4 at 940. Clearing at 1250 restored full counts in 71 updates and both links in 72.
+- R1853 set the matching pair at sample zero before any furniture loaded. The affected actors never appeared during the conflict. Remove only the regular structure at 1250 and clear the stale town project at 1650. Both single items returned after 71 updates. Both tables returned after 61 updates with both children linked one update later.
+
+All twelve patched runs recovered their original groups after the distance return. Town files changed during startup. Comparisons across the patched trials verified identical building lists, project records, pockets and dressers for every resident and valid checksums. The R1851 differences were confined to the header, NPC data, town checksum and time field at 0x6E292. The temporary changes were never saved as construction.
+
+Run `python tools/compare_ground_changes.py --projects U V Y Z` with the four private trace directories. Each Pa file has 2,400 rows in the R1683 format. Word 5 holds the regular structure ID, 7 the ground item and 13 and 14 the project state and ID. These trials isolate the anchor. The game still supplies collision for the rest of a structure. A complete player-directed construction sequence and physical timing remain open.

@@ -144,11 +144,60 @@ def doorway(rows, i, run):
         raise ValueError('Missing distance unload')
 
 
+def project(rows, i, run):
+    """A regular street lamp entry and a separate town project at the same cell."""
+    mask = MASKS[i]
+    table = i >= 2
+    removed = 0x10c if table else 0x40
+    mismatch = run == 1852
+    early = run == 1853
+    start = 0 if early else 730 if mismatch or i % 2 else 100
+    for t, row in enumerate(rows):
+        active = start <= t < 1250
+        stale = mismatch and 100 <= t < start
+        building = 0x1be if active else 0xbd if stale else 0xfc
+        state = int(active or (early and t < 1650))
+        if mismatch and (active or stale):
+            state = 2 if t < 940 else 4
+        if row[5] != building or row[13:15] != (state, 0x1be if state else 0xfc):
+            raise ValueError(f'Unexpected project or building at {t}')
+        if row[2] != EMPTY or row[7] != EMPTY or row[15]:
+            raise ValueError(f'Pocket, ground or input changed at {t}')
+    if early:
+        if any(row[6] & removed for row in rows[:1250]):
+            raise ValueError('Furniture admitted over a project')
+    else:
+        expect(rows, 80, start+1, mask)
+    if run == 1850:
+        expect(rows, start, 1700, mask)
+        return
+    expect(rows, start+80, 1250, mask & ~removed)
+    for row in rows[start+80:1250]:
+        if row[8] != (4 if table else 0x40) or (table and any(row[9:12])):
+            raise ValueError('Wrong dormant project group')
+    expect(rows, 1920, 2000, 0)
+    for first, last in ((1400, 1700), (2300, 2400)):
+        expect(rows, first, last, mask)
+        for row in rows[first:last]:
+            if row[8] or (table and (not row[9] or row[10:12] != (2, 2))):
+                raise ValueError('Project removal failed to restore the complete group')
+    hide = next(t for t in range(start, 1250) if not rows[t][6] & removed)
+    restore = next(t for t in range(1250, 1700) if rows[t][6] == mask)
+    linked = next(t for t in range(1250, 1700) if rows[t][6] == mask and
+                  (not table or rows[t][10:12] == (2, 2)))
+    print(f'R{run} hidden after {hide-start}, full count after {restore-1250}, linked after {linked-1250}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profiles', nargs=4, type=Path, help='U V Y Z')
+    parser.add_argument('--projects', action='store_true', help='Check only the R1850-53 project trials')
     args = parser.parse_args()
     for i, folder in enumerate(args.profiles):
+        if args.projects:
+            for run in range(1850, 1854):
+                project(read(folder/f'Pa{run}.bin', 2400), i, run)
+            continue
         external(read(folder/'Pa1679.bin', 2400), i, True)
         delay = external(read(folder/'Pa1680.bin', 2400), i, False)
         pickup(read(folder/'Pa1681.bin', 2400), i)

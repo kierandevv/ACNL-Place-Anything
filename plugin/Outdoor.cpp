@@ -1413,14 +1413,20 @@ bool clearGround(void* map,uint16_t x,uint16_t z) {
     auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
     return item && item->ID==0x7FFE && Game::GetLockedSpotIndex(x,z,0)==0xFFFFFFFF;
 }
-const outdoor::Structure* townBuildings() {
-    const auto garden=reinterpret_cast<u32(*)()>(0x2FB340)();
-    return garden ? reinterpret_cast<const outdoor::Structure*>(garden+0x4BE88) : nullptr;
+u32 townSave() {
+    return reinterpret_cast<u32(*)()>(0x2FB340)();
+}
+bool reservedByTown(u32 garden,unsigned x,unsigned z) {
+    // SvTownData::nextPwpToBuild is separate from the structure list.
+    const auto entries=reinterpret_cast<const outdoor::Structure*>(garden+0x4BE88);
+    const auto project=*reinterpret_cast<const u8*>(garden+0x6E2A6)
+        ? reinterpret_cast<const outdoor::Structure*>(garden+0x6E2B0) : nullptr;
+    return outdoor::townReserved(entries,outdoor::townStructures,x,z,project);
 }
 bool clearCell(void* map,uint16_t x,uint16_t z) {
     if (!clearGround(map,x,z)) return false;
-    const auto buildings=townBuildings();
-    return buildings && !outdoor::houseAccess(buildings,outdoor::townStructures,x,z);
+    const auto garden=townSave();
+    return garden && !reservedByTown(garden,x,z);
 }
 // BsNpcMgr::IsNpcAt collects ten positions into a stack array. Visit
 // the same vector directly once per footprint, without copying it.
@@ -2997,8 +3003,8 @@ void checkLiveGround(u32 player,const outdoor::Storage& inventory) {
         [](unsigned x,unsigned z) {
             auto item=Game::GetItemAtWorldCoords(x,z,Game::GetCurrentMap());
             if (item && item->ID!=0x7FFE) return true;
-            const auto buildings=townBuildings();
-            return buildings && outdoor::houseAccess(buildings,outdoor::townStructures,x,z);
+            const auto garden=townSave();
+            return garden && reservedByTown(garden,x,z);
         });
     if (i<0) return;
     const auto actor=readyActor(i);
@@ -4069,13 +4075,13 @@ u32 spawn(size_t index,u32 player,Arg request,u8 power=0) {
 }
 bool groundEmpty(const acnl_outdoor::Placement& area,void* map) {
     if (!map || area.x<16 || area.y<16 || area.endX()>96 || area.endY()>80) return false;
-    const auto buildings=townBuildings();
-    if (!buildings) return false;
+    const auto garden=townSave();
+    if (!garden) return false;
     for (unsigned z=area.y;z<area.endY();++z)
         for (unsigned x=area.x;x<area.endX();++x) {
             auto item=Game::GetItemAtWorldCoords(x,z,reinterpret_cast<u32>(map));
             if (!item || item->ID!=0x7FFE ||
-                outdoor::houseAccess(buildings,outdoor::townStructures,x,z)) return false;
+                reservedByTown(garden,x,z)) return false;
         }
     return true;
 }

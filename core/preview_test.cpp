@@ -74,25 +74,40 @@ int main(int argc,char** argv) {
     Structure buildings[townStructures]{};
     static_assert(sizeof(buildings)==0xE8,"SvStrc town and event entries");
     for (auto& b:buildings) b={0xFC,65,65};
-    assert(!houseAccess(buildings,56,65,65));
+    assert(!townReserved(buildings,56,65,65));
     for (unsigned id=0;id<256;++id) {
         buildings[55]={uint16_t(0x100|id),65,65};
         const bool entrance=id<4 || (id>=8 && id<=17) || (id>=76 && id<=78) ||
             (id>=80 && id<=88) || id==94 || id==96;
         for (int z=63;z<=69;++z) for (int x=62;x<=68;++x)
-            assert(houseAccess(buildings,56,x,z)==(entrance && x==65 && z>=65 &&
+            assert(townReserved(buildings,56,x,z)==(entrance && x==65 && z>=65 &&
                 z<=((id>=81 && id<=83) ? 68 : 67)));
     }
+    const Structure project{0x1BE,65,65};
+    buildings[55]={0xBE,65,65};
+    assert(townReserved(buildings,townStructures,65,65,&project));
+    assert(!townReserved(buildings,townStructures,65,66,&project));
+    assert(!townReserved(buildings,townStructures,65,65));
+    buildings[55]={0xBE,64,65};
+    assert(!townReserved(buildings,townStructures,64,65,&project));
+    assert(!townReserved(buildings,townStructures,65,65,&project));
+    buildings[55]={0xBD,65,65};
+    buildings[56]=project;
+    assert(!townReserved(buildings,townStructures,65,65,&project));
+    buildings[56]={0xFC,0,0};
+    const Structure empty{0x1FC,65,65};
+    buildings[55]=empty;
+    assert(!townReserved(buildings,townStructures,65,65,&empty));
     buildings[55]={0x58,65,65};
     for (unsigned i=56;i<townStructures;++i) {
         buildings[i]={uint16_t(i==56 ? 0x5E : 0x60),91,43};
-        assert(houseAccess(buildings,townStructures,91,45));
-        assert(!houseAccess(buildings,townStructures,91,46));
+        assert(townReserved(buildings,townStructures,91,45));
+        assert(!townReserved(buildings,townStructures,91,46));
         buildings[i]={0xFC,91,43};
-        assert(!houseAccess(buildings,townStructures,91,45));
+        assert(!townReserved(buildings,townStructures,91,45));
     }
     auto freeTile=[](void* data,uint16_t x,uint16_t z) {
-        return !houseAccess(static_cast<const Structure*>(data),56,x,z);
+        return !townReserved(static_cast<const Structure*>(data),56,x,z);
     };
     acnl_outdoor::Map town{96,80,freeTile,buildings};
     acnl_outdoor::Registry<2> accessGrid;
@@ -102,6 +117,19 @@ int main(int argc,char** argv) {
     assert(accessGrid.place({0x29E4,64,68,2,1,0},town,table)==Result::ok);
     assert(accessGrid.move(table,64,67,0,town)==Result::blocked);
     assert(accessGrid.slotAt(65,68)==0 && accessGrid.slotAt(65,67)==-1);
+    buildings[55]=project;
+    auto freeDuringProject=[](void* data,uint16_t x,uint16_t z) {
+        const auto entries=static_cast<const Structure*>(data);
+        const Structure active{0xBE,65,65};
+        return !townReserved(entries,townStructures,x,z,&active);
+    };
+    acnl_outdoor::Map construction{96,80,freeDuringProject,buildings};
+    auto projectGrid=accessGrid;
+    size_t blockedSlot=0;
+    assert(projectGrid.place({0x29E4,64,65,2,1,0},construction,blockedSlot)==Result::blocked);
+    assert(projectGrid.move(table,64,65,0,construction)==Result::blocked);
+    assert(projectGrid.slotAt(65,68)==0 && projectGrid.slotAt(65,65)==-1);
+    assert(projectGrid.move(table,64,65,0,town)==Result::ok);
     // Occupancy is evaluated again after a villager moves. A missing
     // actor between live entries must not hide the last actor.
     int npcX=65,npcZ=68;
