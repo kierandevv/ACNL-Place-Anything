@@ -182,6 +182,19 @@ int main() {
         assert(stream.next(patch,active,true)==5);
         active.add(3,5,false);
         assert(stream.next(patch,active,true)==3);
+        // A blocked panel must not admit its child, and must be
+        // reconsidered without a camera move when the pass ends.
+        active.remove(2,1);
+        active.remove(3,5);
+        active.add(4,3,false);
+        active.add(5,2,false);
+        for (unsigned attempt=0;attempt<10;++attempt) {
+            assert(stream.next(patch,active,true)==1);
+            stream.deferred.set(1);
+            assert(stream.next(patch,active,true)==layoutSlots);
+        }
+        active.add(2,1,false);
+        assert(stream.next(patch,active,true)==5);
     }
     Inventory bag{};
     uint32_t shelves[180]={};

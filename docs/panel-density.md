@@ -30,6 +30,14 @@ R1984 loaded the four R1983 saves and two independent layouts B and C with 318 r
 
 All 18 R1984 house exits restored 32 actors. The minimum sampled stage opening rose from 139,424 to 159,904 bytes in A and B. R1985 loaded all six new saves in fresh processes and restored the full layout after each of 12 distance trips. Inventory, building records, layout generation and links matched throughout. The retry also passed three exits and a save. Instrument per-piece restore decisions before attributing the miss to memory, collision or scheduling. Leave the option off by default.
 
+### Temporary panel obstruction
+
+R1987 and R1988 used the four saved A layouts from R1983 with the same cap, optional pool and custom buildings. For eight cycles of 500 updates, go to (1328, 976) at 0 and (2096, 2144) at 380. Keep the real villager check. In the diagnostic plugin also return Waiting at that check for the floor piece at (40, 25) until update 180 of each cycle. Apply this extra condition to profiles 0 and 1 in R1987 and 2 and 3 in R1988. This swaps the repeated and mixed layouts between the blocked and free groups. No actual villager was moved.
+
+All 32 control approaches reached 32 ready actors by update 63. All 32 blocked approaches held 15 pairs while blocked and reached 16 pairs at 213 without a house visit. Each blocked cycle logged ten waits on the target cell. No pressure or dormant decisions occurred. All actors unloaded on departure, and inventory, layout and links matched after the unsaved trips. This reproduces a possible explanation for the missing pair. R1984 lacked the decision counters needed to confirm it. Keep checking for natural obstructions and avoid placing a panel through a villager.
+
+Use `python tools/compare_restore_wait.py local` on the private captures. Each of 4,000 rows holds 16 little-endian words. Record pool method, sample, cap, layout size, ready actors, panels, lit lamps, cumulative villager waits, player edge waits, dormant decisions, memory or cap pressure, last villager cell (X high, Z low), player X and Z, occupied slot mask and missing parent slot waits. Readiness requires 30 matrix samples and actor phase 2. The checks cover actor state and saved ownership. They cannot establish the exact first visible frame.
+
 ## Hardware32 with regular graphics sizes
 
 R1964–67 used the Hardware32 configuration, a cap of 32 and the regular 168 KiB graphics areas. Four isolated European Welcome amiibo 1.5 Azahar profiles loaded the same town with the R1917 starting layouts. Profiles 0 and 2 used New 3DS mode and 1 and 3 used Old 3DS mode. Two used repeated lights and two used mixed lights. New wall placement stayed disabled. The diagnostic plugin sampled the restored actors and drove the player. It supplied no items or layout changes.
