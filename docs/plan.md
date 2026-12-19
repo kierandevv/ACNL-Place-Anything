@@ -515,6 +515,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [stacked service, instrument and switch behaviour](tabletop-audit.md#mixed-interactions-and-instruments) in 219 paired trials. Check rear taps, sustained grabs and contact items.
 - [x] Reproduce the [R1124 stereo reach](tabletop-audit.md#a-reach-that-lasts-through-the-music-menu), restore the held pose after a silent note and test intervening services, button duration and hand trajectories.
 - [x] Compare [rapid tabletop taps](tabletop-audit.md#rapid-taps-on-a-tabletop) on eight supports. Fix repeated notes, drawer timing and motor restart during shutdown.
+- [x] Identify [288 tabletop attacks in the full mix](tabletop-audit.md#notes-in-the-full-mix), including 96 with a nearby stereo playing.
 - [x] Check [120 overlapping pairs](tabletop-audit.md#overlapping-instrument-notes) in isolated ukulele and toy piano recordings.
 - [x] Compare [pickup while a tabletop note is audible](tabletop-audit.md#pickup-during-a-note). R1820–22 retained the one-count difference without truncating the measured notes.
 - [x] Fix the [stereo menu hand transition](tabletop-audit.md#continuing-the-reach-into-the-selector). Compare one through eight updates, 26 models and two cold saves.

@@ -94,6 +94,21 @@ Use the pickup checker and R1821 setup. For trial indexes 0 through 5 use 2, 4, 
 
 For each pitch take the first available uninterrupted recording. Align the first note at the first nonzero sample. Subtract it before locating the second attack, since a repeated pitch could otherwise match itself. Use the first 5,000 samples to locate the second voice. Require its onset within 20 ms of the scheduled interval, both complete lengths and residual stereo norm below 3% of the recorded pair. No pitch shifting or volume fitting is applied.
 
+### Notes in the full mix
+
+All 144 outdoor attacks and 144 indoor attacks were identifiable in EUR WA Azahar audio. The comparison covers a ukulele and a toy piano on a ranch table, played from directly in front. The ordinary game mix remained enabled in R1820 and R1825. The table reports the lowest attack correlation, highest background correlation and range of per-profile median channel levels relative to the same pitches played solo.
+
+| Run | Scene | Attacks | Weakest | Background | Median levels |
+| --- | --- | ---: | ---: | ---: | ---: |
+| R1820 | House | 96 | 0.305 | 0.080 | 0.9995–1.0000 |
+| R1820 | Town | 96 | 0.556 | 0.080 | 0.9999–1.0007 |
+| R1825 with stereo | House | 48 | 0.257 | 0.078 | 0.9974–1.0002 |
+| R1825 with stereo | Town | 48 | 0.387 | 0.076 | 0.9993–1.0026 |
+
+Run `python tools/compare_instrument_mix.py local` using the preceding pickup and overlap files plus R1825–26. R1825 places the kiddie stereo 64 units east of the table approach. Register songs 0–4 and set the guide flag at 250. Open at 280, touch (160,45) at 360 and close at 460. Verify selection 0 from 377 and a live handle from 393. At 560 begin the first three R1820 trials. Disregard the final 200 updates of incomplete setup for another trial. Words 6 and 11 carry music handle and song index, 14 the current menu. R1826 keeps the same song active with the private instrument filter, replacing 14 with the cue. Use six trials of eight single-poll taps from 540 every 55 updates. These supply pitches absent from the earlier reference set.
+
+Find the first 8,000 samples of each recorded pitch using the [instrument whitening method](sound-banks.md#seven-silent-instruments) and a 180 ms search radius. Require correlation above 0.16 and at least 0.10 above a background search 420 ms earlier. At that alignment project the second differences of each channel onto the solo reference. Accompaniment can bias individual estimates. Require median levels within 5% of unity for each profile. No measured attack window contained a full-scale sample. This measures presence and relative signal level, without establishing perceived loudness, masking on 3DS speakers or behaviour at other distances.
+
 ### Passing a tap through to the lower switch
 
 R1133 found that an upper item with front-only controls should pass a rear tap through to an accessible switch below. The reel-to-reel and New 3DS could previously open their own panels from behind. R1138 and R1139 compare eight upper items on the conveyor belt, fireplace, air purifier and minifridge. The toy piano passes the press to the lower switch at 541 even if A stays down. The other seven pass a tap at 546 and do nothing on a sustained grab. The minifridge remains closed on every rear approach. All 64 comparisons matched clips, actor states, pocket transfers and pickup order.

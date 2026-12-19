@@ -107,6 +107,7 @@ def piano_controls(root, controls):
 
 
 def analyze(root):
+    banks = {}
     checks = []
     matched = 0
     for pair, item, cue in (('AC', 0x2bed, 0x01000890), ('BD', 0x2ed6, 0x01000969)):
@@ -140,6 +141,7 @@ def analyze(root):
         if item == 0x2ed6:
             piano_controls(root, controls)
         double_strikes(root, pair, item, cue, controls)
+        banks[item] = controls
         for n, pitch, clip in pickups:
             # Use every matching pitch from the other scene. Some house
             # controls have only a local uninterrupted note of that pitch.
@@ -156,6 +158,7 @@ def analyze(root):
     print(f'{matched} cross-scene pickups, {len(checks)} comparisons, '
           f'minimum correlation {min(c for c, _ in checks):.6f}, '
           f'maximum relative error {max(e for _, e in checks):.3%}')
+    return banks
 
 
 if __name__ == '__main__':
