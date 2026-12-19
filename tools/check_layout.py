@@ -86,12 +86,28 @@ def check_buildings(data):
         raise ValueError("Building checksum failed")
 
 
+def check_town(data):
+    # The project lives in SvTownData, outside the building table's CRC.
+    start, end = 0x53424, 0x71900
+    if len(data) < end or struct.unpack_from("<I", data, start)[0] != crc32c(data[start+4:end]):
+        raise ValueError("Town checksum failed")
+    state = data[0x6e2a6]
+    if not state:
+        return None
+    kind, x, z = struct.unpack_from("<HBB", data, 0x6e2b0)
+    return state, kind & 255, x, z
+
+
 def audit(garden, directory, player, expected=None, buildings=False):
     data = garden.read_bytes()
     dresser = inventories(data)[f"Player {player} dresser"]
     if buildings:
         check_buildings(data)
-        print("Building checksum valid")
+        project = check_town(data)
+        print("Building and town checksums valid")
+        if project:
+            state, kind, x, z = project
+            print(f"Public works record {kind:02X} at ({x}, {z}), state {state}")
     start = 0x5646 + (player - 1) * 0xa480
     key = fingerprint(data[start:start + 44])
     candidates = []
@@ -138,7 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--player", type=int, choices=range(1, 5), default=1)
     parser.add_argument("--expect-count", type=int, help="Require this many saved placements")
-    parser.add_argument("--buildings", action="store_true", help="Verify the building section CRC32C")
+    parser.add_argument("--buildings", action="store_true", help="Verify building and town CRC32C and report project state")
     args = parser.parse_args()
     try:
         audit(args.garden, args.directory, args.player, args.expect_count, args.buildings)

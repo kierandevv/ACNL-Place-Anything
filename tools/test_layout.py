@@ -3,7 +3,7 @@ import struct
 import unittest
 
 from check_recovery import crc32c
-from check_layout import check_buildings, decode, pending_candidate, fingerprint, supports
+from check_layout import check_buildings, check_town, decode, pending_candidate, fingerprint, supports
 
 
 def make(version=3, index=23, flags=2, pocket=14):
@@ -39,6 +39,23 @@ class LayoutTests(unittest.TestCase):
             check_buildings(garden)
         with self.assertRaises(ValueError):
             check_buildings(garden[:end-1])
+
+    def test_project_crc(self):
+        garden = bytearray(0x89b00)
+        start, end = 0x53424, 0x71900
+        struct.pack_into("<HBB", garden, 0x6e2b0, 0x1be, 41, 30)
+        for state in (0, 1, 4):
+            garden[0x6e2a6] = state
+            struct.pack_into("<I", garden, start, crc32c(garden[start+4:end]))
+            garden[end] ^= 1
+            self.assertEqual(check_town(garden), (state, 0xbe, 41, 30) if state else None)
+        for offset in (start+4, 0x6e2a6, 0x6e2b3, end-1):
+            changed = garden.copy()
+            changed[offset] ^= 1
+            with self.assertRaisesRegex(ValueError, "Town checksum failed"):
+                check_town(changed)
+        with self.assertRaises(ValueError):
+            check_town(garden[:end-1])
 
     def test_pending(self):
         payload = make(5, 179) + struct.pack("<II", 21, 42)

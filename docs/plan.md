@@ -294,6 +294,7 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [full-pocket swaps](baskets.md#full-pockets-on-a-blocked-display) and collect the exchanged TV from a blocked table.
 - [x] Check [ground changes without a pickup action](ground-restore.md#changes-without-a-pickup-action), several blocked records and full-pocket cancellation.
 - [x] Check [ground edits underneath active furniture](ground-restore.md#ground-items-beneath-a-visible-display), early Y, transient conflicts and restored child links.
+- [x] Check [project conflicts and cold recovery](recovery.md#street-lamp-projects-and-stored-furniture) with a street lamp over single items and tables across eight disposable towns.
 - [ ] Check live construction over active or dormant displays.
 - [x] Transfer playback between different stereo models during [wardrobe withdrawals](wardrobe.md#stereo-transfer-on-removal) and verify the saved source after restarting.
 - [x] [Save integrity on Azahar](recovery.md). Verify interrupted and truncated publication, checksum mismatch, recovery after a day change, refused writes, full pockets, changed dresser ownership, finished building footprints, ground conflicts and disabled-mod inventory.

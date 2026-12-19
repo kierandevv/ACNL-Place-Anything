@@ -9,7 +9,7 @@ To remove the mod, pick up the furniture you want in your pockets, save and quit
 ## If saving was interrupted
 
 1. If the game is still running and says **Layout save failed**, keep the current session open if possible. Check the storage destination and free space. Never remove an active SD card. Save again when the destination is writable. **Layout backup unavailable** means the extra recovery step failed. The plugin will still attempt the ordinary layout write.
-2. If the game stopped, copy the complete save and companion files before opening it again. Check a closed copy with the read-only tool below. It checks the player sections and selected layout, including reserved items. The optional building check verifies the building section checksum. Use the actual resident number.
+2. If the game stopped, copy the complete save and companion files before opening it again. Check a closed copy with the read-only tool below. It checks the player sections and selected layout, including reserved items. The optional `--buildings` check verifies both the building list and the town section. It prints the public works ID, coordinates and raw state when that state is nonzero. A valid checksum alone cannot prove a project is playable. Use the actual resident number.
 3. On a normal restart **Recovered outdoor layout** indicates a verified pending copy repaired the missing or damaged layout. Check furniture positions, switch states, dresser and pockets. Save and restart to confirm.
 4. If you see **Check outdoor files and dresser**, avoid further changes until you inspect the files and inventory. An older valid slot can restore older positions or settings. If both slots are invalid and there is no usable pending copy, the mod blocks placement. Keep the files and restore a matching backup. Do not create duplicate items to replace missing displays.
 
@@ -49,3 +49,15 @@ R316–R319 used muted, disposable EUR Welcome amiibo 1.5 profiles derived from 
 | R319, furniture disabled | With all outdoor hooks and memory changes disabled, a controller-only test plugin reached town. The live 80 pocket bytes and 720 dresser bytes matched the backup exactly. This tests ownership after disabling the mod, not an SD uninstall on console. |
 
 The skipped-write driver allowed native saves to finish and omitted only the final layout publication. These are controlled filesystem states, not power cuts on a real console. Host tests also flip each of the 1,828 pending bytes in turn, reject wrong save stamps, keys and reservations, and exercise incomplete slot files.
+
+## Street lamp projects and stored furniture
+
+The building list and the town project have separate CRC32Cs. On EUR Welcome amiibo the town checksum at 0x53424 covers bytes 0x53428 through 0x718FF. The project starts at 0x6E2A4, with state at +2 and the structure at +12. See [SvTownData](https://github.com/RedShyGuy/acnl-decomp/blob/cee95bb59b3a96955e5037a191bf8f6a3c5cb728/include/Sv/dSvTown.h#L610). The checker reports the state without assuming a donation or ceremony completed.
+
+Use private copies only. R1706 tried project states 1 and 2 with street lamp BE but no matching building. The game cleared all four records. R1707 retained projects in the four copies with matching regular building slot 55 at (41,30). State 1 remained 1 and 2 became 4. The two flag controls and the two adjacent-structure controls lacked a matching regular entry. None retained the project.
+
+R1708 advanced the clock a day in those four copies. C and D had no furniture at the site and retained all 32 actors. Y and Z kept the table and both children hidden. In the four other copies, use fresh matching pairs at (43,29). A, B, U and V each hid one piece. In every case the native wall predicate covered the anchor while its ground item was empty and no lock was present.
+
+For R1709 close the copies and clear just the project, matching building and its count, then update the two checksums. Preserve unrelated changes from the prior day. Restart without editing either furniture layout. Across the eight profiles all 252 placements returned, including both tables with two linked children each. The four residents' pocket and dresser contents matched the pretrial copies. This tests cold recovery with prepared project data. Player-driven construction, donations and demolition remain open.
+
+Run `python tools/compare_projects.py local` with the private traces. Each 16-word sample records actor count, index, four project words, active mask, wall mask, dormant mask, table actor, child count, linked count, placement mask, ground item, lock and input. The 5-by-5 masks use bit 12 for the anchor. Sample them every 100 updates after settling.
