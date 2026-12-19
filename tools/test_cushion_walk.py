@@ -1,6 +1,6 @@
 import unittest
 
-from check_cushion_walk import CENTRE, check_landing, seated
+from check_cushion_walk import CENTRE, check_landing, passive, seated
 
 
 class CushionWalk(unittest.TestCase):
@@ -42,3 +42,15 @@ class CushionWalk(unittest.TestCase):
         self.rows[1050][9] = 41 << 16
         with self.assertRaisesRegex(ValueError, 'clean exit'):
             self.check()
+
+    def test_passive_retirement_and_missing_ball(self):
+        rows = [[0]*16 for _ in range(4)]
+        rows[0][3] = rows[0][5] = rows[0][7] = 1
+        for t, row in enumerate(rows):
+            row[13] = 0x408 if t < 2 else 0x407
+            if t < 2:
+                row[11:13] = (1200+t, 912)
+        self.assertEqual(passive(list(map(tuple, rows))), 1)
+        rows[2][13] += 1
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            passive(list(map(tuple, rows)))

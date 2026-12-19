@@ -44,6 +44,24 @@ R2243 repeated the second route with clearance flags in word 4 and player X and 
 
 R2244 reset the approach position a second time 120 updates after each return. All 96 reached 32. The earlier overlap did not recur in this run, so it does not directly test release after that specific obstruction. The separate [boundary tests](ground-restore.md#loaded-tables-waiting-for-clearance) deliberately reproduce and release a player overlap.
 
+### Delayed table and model pressure
+
+Repeat the R2239 route on the current EUR WA Hardware32 code using the [return checker](../tools/check_dense_returns.py). R2570 kept the original Z 879 landing. R2571–74 deliberately used the R2243 overlap at Z 878.7791748046875 and moved to Z 879 after 120 updates. All use the 32-piece limit, custom building overrides, resident inventory and both layout copies. Compare the pending file contents to the expected layout and validate its fingerprint, dresser reservations and two checksum words against the actual native save. The native checksum words can change between boots.
+
+R2570 Y completed all 12 returns. Across all copies 94 of 96 returns ended with 32 ready. C trips 3 and 8 ended with one occupied footprint waiting, with record 26 or the group 3, 10 and 11 absent. This queue covers both villagers and loose snowballs. On C trips 9 and 12 a villager blocked table 0 on the first attempt. It returned at +16 and +157 respectively. On trip 11, record 23 joined at +173 and reached its 30th matrix at +202, two samples into the last 20. The original R2239 Y gaps cannot be assigned to a particular obstruction from the surviving trace.
+
+| Approach after player clearance | All 32 ready | Observation |
+|---|---:|---|
+| R2571 normal single pool | 72/96 | D settled at 29, Z at 30 |
+| R2572 change sibling order | 84/96 | D stayed at 29 and Z initially loaded only 30 before the first jump |
+| R2573 retire the final tabletop item first, D and Z only | 24/24 | Temporary dips to 26 and 22 |
+| R2574 normal policy with [optional pool](hardware.md#optional-extra-model-memory) | 96/96 | No pressure removals during the return cycles |
+
+The table and its children stayed absent during the forced overlap. The table joined at +121. In R2571 on D and Z the second child encountered an aligned opening below 96,000 bytes at +123. Fourteen consecutive pressure removals followed before the child could load. Reversing the order of two remaining siblings at 30 active pieces fixed Z on return but disturbed its initial restore. R2573 instead picked the ready last attachment at the first refusal. It took five removals on D and nine on Z, including the attachment. Neither experiment is enabled in the packaged build.
+
+In R2574 the extra pool was live on seven copies by town update 983. B completed without allocating it. All empty primary openings stayed at 760,520 or 761,052 bytes according to alignment. All 96 returns had 32 ready pieces by +152 including the 120-update hold. This is an emulator result for the opt-in configuration. Keep the physical hardware limits and defaults unchanged.
+
+
 Across 384 post-change returns, 381 reached 32. All 40 boots including the baseline preserved expected inventories and outdoor files. Each profile returned to the same empty aligned model opening on every trip, either 764,616 or 765,148 bytes. The smallest sampled structure opening was 398,812 bytes. These checks do not establish physical console performance, unrestricted capacity or absence of leaks in other heaps.
 
 ## Original developed town fixtures

@@ -340,6 +340,12 @@ R2561–64 A stopped with unmapped memory accesses. R2562 repeated the original 
 
 R2565 moved a resting ball earlier at 78. The approach pushed it clear and the first exit succeeded. R2566 and R2567 used the second and first ball separately after 60 unchanged samples at a tile centre. Both blocked the first attempt and permitted the retry. Preserve all four failures. Future probes should skip a moving ball, log its state and retain pre-error observations. The shipped plugin never moves snowballs.
 
+#### Passive winter observations
+
+R2568 and R2569 repeated the cushion approach without writing either snowball position. Both used 20-row trace blocks, repositioned the player at update 390 and kept the normal loading policy. R2568 moved villagers away from the lane. R2569 left them under native control. Word 13 packs the counts from 0x986F10, 0x9870A8, 0x986BE0 and 0x986D78 in successive bytes. The [cushion checker](../tools/check_cushion_walk.py) ignores transitions to or from an unidentified ball when counting motion.
+
+All 16 runs completed without logged unmapped accesses or exceptions. All 67,200 sampled collision counts followed the matrix and retirement relationship above. The probes recorded 22 position changes with villagers moved and 352 with them free. Of the latter, 321 came from Z, where a ball lay directly on the westbound path. A in R2569 passed beside the cushion. The other 15 visits produced seat entry, a successful westward exit and a second sit. The contrast does not isolate villager behaviour because the ball locations varied. Keep R2561–64 A and the earlier C failures open. No forced relocation is required for ordinary play.
+
 ## Smaller secondary pool
 
 Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-model-memory), a verified bank method, cap 32 and a 744 KiB primary pool. The default single pool is unchanged.

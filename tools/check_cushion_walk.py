@@ -103,6 +103,24 @@ def check_interrupted(root):
         raise ValueError('Unexpected early snowball approach')
 
 
+def passive(rows):
+    previous = changes = 0
+    for t, r in enumerate(rows):
+        live = r[3] | r[4] << 32
+        drawn = r[5] | r[6] << 32
+        if drawn & ~live or live.bit_count() != r[7].bit_count():
+            raise ValueError('Inconsistent passive actor set')
+        if r[13] != 0x407 + drawn.bit_count() + (previous & ~live).bit_count():
+            raise ValueError('Unexpected collision count')
+        previous = live
+        if t:
+            for k in (11, 14):
+                a, b = rows[t-1][k:k+2], r[k:k+2]
+                if a != (0, 0) and b != (0, 0) and a != b:
+                    changes += 1
+    return changes
+
+
 def verify(root):
     check_interrupted(root)
     original = list(ROW.iter_unpack(path(root, 2556, 'V', 'Pa').read_bytes()))
@@ -133,6 +151,15 @@ def verify(root):
                 check_landing(rows, lab, ball)
         else:
             check_landing(read(root, 2561, lab), lab)
+        for run in (2568, 2569):
+            rows = read(root, run, lab)
+            changes = passive(rows)
+            if run == 2569 and lab == 'A':
+                if any(r[9] >> 16 for r in rows) or rows[810][1] < 1580:
+                    raise ValueError('Unexpected seating on diverted control')
+            else:
+                check_entry(rows, 'V')
+            print(run, lab, changes, 'snowball position changes')
         print(lab, 'matched', len(regular), 'updates and checked landing')
 
 
