@@ -10,6 +10,11 @@ from check_tall_walk import seal
 PROFILES = 'ABCDUVYZ'
 ITEMS = (0x2a28, 0x2faa)
 WHITE = (0x2a77, 0x2c17)
+REMAKES = {
+    2784: ((0x04002a28, 0x08002a28), (3, 3)),
+    2786: ((0x04012a28, 0x08022a28), (4, 6)),
+}
+PALETTE = {3: (.4, .2, 0), 4: (0, .4, 0), 6: (.4, 0, .4)}
 
 
 def fixture(root, bits, items=ITEMS):
@@ -48,10 +53,16 @@ def check(root, index, ffmpeg, run):
     lab = PROFILES[index]
     bits = index % 4
     town = index >= 4
-    white = run >= 2777
+    white = 2777 <= run <= 2781
     seed = 'white2777' if white else 'pair2768'
+    items = WHITE if white else ITEMS
+    if run in REMAKES:
+        seed = f'remake{run}'
+        items, classes = REMAKES[run]
+        expected = [sum(PALETTE[c][channel] for k, c in enumerate(classes) if bits & (1 << k))
+                    for channel in range(3)]
     verify_recovery(root, run, lab, root/f'{seed}{lab}',
-                    *fixture(root, bits, WHITE if white else ITEMS), count=2)
+                    *fixture(root, bits, items), count=2)
     base = root/f'azdense{lab}'
     path = base/f'user/sdmc/Vapecord/Pa{run}.bin'
     samples = [r for r in ROW.iter_unpack(path.read_bytes()) if r[3] < 800]
@@ -84,6 +95,17 @@ def check(root, index, ffmpeg, run):
                 raise ValueError(f'{lab} actor {k} at {t}')
         if bool(row[8]) != town or row[32] != int(town and bool(bits)):
             raise ValueError(f'{lab} point light at {t}')
+        if run in REMAKES:
+            if (row[17], row[27]) != items or (t == 150 and (row[18], row[28]) != classes):
+                raise ValueError(f'{lab} remake word or native colour at {t}')
+            if row[46] >> 24 != 22:
+                raise ValueError(f'{lab} unexpected hour at {t}')
+            channels = ((38, .8), (42, .2)) if town else ((51, 1),)
+            for start, scale in channels:
+                if town and not bits:
+                    continue
+                if not all(abs(x - y*scale) < 1e-6 for x, y in zip(point(row, start), expected)):
+                    raise ValueError(f'{lab} remake lighting at {t}')
         if white:
             hour, minute = row[46] >> 24, row[47] & 255
             expected_hour = {2780: 22, 2781: 17}.get(run, 8)
@@ -134,9 +156,15 @@ def check(root, index, ffmpeg, run):
                 print(lab, t, 'red >= 250', (face[:, :, 0] >= 250).sum(),
                       'all >= 250', (face.min(axis=2) >= 250).sum())
         # Include the upward camera swing outdoors and surrounding scenery.
-        return route, {t: frame[30:200, 170:214].mean(axis=(0, 1))
-                       for t, frame in marked_frames(base/f'turn{run}.mkv', ffmpeg,
-                                                     [*range(185, 209), *range(345, 369)])}
+        ticks = [*range(185, 209), *range(345, 369)]
+        values = {}
+        for t, frame in marked_frames(base/f'turn{run}.mkv', ffmpeg, ticks):
+            values[t] = frame[30:200, 170:214].mean(axis=(0, 1))
+            if t == 203 and (run, lab) in ((2777, 'A'), (2777, 'C'), (2779, 'U'), (2779, 'Y')):
+                x, y = (251, 122) if town else (252, 165)
+                glass = frame[y-2:y+2, x-4:x+4].mean(axis=(0, 1))
+                print(lab, 'morning lantern glass RGB', glass.round(2).tolist())
+        return route, values
     return route, {t: (frame[top:top+8, left:left+14].mean(axis=(0, 1)),
                 frame[185:195, 120:145].mean(axis=(0, 1)))
             for t, frame in marked_frames(base/f'turn{run}.mkv', ffmpeg, range(180, 800, 100))}
@@ -179,11 +207,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
-    runs = (2768, 2769, 2771, 2773, 2774, 2775, 2776, 2777, 2779, 2780, 2781, 2782)
+    runs = (2768, 2769, 2771, 2773, 2774, 2775, 2776, 2777, 2779, 2780, 2781, 2782, *REMAKES)
     parser.add_argument('--run', type=int, choices=runs, default=2768)
     args = parser.parse_args()
     for i, lab in enumerate(PROFILES):
-        if i < 4 and args.run not in (2768, 2769, 2771, 2777):
+        if i < 4 and args.run not in REMAKES and args.run not in (2768, 2769, 2771, 2777):
             continue
         if args.run == 2782:
             face_check(args.root, lab, args.ffmpeg)

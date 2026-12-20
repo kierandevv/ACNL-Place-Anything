@@ -861,6 +861,23 @@ For R2782 count pixels with all channels at least 250 in two 28 by 14 face patch
 
 All accepted captures passed inventory and layout recovery. The host suite checks all 1,440 minutes, invalid input, unchanged single-source output and mixed-colour ratios. Check larger groups, different weather, remakes and physical frame delivery separately.
 
+### Customised lamps and 32 lanterns
+
+The EUR Welcome amiibo 1.5 Azahar tests used isolated profiles with the same walking input and all four saved switch combinations. Run `python tools/check_paired_lights.py local --ffmpeg PATH --run 2784` and repeat with 2786. Each walk checks the full item words on both actors and in the recovered layout, the native colour classes at update 150, the room accumulator or village light, poses and both handoffs.
+
+| Run | Green lamp item words | Native classes in both scenes | Indoor sum with both on | Outdoor diffuse with both on |
+|---|---|---|---|---|
+| 2784 | 04002A28 and 08002A28 | 3 and 3 | (0.8, 0.4, 0) | (0.64, 0.32, 0) |
+| 2786 | 04012A28 and 08022A28 | 4 and 6 | (0.4, 0.4, 0.4) | (0.32, 0.32, 0.32) |
+
+The second pair produced green and magenta contributions independently. Both together produced neutral white. In R2786 the indoor strip changed by (+72.62, +61.53, +48.88) and the outdoor strip by (+1.09, +0.96, +0.74). This confirms the native colour selection for these copies. Scene brightness still differs. This fixture starts with saved item words and does not test the shop or a live customisation change.
+
+Run `python tools/check_lantern_cluster.py local --ffmpeg PATH --run 2785` for night and 2787 for morning. Use four columns at x 39, 40, 42 and 43, rows 25–32, all lanterns 2C17. U is dark, V and Y power opposite alternating columns, Z powers all 32. R2787 V began at Z 891.9375 instead of 880 before stick input. The reason is unknown. The checker uses its matched repeat R2788 V.
+
+All eight accepted walks reached actor state 2 for all 32 at update 35. From updates 50–799 every slot, shade, switch, nearest powered position and active diffuse and highlight peak matched. The single shared point reached 0.8 at night and 0.4 in daylight. V and Y changed sources five times each. Z changed six times including a lateral change on the return. Inventory and all 32 reservations passed recovery. These are short light-model runs on the 32-slot profile. They do not measure sustained hardware frame delivery or heavier combinations.
+
+At update 180 the four sampled glass patches averaged 134–141 unlit and 243–246 with all on at night. The daylight control was already 242–247 and all on measured 244–248. Treat the daytime visual comparison as unresolved. The checker reports this separately from the state checks. The two-piece fixture shows the same issue without crowding. At update 203 with the snowman lamp off, the glass in R2777 A/C went from RGB (231,221,236) to (252,251,243) indoors. Outdoors in R2779 U/Y it went from (251,253,248) to (252,253,251). These small morning patches are close to saturation outdoors before the point light comes on. Test a shaded location and the material response before changing it.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.
