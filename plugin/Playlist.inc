@@ -209,11 +209,15 @@ bool drawRecords(const Screen& screen) {
     auto label=[&](const std::string& text,int x,unsigned y,Color color) {
         if (y+shift+20<=240) screen.DrawSysfont(text,x,y+shift,color);
     };
-    rect(0,0,320,240,cream);
     if (page.prompt!=Prompt::none) {
+        rect(0,0,320,240,cream);
         const auto& labels=page.labels;
-        rect(12,18,296,198,mint);
-        rect(16,22,288,190,cream);
+        // The page already has a cream fill. Draw only the four visible
+        // edges, including while the panel slides across the lower screen.
+        rect(12,18,296,4,mint);
+        rect(12,212,296,4,mint);
+        rect(12,22,4,190,mint);
+        rect(304,22,4,190,mint);
         const int top=81-13*int(labels.count);
         for (unsigned i=0;i<labels.count;++i) labels.lines[i].draw(screen,160,top+26*i,ink);
         const bool cancel=pressed==Button::cancel,confirm=pressed==Button::confirm;
@@ -232,6 +236,11 @@ bool drawRecords(const Screen& screen) {
     }
     panel.shown=Prompt::none;
     const Color teal(28,135,138),dark(20,88,91),muted(148,161,144);
+    // The header and four-row list fill the centre, even with no songs.
+    rect(0,0,320,9,cream);
+    rect(0,9,48,132,cream);
+    rect(272,9,48,132,cream);
+    rect(0,141,320,99,cream);
     rect(48,9,224,24,!page.canShuffle ? muted : pressed==Button::random ? touch : page.shuffle ? mint : dark);
     const Color shuffleInk=page.shuffle || pressed==Button::random ? ink : Color::White;
     label("♪",57,11,shuffleInk);

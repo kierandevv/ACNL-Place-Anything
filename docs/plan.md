@@ -105,8 +105,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Verify [both channels in 36 rapid-switch song excerpts](selector.md#audible-track-changes) from twelve paired Azahar routes.
 - [x] Restore [selector cues and compare 70 isolated attacks](selector.md#selector-sound-effects) in eight paired EUR WA Azahar routes. Correct menu pan and tutorial onset.
 - [x] Identify [76 selector attacks in full mixes](selector.md#full-mix-and-registration-checks) and compare full pockets, duplicate and successful registration and initial D-pad selection in paired Azahar sessions.
-- [ ] Separate the individual endings within the eleven overlapping selector bursts.
-- [ ] Check [selector sound effects](selector.md#selector-sound-effects) on console speakers and headphones. Compare full mixes and long tails separately from attacks.
+- [x] Separate [all eleven overlapping selector bursts](selector.md#selector-drawing-and-overlapping-sounds) and reduce repeated drawing during removal and list navigation.
+- [ ] Check [selector sound effects](selector.md#selector-sound-effects) on console speakers and headphones. Compare full mixes and long tails separately from attacks. Measure the remaining selector spacing differences (up to 39.11 ms in the revised Azahar captures).
 - [x] Compare [rapid song replacements](selector.md#rapid-song-replacement) at twelve gaps across fade, cancellation, load and playback in EUR WA Azahar.
 - [ ] Match the upper-screen selector presentation safely. Review close-up moving parts and check the additional CPU buffer and switch playback on hardware.
 

@@ -37,7 +37,7 @@ The trace still differed on 56 cue-active polls across the eight pairs. This mea
 
 ### Full mix and registration checks
 
-The same checker also compares the entire non-silent interval of each paired burst. Of 70 isolated bursts, 59 matched sample for sample through the end. Eleven varied in duration or content after the attack. Four were repeated navigation ticks in R5944 AU, three were overlapping controls and prompts in R5944 DZ, and four were guide or removal sequences in R5951 CY and DZ. Individual sound endings within those overlaps remain unverified.
+The same checker also compares the entire non-silent interval of each paired burst. Of 70 isolated bursts, 59 matched sample for sample through the end. Eleven varied in duration or content after the attack. Four were repeated navigation ticks in R5944 AU, three were overlapping controls and prompts in R5944 DZ, and four were guide or removal sequences in R5951 CY and DZ. See the [isolated ending checks](#selector-drawing-and-overlapping-sounds) below.
 
 R5958 AU, CY and DZ and R6014 BV kept the full game mix. Required the same inputs and selector onset groups as R5944. R5958 V entered Wisp dialogue instead of the stereo, as did R5895 V in the earlier set. Preserve that event and repeat the route separately. Each recording used a private save copy. No test changed the live town.
 
@@ -53,6 +53,25 @@ The transfer check follows pocket 0 and the first library word on every update f
 | R5972 DZ | Start with no selected song | Down selected the first row. Four navigation sounds matched at 431, 606, 766 and 921. |
 
 For both picker confirmations tap pocket 0 at (35, 103) on update 600 and Register at (265, 220) on 700. The earlier A-only input in R5972 BV and CY did not confirm a record. R5986 Y missed opening and was excluded. These are in-session transfers. Save and reload have separate checks.
+
+### Selector drawing and overlapping sounds
+
+Run `python tools/check_selector_overlap.py <capture-root> --ffmpeg <ffmpeg-path>` with NumPy. R6028, R6035 and R6049 split the audio by cue ID, leaving the player, screen and scheduling logic in place. R6035 Z missed opening, so repeat the DZ isolation in R6049. Require each isolated indoor and outdoor clip to be identical in both channels. Take a single row click from R5944 for the repeated navigation trials. Subtract each complete reference in sequence from the first remaining nonzero stereo sample using 32-bit arithmetic. Reject a missing cue, truncated clip or any nonzero residual. Do not rescale or trim a reference.
+
+All eleven overlaps in the original recordings were exact sums of the same clips. Playback spacing differed by up to 132 ms. The largest delays appeared during the removal question and its buttons despite matching game update numbers. This warranted measuring the time spent drawing the selector.
+
+Run `python tools/check_selector_draw.py <capture-root> --ffmpeg <ffmpeg-path>`. R6042 and R6056 used the same two EUR WA town profiles U and V. In addition to the usual selector trace, words 57–59 record the low 32 bits of the system tick, cumulative low ticks spent drawing visible pages and number of completed draws. Use unsigned differences at 268,123,480 ticks per second. The overlay can draw more than once per game update. Times are guest measurements on Azahar.
+
+| Page and updates | Original draw time | Border only | Original update | Revised update |
+| --- | --- | --- | --- | --- |
+| Removal 530–650 | 9.728–9.730 ms | 7.277–7.363 ms | 49.303 ms | 33.565 ms |
+| No records in pockets 790–910 | 8.051–8.052 ms | 5.610–5.668 ms | 33.426 ms | 34.262 ms |
+
+The page already has a cream background. Replacing the filled frame and second cream interior with four mint edges removes 109,440 redundant pixel writes per fully visible prompt. The five most frequent lower-screen RGB images matched exactly on both profiles. The empty warning drew faster but its update interval increased by 0.836 ms. These short samples do not establish a general frame-rate improvement.
+
+R6098 additionally skips the 224 × 132 cream area covered by the opaque header and list, saving another 29,568 writes on list pages. The first three settled RGB screens matched R5944 on U, V, Y and Z before Shuffle could change the displayed song. Initial list draw times fell from 8.488 and 8.490 ms in R6042 U and V to 7.888 and 7.990 ms in R6098. No texture cache, extra frame buffer or lower resolution is required.
+
+R6098 and R6091 repeated the eleven overlaps after both changes. R6077 was excluded because the first A press did not open the selector. All revised bursts again reconstructed exactly. Relative to the original indoor offsets in R5944 and R5951, eight maximum spacing errors decreased, two were unchanged and one increased. Cancel and Confirm went from 68.44 ms to zero. The removal question went from 132.00 to 24.44 ms. The empty warning went from 9.78 to 24.44 ms. The largest remaining difference was 39.11 ms on the first eject question. Audio sample spacing can vary between runs even with the same game update numbers. Recheck on hardware rather than changing the verified input countdowns to compensate for a specific recording.
 
 ## Language and layout
 
