@@ -4563,7 +4563,16 @@ void restoreVillage(u32 player,bool entering) {
     using Tie=outdoor::Stream::Tie;
     auto tie=Tie::Ordinary;
 #ifdef OUTDOOR_SPARE_TRIAL
+    // On a northbound replacement, avoid spending a tight opening
+    // on a customized model before an equally ranked plain piece.
+    if (routing.allowOverflow && view.dz<0 && !stream.visitorCount && fullView &&
+        modelRoom.load()<100*1024) tie=Tie::Plain;
     if (routing.eastFirst(view.dx,view.dz,stream.visitorCount!=0)) tie=Tie::East;
+    // Before the regular secondary switch. The byte counter includes
+    // the other heaps after creation, so use the stored profile then.
+    if (group && __builtin_popcount(liveActors.occupied)<27 &&
+        (routing.allowOverflow || modelPoolBytes.load()==outdoor::narrowTables))
+        tie=Tie::SouthGroup;
 #endif
     if (routing.spare && stream.visitorCount && view.dz) tie=Tie::Plain;
     else if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {

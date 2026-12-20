@@ -2,7 +2,7 @@ import struct
 import unittest
 from unittest.mock import Mock
 
-from check_dual_tables import read_openings, verify_bank_route
+from check_dual_tables import native_opening, read_openings, verify_bank_route
 
 
 def sample(t, live, slots, selected=1):
@@ -46,6 +46,12 @@ class HeapSnapshotTests(unittest.TestCase):
         self.assertEqual(next(frames), (4370, [(2048, 8176, 10224), (528, 512, 4608)]))
         with self.assertRaisesRegex(ValueError, 'Missing heap'):
             next(frames)
+
+    def test_native_uses_raw_size_and_first_tie(self):
+        blocks = [(2048, 8176, 10224), (528, 512, 4608)]
+        self.assertEqual(native_opening(blocks), 528)
+        self.assertEqual(native_opening(blocks + [(4096, 12272, 16368)]), 528)
+        self.assertEqual(native_opening([(0, 168, 512)]), 0)
 
     def test_invalid_block(self):
         trace = Mock()

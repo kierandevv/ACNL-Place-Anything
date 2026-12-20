@@ -664,7 +664,7 @@ struct Stream {
     unsigned tied=0;
     bool moreAhead=false;
 #endif
-    enum class Tie { Ordinary, Plain, PlainFloor, PlainTop, East };
+    enum class Tie { Ordinary, Plain, PlainFloor, PlainTop, East, SouthGroup };
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false,
                   const View* rear=nullptr,Tie tie=Tie::Ordinary) {
 #ifdef OUTDOOR_HARDWARE32
@@ -699,10 +699,18 @@ struct Stream {
                 } else if (cost==score) {
                     ++count;
 #ifdef OUTDOOR_SPARE_TRIAL
+                    // During a grouped fill, keep the same rank and southern
+                    // row. A tabletop piece uses its support's model and row.
+                    if (tie==Tie::SouthGroup) {
+                        if (group && cost>=0x08000000u && best<layoutSlots && base.z>view.z) {
+                            const auto& old=anchor(layout,layout.pieces[best]);
+                            if (old.z==base.z && (base.item&0xffffu)<(old.item&0xffffu)) best=n;
+                        }
+                    }
                     // On the first northbound crossing after a jump,
                     // fill equally distant rows from the east. Keep the
                     // normal order nearby and never bypass a support.
-                    if (tie==Tie::East) {
+                    else if (tie==Tie::East) {
                         if (!group && best<layoutSlots && p.x>layout.pieces[best].x &&
                             view.range(base)>=6) best=n;
                     }

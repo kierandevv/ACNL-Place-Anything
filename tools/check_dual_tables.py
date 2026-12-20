@@ -12,7 +12,7 @@ from check_obstacle_recovery import phase
 # Additional natural obstructions in the winter fixture. These traces
 # stay separate from the comparison with just the two controlled visitors.
 SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
-        (4522, 'V'): 18, (4570, 'V'): 15}
+        (4522, 'V'): 18, (4570, 'V'): 15, (4940, 'B'): 18}
 
 
 def tv_losses(rows):
@@ -85,33 +85,42 @@ def read_openings(path):
         if (t != tick or offset >= 4096 or size != 764*1024 or count >= 254
                 or pos+8*count > len(data)):
             raise ValueError(f'Invalid heap snapshot at {tick}')
-        blocks = sorted(struct.iter_unpack('<2I', data[pos:pos+8*count]))
+        blocks = list(struct.iter_unpack('<2I', data[pos:pos+8*count]))
         pos += 8*count
         end = 152
         openings = []
-        for start, length in blocks:
-            if start < end+16 or start+length > size:
+        for start, length in sorted(blocks):
+            if start < end+16 or start+length > size or (start | length) & 3:
                 raise ValueError(f'Invalid free block at {tick}')
+            end = start+length
+        for start, length in blocks:
             end = start+length
             aligned = start + (-(offset+start) % 4096)
             openings.append((max(0, end-aligned), start, end))
-        yield tick, sorted(openings, reverse=True)
+        yield tick, openings
     if pos != len(data):
         raise ValueError('Unexpected trailing heap snapshots')
 
 
+def native_opening(blocks):
+    # ExpHeap chooses the largest raw payload that can fit four aligned bytes.
+    # max retains the first block in list order on a tie.
+    return max((b for b in blocks if b[0] >= 4), key=lambda b: b[2]-b[1],
+               default=(0, 0, 0))[0]
+
+
 def verify_openings(path, rows, expected):
     for tick, blocks in read_openings(path):
-        if not blocks or blocks[0][0] != rows[tick][51]:
+        if native_opening(blocks) != rows[tick][51]:
             raise ValueError(f'{path} native opening mismatch at {tick}')
         if tick in expected:
             total = sum(end-start for _, start, end in blocks)
-            if (total, blocks[0]) != expected[tick]:
+            if (total, max(blocks)) != expected[tick]:
                 raise ValueError(f'{path} changed fragmentation at {tick}')
 
 
 # Each trial uses four 208 KiB walks at its base and four 204 KiB walks at base+2.
-HEAP_TRACES = {4872, 4876, 4880}
+HEAP_TRACES = {4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972}
 BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
 EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
 OVERFLOW = BANK_TRACES | {4504, 4520, 4536, 4552, 4744, 4792, 4808, 4812, 4816, 4820}
@@ -123,6 +132,29 @@ def measure(root, run, bits):
     base = run - run % 4
     extra = 5 if base == 4816 else 4 if base in EXTRA_PAGE else 0
     rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
+    if base in HEAP_TRACES and base >= 4908 and any(r[16] for r in rows):
+        raise ValueError(f'R{run} {label} unexpected button input before test commands')
+    if base in (4940, 4944) and bits in (0, 2):
+        # With the southern tie change the TV arrives after its neighbors.
+        early = [i for i in range(1, 60)
+                 if mask(rows[i], 10) & ~mask(rows[i-1], 10)]
+        order = [(mask(rows[i], 10) & ~mask(rows[i-1], 10)).bit_length()-1
+                 for i in early[-4:]]
+        if order != [20, 22, 23, 21]:
+            raise ValueError(f'R{run} {label} southern preload changed')
+        if bits == 2:
+            missing = [r[3] for r in rows[4620:]
+                       if abs(int(point(r, 5)[2]//32)-22) <= 3 and not mask(r, 19) & 8]
+            if missing != list(range(6537, 6544)):
+                raise ValueError(f'R{run} {label} return tabletop timing changed')
+    if base in (4920, 4948):
+        if rows[6690][12].bit_count() != 32:
+            raise ValueError(f'R{run} {label} incomplete final stop')
+        if base == 4948 and bits == 2:
+            missing = [r[3] for r in rows[4620:]
+                       if abs(int(point(r, 5)[2]//32)-26) <= 3 and not mask(r, 19) & (1 << 11)]
+            if missing != list(range(5659, 5666)):
+                raise ValueError(f'R{run} {label} tabletop delay changed')
     if base in BANK_TRACES:
         verify_bank_route(rows)
     if base in HEAP_TRACES:
@@ -216,7 +248,10 @@ def audit(root, first, expected=None):
             label = ('UVYZ' if run % 4 else 'ABCD')[bits]
             snow = SNOW.get((run, label))
             if snow is not None:
-                if others != {257+snow} or seen != (48 if snow in (18, 15) else 47) or None in ready:
+                expected_seen = 48 if (run, label) in ((4522, 'V'), (4570, 'V')) else 47
+                if (run, label) == (4940, 'B'):
+                    expected_seen = 46  # The table and its child stay absent.
+                if others != {257+snow} or seen != expected_seen or None in ready:
                     raise ValueError(f'R{run} unexpected third obstruction')
                 continue
             if others or seen != 48 or None in ready:
@@ -243,6 +278,25 @@ def interrupted_returns(root):
                 or not all(any(r[4] == direction for r in walk)
                            for direction in (0x40000000, 0x80000000))):
             raise ValueError(f'R{run} {label} interruption changed')
+
+
+def interrupted_start(root):
+    # Raw Start was already present before scripted input. These traces
+    # measure the interruption only, never normal walking performance.
+    for j, label in enumerate('ABCDUVYZ'):
+        run = 4884 + 2*(j//4)
+        seed = root/('tables2926'+'UVYZ'[j % 4])
+        verify_recovery(root, run, label, seed, *tables(root, j % 4))
+        folder = root/f'azdense{label}/user/sdmc/Vapecord'
+        rows = [r for r in ROW.iter_unpack((folder/f'Pa{run}.bin').read_bytes()) if r[3] < 6720]
+        if [r[3] for r in rows] != list(range(6720)):
+            raise ValueError(f'R{run} {label} incomplete input trace')
+        start = next((r[3] for r in rows if r[16] & 8), None)
+        if (start != (2554, 2583, 2598, 2568, 3232, 2418, 3285, 2873)[j]
+                or any(r[4] & 8 for r in rows)
+                or len({r[5:8] for r in rows[3330::420]}) != 1):
+            raise ValueError(f'R{run} {label} Start interruption changed')
+        verify_openings(folder/f'Hp{run}.bin', rows, {})
 
 
 def matched_crossings(root, candidate):
@@ -299,6 +353,7 @@ if __name__ == '__main__':
     audit(args.root, 4672, [(20, 0, 134, 0), (16, 192, 159, 40)])
     matched_crossings(args.root, 4640)
     interrupted_returns(args.root)
+    interrupted_start(args.root)
     audit(args.root, 4712, [(20, 0, 66, 0), (16, 32, 60, 24), (12, 308, 233, 728)])
     audit(args.root, 4744, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
     audit(args.root, 4776, [(20, 0, 66, 0), (16, 32, 60, 24), (13, 468, 254, 758)])
@@ -310,3 +365,10 @@ if __name__ == '__main__':
     audit(args.root, 4844, [(16, 26, 214, 22), (16, 38, 120, 18), (11, 370, 430, 519)])
     audit(args.root, 4852, [(21, 0, 66, 0), (15, 34, 62, 24), (21, 0, 58, 14)])
     audit(args.root, 4880, [(23, 0, 63, 0), (21, 10, 27, 8), (18, 30, 138, 33)])
+    audit(args.root, 4908, [(18, 16, 40, 25), (16, 38, 51, 0), (16, 105, 174, 41)])
+    audit(args.root, 4916, [(18, 16, 60, 25), (16, 38, 51, 0), (16, 102, 193, 35)])
+    audit(args.root, 4940, [(22, 0, 49, 0), (16, 32, 49, 0), (20, 14, 44, 0)])
+    audit(args.root, 4944, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 14, 44, 0)])
+    audit(args.root, 4948, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 14, 58, 0)])
+    audit(args.root, 4920, [(22, 0, 62, 0), (20, 23, 74, 0)])
+    audit(args.root, 4972, [(22, 0, 62, 0), (16, 32, 60, 0), (14, 290, 255, 59)])

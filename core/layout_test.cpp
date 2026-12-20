@@ -746,6 +746,30 @@ int main() {
             assert(rows.next(line,vacant)==0);
             assert(pick()==1 && rows.tied==3);
 #ifdef OUTDOOR_SPARE_TRIAL
+            {
+                Stream fill{};
+                Layout row{};
+                fill.view.update(41,22,41,22);
+                row.pieces[0].item=0x2F28;
+                row.pieces[1].item=0x04012A28;
+                for (unsigned i=0;i<2;++i) {
+                    row.pieces[i].x=40+i;
+                    row.pieces[i].z=31;
+                    fill.nearby.set(i);
+                }
+                auto south=[&](bool group=true) {
+                    return fill.next(row,vacant,group,false,nullptr,Stream::Tie::SouthGroup);
+                };
+                assert(fill.next(row,vacant,true)==0);
+                assert(south()==1 && south(false)==0);
+                row.pieces[1].support=1;
+                assert(south()==0);
+                row.pieces[1].support=0;
+                row.pieces[1].z=32;
+                assert(south()==0);
+                row.pieces[0].z=row.pieces[1].z=13;
+                assert(south()==0);
+            }
             auto east=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::East); };
             assert(east()==2 && rows.tied==3);
             rows.view.update(41,26,41,26);

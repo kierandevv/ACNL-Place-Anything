@@ -1682,6 +1682,37 @@ R4876–78 gave plain floor pieces priority over plain tabletop items when break
 
 R4880–82 selected the secondary pool at 26 occupied slots when it had the larger opening and could admit the model. Pending requests retained their pool and the spare still took precedence. The minimum active count improved from 16 to 18. Through the first clearance the trial reduced gaps from 32 to 10. After both tables cleared, gaps increased from zero to 30. Overall refusals rose from 184 to 228 and TV misses from 40 to 41. Reject the earlier switch. All 24 walks in this section passed the saved-file and bank checks, and all 2,448 primary snapshots matched the native opening. No gameplay package changed.
 
+#### Distant model ordering and input isolation
+
+The native heap query compares raw payload sizes among blocks that fit at least four bytes after alignment. Ties keep list order. The verifier now checks that query separately from the best aligned opening. Both values agreed on all 2,448 snapshots from R4872–82. This agreement is specific to these captures. The R2510 walk above had six differences. Preserve the 96,000-byte aligned admission check.
+
+R4884–86 tried sorting equally ranked distant groups by ascending base item ID at rest. Exclude these eight walks. The pre-script button word included Start on every profile between updates 2418 and 3285. No test command sent Start. Positions then repeated for at least nine stops. The source of the input is unknown. The layout and native save files passed recovery checks. This does not establish the cause of the earlier R4656–58 interruption.
+
+For the repeat, the private driver stores raw held buttons in word 31 and clears held, pressed, released and stick state before supplying its scripted controls. Word 16 must be clear before test input. This affects only the isolated driver. The gameplay plugin continues to accept ordinary player input.
+
+R4908–10 completed the isolated repeat. At equal distance rank beyond six tiles, the trial sorted by the base model ID while stationary. A and U admitted records 18, 19, 16, 17 instead of 16 through 19. A, C, U and Y all admitted 20, 22, 23, 21 instead of 20 through 23. All four kept TV 21 through the ten legs. New TV losses appeared on D, V and Z. The eight walks reached 159 nearby gaps and 66 missing TV updates. Reject the bidirectional rule.
+
+R4916–18 limited model sorting to tied records on the same row south of the stationary player in the 764 KiB trial. Northbound starts retained their original admission order at first. At update 432, after the scripted relocation to the centre, they loaded 38 instead of 37 with 31 slots occupied. Totals were 156 nearby gaps, 304 refusals and 60 TV misses. Reject sorting at all occupancy levels.
+
+R4940–42 used the southern tie rule below 27 occupied slots, the normal secondary switch point. A snowball held table 18 and its child 19 out of B. Exclude B from the seven comparable walks. R4944–46 repeated the same build with all eight routes clear of extra obstructions. TV misses fell from 40 to zero and refused updates from 184 to 166 relative to R4872–74. Nearby gaps rose from 32 to 46. The additional seven updates each on C and Y affected tabletop record 3, three rows away at updates 6537–6543. Only 29 pieces were live at their final sampled stop instead of 32.
+
+#### Keeping the TV drawn during clearance
+
+In the 764 KiB SpareTrial, a stationary grouped restore below 27 active pieces now compares base item IDs for equally ranked candidates on the same southern row beyond six tiles. Tabletop children use the table's ID and still require their support. On a full northbound walk with no queued visitors, a last sampled model opening below 100 KiB favours a plain item over a customized item at equal rank from six tiles out. The existing northbound jump rule takes precedence. The earlier snapshot affects ordering only. Admission still checks current space. Neither change scans the heap or adds a per-frame allocation.
+
+R4948–50 tested this combination on staggered clearance. R4920–22 used the same diagnostic binary on simultaneous clearance. The numbers are totals over eight walks per schedule, excluding the two deliberately blocked pairs while blocked. A TV miss is a sample without both a draw and ready state for powered TV 21. It does not measure sound continuity or visible pixels.
+
+| Schedule | Ordering | Minimum active | Nearby gaps | Refused updates | TV misses |
+|---|---|---:|---:|---:|---:|
+| Together | R4792 | 20 | 23 | 140 | 0 |
+| Together | R4920 | 20 | 23 | 136 | 0 |
+| Staggered | R4872 | 16 | 32 | 184 | 40 |
+| Staggered | R4948 | 16 | 46 | 180 | 0 |
+
+All 16 walks reached 32 active pieces at the final stop. In C and Y the seven extra missing samples shifted from tabletop item 3 to item 11, now at 5659–5665 three rows away. The staggered change therefore remains experimental. Repeat with other TVs, seats and moving villagers before widening its scope. Standard and Hardware32 builds keep their previous policy.
+
+R4972–74 preferred the easternmost model instead of a plain piece in that tight northbound case. After the second clearance, the eight walks had 290 nearby gaps and 59 missing TV updates. Reject this alternative.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
