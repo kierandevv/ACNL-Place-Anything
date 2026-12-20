@@ -767,6 +767,29 @@ The rapid input interval ends at 4099 and the rest interval begins at 4150. Incl
 
 R2740 delayed a full registry's immediate crossing poll by one update if the player had entered the next tile by less than a quarter of a world unit. On A and U the same swaps occurred at 4104 and 4106, during deceleration. The count of four-tile gaps during rapid input rose from three to 38 per town. Reject the delay. D and Z retained their zero swaps. The packaged loader still polls on crossing. Run the screen checker above to reproduce both comparisons.
 
+#### Northbound visibility and blocked rows
+
+R2741 transposed the corridor into a pond. U could not traverse the route, but the blocked pieces exposed a separate problem. At update 110 six identical dresser notices obscured the screen. After 240 updates seven were visible. A five-second cooldown in R2743 still showed two together because the HUD expires lines after 360 HUD updates. R2745 limits this automatic warning to once per outdoor visit, after the normal diagnostic write. It showed one line at 110, 240 and 360 and none at 500. The door pass keeps its previous suppression. Other actions and error messages are unchanged.
+
+Run `python tools/check_vertical_walk.py local --ffmpeg PATH_TO_FFMPEG` on the private recordings. The warning test matches horizontal intensity differences against the bottom line at 110 in R2741 U. It checks seven possible lines at 13-pixel spacing. The indicator and input scripts are absent from the packaged plugin.
+
+For the walking test, use isolated copies of the 48-record layouts with the two route acres set to zero, the north–south strip cleared and both save checksums and journal rebuilt. In R2742 two table footprints contained ground items after loading. R2744 sampled the ground during play. Move the four table groups one tile outward in the fixture, preserving the child coordinates relative to their support. R2746–47 are the resulting controls. On U one item still occupied (38,33) at runtime. Keep that as a blocked case, checking that table 0 and both children stay stored and that all reservations survive. Exclude U from the unobstructed counts.
+
+The camera shows more ground to the north. At cap 32 with the 376 KiB secondary pool, on a straight northward approach use a point one tile north to rank pieces behind the player and decide which distant piece can leave. Keep the true player tile for admission, collision, candidate ordering ahead and tile crossing detection. The camera itself does not move. R2749–50 also shifted ranks ahead and increased three-tile waits on B, V and Z. R2751–52 shifted only the removal decision and immediately requested some retired pieces again. Both alternatives were rejected.
+
+R2753, R2754 A and R2756 D used the revised rule. R2754 D queued record 21 behind a visitor and diverged at 646. Check that attempt separately. R2755 repeated the earlier cutoff-only binary by mistake and is excluded. Across the seven unobstructed layouts, all 70 endpoints and 29,400 positions matched the controls. There were 1,260 removals in both builds and no model refusals. The ten blocked-case endpoints also matched, with the same three records absent.
+
+| Missing matrix samples across seven layouts | Control | Revised |
+|---|---:|---:|
+| Within two tiles | 0 | 0 |
+| Three tiles | 152 | 152 |
+| Four tiles north | 1,057 | 264 |
+| Four tiles south | 1,229 | 1,229 |
+| Five tiles north | 3,541 | 1,142 |
+| Five tiles south | 4,143 | 6,871 |
+
+At five tiles the loader trades southern coverage for northern coverage. On ten northbound approaches in A and D, cushion 22 gained its first matrix eight or nine updates earlier. The checker samples a 43×23 patch at (217,25) across the original appearance and measures the change in pixels with red above 180 and red minus blue above 15. It also checks the bottom 68 rows in matched frames when a five-tile southern piece has already retired. Among 232 such frames in A and 230 in D, the maximum counts of pixels changing by more than 60 in any channel were 44 and zero respectively, out of 27,200 pixels per frame. This comparison covers the recorded field of view. Larger models and different camera settings may still reveal a removal.
+
 ### Earlier fallback measurements
 
 The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.

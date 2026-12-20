@@ -715,6 +715,40 @@ int main() {
             assert(rows.next(line,vacant)==layoutSlots && !rows.tied);
         }
 #endif
+        {
+            Stream north{};
+            north.view.update(41,36,41,36);
+            north.view.update(41,35,41,36);
+            const View order=north.view.replacementView(true);
+            assert(order.z==34 && order.cz==34 && order.dz==-1);
+            assert(north.view.z==35 && north.view.cz==36);
+            assert(north.view.replacementView(false).z==35);
+            Layout corridor{};
+            ActiveSet empty{};
+            for (unsigned n=0;n<2;++n) {
+                corridor.pieces[n].item=0x2D42;
+                corridor.pieces[n].x=40;
+                corridor.pieces[n].z=n ? 30 : 40;
+                north.nearby.set(n);
+            }
+            assert(north.next(corridor,empty)==0);
+            assert(order.range(corridor.pieces[1])==4);
+            assert(order.range(corridor.pieces[0])==6);
+            assert(north.next(corridor,empty,false,true)==0);
+            assert(north.next(corridor,empty,false,true,&order)==1);
+            // The two northern candidates must keep their real order.
+            corridor.pieces[0].x=44;
+            corridor.pieces[0].z=32;
+            corridor.pieces[1].z=31;
+            assert(north.next(corridor,empty,false,true,&order)==0);
+            assert(north.view.z==35 && north.view.cz==36);
+            north.view.update(41,36,41,35);
+            assert(north.view.replacementView(true).z==36);
+            north.view.update(42,35,42,35);
+            assert(north.view.replacementView(true).z==35);
+            north.view.update(42,22,42,22);
+            assert(north.view.replacementView(true).z==22);
+        }
         View approach{};
         Record old{}, incoming{};
         old.x=34; old.z=30;

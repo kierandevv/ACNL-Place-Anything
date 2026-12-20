@@ -76,15 +76,14 @@ def read_walk(root, run, town):
     return play, phases
 
 
-def edge_pixels(movie, ffmpeg, targets):
-    """First dumped frame for each game update, selected by the lower screen."""
+def marked_frames(movie, ffmpeg, wanted):
+    """First dumped frame for each requested update, selected by the lower screen."""
     import numpy as np
 
     cmd = [ffmpeg, '-loglevel', 'error', '-i', str(movie), '-ss', '48',
            '-map', '0:v', '-fps_mode', 'passthrough', '-pix_fmt', 'rgb24',
            '-f', 'rawvideo', 'pipe:1']
-    samples = {}
-    wanted = {t + delta for t in targets for delta in range(-4, 3)}
+    wanted = set(wanted)
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
         try:
             while wanted:
@@ -98,17 +97,24 @@ def edge_pixels(movie, ffmpeg, targets):
                 t = word & 8191
                 if word >> 13 != 5 or t not in wanted:
                     continue
-                red, green, blue = frame[50:68, :24].astype(int).transpose(2, 0, 1)
-                fan = int(((green-red > 40) & (green-blue > 30)).sum())
-                # The two east cushions cross at different heights.
-                edge = frame[:172, 376:].astype(int)
-                cream = (edge[:, :, 0]-edge[:, :, 2] > 15) & (edge[:, :, 0] > 180)
-                samples[t] = (fan, int(cream[84:105].sum()), int(cream[143:172].sum()))
+                yield t, frame
                 wanted.remove(t)
         finally:
             proc.stdout.close()
             if proc.poll() is None:
                 proc.terminate()
+
+
+def edge_pixels(movie, ffmpeg, targets):
+    wanted = {t + delta for t in targets for delta in range(-4, 3)}
+    samples = {}
+    for t, frame in marked_frames(movie, ffmpeg, wanted):
+        red, green, blue = frame[50:68, :24].astype(int).transpose(2, 0, 1)
+        fan = int(((green-red > 40) & (green-blue > 30)).sum())
+        # The two east cushions cross at different heights.
+        edge = frame[:172, 376:].astype(int)
+        cream = (edge[:, :, 0]-edge[:, :, 2] > 15) & (edge[:, :, 0] > 180)
+        samples[t] = (fan, int(cream[84:105].sum()), int(cream[143:172].sum()))
     return samples
 
 

@@ -287,6 +287,14 @@ struct View {
     unsigned rank(const Record& p) const {
         return range(p)*64+2*distance(x+dx,z+dz,p)+distance(cx,cz,p);
     }
+    View replacementView(bool horizon) const {
+        View result=*this;
+        if (horizon && !dx && dz<0) {
+            result.z=z-1;
+            result.cz=result.z;
+        }
+        return result;
+    }
     int forward(const Record& p) const {
         return dx*(int(p.x)-x)+dz*(int(p.z)-z);
     }
@@ -610,8 +618,10 @@ struct Stream {
     // A short batch of identical nearby models can free one large
     // block later. Keep distance order within each type and beyond
     // six tiles. The low nine bits hold the original inner rank.
-    unsigned restoreRank(const Record& base,bool group) const {
-        const unsigned priority=view.rank(base);
+    unsigned restoreRank(const Record& base,bool group,const View* rear) const {
+        // Avoid requesting a just-retired southern piece again. Preserve the
+        // true distance order of pieces ahead, including the ends of a row.
+        const unsigned priority=(rear && base.z>view.z ? *rear : view).rank(base);
         if (!group) return priority;
         if (priority>=7*64) return 0x08000000u+priority;
         return ((base.item&0xffffu)<<9)+priority;
@@ -622,7 +632,8 @@ struct Stream {
     unsigned tied=0;
     bool moreAhead=false;
 #endif
-    unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false) {
+    unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false,
+                  const View* rear=nullptr) {
 #ifdef OUTDOOR_HARDWARE32
         unsigned count=0;
         bool beyond=false;
@@ -645,7 +656,7 @@ struct Stream {
                 if (checkAhead && !beyond && view.forward(base)>5)
                     beyond=true;
 #endif
-                const unsigned cost=n==tail ? ~1u : restoreRank(base,group);
+                const unsigned cost=n==tail ? ~1u : restoreRank(base,group,rear);
                 if (cost<score) {
                     best=n;
                     score=cost;

@@ -85,6 +85,7 @@ const char* messages[] = {
 static_assert(sizeof(messages)/sizeof(*messages)==PersonInWay+1);
 std::atomic<u32> actionTable{0}, actionMethod{0}, actionState{0};
 std::atomic<u32> facing{0}, origin{0}, destination{0};
+std::atomic<bool> storedNotified{false};
 std::atomic<u32> event{None}, itemId{0}, blocks{0}, blockBytes{0}, used{0};
 bool matches(u32 address,u32 value) {
     u32 observed;
@@ -417,6 +418,7 @@ const StageInfo* moduleInfo(u32 stage) {
     loading=stage==0;
     resetReachOrder=true;
     restoreAnnounced=storedAnnounced=false;
+    storedNotified=false;
     stream=outdoor::Stream{};
     untilPoll=1;
     for (auto& pending:pendingPower) pending=0;
@@ -927,6 +929,9 @@ void report() {
     file.Write(text.data(),text.size());
     // Routine audio changes are trace-only. Queued HUD notices can
     // outlive the selector and cover the next villager conversation.
+    // One obstruction can block a whole row. Keep every diagnostic
+    // above, but avoid stacking identical notices over the game.
+    if (code==Stored && storedNotified.exchange(true)) return;
     if (code!=MusicOn && code!=MusicOff && code!=Note) HUD::Notify(messages[code]);
 }
 
@@ -4432,13 +4437,17 @@ void restoreVillage(u32 player,bool entering) {
             return groundEmpty(area,map);
         });
     }
-    const auto& view=stream.view;
 #ifdef OUTDOOR_HARDWARE32
+    // The horizon exposes the next northern row. Only shift the replacement
+    // view. Selection, collision and admission use the real player tile.
+    const auto view=stream.view.replacementView(actorLimit==32 && routing.extra &&
+                                                routing.bytes==outdoor::compactBytes);
     // Group local restores on town entry or after a distant jump.
     // Preserve the normal order on walking approaches.
     const bool group=actorLimit>24 && !view.dx && !view.dz;
     const bool lookAhead=actorLimit==32 && routing.extra;
 #else
+    const auto& view=stream.view;
     constexpr bool group=false;
     constexpr bool lookAhead=false;
 #endif
@@ -4451,7 +4460,7 @@ void restoreVillage(u32 player,bool entering) {
 #else
     constexpr bool checkAhead=false;
 #endif
-    const unsigned candidate=stream.next(layout,liveActors,group,checkAhead);
+    const unsigned candidate=stream.next(layout,liveActors,group,checkAhead,view.z!=stream.view.z ? &view : nullptr);
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 
