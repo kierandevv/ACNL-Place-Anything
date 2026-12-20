@@ -1441,3 +1441,11 @@ Five routes visited the same 13 locations. Four showed all 180 placements ready.
 The [checkpoint data](streaming.csv) count an actor as ready in state 2 after 30 model updates. During the R251 stick-input test between two groups, all saved anchors within five tiles horizontally and four vertically of the player had at least one matrix at each of 13 checkpoints. This rectangle is a diagnostic approximation. It cannot prove frame-by-frame absence of visible pop-in. Extremely dense groups can leave individual pieces waiting for an actor or sufficient contiguous memory.
 
 Real hardware, other editions and other regions still need separate verification. The 180-piece test used light furniture and controlled movement. Do not assume every combination of 180 pieces can render together or that emulator timings predict physical frame delivery.
+
+### Mixed TV save under pressure
+
+Run `python tools/check_mixed_tv_save.py local` with the four private R2898 and R2899 EUR WA Azahar profiles. Repeat R2896 with 48 saved pieces, the 148 KiB reservation and 240 KiB pool. In R2898 face the desktop TV at (40,31), press A at update 560 and use Save and Continue. Start R2899 from each resulting save without another switch input.
+
+All four changed to power state two at update 565. Generation 43 retained all 48 placements with only that TV changed. The recovery journal, town and building checks and all residents’ pocket and dresser comparisons passed after both runs. The TV remained active, ready and powered with a matrix in updates 700–1999 before and after Continue and 700–3100 after cold boot. A and C held 32 active pieces throughout those windows. B and D held 27 initially, 32 after Continue and 27 on cold boot. The 32-slot setting does not guarantee 32 loaded pieces.
+
+The cold runs crossed 08:35 without a detected programme allocation change. Power restoration alone cannot confirm a picture, sound or programme transition. Repeat at a verified broadcast boundary with an unobstructed screen. These tests used private emulator copies only.
