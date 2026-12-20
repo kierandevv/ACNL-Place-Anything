@@ -1053,6 +1053,14 @@ Check 290 marked frames per route. In the table crop (columns 120–284, rows 35
 
 Clip 166 started at 1402. The lantern entered pocket three at 1404, freeing its dresser reservation. The lamp shrank in state 6 through 1410. The light's end distance reached zero at 1413. The table remained. Check recovery against the original saved state, with no in-game save requested after pickup. This covers one support height and a single emitter. It does not establish multi-lamp handoffs, wall mounting or physical frame delivery.
 
+### Two lights on one moving table
+
+Run `python tools/check_table_lights.py local --ffmpeg PATH` against the private EUR WA Azahar two-point trial. R2858 switched and picked up the southwest lantern (2C17). R2859 targeted the southeast desk light (2C7E) and reversed the turns. Each run started with all four combinations of saved power on a ranch table.
+
+All eight routes passed. Two pushes, two pulls and four turns followed the same support path for each direction regardless of power. Across updates 200–1649, each powered item kept its own light within 0.001 horizontal units of its model at light height 160. The maximum model offset error relative to the rotating table was 0.0111 units. The switch changed at 1365. Pickup transferred the selected item to pocket three at 1524 and its actor disappeared at 1531. Each fade changed range by ten units per update. The other lamp retained its state and position.
+
+At updates 320, 829, 1248, 1400 and 1600 the crop above contained 78–92 near-white pixels with the lantern on and zero without it. This measures the lantern highlight only. Desk light checks use the native light position, range, tint and activation. Recovery matched the initial saves without saving the pickup. Other support heights, indoor brightness comparisons and physical performance remain open.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.
