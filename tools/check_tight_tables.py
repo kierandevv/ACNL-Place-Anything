@@ -29,7 +29,8 @@ def trial(root, run, label):
 
 
 def interrupted(root, label):
-    # Keep launch failures separate from measurements inside the route.
+    # Rows flush in batches of 20. A missing marker does not rule out
+    # an intervention in the final unflushed block.
     path = root/f'azdense{label}/user/sdmc/Vapecord/Pa3774.bin'
     trace = list(ROW.iter_unpack(path.read_bytes()))
     with (root/f'wall3774{label}.log').open('rb') as f:
@@ -38,6 +39,13 @@ def interrupted(root, label):
     if (len(trace) != 1580 or any(r[3] != 0xffffffff for r in trace)
             or pc not in first):
         raise ValueError(f'R3774 {label} unexpected start failure')
+    for run in (3786, 3790):
+        path = root/f'azdense{label}/user/sdmc/Vapecord/Pa{run}.bin'
+        rows = list(ROW.iter_unpack(path.read_bytes()))
+        first_input = next(r[1] for r in rows if r[3] == 0)
+        first_slot = next(r[1] for r in rows if r[3] != 0xffffffff and r[12])
+        if (first_input, first_slot) != (1598, 1601):
+            raise ValueError(f'R{run} {label} changed comparison window')
 
 
 def main(root, ffmpeg):

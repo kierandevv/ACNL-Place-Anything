@@ -1418,7 +1418,7 @@ R3760 and R3762 kept both snowballs away from the saved furniture and tried the 
 
 R3764–70 tried opening before the last primary allocation when the retained set exceeded 32. This worked on A, C, U and Y, opening at 88 and holding 31–32 through the initial approach, camera jump and walks. B, D, V and Z still opened at 93 and fell to 13. R3772 used a live tabletop attachment at 27 occupied slots in place of the retained count. B opened at 84 and A at 88. Both completed all ten stops at 32. Opening at 26 slots instead (R3776 and R3778) cost C and Y ten refusals and one full stop each.
 
-R3774 U and V each stopped after 1,580 pre-route samples. The first unmapped reads were at 0x00614A68 and 0x006F7A60 respectively. Both ended at PC zero with LR 0x00584E44. The driver had no outdoor sample and had not started the scripted walks or snowball moves. The same read sites occurred in R2561–64. Keep the launch failures separate from memory comparisons and investigate whether they recur without private driver inputs.
+R3774 U and V each stopped after 1,580 pre-route samples. The first unmapped reads were at 0x00614A68 and 0x006F7A60 respectively. Both ended at PC zero with LR 0x00584E44. The driver flushed every 20 rows. The last saved input index was 1579. In the U and V controls R3786 and R3790, the player and obstacle script started at 1598, inside the next batch. The first occupied slot appeared at 1601. The missing final batch prevents ruling out an initial position write in R3774. The same read sites occurred in R2561–64. Keep the launch failures separate from memory comparisons and investigate whether they recur without private driver inputs.
 
 R3784 and R3786 repeated the earlier production rule with both snowballs away from the furniture. The approach, camera jump and walking measurements matched R3052 and R3054 on each profile. R3788 and R3790 used the integrated rule. When a saved TV and attachments qualify for 760 KiB and a 216 KiB offer must shrink to allow for the programme, allow the secondary to open at 27 occupied slots with a live attachment and less than 176 KiB of primary model space. Apply the 140 KiB switch and equal-distance model matching to both resulting sizes. All reserves and the pending-actor checks remain in place.
 
@@ -1428,6 +1428,21 @@ R3784 and R3786 repeated the earlier production rule with both snowballs away fr
 | R3786 → R3790 | 204 KiB | 13 → 31 | 26 → 40 | 160 → 0 | 106 → 0 | 432 → 0 |
 
 Run `python tools/check_tight_tables.py local --ffmpeg PATH_TO_FFMPEG` on the private captures. Each integrated profile covers 6,720 outdoor updates. Check table and lamp crops at 5669 and 6512 on A, C, U and Y. The TV column counts missing ready matrices during walking. It does not measure sound or frame pacing. Both profiles that failed in R3774 started successfully under the previous and integrated rules. These comparisons cover clear routes in EUR Welcome amiibo on Azahar.
+
+### Winter launch timing and collision records
+
+Run `python tools/check_winter_launch.py local` and `python tools/check_tight_tables.py local` with the private traces. EUR Welcome amiibo 1.5 in Azahar, same 48 records, 318 custom building paths, four saved power combinations per stage load. A–D used 176 KiB pressure and U–Z used 180 KiB when the primary expanded. After automatic town selection the driver left villagers and snowballs alone. Inputs 1500–1659 (zero-based) were written individually. The first route update occurred at 1597 or 1598.
+
+| Runs | Player action | Launches | Peak count at 0x986F10 |
+|---|---|---:|---:|
+| R3792 and R3794 | Stay at the door | 8 | 7 |
+| R3796 and R3798 | Move once to one end of the rows | 8 | 31 |
+| R3800 and R3802 | Repeat with collision shape logging | 8 | 31 |
+| R3804 and R3806 | Walk to the opposite end and back | 8 | 39 |
+
+At the door the original 536 KiB pool stayed in place. Moving to (1328,720) or (1328,1376) triggered expansion to 760 KiB at route update 3. The stationary trials settled at 24 pieces. During the walks the secondary opened at update 84 going north or 88 going south. All 16 endpoints held 32 pieces. All 28,867 route samples matched the earlier count of seven plus drawn and newly retired records. Inventory, layout recovery and town and building checksums passed. No unmapped access or exception appeared in these logs.
+
+On this executable the calls at 0x614A40, 0x614A64, 0x614A88 and 0x614ABC query 0x986BE0, 0x9870A8, 0x986F10 and 0x986D78 in that order. The call at 0x6F7A5C supplies two shape pointers. A logged return address alone cannot identify which object was invalid. R3800–06 sampled the second list from input 1500 onwards. All four entries stayed 44 bytes apart with mask 0x200, shape at entry +16 and shape type 2. These are input-time observations. They do not rule out an in-frame fault. Keep R3774 open and retain single-update logging for future reproductions. No production collision patch follows from these observations.
 
 ### Turning between lantern rows
 
