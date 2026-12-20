@@ -461,6 +461,17 @@ struct LampGroups {
             if (a.pos[2]!=b.pos[2]) return a.pos[2]>b.pos[2] ? x : y;
             return x>y ? x : y;
         }
+        // Keep surviving anchors when the lit pieces fit on two points.
+        // Skip both spatial scans when the remaining entries are dark.
+        const uint32_t rest=powered & (powered-1);
+        if (!rest) return powered & second;
+        const auto independent=[&]() {
+            if (powered & second) return powered & second;
+            const uint32_t available=powered & ~first;
+            return available & (0u-available);
+        };
+        if (!(rest & (rest-1))) return independent();
+
         // For larger groups prefer the longer axis on a tie.
         float best=-1, span=0;
         uint32_t result=0;
@@ -477,22 +488,15 @@ struct LampGroups {
                     if (v<right) right=v;
                 } else if (v>left) left=v;
             }
+            // A distant unlit piece can create the widest gap. Only
+            // consider boundaries with a powered source on each side.
+            if (!(powered & mask) || !(powered & ~mask)) continue;
             const float gap=right-left;
             if (gap>best || (gap==best && width>span)) {
                 best=gap; span=width; result=mask;
             }
         }
-        // A small cluster may have no wide gap. A dark outlier can
-        // also leave both powered pieces on the same side of a split.
-        // Keep a surviving point attached even when the third lamp goes.
-        const uint32_t rest=powered & (powered-1);
-        if (!rest) return powered ? powered & second : result;
-        if (!(rest & (rest-1)) || !result) {
-            if (powered & second) return powered & second;
-            const uint32_t free=powered & ~first;
-            return free & (0u-free);
-        }
-        return result;
+        return result ? result : independent();
     }
 };
 

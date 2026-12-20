@@ -504,7 +504,7 @@ int main() {
                 const float loc[]={columns[k%4],112,816+32.f*(k/4)};
                 groups.add(k,loc,24,switches&(1u<<(k%2)),centre,orange);
             }
-            assert(groups.count==32 && groups.split()==0xccccccccu);
+            assert(groups.count==32 && groups.split()==(switches ? 0xccccccccu : 0u));
             groups.add(0,centre,24,true,centre,red);
             assert(groups.count==32);
         }
@@ -551,6 +551,22 @@ int main() {
                 assert(groups.powered&mask);
                 assert(groups.powered&~mask);
             }
+        }
+    }
+
+    // Dark outliers on either side must not consume a point. When
+    // depth also spans three tiles, use that split instead of the gap.
+    for (float x : {0.f,256.f}) {
+        const float dark[]={x,112,16};
+        for (auto third : {west2,distantRow}) {
+            groups.count=0;
+            groups.add(1,west,24,true,player,red);
+            groups.add(31,east,24,true,player,orange);
+            groups.add(7,third,24,true,player,red);
+            groups.add(5,dark,24,false,player,nullptr);
+            assert(groups.count==4);
+            const auto mask=groups.split(westSlot,eastSlot);
+            assert(mask==(third==west2 ? eastSlot : (1u<<7)));
         }
     }
 

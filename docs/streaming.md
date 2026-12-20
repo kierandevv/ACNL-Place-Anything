@@ -1074,7 +1074,15 @@ The same `check_table_lights.py` command compares R2861 and R2862. Add a powered
 
 The compact table never spanned the 96 units required for a spatial split. Counting the third lamp, even when dark, disabled independent assignment. The trial now records powered slots in one 32-bit mask during the existing scan. When exactly two are lit, or a compact group has no spatial split, retain a powered secondary anchor if possible. Otherwise isolate one powered slot distinct from the previous primary. A lone survivor can stay on the secondary point. This uses the existing two processes.
 
-The support paths matched and all eight recovery checks passed. With one or two powered lamps, R2862 also checked the points against the expected pivots within 0.02 units horizontally at height 160. With all three lit, two lamps share a point. The active count cannot prove the brightness or exact position of the shared light. Check wide groups with several powered lamps on one side and dark outliers on the other, rapid reversals and actual frame delivery before promotion.
+The support paths matched and all eight recovery checks passed. With one or two powered lamps, R2862 also checked the points against the expected pivots within 0.02 units horizontally at height 160. With all three lit, two lamps share a point. The active count cannot prove the brightness or exact position of the shared light. See the [distant lamp comparison](#a-dark-lamp-beyond-the-table) for the next test. Rapid reversals and actual frame delivery remain open.
+
+### A dark lamp beyond the table
+
+Add a switched-off green floor lamp (2A28) at (45,29) to each R2862 layout. Run `python tools/check_table_lights.py local --ffmpeg PATH` against the private recordings. The table still starts at (40,28). R2863 used the previous two-point trial. When all three tabletop lamps were lit, the widest gap separated the dark lamp from the table and one process went unused. This lasted 159 updates in B after switching the desk light on and 1,165 in D before switching it off. A and C never powered all three at once.
+
+R2864 rejects a split with no lit piece on one side. It can still choose the other axis, then use the compact assignment if neither works. The trial now skips both axis scans entirely when at most two candidates are powered. The host tests cover dark pieces to either side, a valid alternate axis and both traversal orders in a 32-lamp aisle.
+
+All four R2864 routes retained the expected active count. For every update from 200 through 1649, check the distant actor remained present and off. Compare the unordered active point positions, RGB values and ranges against R2862 without that actor. All 5,800 comparisons matched exactly, including the desk switch and pickup. The recovered layouts retained all five records. This measures active light parameters. The rendered contribution during fade and physical GPU time remain unverified.
 
 ## Independent lamp and sign states
 
