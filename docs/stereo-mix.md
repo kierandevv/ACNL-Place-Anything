@@ -153,6 +153,16 @@ The outdoor handles sometimes remained live longer. For example, birthday cake p
 
 The large cake off cue uses a randomized wait between notes in sequence file 629 at command offset 0xE12. Comparing by tap number alone can therefore report a false difference. Require all four lengths on both sides and compare every repeat within each variant. Each isolated waveform matched exactly in both channels from first to last nonzero sample. Keep the native timing. These results cover the four items at the tested level positions. They do not establish equal perceived loudness over town ambience or on physical speakers.
 
+## Looking for floating notes
+
+R5640 A/U used a robo stereo (2A5E). R5641 B/V, C/Y and D/Z used 2C46, 2A95 and 2CFE. In paired private EUR WA 1.5 profiles, restore one idle player at house (272,304) and town (1360,912) in XZ. Stand 52 units west and 31 south. Set the first library bit temporarily. At play index 400 use the native indoor phase 4 initializer with song 0 and the outdoor playback function with selection 1. Stop at 2000. Recheck the post-run save and recovery state.
+
+The house reached playback at 417 and phase 5 at 418. Town reached playback at 416 and phase 5 at 417. For 2A5E and 2A95 the first parameter group at actor +838 began a five-update rise on the following update and fell back over five updates from 2001. The other two models did not enable this group. These values do not establish particle emission. This direct test bypassed both menus and used an immediate outdoor stop. The indoor stop faded for six updates. The normal outdoor selector requests a six-update fade. Do not infer the selector timing from this test.
+
+Run `python tools/check_stereo_visuals.py local --ffmpeg PATH_TO_FFMPEG`. Compare each marked image with the one four game updates later for indices 260–2269. Initial motion peaks over the floor included cockroaches in all four house recordings. For example, see A 1695, B 1302, C 1939 and D 1901. Restrict the repeatable overhead check to a 68×35 patch of clear wall ending at row 86 or sky ending at 128. Centre it horizontally on the stereo. Review changes above 50 in any 8-bit channel and require a change above 50 in the resident control patch.
+
+Across the 16,080 captured images the largest overhead changes were 11, 11, 11 and 14 indoors and 3, 6, 0 and 0 outdoors. The resident control reached 231–239. No floating notes were visible in the inspected frames. These observations give no reason to add a synthetic note animation. The check cannot exclude effects near the speaker, faint effects or other models. Check additional players, other songs and normal menu entry separately.
+
 ## Selector timing and stopping a song
 
 R579 stalled on the indoor music tutorial. R580 and R581 confirmed that the first visit requires two touch confirmations. R586 tested repeated song rows, changing songs while playing, Play after Stop and closing via B. The outdoor panel now stays open through selection and Stop, highlights pending touches, retains the cursor and allows Play to restart that row. A close during the wait cancels the pending selection. Outdoor controls retain the D-pad, A, R, X and Y shortcuts. Later comparisons cover [registration and the first-use guide](selector.md). The panel still uses its own layout.
