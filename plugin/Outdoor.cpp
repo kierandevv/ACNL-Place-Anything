@@ -2534,7 +2534,10 @@ bool pressTarget(u32 player,u32 checkOnly,int i,u16 axis,u32 actor) {
             grip.continueReach=(grip.drawer || outdoor::family(param[17])==outdoor::Family::Stereo) &&
                 reinterpret_cast<bool(*)(u32,bool)>(0x5C4B94)(1,true);
             grip.bin=outdoor::disposal(param[17]);
-            grip.simpleSwitch=floorSwitch || outdoor::family(param[17])==outdoor::Family::Switch ||
+            // A tabletop lamp is classified as decoration. End its reach
+            // on release like a floor switch, including the two-poll minimum.
+            grip.simpleSwitch=floorSwitch || (target!=i && visuals[target]==outdoor::Visual::Lamp) ||
+                              outdoor::family(param[17])==outdoor::Family::Switch ||
                               outdoor::reactsToTrigger(requests[target].item&0xffff);
             if (use==outdoor::SurfaceUse::strikeLower && readyActor(i)==actor) {
                 strikeSupport(i,actor);

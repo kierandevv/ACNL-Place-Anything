@@ -1121,6 +1121,18 @@ Moving the point without adjusting intensity made the nearby snow flash. R2874 i
 
 Run `python tools/check_table_lights.py local --ffmpeg PATH` to replay the R2873 position-only and R2875 final table checks. In both sets of four recordings the table followed the original route and the yellow point followed the back corner within 0.02 units per horizontal axis. In B, the front point moved four units per update toward the desk light after switching on and back toward the lantern after pickup. In D it returned to the lantern after switching the desk light off. The eight routes retained the expected active counts and recovered their initial saves.
 
+### Indoor tabletop lamp comparison
+
+Run `python tools/check_table_reach.py local --ffmpeg PATH` with the private EUR WA captures. The house has its ceiling light off, a ranch table at room slot 44 and an exotic lamp, lantern and desk light at upper slots 27, 35 and 36. The town uses the R2861 table layout. Load four combinations of lantern and desk light power, leaving the exotic lamp on. Face north 31 units south of the targeted lamp. The driver sets the approach position before each press.
+
+R2877 is the indoor reference for the rapid two-update taps from R2876. All 320 switch contacts already matched, but outdoor clip 159 held for three extra updates per press. Tabletop lamps were taking the generic decoration path. All builds now use the ordinary switch release timing for an upper item identified by the existing lamp classification. Floor switches, wall actions, non-lamp decorations and the separate lighting experiment retain their respective routing.
+
+R2878 matched indoor power, clip and return to standing for all 320 taps. Clip 159 began two updates after the press, contact followed on update three and idle returned on update five. The game used action 98 indoors and the plugin used 196 outdoors. The four lantern pickups matched clip 166, shrink state and actor removal timing.
+
+R2879 indoors and R2880 outdoors held A for 1–18 updates, first on the desk light and then on the lantern. R2880 A began in dialogue action 15. Use the complete R2881 A repeat. Across 144 pairs, player clips, standing timing, switch and shade states matched. The first two lengths switched on update three. Lengths 3–17 switched one update after release began in the input trace. Length 18 did not toggle either item.
+
+For updates 410–509 of R2877 and R2878, sample the lantern glass in columns 137–145 and rows 106–111 indoors and columns 127–134 and rows 60–64 outside. Mean RGB levels were 248–249 indoors and 252–253 outdoors when on. When off they were 225–247 indoors and 140–146 outdoors. The indoor camera, room illumination, nearby lamps and floor differ from the village. Isolate their contributions before changing the model. This confirms switch contrast in both scenes and leaves brightness parity open.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.
