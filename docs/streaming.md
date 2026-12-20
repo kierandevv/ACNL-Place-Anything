@@ -907,6 +907,29 @@ Mean changes in red from the final reference with both models powered are below.
 
 Ground changes stayed below one channel value. The unlit control also drifted by up to 0.60 on the ground. Increasing the end distance or raising the source brightened parts of the player and furniture without establishing useful ground spill. Keep the existing height and range. Inspect how terrain receives lighting separately. These patches do not establish behavior on other ground materials or in other weather.
 
+### Terrain lighting
+
+The stock village point light selects sets 0 and 3 (mask 9). The snow in this scene receives set 1. The mod adds bit 1 to its own point when a powered source contributes. The existing colour, distance, fade and nearest origin are unchanged. This adds no light object, per-piece allocation or hook. The extra fragment lighting on terrain still needs a GPU timing check on hardware.
+
+On EUR Welcome amiibo 1.5, 2AE064 reads the byte at point +A6 and 2AE068 writes the fragment index at +124. Check both instructions once when requesting the optional village light. A mismatch preserves the old mask. Leave game-owned and custom point lights alone.
+
+Run `python tools/check_light_spill.py local --ffmpeg PATH` with one additional option per comparison. These private Azahar captures use the R2813 positions and switch combinations.
+
+- `--channels` checks R2815. Two rounds added 0.10 to red at the ambient, diffuse and fragment ambient setters in turn. Even with both devices off, nearby ground gained 23.48, 9.23 and 23.55 red levels in the first round. Reject a global adjustment.
+- `--masks` checks R2816. With both devices on, mask 1 brightened the face and shade but changed nearby ground by only 0.34. Mask 2 brightened nearby ground by 75.78 and side ground by 58.96. Neither 4 nor 8 alone lit those patches.
+- `--terrain day` and `--terrain night` check R2818 and R2819. In each capture alternate the new mask and the original one while holding power steady. Check the source and applied masks, original parameter copy, light colours, actor positions, saved layouts and inventory. R2817 V stalled before recording input. The full night comparison used a fresh set of profiles.
+
+Mean red increase in the first six sampled frames of the first enabled interval against the final original-mask interval, on a 0–255 scale.
+
+| Devices | 08:32 front | 08:32 side | 22:32 front | 22:32 side |
+|---|---:|---:|---:|---:|
+| Off | 0.02 | 0.12 | 0.29 | 0.03 |
+| Orange lamp | 8.01 | 15.65 | 8.61 | 22.79 |
+| Red sign | 24.58 | 22.24 | 37.37 | 29.25 |
+| Both | 26.95 | 25.22 | 75.66 | 58.88 |
+
+Both patches gained more than five levels in all 30 powered test intervals. Original-mask controls and unpowered comparisons stayed within one level. These thresholds apply to this scene only. The light still combines sources at the nearest emitter. Check origin changes while walking, bare grass, paths, nearby water, weather, dense layouts and physical hardware separately.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.

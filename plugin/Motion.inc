@@ -233,7 +233,7 @@ bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame)
     return ok;
 }
 
-bool ownLight=false, lampPalette=false, lampClock=false;
+bool ownLight=false, lampPalette=false, lampClock=false, terrainLight=false;
 struct LampClass { u32 item; u8 index; };
 LampClass lampClasses[previewSlots]{};
 const float* lampTint(unsigned n,u32 actor) {
@@ -267,6 +267,9 @@ bool lightPath(u32 path) {
         paletteWord(0x615408,0xE5900004) && paletteWord(0x61540C,0xE12FFF1E);
     lampClock=lampPalette && paletteWord(0x2FB41C,0xE59F0000) &&
         paletteWord(0x2FB420,0xE12FFF1E) && paletteWord(0x2FB424,0x00AD56B0);
+    // ApplyParam copies the light-set byte into the fragment light index.
+    terrainLight=ownLight && paletteWord(0x2AE064,0xE5D400A6) &&
+        paletteWord(0x2AE068,0xE5840124);
     return existing || ownLight;
 }
 u32 lightUpdate(u32 light) {
@@ -326,6 +329,9 @@ u32 lightUpdate(u32 light) {
             const auto clock=reinterpret_cast<const u8*>(0xAD56B0);
             ceiling=outdoor::lampCeiling(clock[7],clock[8]);
         }
+        // Include the terrain set on our point only. Preserve player and
+        // furniture lighting and retain the same mask during fade-out.
+        if (terrainLight) *reinterpret_cast<u8*>(light+0xA6)|=2;
         lamp.apply(reinterpret_cast<float*>(light+0xA8),ceiling);
     }
     *on=lamp.found;

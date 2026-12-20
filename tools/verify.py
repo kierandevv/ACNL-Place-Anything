@@ -8,6 +8,7 @@ SHA256 = 'b8093e0e6f13c6b37e7c42f6daf50b4d385e63e12e3c6ef1fb3a0de9684a59cc'
 
 
 # Optional on hardware. A mismatch keeps the original warm outdoor light.
+TERRAIN_WORDS = {0x2AE064: 0xE5D400A6, 0x2AE068: 0xE5840124}
 CLOCK_WORDS = {0x2FB41C: 0xE59F0000, 0x2FB420: 0xE12FFF1E, 0x2FB424: 0x00AD56B0}
 PALETTE_WORDS = {
     0x570164: 0xEB07E0ED, 0x768520: 0xE92D4010, 0x768524: 0xEB00011D,
@@ -543,6 +544,10 @@ def verify(code, original=False):
     if not method and not original:
         raise ValueError('Unexpected model bank method')
     label += f' | extra model pool method {method:08X}'
+    if all(words(a)[0] == v for a, v in TERRAIN_WORDS.items()):
+        label += ' | terrain lighting'
+    elif not original:
+        raise ValueError('Unexpected point light set assignment')
     palette = [translate(a, v, audio, stats) if original else (a, v)
                for a, v in PALETTE_WORDS.items()]
     if all(words(a)[0] == v for a, v in palette):
