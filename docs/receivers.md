@@ -70,6 +70,23 @@ Record 2,900 rows with item, tick, pocket 12, buttons, clip and action. Then rec
 
 R1043 repeated the same inputs with the disposable profiles' initial time set to 1797590880. The clock ticks matched the earlier indoor template in all four recordings. Compare 18 one-second programme windows from second 139 with alignment offsets of −28.71 and −28.815 seconds and a 30 ms search radius. The median scores for A/C and B/D were .051 and .087 against .021 and .023 for the clock-only control and .016 and .013 for the other schedule. The shared signal is weaker than in the TV-only comparison. Keep the separate programme test and do not infer exact programme loudness or full schedule coverage from these samples.
 
+## Saved TV volume in town
+
+R5600–01 compared a desktop TV (2F28) already powered at load, unlike the earlier pocket and switch trials. Use four isolated EUR Welcome amiibo 1.5 Azahar copies with the paired light fixture, 2F28 and 2BA3. A and B enter the house. U and V stay outside. A and U start powered, B and V off. Set the emulator start to 2026-12-20 06:56:10 UTC and confirm programme 6 (travel). Stand 31 units in front of the TV. The house floor is at Y=0 and the town ground at Y=112.
+
+The native TV update supplies a zero world origin alongside its listener-relative position. Village height attenuation therefore treated the TV as 112 units below the player. Distance gain remained 1, but the game multiplied the programme by 0.30. The outdoor update now saves and clears the TV height flag and restores it before returning. The game's master fader, other sound sources and indoor path are unchanged.
+
+| Measurement | R5600 before | R5601 corrected |
+|---|---:|---:|
+| House / town source volume | 0.45 / 0.135 | 0.45 / 0.45 |
+| Programme clips at the most frequent sample offset | 8 / 124 | 48 / 124 |
+| Matches with either TV off | 0 / 0 | 0 / 0 |
+| Median projected level in matching clips, left / right | 0.258 / 0.235 | 0.785 / 0.821 |
+
+Run `python tools/check_saved_tv.py local --ffmpeg PATH_TO_FFMPEG` on the private captures. Each run checks 4,900 consecutive updates per copy from index 200, including six programme wraps, matching position, distance and pan, inactive controls and save recovery. The volume check reads the final source value separately from its scale and distance gain.
+
+The recording check takes the first half second of each second from 100 through 223. It searches around a three-second lead in town, requiring correlation above 0.1 in both channels at the most frequent exact lag. Silent reference clips cannot match. FFmpeg warns about unfinished capture tails after emulator shutdown. All eight decoded recordings extend past the required interval. The projected level includes ambient sound and depends on which clips matched. It supports the audible improvement but cannot establish identical final mixes. Recheck other elevations, programme changes and physical playback separately.
+
 ## The programme and the switch have separate sound sources
 
 R1289–90 used all 20 class-41 floor televisions. Use the order in receivers.csv, alternating A/C and B/D. Record ten 900-update trials per profile. Insert a TV at index 12, use X at 15, touch the item at 65 and choose Display at 120. Tap A at 310 and 680, then Y at 760. The two emulator start times were 1797590880 and 1797617100. The town clock can differ from the emulated system clock. Use the live programme number to identify the broadcast.

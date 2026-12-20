@@ -1943,9 +1943,9 @@ void furnitureAudio(float* relative,const float* world) {
     reinterpret_cast<void(*)(float*,const float*)>(0x1E5E70)(relative,world);
     if (listenerReady && !publicSeatAudio(world)) outdoor::furnitureListener(relative,world,listener);
 }
-// SoundTvHandle::Update projects one shared source. Once projected
-// into room space it must not also receive the village idle-camera fade.
-// Restore the flag before returning to the manager, even across channels.
+// SoundTvBase projects the room mix from a fixed world origin at Y=0.
+// Village height attenuation treats that as a cliff below the listener.
+// Suppress it and the idle-camera fade only during this shared TV update.
 void updateTelevision(u32 handle,u32 frame,u32 channel,const float* world) {
     using Update=void(*)(u32,u32,u32,const float*);
     if (!listenerReady) {
@@ -1956,9 +1956,13 @@ void updateTelevision(u32 handle,u32 frame,u32 channel,const float* world) {
     furnitureAudio(relative,world);
     const auto source=*reinterpret_cast<const u32*>(handle);
     auto& faded=*reinterpret_cast<u8*>(source+4+0x39);
+    auto& height=*reinterpret_cast<u8*>(source+4+0x37);
+    const auto savedHeight=height;
+    height=0;
     const bool restore=faded==1;
     if (restore) faded=0;
     reinterpret_cast<Update>(0x1DB7F0)(source,frame,channel,relative);
+    height=savedHeight;
     if (restore) faded=1;
 }
 // The room manager uses a zero world origin after detaching a source.
