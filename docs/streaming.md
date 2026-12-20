@@ -2036,7 +2036,22 @@ Run `python tools/check_distant_walk.py local --ffmpeg PATH` with private EUR We
 | Lantern | 97.26 | 24.01 | 6 |
 | Desk light | 96.20 | 28.05 | 6 |
 
-The metric is the largest adjacent change in mean red after subtracting the dark control, in 12 × 12 patches at X 240 and Y 55, 85, 115, 145 and 175. Sample from one update before through eleven after each crossing. All twelve windows fell below 40% of their original peak. Indoor player coordinates after translation matched within 0.001 unit, with matching heading, animation clip and shade progression across 920 updates per pair. Inventory and journal checks passed. Host tests reverse at each of the twelve steps. Dense changing groups, vertical offsets and physical hardware still need separate checks.
+The metric is the largest adjacent change in mean red after subtracting the dark control, in 12 × 12 patches at X 240 and Y 55, 85, 115, 145 and 175. Sample from one update before through eleven after each crossing. All twelve windows fell below 40% of their original peak. Indoor player coordinates after translation matched within 0.001 unit, with matching heading, animation clip and shade progression across 920 updates per pair. Inventory and journal checks passed. Host tests reverse at each of the twelve steps. See [distant wall panels](#distant-wall-panels) for vertical offsets. Dense changing groups and physical hardware still need separate checks.
+
+### Distant wall panels
+
+The wall point is 12 units above a floor lamp. Beyond the 96-unit interpolation limit, both manual switching and walking required identical heights. A distant panel therefore moved the single point at full brightness. Accept up to 12 units vertically, use the same squared 3D distance for walking and move all three coordinates when the walking fade reaches zero. Larger vertical offsets keep their fallback. This adds no persistent state. Host tests cover both directions, switches at 97, 128 and 256 horizontal units, all twelve reversal timings and rejection of a 13-unit height difference on a distant switch.
+
+Run `python tools/check_panel_walk.py local --ffmpeg PATH` on the private EUR Welcome amiibo captures. Use a powered snowman at Z 816, with the panel at Z 944 facing the player. In the room use slots 35 and 78. The snowman is farther to the side indoors, so compare the player's motion and material timing separately from the outdoor light measurements. R6146 supplies the original town, R6147 suppresses the point and R6148 uses the height fix. Apply full stick north then south for 30, 21 and 30 updates per direction starting at 496, 740 and 984. The final return was still moving at the scripted reset on 1043, so the last A press missed indoors and outdoors. Use the seven earlier switches and six crossings per panel for the outdoor comparison.
+
+| Panel | Peak on switches, before → after | Peak on crossings, before → after |
+|---|---:|---:|
+| Rococo candlestick 2DD9 | 81.00 → 30.94 | 97.53 → 21.10 |
+| Round electric sign 2FCB | 82.10 → 26.54 | 97.31 → 22.10 |
+
+Use the same five [dark-control patches](#walking-between-distant-lamps) from one update before to eleven after contact or crossing. Each of the 26 peak changes fell below 40% of its original value. These short windows cover the dark interval of the fluorescent sign. Check its later flicker separately against the room shade and the stationary RGB samples. A single point cannot reproduce both pools of light simultaneously.
+
+R6149 and R6150 moved the reset to 109 updates after the cycle start. Both completed all eight taps on each panel. At stick input 105 with 28/25/28 updates per direction, 195 of 920 position samples per panel differed after translation. At 70 with 32/29/32 updates the count was 192. Indoor travel slowed near the wall while clip, heading and material matched. R6151 repeated the 105 route with the scripted walking start shifted half a tile west to room X 320 and town X 1312. Positions matched within 0.001 unit across all 920 samples per panel. This control isolates a proximity difference. No movement adjustment was made. Keep the original route open for comparison with unmodified movement beside walls.
 
 ### Two independent points on Azahar
 

@@ -49,18 +49,18 @@ def compare(root, i, lab):
             raise ValueError(f'{lab} point at {t}')
 
 
-def ground(root, ffmpeg, lab):
-    wanted = sorted({t for start in CROSSINGS for t in range(start-1, start+12)})
+def ground(root, ffmpeg, lab, crossings=CROSSINGS, runs=(6143, 6144, 6145), minimum=70):
+    wanted = sorted({t for start in crossings for t in range(start-1, start+12)})
     def sample(run):
         path = root/f'azdense{lab}/turn{run}.mkv'
         patches = {t: [frame[y:y+12, 240:252, 0].mean() for y in (55, 85, 115, 145, 175)]
                    for t, frame in marked_frames(path, ffmpeg, wanted)}
         return np.array([patches[t] for t in wanted])
-    old, dark, new = [sample(r) for r in (6143, 6144, 6145)]
-    for start in CROSSINGS:
+    old, dark, new = [sample(r) for r in runs]
+    for start in crossings:
         i = wanted.index(start-1)
         before, after = [np.abs(np.diff((p-dark)[i:i+13], axis=0)).max() for p in (old, new)]
-        if before < 70 or after >= before*.4:
+        if before < minimum or after >= before*.4:
             raise ValueError(f'{lab} ground at {start}: {before} -> {after}')
         print(lab, start, round(before, 2), round(after, 2))
 

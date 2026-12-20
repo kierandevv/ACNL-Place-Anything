@@ -541,6 +541,11 @@ struct LampGroups {
     }
 };
 
+// A supported wall panel casts from twelve units above a floor light.
+inline bool lampHeightMatches(float dy) {
+    return dy>=-12.f && dy<=12.f;
+}
+
 // The room holds the old intensity on contact, then fades over five
 // updates. The village point normally sweeps its radius over ten instead.
 // A tap can also change the colour and pivot of an already active point.
@@ -575,7 +580,7 @@ struct LampSwitchFade {
     // allow the 12-unit height difference between a panel and a floor lamp.
     bool overlaps(const float* xyz,float x,float y,float z) const {
         const float dx=x-xyz[0], dy=y-xyz[1], dz=z-xyz[2];
-        return dy>=-12.f && dy<=12.f && dx*dx+dy*dy+dz*dz<=96.f*96.f;
+        return lampHeightMatches(dy) && dx*dx+dy*dy+dz*dz<=96.f*96.f;
     }
 
     // Capture before the new palette and nearest position replace the old ones.
@@ -585,9 +590,9 @@ struct LampSwitchFade {
         if (!before || !after || (before^after)!=tap) return;
         if (!overlaps(xyz,x,y,z)) {
             // Never sweep the point through a dark gap. Keep both
-            // endpoints on the same level and inside one stream radius.
+            // endpoints within one panel lift and one stream radius.
             const float dx=x-xyz[0], dz=z-xyz[2];
-            if (y!=xyz[1] || !(dx*dx+dz*dz<=256.f*256.f)) return;
+            if (!lampHeightMatches(y-xyz[1]) || !(dx*dx+dz*dz<=256.f*256.f)) return;
             separated=true;
             powering=(after&tap)!=0;
         }
@@ -639,7 +644,7 @@ struct LampSwitchFade {
             // A moving player can change the nearest pivot without
             // changing the set of powered lamps during a delayed start.
             if (separated) {
-                if (crossed || xyz[1]!=pivot[1]) {
+                if (crossed || !lampHeightMatches(xyz[1]-pivot[1])) {
                     source=0;
                     return false;
                 }
@@ -847,9 +852,17 @@ struct LampTransition {
         if (!remaining && nearest!=lamp.nearest) dim=0;
         nearest=lamp.nearest;
         sources=lamp.sources;
-        if (prior && remaining>1 && xyz[1]==lamp.y) {
-            const float dx=lamp.x-xyz[0], dz=lamp.z-xyz[2];
-            if (dx*dx+dz*dz>96.f*96.f) {
+        if (remaining>1) {
+            const float dx=lamp.x-xyz[0], dy=lamp.y-xyz[1], dz=lamp.z-xyz[2];
+            const float span=dx*dx+dy*dy+dz*dz;
+            if (span<=96.f*96.f) {
+                if (dim) --dim;
+                const float f=1.f/remaining--;
+                xyz[0]+=dx*f; xyz[1]+=dy*f; xyz[2]+=dz*f;
+                return false;
+            }
+            // Change all three coordinates only once the old point is dark.
+            if (prior && span>96.f*96.f && lampHeightMatches(dy)) {
                 if (dim<5) {
                     scalePoint(prior,float(5-dim)/float(6-dim));
                     ++dim;
@@ -858,20 +871,11 @@ struct LampTransition {
                 }
                 dim=6;
                 remaining=0;
-                xyz[0]=lamp.x; xyz[2]=lamp.z;
+                xyz[0]=lamp.x; xyz[1]=lamp.y; xyz[2]=lamp.z;
                 return false;
             }
         }
         if (dim) --dim;
-        if (remaining>1) {
-            const float dx=lamp.x-xyz[0], dy=lamp.y-xyz[1], dz=lamp.z-xyz[2];
-            // Never sweep light through an unlit gap between distant groups.
-            if (dx*dx+dy*dy+dz*dz<=96.f*96.f) {
-                const float f=1.f/remaining--;
-                xyz[0]+=dx*f; xyz[1]+=dy*f; xyz[2]+=dz*f;
-                return false;
-            }
-        }
         remaining=0;
         xyz[0]=lamp.x; xyz[1]=lamp.y; xyz[2]=lamp.z;
         return false;

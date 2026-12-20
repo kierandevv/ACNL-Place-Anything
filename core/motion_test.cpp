@@ -478,6 +478,8 @@ int main() {
         fade.capture(1,3,color,xyz,1360,136,1169);
         assert(!fade.shared);
         fade.capture(1,3,color,xyz,1360,137,1008);
+        assert(fade.shared && fade.separated);
+        fade.capture(1,3,color,xyz,1360,149,1008);
         assert(!fade.shared);
         fade.capture(1,3,color,xyz,1360,136,NAN);
         assert(!fade.shared);
@@ -529,7 +531,7 @@ int main() {
     {
         // No intermediate light in the gap. Both switch directions
         // visit exactly the same intensities and endpoints in reverse.
-        for (float distance : {97.f,128.f,256.f}) {
+        for (float lift : {0.f,12.f}) for (float distance : {97.f,128.f,256.f}) {
             LampSwitchFade fade;
             float color[]={.32f,.32f,.32f,1,.08f,.08f,.08f};
             float xyz[]={1360,136,944-distance};
@@ -539,16 +541,18 @@ int main() {
                 const unsigned from=adding ? 1 : 3, to=adding ? 3 : 1;
                 const float z=adding ? 944 : 944-distance;
                 fade.tap=2;
-                fade.capture(from,to,color,xyz,1360,136,z);
+                fade.capture(from,to,color,xyz,1360,adding ? 136+lift : 136,z);
                 for (unsigned i=0;i<=5;++i) {
                     color[0]=adding ? .64f : .32f;
                     color[4]=color[0]*.25f;
+                    xyz[1]=adding ? 136+lift : 136;
                     xyz[2]=z;
                     assert(!fade.apply(i ? to : from,to,color,end,on,1,xyz));
                     const float levels[]={.32f,.16f,.16f,.32f,.48f,.64f};
                     const unsigned k=adding ? i : 5-i;
                     assert(std::fabs(color[0]-levels[k])<.00001f);
                     assert(color[4]==color[0]*.25f && color[3]==1);
+                    assert(xyz[1]==(k<2 ? 136 : 136+lift));
                     assert(xyz[2]==(k<2 ? 944-distance : 944));
                     assert(end==100 && on);
                 }
@@ -715,19 +719,22 @@ int main() {
 
     // With one colour buffer, hold the outgoing pivot until dark.
     // Reverse at every stage, including before the point changes ends.
-    for (unsigned turn=1;turn<=12;++turn) {
+    for (float lift : {0.f,12.f}) for (unsigned turn=1;turn<=12;++turn) {
+        auto raised=distant;
+        raised.y+=lift;
         LampTransition gap;
         float cast[]={.32f,.16f,.08f,1,.08f,.04f,.02f};
         gap.move(xyz,left,cast);
         float previous=.32f;
         for (unsigned tick=1;tick<=turn+12;++tick) {
-            const auto& target=tick<=turn ? distant : left;
+            const auto& target=tick<=turn ? raised : left;
             const float oldX=xyz[0];
             if (!gap.move(xyz,target,cast)) {
                 cast[0]=.32f; cast[4]=.08f;
                 if (gap.dim) LampTransition::scalePoint(cast,(6-gap.dim)/6.f);
             }
             assert(xyz[0]==96 || xyz[0]==208);
+            assert(xyz[1]==(xyz[0]==96 ? left.y : raised.y));
             assert(xyz[0]==oldX || !cast[0]);
             assert(std::fabs(previous-cast[0])<=.32f/6+.00001f);
             assert(cast[4]==cast[0]*.25f && cast[3]==1);
