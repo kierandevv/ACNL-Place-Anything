@@ -1649,6 +1649,20 @@ R4816–18 increased the primary heap to 765 KiB in the same 1,181,148-byte open
 
 The first TV admission was at update 34 on A with the secondary pool already open and at update 28 on C before it opened. Next compare where the game allocates the TV and the surrounding models, and which adjacent releases create usable space. Keep the 96,000-byte admission check.
 
+#### Bank lifetime during the staggered walk
+
+R4820–22 reproduced the four losses. Its first diagnostic looked up a model allocator using the actor table index. That association is unreliable. On A, record 4 appeared to change pools at update 154 even though it stayed live. Discard those pool assignments.
+
+R4840–42 recorded the native allocation bitmap and allocator pointers directly. In the private route trace words 45–47 use two bits per native bank in ascending order. Zero is unused, one is primary, two is secondary and three is spare. Word 30 is the manager allocation count. Word 49 records the secondary selection, overridden by bit 1 in word 60 for the spare. These fields apply only to the bitmap diagnostic. Run `python tools/check_dual_tables.py local` with the private traces.
+
+For all eight walks the new bank appeared on the admission update and the old bank disappeared one update after retirement. The checker pairs a single admission with its new bank, verifies the selected pool, rejects pool changes while allocated and checks every release against the prior retirement. This proves the timing on these samples. It does not locate individual allocations within a heap.
+
+On C the largest primary opening was 77,100 bytes at 4409. Record 20's bank released at 4410 and the opening reached 95,916 bytes, still 84 bytes short. TV 21 retired at 4410 and its bank released at 4411 with 118,440 bytes reported. On A the opening stayed at 84,696 bytes through the release of the TV bank at 5270. It reached 96,272 bytes on the next update when record 23's bank released. These are aligned openings sampled after the update, not total free bytes.
+
+R4844–46 reserved the spare strictly for overflow. Both regular openings had to fall below 96,000 bytes before a customized floor model could use it. Across eight staggered walks nearby gaps rose from 32 to 434, refused updates from 184 to 764, and TV misses from 40 to 559. V alone had 463 missing TV updates after both visitors cleared. Reject this restriction. Keep the early option for customized floor pieces.
+
+R4852–54 let another eligible piece without a saved on state replace a powered TV as the removal candidate at equal distance. All four TV removals shifted one update later. A and U each regained one TV update. C and Y still lost 12 each and their minimum active counts fell from 16 to 15. The eight walks had 34 nearby gaps, 186 refused updates and 38 TV misses. Reject this tie preference. All four groups R4820–22, R4840–42, R4844–46 and R4852–54 passed the independent saved-file checks. Neither alternate policy is in gameplay builds.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

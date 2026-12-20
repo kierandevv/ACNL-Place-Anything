@@ -32,16 +32,67 @@ def tv_losses(rows):
     return losses
 
 
+def model_bank(row, slot):
+    # Two bits per native allocator slot. Zero means absent, 1/2/3 primary/secondary/spare.
+    return (row[45 + slot//16] >> (2*(slot % 16))) & 3
+
+
+def verify_bank_route(rows):
+    # Native bank numbers are independent of actor-table indices.
+    prior = {}
+    records = {}
+    pending = 0
+    # A retired record leaves the live mask one update before its bank is free.
+    for r in rows:
+        live = mask(r, 10)
+        active = {k: model_bank(r, k) for k in range(38) if model_bank(r, k)}
+        if len(active) != r[30] or r[47] >> 12:
+            raise ValueError(f'Allocation count at {r[3]}')
+        for k, pool in active.items():
+            if prior.get(k, pool) != pool:
+                raise ValueError(f'Live bank {k} changed pool at {r[3]}')
+        prior = active
+        born = active.keys() - records.keys()
+        lost = records.keys() - active.keys()
+        held = sum(1 << k for k in records.values())
+        new = live & ~held
+        gone = pending
+        pending = (held & ~live) & ~gone
+        if (live & gone or len(born) != new.bit_count() or len(born) > 1 or
+                sum(1 << records[i] for i in lost) != gone):
+            raise ValueError(f'Bank changes inconsistent with actor changes at {r[3]}')
+        for i in lost:
+            del records[i]
+        for i in born:
+            records[i] = new.bit_length()-1
+            selected = 3 if r[60] & 2 else 2 if r[49] else 1
+            if active[i] != selected:
+                raise ValueError(f'Unexpected bank at {r[3]}')
+
+    if pending:
+        raise ValueError('Incomplete bank release at end of walk')
+
+
 def measure(root, run, bits):
     label = ('UVYZ' if run % 4 else 'ABCD')[bits]
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     extra = 4 if run in (4568, 4570, 4600, 4602, 4640, 4642, 4656, 4658, 4712, 4714, 4744, 4746,
-                         4776, 4778, 4792, 4794, 4808, 4810, 4812, 4814) else 0
+                         4776, 4778, 4792, 4794, 4808, 4810, 4812, 4814, 4820, 4822,
+                         4840, 4842, 4844, 4846, 4852, 4854) else 0
     if run in (4816, 4818):
         extra = 5
     rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
-    if run in (4744, 4746, 4808, 4810, 4816, 4818):
+    if run in (4840, 4842, 4844, 4846, 4852, 4854):
+        verify_bank_route(rows)
+    if run in (4840, 4842) and bits in (0, 2):
+        start, openings = ((5267, [84696]*4 + [96272]) if bits == 0 else
+                           (4408, [77100, 77100, 95916, 118440]))
+        if [r[51] for r in rows[start:start+len(openings)]] != openings:
+            raise ValueError(f'{label} changed primary opening around TV release')
+    if run in (4744, 4746, 4808, 4810, 4816, 4818, 4820, 4822, 4840, 4842, 4852, 4854):
         expected = {0: [(5269, 46, 8)], 2: [(4410, 39, 12)]}
+        if run in (4852, 4854):
+            expected = {0: [(5270, 46, 7)], 2: [(4411, 39, 12)]}
         if tv_losses(rows) != expected.get(bits, []):
             raise ValueError(f'{label} changed TV eviction or restoration')
     if run >= 4568:
@@ -76,7 +127,8 @@ def measure(root, run, bits):
         if not any(r[61] == reason for r in rows[:clear]):
             raise ValueError(f'{label} missing refusal for {record}')
     if run in (4504, 4506, 4520, 4522, 4536, 4538, 4552, 4554,
-               4744, 4746, 4792, 4794, 4808, 4810, 4812, 4814, 4816, 4818) and any(
+               4744, 4746, 4792, 4794, 4808, 4810, 4812, 4814, 4816, 4818,
+               4820, 4822, 4840, 4842, 4844, 4846, 4852, 4854) and any(
             (r[56] & 255) == 53 and r[59] >= 96000 for r in rows[110:]):
         raise ValueError(f'{label} refused a request despite a free spare')
     if any(r[50] < 128*1024 or r[54] < 384*1024 or not r[59] for r in rows[110:]):
@@ -201,6 +253,8 @@ if __name__ == '__main__':
     audit(args.root, 4776, [(20, 0, 66, 0), (16, 32, 60, 24), (13, 468, 254, 758)])
     audit(args.root, 4792, [(21, 0, 66, 0), (20, 23, 74, 0)])
     matched_crossings(args.root, 4792)
-    audit(args.root, 4808, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
+    for first in (4808, 4816, 4820, 4840):
+        audit(args.root, first, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
     audit(args.root, 4812, [(21, 0, 66, 0), (13, 154, 72, 0), (11, 360, 128, 22)])
-    audit(args.root, 4816, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
+    audit(args.root, 4844, [(16, 26, 214, 22), (16, 38, 120, 18), (11, 370, 430, 519)])
+    audit(args.root, 4852, [(21, 0, 66, 0), (15, 34, 62, 24), (21, 0, 58, 14)])
