@@ -12,12 +12,11 @@ from compare_tv_programmes import ROOT, TRIAL, verify, read as trace
 from sound import verify as verify_archive
 
 
-def wave(data, index):
-    # Group 28, bank 0x220, CWAR 0x8dc in the hash-checked EUR archive.
+def wave(data, index, *, archive=0x1064c40):
+    # Default to group 28, bank 0x220, CWAR 0x8dc in the hash-checked EUR archive.
     def word(pos):
         return struct.unpack_from('<I', data, pos)[0]
 
-    archive = 0x1064c40
     table = archive + word(archive+24) + 8
     base = archive + word(archive+36) + 8 + word(table+8+12*index)
     info = base + 72

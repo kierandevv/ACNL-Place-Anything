@@ -11,19 +11,24 @@ from compare_pcm import RATE
 from compare_receiver_audio import match
 
 
-def capture(root, run, lab, side=0):
-    on = lab in 'AU'
-    town = lab in 'UV'
-    seed = fixture(root, int(on), (0x2f28, 0x2ba3))
-    verify_recovery(root, run, lab, root/f'mix5600{lab}', *seed, count=2)
+def capture(root, run, lab, side=0, *, model=None, centre=0):
+    on = model is not None or lab in 'AU'
+    town = lab in 'UVYZ'
+    seed = fixture(root, int(on), (model or 0x2f28, 0x2ba3))
+    base = run if model is not None else 5600
+    verify_recovery(root, run, lab, root/f'mix{base}{lab}', *seed, count=2)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = list(ROW.iter_unpack(path.read_bytes()))
     play = [r for r in rows if r[3] != 0xffffffff]
-    if len(rows) != 7000 or len(play) < 5100 or any(
+    # A delayed house entry can shorten the second broadcast. Require the
+    # complete capture and check each available sample in the comparison.
+    end = min(5100, len(play)) if model is not None else 5100
+    if len(rows) != 7000 or len(play) < end or end < 4000 or any(
             r[:2] != ('ABCDUVYZ'.index(lab), t) for t, r in enumerate(rows)):
         raise ValueError(f'Incomplete R{run} {lab}')
     actor = (1360, 112, 912) if town else (272, 0, 304)
-    for t in range(200, 5100):
+    source = (actor[0]+centre, *actor[1:])
+    for t in range(200, end):
         r = play[t]
         if (r[2:5] != (0 if town else 3, t, 0) or r[31:33] != (6, 1)
                 or point(r, 33) != actor or r[36:38] != (int(on), 2)
@@ -34,7 +39,7 @@ def capture(root, run, lab, side=0):
                 raise ValueError(f'Active TV in off control {lab} {t}')
             continue
         if (r[9] != 1 or not r[12] or r[29:31] != (3, int(town))
-                or point(r, 13) != actor):
+                or point(r, 13) != source or (model is not None and r[43] != model)):
             raise ValueError(f'Inactive or misplaced source {lab} {t}')
     return play
 

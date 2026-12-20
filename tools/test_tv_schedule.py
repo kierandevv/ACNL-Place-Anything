@@ -6,6 +6,7 @@ except ImportError:
     np = None
 else:
     from check_tv_schedule import check_pair
+    from check_tv_weather import forecast
 
 
 def trace():
@@ -35,3 +36,36 @@ class Schedule(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_pair(room, town, expected, True)
                 town[t][field] = old
+
+    def test_channel_13(self):
+        room, town = trace(), trace()
+        for row in room[200:]+town[200:]:
+            row[11] += 1
+            row[39] = 13
+        with self.assertRaises(ValueError):
+            check_pair(room, town, (14, 19, 2), True)
+        check_pair(room, town, (14, 19, 2), True, channel=13)
+        town[300][39] = 12
+        with self.assertRaises(ValueError):
+            check_pair(room, town, (14, 19, 2), True, channel=13)
+
+    def test_weather_cycle(self):
+        with self.assertRaises(ValueError):
+            forecast([])
+        rows = [[0]*46 for _ in range(200)]
+        # SoundTv255Weather advances the report on 599, before texture wrap.
+        for i in range(1803):
+            row = [0]*46
+            row[1] = 3000+i
+            row[10:12] = [i % 601, 0xff0c]
+            day = sum(i >= change for change in (599, 1200, 1801))
+            row[44:46] = [((day % 3) << 24) + (2 << 16) + (day << 8), 3]
+            rows.append(row)
+        self.assertEqual(forecast(rows), (100, 2))
+        for tick, field, mask in ((0, 44, 1 << 16), (599, 44, 1 << 24),
+                                  (600, 45, 1), (601, 10, 1), (1201, 44, 1 << 8)):
+            with self.subTest(tick=tick, field=field):
+                rows[200+tick][field] ^= mask
+                with self.assertRaises(ValueError):
+                    forecast(rows)
+                rows[200+tick][field] ^= mask

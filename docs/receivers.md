@@ -100,7 +100,32 @@ Compare updates 200–5099 per profile, aligning the first broadcast by programm
 
 R5603 used the centre position. R5604 attempted a 24-unit lateral offset but the indoor player settled at 31 beside the paper tiger. Exclude that run from matched comparisons. In R5605 both players stood 40 units to the right and 31 in front. Settled distance gain was 0.96865, source volume 0.43589 and pan −0.09524. The screen check compares the next and copied frame indices, a 32-bit FNV-1a hash of the 2,048-byte TV texture, and the active sound group. The outgoing texture remains for the first update of a change. The new texture appears on the next update. During exercise frames 2091–2092 the town had already queued shopping while the house had not. The displayed textures and audio still matched. These hashes cover the source texture before rendering.
 
-For audio use seconds 155–195 and 215–241 inclusive. Estimate the lead from the first trace tick of the new broadcast at 30 updates per second, searching within one second. Both off-control comparisons gave zero matches in all four windows. As above, FFmpeg reported incomplete tails outside the checked interval. The recordings establish programme sound in the mix. They do not measure every voice or guarantee identical speaker output. Weather, other models and physical hardware still need separate checks.
+For audio use seconds 155–195 and 215–241 inclusive. Estimate the lead from the first trace tick of the new broadcast at 30 updates per second, searching within one second. Both off-control comparisons gave zero matches in all four windows. As above, FFmpeg reported incomplete tails outside the checked interval. The recordings establish programme sound in the mix. They do not measure every voice or guarantee identical speaker output. The [weather comparison](#news-and-weather-on-saved-floor-tvs) extends these checks to other floor models. Physical hardware still needs separate checks.
+
+## News and weather on saved floor TVs
+
+R5606 repeats the desktop TV side test at 05:43:20 UTC on 20 December 2026. The fixture changes from news to weather at 07:45 in town. Compare 1,683 aligned news updates and 2,905 forecast updates. The first weather update is silent on each side. The audio check found ten matching half-second clips in seconds 155–241 and zero against either off control.
+
+R5610–14 cover [the floor TV catalogue](tv-weather.csv) with eight isolated EUR Welcome amiibo 1.5 Azahar profiles per run. Use the same time as R5606, with each television saved on. Use the class 41 order in receivers.csv, four models per run. In each pair the first profile enters the house, the second stays in town. Place the player 40 units left and 31 in front of the actor origin. A wide set projects its sound from 16 units to the right of its origin. Check the save, inventory and pending recovery record after each run.
+
+R5614 Y encountered Wisp immediately after the player moved into position. A dialogue box remained open, the player entered action 15 and the source volume fell to 0.12956. Keep the normal dialogue mix intact. Exclude that pair and use the fresh R5619 C/Y run with the same inputs for 304D. The separate 2EA2 comparison uses channel 13 both indoors and outdoors. All other models use channel 12. The checks enforce both the update argument and the sound object's channel.
+
+All 20 models passed across 35,042 aligned news updates and 57,676 weather updates. The four voice checks passed in each of 40 recordings. All 20 outdoor music comparisons picked the song selected by the game. This covers one forecast, the first three report cycles and level ground on the European Welcome amiibo emulator profile. Other forecasts, the later randomized song change and physical playback remain unverified.
+
+### How to reproduce the checks
+
+```powershell
+python tools/check_tv_schedule.py local --ffmpeg PATH_TO_FFMPEG
+python tools/check_tv_weather.py local --ffmpeg PATH_TO_FFMPEG --archive PATH_TO_GARDENSOUND_BCSAR
+```
+
+Both commands use the private recordings and traces. Omit the audio arguments for trace checks only. No recording or game sound is included in the repository. Each trace contains 7,000 updates including startup. Check play indices 200–5099 or the remaining play window after delayed house entry. R5610 B had 4,604 play updates. Compare from the first common news frame, then align by the switch to weather. The table counts only overlapping frames. The instrumentation reads the source texture before rendering. Frame hashes exclude the first frame of each aligned segment because the previous picture can still be on screen.
+
+Forecast 3 uses the fine-to-cloudy animation. Schedule entry 255 uses sound group 22 (0x06000028). Check a 601-update loop, advancing the voice report at frame 599. The game randomly chooses the backing song. Track the selected song per recording rather than requiring the random choices to agree.
+
+The two-profile repeat placed the first phrase about two seconds earlier relative to the game ticks than the eight-profile runs. The first search missed it. Use the same window for all recordings. Extract 63 seconds starting six seconds after the switch tick divided by 30. Search within 2.5 seconds of each expected phrase time plus 3.25 seconds in that excerpt. For the voice check, decode the first sample of each of the four phrases from the verified local archive. Look for these at frames 15 and 195 of the first report and 15 and 225 of the second. Compare the same samples against four windows without speech in the third cycle. The table gives the minimum correlation across the four phrases and the maximum control score separately. Require each phrase to reach 0.20 and beat its own control by at least 0.10. Require the four timing offsets to span no more than 0.45 seconds.
+
+For music, use the third cycle with no presenter. Align on the first voice, then compare seven one-second excerpts with the three indoor song references from R5610 A, C and D. The final three columns give median correlations for song IDs 0, 1 and 2 respectively. Require the selected song to score at least 0.20 and beat both alternatives by at least 0.05.
 
 ## The programme and the switch have separate sound sources
 
