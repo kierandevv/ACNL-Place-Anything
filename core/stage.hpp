@@ -65,10 +65,25 @@ constexpr uint32_t tablePoolBytes=maxModels+16*1024;
 constexpr uint32_t middleTables=tablePoolBytes+24*1024;
 constexpr uint32_t extendedTables=tablePoolBytes+32*1024;
 constexpr uint32_t tableSwitch=140*1024;
+#ifdef OUTDOOR_SPARE_TRIAL
+// One more page can keep a 92,888-byte hole above the 96,000-byte
+// admission minimum after a replacement. Keep the full structure margin.
+constexpr uint32_t narrowTables=tablePoolBytes+4096;
+#endif
 constexpr uint32_t tableBudget(uint32_t space) {
     return space>=extendedTables+structureReserve+4096 ? extendedTables :
-           space>=middleTables+structureReserve+4096 ? middleTables : tablePoolBytes;
+           space>=middleTables+structureReserve+4096 ? middleTables :
+#ifdef OUTDOOR_SPARE_TRIAL
+           space>=narrowTables+structureReserve+4096 ? narrowTables :
+#endif
+           tablePoolBytes;
 }
+#ifdef OUTDOOR_SPARE_TRIAL
+// The 764 KiB step uses the same secondary and TV reserves as 760.
+constexpr uint32_t routingBudget(uint32_t actual) {
+    return actual==narrowTables ? tablePoolBytes : actual;
+}
+#endif
 constexpr bool largeTablePool(uint32_t primary) {
     return primary==middleTables || primary==extendedTables;
 }
@@ -270,6 +285,17 @@ struct ModelRouting {
     bool lateTV=false;
 #ifdef OUTDOOR_SPARE_TRIAL
     bool northReturn=false;
+    bool allowOverflow=false;
+
+    // The 764 KiB trial can spend the spare on a plain piece when
+    // neither regular pool can take a model. Pin pending admissions.
+    bool wantsSpare(unsigned occupied,unsigned pending,uint32_t mainBytes,
+                    uint32_t extraBytes,bool customizedFloor) const {
+        if (pending) return useSpare;
+        return (customizedFloor && occupied>=16) ||
+               (allowOverflow && mainBytes<modelBytes && extraBytes<modelBytes);
+    }
+
     bool eastFirst(int dx,int dz,bool blocked) {
         if (blocked || dx || dz>0) northReturn=false;
         return spare && northReturn && dz<0;
@@ -343,7 +369,11 @@ struct ModelRouting {
                      uint32_t extraBytes,uint32_t freeSpare,bool customizedFloor,
                      const uint8_t* bits,HeapAt heapAt) {
         if (!spare || pending) return;
+#ifdef OUTDOOR_SPARE_TRIAL
+        useSpare=freeSpare>=modelBytes && wantsSpare(occupied,0,mainBytes,extraBytes,customizedFloor);
+#else
         useSpare=customizedFloor && occupied>=16 && freeSpare>=modelBytes;
+#endif
         if (occupied>=27 && mainBytes<180*1024 && extraBytes>=modelBytes)
             secondary=true;
         else if (occupied<27 && mainBytes>=modelBytes)

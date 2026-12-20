@@ -61,7 +61,23 @@ int main() {
     assert(tablePoolFits(32,tableSpace));
     constexpr auto high=extendedTables+structureReserve+4096;
     constexpr auto middle=middleTables+structureReserve+4096;
+    assert(tableBudget(tableSpace)==tablePoolBytes);
+    assert(tableBudget(tableSpace+4095)==tablePoolBytes);
+#ifdef OUTDOOR_SPARE_TRIAL
+    assert(tableBudget(tableSpace+4096)==narrowTables);
+    assert(tableBudget(middle-1)==narrowTables);
+    constexpr auto routed=routingBudget(narrowTables);
+    assert(routed==tablePoolBytes);
+    assert(routingBudget(0)==0 && routingBudget(tablePoolBytes)==tablePoolBytes);
+    assert(routingBudget(middleTables)==middleTables && routingBudget(extendedTables)==extendedTables);
+    assert(extraBudget(32,routed,tight)==tightFallbackBytes);
+    assert(earlyNarrowBank(routed,tightFallbackBytes,27,170*1024,tight));
+    assert(tableRouting(routed,tvFallbackBytes));
+    assert(tableRouting(routed,tvRoomyBytes));
+    assert(spareCandidate(routed,tightFallbackBytes,tight,16,true));
+#else
     assert(tableBudget(middle-1)==tablePoolBytes);
+#endif
     assert(tableBudget(middle)==middleTables);
     assert(tableBudget(high-1)==middleTables);
     assert(extraBudget(32,middleTables,small)==smallFallbackBytes);
@@ -453,6 +469,20 @@ int main() {
         assert(route.current(primary)==primary);
         route.spare=spare;
 #ifdef OUTDOOR_SPARE_TRIAL
+        constexpr auto shortByOne=modelBytes-1;
+        assert(!route.wantsSpare(20,0,shortByOne,shortByOne,false));
+        route.allowOverflow=true;
+        assert(!route.wantsSpare(20,0,modelBytes,shortByOne,false));
+        assert(!route.wantsSpare(20,0,shortByOne,modelBytes,false));
+        assert(!route.wantsSpare(20,1,shortByOne,shortByOne,false));
+        assert(route.wantsSpare(20,0,shortByOne,shortByOne,false));
+        route.chooseSpare(20,0,shortByOne,shortByOne,shortByOne,false,bits,bank);
+        assert(!route.useSpare);
+        route.chooseSpare(20,0,shortByOne,shortByOne,modelBytes,false,bits,bank);
+        assert(route.useSpare && route.current(primary)==spare);
+        assert(route.wantsSpare(21,1,modelBytes,modelBytes,false));
+        route.chooseSpare(21,0,modelBytes,modelBytes,modelBytes,false,bits,bank);
+        assert(!route.useSpare);
         route.northReturn=true;
         assert(!route.eastFirst(0,0,false));
         assert(route.eastFirst(0,-1,false));

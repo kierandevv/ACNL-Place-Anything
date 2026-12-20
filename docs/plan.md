@@ -678,7 +678,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Reduce the initial loss after forced vertical jumps from eight actors to at most two in 16 clear SpareTrial crossings.
 - [x] Retest the northbound [forced jump](streaming.md#northbound-memory-after-a-jump) route with east-first selection on distant ties. Check 16 clear crossings across both observed preload layouts and both secondary sizes.
 - [x] Compare [four two-table experiments](streaming.md#reserving-space-for-two-blocked-tables) across 32 isolated launches. Preserve interrupted traces and separate the three additional snowballs.
-- [ ] Test eviction timing during a model refusal with the spare fallback. Verify both clearance schedules, TV continuity and active counts before adopting it.
+- [x] Compare delayed eviction and [an additional primary page](streaming.md#an-extra-primary-page-for-blocked-tables) with a spare fallback. Record active counts, nearby gaps and TV continuity. Reject delayed eviction and the 16-piece threshold.
+- [ ] Resolve missing TV updates on staggered clearance before promoting the 764 KiB trial. Retain the 384 KiB building reserve and page allowance. Repeat with moving visitors and measure on hardware.
 - [ ] Repeat the northbound test with an occupied seat and a moving villager. Resolve the R4072 C TV obstruction and the R4104–22 drops to 15–16 active pieces. Investigate the second snowball on R3854 Y. Check a single blocked tile and multiple simultaneous deferrals. Check the four-update shift on A with multiple powered TVs. Repeat with rolling snowballs, multiple visitors and hardware.
 - [ ] Test wider lighting gaps, occupied seats, different supports and multiple attachments. Verify active counts and frame delivery on physical hardware.
 - [ ] Verify shade on the model itself and repeat the reach test on physical hardware.

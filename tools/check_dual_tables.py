@@ -2,26 +2,36 @@
 import argparse
 from pathlib import Path
 
-from check_mixed_tables import mask, point, read_tables
+from check_mixed_tables import mask, point, read_tables, tables
+from check_mixed_registry import ROW, verify_recovery
 from check_obstacle_recovery import phase
 
 
 # Additional natural obstructions in the winter fixture. These traces
 # stay separate from the comparison with just the two controlled visitors.
 SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
-        (4522, 'V'): 18}
+        (4522, 'V'): 18, (4570, 'V'): 15}
 
 
 def measure(root, run, bits):
     label = ('UVYZ' if run % 4 else 'ABCD')[bits]
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
-    rows, links, _, seen = read_tables(root, run, bits, label, 760, secondary, pressure)
+    extra = 4 if run in (4568, 4570, 4600, 4602, 4640, 4642, 4656, 4658, 4712, 4714, 4744, 4746,
+                         4776, 4778, 4792, 4794, 4808, 4810) else 0
+    rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
+    if run >= 4568:
+        opening = 1177052 if run < 4600 else 1181148
+        reserve = opening - (760+extra)*1024
+        if any(r[54] != reserve or r[44] != opening for r in rows[110:]):
+            raise ValueError(f'{label} structure reserve changed')
     outer, inner = (34, 26) if bits < 2 else (10, 18)
-    end = 4620 if run in (4120, 4122, 4392, 4394, 4520, 4522) else 4200
+    staggered = (run-4600) % 32 >= 16 if run >= 4600 else run in (
+        4120, 4122, 4392, 4394, 4520, 4522, 4552, 4554)
+    end = 4620 if staggered else 4200
     snow = SNOW.get((run, label))
     if snow is not None:
         first_live = next((r[3] for r in rows if mask(r, 10) & (1 << snow)), None)
-        restored = 2764 if (run, label) == (4522, 'V') else None
+        restored = {(4522, 'V'): 2764, (4570, 'V'): 4519}.get((run, label))
         if first_live != restored or not any(r[61] == 257+snow for r in rows):
             raise ValueError(f'{label} additional snowball mismatch')
     if not links or max(r[63] for r in rows) != 2 + (snow is not None):
@@ -39,7 +49,9 @@ def measure(root, run, bits):
             reason = 283  # An additional snowball pre-empted the visitor.
         if not any(r[61] == reason for r in rows[:clear]):
             raise ValueError(f'{label} missing refusal for {record}')
-    if run in (4504, 4506, 4520, 4522) and any((r[56] & 255) == 53 and r[59] >= 96000 for r in rows[110:]):
+    if run in (4504, 4506, 4520, 4522, 4536, 4538, 4552, 4554,
+               4744, 4746, 4792, 4794, 4808, 4810) and any(
+            (r[56] & 255) == 53 and r[59] >= 96000 for r in rows[110:]):
         raise ValueError(f'{label} refused a request despite a free spare')
     if any(r[50] < 128*1024 or r[54] < 384*1024 or not r[59] for r in rows[110:]):
         raise ValueError(f'{label} heap reserve')
@@ -62,11 +74,20 @@ def audit(root, first, expected=None):
     walks = []
     for run in (first, first+2):
         for bits in range(4):
+            if (run, bits) == (4552, 2):
+                # Exclude C from the totals. The player missed the first
+                # stop and left column 41 for part of the return.
+                path = root/'azdenseC/user/sdmc/Vapecord/Pa4552.bin'
+                walk = [r for r in ROW.iter_unpack(path.read_bytes()) if 2520 <= r[3] < 6720]
+                if (len(walk) != 4200 or round(point(walk[390], 5)[2]) != 1041
+                        or sum(int(point(r, 5)[0]//32) != 41 for r in walk) != 418):
+                    raise ValueError('Changed interrupted walk')
+                continue
             ready, others, seen, phases = measure(root, run, bits)
             label = ('UVYZ' if run % 4 else 'ABCD')[bits]
             snow = SNOW.get((run, label))
             if snow is not None:
-                if others != {257+snow} or seen != (48 if snow == 18 else 47) or None in ready:
+                if others != {257+snow} or seen != (48 if snow in (18, 15) else 47) or None in ready:
                     raise ValueError(f'R{run} unexpected third obstruction')
                 continue
             if others or seen != 48 or None in ready:
@@ -79,12 +100,49 @@ def audit(root, first, expected=None):
             raise ValueError(f'R{first} changed streaming measurements {totals}')
 
 
+def interrupted_returns(root):
+    # The scripted stick input continued, but none of the eight residents
+    # completed the route. Never count stationary samples as good walks.
+    for j, label in enumerate('ABCDUVYZ'):
+        run = 4656 + 2*(j//4)
+        seed = root/('tables2926'+'UVYZ'[j % 4])
+        verify_recovery(root, run, label, seed, *tables(root, j % 4))
+        path = root/f'azdense{label}/user/sdmc/Vapecord/Pa{run}.bin'
+        walk = [r for r in ROW.iter_unpack(path.read_bytes()) if 2520 <= r[3] < 6720]
+        positions = {r[5:8] for r in walk[390::420]}
+        if (len(walk) != 4200 or len(positions) != 1
+                or not all(any(r[4] == direction for r in walk)
+                           for direction in (0x40000000, 0x80000000))):
+            raise ValueError(f'R{run} {label} interruption changed')
+
+
+def matched_crossings(root, candidate):
+    # The controller reverses at a position threshold. Compare only
+    # complete legs with bit-identical XYZ samples across both builds.
+    results = [[], []]
+    for j, label in enumerate('ABCDUVYZ'):
+        blocked = (3 << 34 | 3 << 26) if j % 4 < 2 else (3 << 10 | 3 << 18)
+        positions = []
+        for index, base in enumerate((4672, candidate)):
+            run = base + 2*(j//4)
+            path = root/f'azdense{label}/user/sdmc/Vapecord/Pa{run}.bin'
+            rows = [r for r in ROW.iter_unpack(path.read_bytes()) if 2520 <= r[3] < 5460]
+            positions.append([r[5:8] for r in rows])
+            results[index].extend((phase(rows[:1680], blocked), phase(rows[1680:])))
+        if len(positions[0]) != 2940 or positions[0] != positions[1]:
+            raise ValueError(f'{label} unmatched player path')
+    for phases, expected in zip(results, [(16, 152, 232, 20), (20, 23, 131, 0)]):
+        actual = (min(p[0] for p in phases), *(sum(p[k] for p in phases) for k in (1, 2, 3)))
+        if actual != expected:
+            raise ValueError(f'Changed matched crossing measurements {actual}')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     args = parser.parse_args()
     audit(args.root, 4104, [(20, 0, 134, 0), (16, 192, 159, 40)])
-    for first in (4120, 4392):
+    for first in (4120, 4392, 4688):
         audit(args.root, first, [(20, 0, 134, 0), (17, 35, 87, 20), (15, 205, 102, 0)])
 
     audit(args.root, 4376, [(20, 0, 151, 7), (16, 207, 191, 40)])
@@ -104,3 +162,17 @@ if __name__ == '__main__':
     audit(args.root, 4472, [(17, 61, 177, 42), (16, 192, 173, 40)])
     audit(args.root, 4504, [(20, 6, 112, 0), (16, 112, 98, 16)])
     audit(args.root, 4520, [(21, 0, 121, 0), (17, 23, 57, 20), (18, 108, 54, 0)])
+    audit(args.root, 4536, [(20, 0, 280, 18), (14, 266, 366, 77)])
+    audit(args.root, 4552, [(20, 1, 185, 9), (14, 87, 131, 196), (13, 193, 321, 209)])
+    audit(args.root, 4568, [(20, 0, 53, 0), (20, 23, 62, 0)])
+    for first in (4600, 4640):
+        audit(args.root, first, [(20, 0, 66, 0), (20, 23, 74, 0)])
+    audit(args.root, 4672, [(20, 0, 134, 0), (16, 192, 159, 40)])
+    matched_crossings(args.root, 4640)
+    interrupted_returns(args.root)
+    audit(args.root, 4712, [(20, 0, 66, 0), (16, 32, 60, 24), (12, 308, 233, 728)])
+    audit(args.root, 4744, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
+    audit(args.root, 4776, [(20, 0, 66, 0), (16, 32, 60, 24), (13, 468, 254, 758)])
+    audit(args.root, 4792, [(21, 0, 66, 0), (20, 23, 74, 0)])
+    matched_crossings(args.root, 4792)
+    audit(args.root, 4808, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])

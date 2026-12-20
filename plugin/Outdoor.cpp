@@ -4100,7 +4100,12 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     using namespace outdoor;
     if (!poolMethod || !arena.structureParent) return true;
     // Select only on creation. Stage space drops after the allocation.
+#ifdef OUTDOOR_SPARE_TRIAL
+    const u32 actual=routing.extra ? 0 : modelPoolBytes.load();
+    const u32 primary=routingBudget(actual);
+#else
     const u32 primary=routing.extra ? 0 : modelPoolBytes.load();
+#endif
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
     const bool balanceLast=primary==reducedModels && bytes==smallFallbackBytes;
@@ -4183,6 +4188,9 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
                     matches(spare+36,arena.parent) && matches(spare+usedCountOffset,0) &&
                     spareFits(stage,largestBlock(arena.parent),largestBlock(spare))) {
                     routing.spare=spare;
+#ifdef OUTDOOR_SPARE_TRIAL
+                    routing.allowOverflow=actual==narrowTables;
+#endif
                     modelPoolBytes+=spareBytes;
                 } else reinterpret_cast<void(*)(u32)>(0x55DE3C)(spare);
             }
@@ -4214,7 +4222,11 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         const u32 spare=routing.spare;
         if (!matches(spare,expHeapType) || !matches(spare+32,spareBytes) ||
             !matches(spare+36,arena.parent)) return false;
+#ifdef OUTDOOR_SPARE_TRIAL
+        const auto opening=routing.wantsSpare(occupied,pending,models,available,customizedFloor)
+#else
         const auto opening=(pending ? routing.useSpare : customizedFloor && occupied>=16)
+#endif
             ? largestBlock(spare) : 0;
         routing.chooseSpare(occupied,pending,models,available,opening,customizedFloor,bits,bank);
         if (routing.useSpare) models=opening;

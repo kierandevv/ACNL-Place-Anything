@@ -1612,7 +1612,32 @@ These EUR WA Azahar diagnostics are excluded from the gameplay build. The [dual-
 
 - R4440–42 removed the preference for plain items when both visitor positions were queued. The eight simultaneous-clearance walks had 364 model refusals and 110 missing TV updates against 293 and 40 in R4104–06. Keep the original preference.
 - R4472–74 stopped admitting pieces beyond six tiles while two positions were queued and at least 30 pieces were active. Six comparable walks still fell to 16 with 350 refusals. Snowballs blocked records 0 and 38 throughout B and Z respectively. Reject the distance restriction.
-- R4504–06 and R4520–22 tried the spare for any pending-free request when both other pools had less than 96,000 contiguous bytes. No sampled refusal had a full opening in the spare. Exclude A from the first set because a snowball occupied record 31 and V from the second because another blocked table 18 until 2764. Seven simultaneous-clearance walks still fell to 16. With staggered clearance, A and U improved from 15 to 26 after the second clearance and had no nearby gaps in that interval. C and Y still had 54 each. Check whether delaying distant evictions during a refusal improves the worst case. Avoid claiming a general fix from the two improved routes.
+- R4504–06 and R4520–22 tried the spare for any pending-free request when both other pools had less than 96,000 contiguous bytes. No sampled refusal had a full opening in the spare. Exclude A from the first set because a snowball occupied record 31 and V from the second because another blocked table 18 until 2764. Seven simultaneous-clearance walks still fell to 16. With staggered clearance, A and U improved from 15 to 26 after the second clearance and had no nearby gaps in that interval. C and Y still had 54 each. Keep this fallback experimental. The two improved routes do not demonstrate a general fix.
+
+R4536–38 kept that fallback but delayed further removals for requests six or more tiles away after a model refusal. The simultaneous-clearance walks produced 646 refused updates and dropped to 14 active pieces. With staggered clearance R4552 C left the intended column and missed the first stop. Exclude it. R4554 Y dropped to 13 and missed the TV for 375 walking updates. Reject the delay. A refused update can repeat a pending request, so count these separately from missing actors.
+
+#### An extra primary page for blocked tables
+
+R4568–70 tested 764 KiB in the same 1,177,052-byte opening that normally selects 760 KiB. That left 394,716 bytes after allocation. It covered the 384 KiB structure reserve but did not include the full pre-allocation page allowance. This diagnostic sizing is excluded from SpareTrial. A snowball obstructed record 15 until 4519 on V. The other seven walks had 23 nearby gaps, 115 model refusals and no TV misses.
+
+R4600–02 reduced the artificial building pressure by one page. With a 1,181,148-byte opening and the 764 KiB pool, the same 398,812 bytes remained as in the original test. Both secondary sizes retained the existing TV reserve and 96,000-byte admission check. Across eight walks simultaneous clearance gave 140 refusals, 23 nearby gaps and no missing TV updates. Minimum active rose from 16 to 20 against R4104–06. The difference in available structure space matters. These measurements do not apply to towns still restricted to 760 KiB.
+
+R4640–42 reproduced the 764 KiB measurements. R4672–74 kept the same initial structure opening and used 760 KiB. Refusals rose to 293, with 192 nearby gaps and 40 missing TV updates. All eight matched pairs had identical player coordinates for the first seven complete legs. The approach diverged slightly on later legs. Over those seven matched legs, the extra page reduced nearby gaps from 152 to 23, refusals from 232 to 131 and missing TV updates from 20 to zero.
+
+R4656–58 sent both directions but all ten stop samples in each run had the same position. The initial approach worked. The cause is unverified. Exclude all eight from walking totals. R4688–90 repeated the 760 KiB staggered control at the same building pressure and matched R4120–22. R4712–14 repeated 764 KiB with additional input and action telemetry and reached all endpoints. A and U each fell to 12 active. TV record 21 was missing for 364 updates on each, including updates 5246–5609 on A. At 5245 the spare opening on A was 101,056 bytes. The regular banks were below 96,000 bytes and the pending request was for a plain piece.
+
+R4744–46 let a plain model use the spare when both regular pools were below 96,000 bytes. A pending allocation stays on the selected pool. Across eight staggered walks, nearby gaps fell from 240 to 32 and refused updates from 323 to 184 against the 760 KiB control. Missing TV updates increased from 20 to 40, although this was much better than 752 with the extra page alone. Waiting until at most 16 pieces were active in R4776–78 made this worse. A and U each lost the TV for 379 updates after clearance. Reject that threshold.
+
+The integrated SpareTrial selects 764 KiB only for initial structure openings from 1,179,648 through 1,200,127 bytes. Only this step enables the additional fallback. R4792–94 reproduced the simultaneous results and matched the R4672–74 positions for the first seven legs. R4808–10 reproduced the staggered results. Each row covers eight walks with 48 records. Gaps count missing nearby pieces per update. TV misses count updates without both draw and readiness for record 21.
+
+| Clearance | Primary and routing | Minimum active | Nearby gaps | Refused updates | TV misses |
+|---|---|---:|---:|---:|---:|
+| Together | 760 KiB control | 16 | 192 | 293 | 40 |
+| Together | 764 KiB with fallback | 20 | 23 | 140 | 0 |
+| Staggered | 760 KiB control | 15 | 240 | 323 | 20 |
+| Staggered | 764 KiB with fallback | 16 | 32 | 184 | 40 |
+
+C and Y each missed 12 TV updates between clearances. A and U each missed eight after the second clearance. No refusal coincided with a spare opening of at least 96,000 bytes on these 16 walks. Check the TV eviction decision at both transitions before enabling this outside SpareTrial. Standard and Hardware32 builds remain unchanged.
 
 ### Turning between lantern rows
 
