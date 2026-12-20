@@ -513,3 +513,17 @@ Rapid taps on an instrument over the kiddie stereo exposed an unintended shortcu
 R1819 passed 12 paired controls with the kiddie stereo alone and under the ukulele or toy piano. A and X left an empty selection alone. Touching Shuffle selected a registered song at 676 and produced a live handle at 693. A at 740 left that selection playing. Shuffle can choose a different song in each scene.
 
 Replay with the [stacked services checker](tabletop-audit.md#rapid-taps-on-a-tabletop). Use six 1,240-update trials per profile with R1129 fields, replacing 7, 8 and 13 with touch coordinates (X low), music handle and song index. Use A/C for the ukulele and B/D for the toy piano. Set the returning-player flag and register songs 0–4 at 510 on the isolated profiles. Open with two two-poll taps at 540 and 544 for the first three trials. Omit the instrument and hold A at 540–544 for the last three. At 660 send A, X or touch (160,20) respectively for five polls. After Shuffle press A again at 740 for five polls. Use the rapid tabletop close and pickup schedule.
+
+## Normal playback on 26 floor players
+
+R5657–63 paired one floor player per isolated EUR WA Azahar profile. Wisp interrupted 2DAE and 2E96 outdoors, so R5668 and R5669 repeated those pairs. No saves were requested. At update 220 the probe enabled the first two songs and marked the guide seen in memory. It pressed A at 300, touched the first row at 430–434, closed with B at 580, shifted the resident 52 units west at 700, returned at 1300, reopened at 1350 and closed at 1600.
+
+All 26 pairs started K.K. Chorale at update 463 and retained the same playback handle per session through the move and reopening. The initial two reach updates used different action IDs (98 indoors, 196 outside). Both entered the standing action at 303 and returned to idle at 604. The five sets of motion parameters agreed where present through update 1480. This does not establish identical rendered movement or volume.
+
+X at 1480 stops playback outdoors only. In R5671, touching Stop at 1480–1484 on 2A4B and 2A5E instead gave matching results in both locations. Stopping began at 1491 and the source was idle at 1497.
+
+Run `python tools/check_stereo_menu.py local --ffmpeg PATH_TO_FFMPEG` with the private captures to reproduce the [measurements](stereo-selector.csv). Omit the FFmpeg option for trace checks alone. Each recording supplied 180 marked frames at 1110–1289 after the camera settled. Overhead and model columns give maximum channel changes four updates apart. The overhead patch changed by at most seven indoors and zero outside. Movement counts comparisons with at least four pixels changing by more than 24 in the model patch. Background motion, including a snowball behind 2C47, can affect these counts. Review moving parts separately.
+
+### Upper screen
+
+The indoor selector showed a note pattern, album art and title while the outdoor selector left town visible. This is distinct from effects over a player after closing the menu. In a private R5664 experiment, invoking native menu 62 directly worked in the house but stopped town emulation after update 302 at an unresolved call (PC 01E78020, LR 005206A4). The missing dependency remains unidentified. Both save copies were unchanged. The experimental call stays out of playable builds.

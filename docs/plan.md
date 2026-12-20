@@ -98,7 +98,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Compare [all 26 player sound types, 11 record loops, cake and fluorescent light cues](stereo-mix.md#model-specific-music-and-record-noise). Verify sample dependencies, stage disposal and 32 ready actors over six returns on each profile.
 - [x] Verify [short effect levels](stereo-mix.md#short-switch-levels-after-idle) on two lights and two cakes, including all four large cake off variants.
 - [x] Compare [overhead motion on four music players](stereo-mix.md#looking-for-floating-notes) during direct playback and stop.
-- [ ] Check the remaining players and close-up effects via the normal selector. Check the additional CPU buffer and switch playback on hardware.
+- [x] Compare [normal selector playback on all 26 floor players](selector.md#normal-playback-on-26-floor-players) and check the overhead area in 52 recordings.
+- [ ] Match the upper-screen selector presentation safely. Review close-up moving parts and check the additional CPU buffer and switch playback on hardware.
 
 ## Capacity and performance
 
