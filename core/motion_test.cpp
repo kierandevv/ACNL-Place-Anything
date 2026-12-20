@@ -534,8 +534,25 @@ int main() {
     groups.add(4,far,24,true,player,red);
     assert(groups.count==2);
     groups.add(7,distantRow,24,false,player,nullptr);
-    assert(groups.split()==(1u<<7));
+    assert(groups.split()==0 && groups.split(0,westSlot)==westSlot);
     assert(groups.entries[0].tint[0]==red[0] && !groups.entries[2].coloured);
+    // A dark lamp must not collapse the other two onto a single point.
+    for (auto third : {west2,distantRow}) {
+        for (unsigned bits=0;bits<8;++bits) {
+            groups.count=0;
+            groups.add(1,west,24,bits&1,player,red);
+            groups.add(31,east,24,bits&2,player,red);
+            groups.add(7,third,24,bits&4,player,red);
+            const auto mask=groups.split(westSlot,eastSlot);
+            if (bits==7 && third==distantRow) assert(mask==(1u<<7));
+            else if (bits&2) assert(mask&eastSlot);
+            if (bits&1) assert(!(mask&westSlot));
+            if (bits==3 || bits>=5) {
+                assert(groups.powered&mask);
+                assert(groups.powered&~mask);
+            }
+        }
+    }
 
     NearestLamp one, two;
     assert(overlapScale(one,two,1)==1.f);

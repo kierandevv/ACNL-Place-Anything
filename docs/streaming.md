@@ -967,7 +967,7 @@ Build with `./build.ps1 -LightTrial` to create `local/LightTrial.3gx` for a priv
 
 The game creates an optional village point at 1908FC via 529374. The trial requests one additional process from the same manager only for the mod's own light with verified terrain support and a largest stage block above 128 KiB. The threshold is experimental. The normal process path remains available if the second request returns null. The game stores the most recently created point at 94F6A4. Keep the pair only for the scene and check the current instance before accepting the first callback. The manager schedules and releases both. A successful process request alone cannot prove that every later allocation will succeed.
 
-The first point scans visual actors once and prepares both groups. The trial stores up to 32 entries in a fixed buffer, including positions, tabletop lifts and copied tints. It retains no actor pointers there. A [pair of emitters](#moving-and-collecting-two-lamps) keeps independent points. For larger groups consider horizontal axes spanning at least 96 units. Split across the wider central gap, preferring the longer axis on ties. Switched-off emitters still contribute to the boundary. Each group selects its nearest lit piece. Nearby groups [share exposure](#dense-two-point-lighting). Check how moving or removing the outermost piece and streaming new groups affect the boundary.
+The first point scans visual actors once and prepares both groups. The trial stores up to 32 entries in a fixed buffer, including positions, tabletop lifts and copied tints. It retains no actor pointers there. A [pair of emitters](#moving-and-collecting-two-lamps) keeps independent points. With three or more candidates, [keep two powered lamps separate](#three-lamps-on-a-moving-table) even when the others are dark. For larger powered groups consider horizontal axes spanning at least 96 units. Split across the wider central gap, preferring the longer axis on ties. Switched-off emitters still contribute to the boundary. Each group selects its nearest lit piece. Nearby groups [share exposure](#dense-two-point-lighting). Check how moving or removing the outermost piece and streaming new groups affect the boundary.
 
 Run `python tools/check_separate_lights.py local --ffmpeg PATH` against the private recordings. Use four copies with neither, left only, right only and both switches on. The measurements below subtract the dark control from the mean ground RGB over 15 marked frames at updates 300–580. Both pieces are on in the table.
 
@@ -1060,6 +1060,21 @@ Run `python tools/check_table_lights.py local --ffmpeg PATH` against the private
 All eight routes passed. Two pushes, two pulls and four turns followed the same support path for each direction regardless of power. Across updates 200–1649, each powered item kept its own light within 0.001 horizontal units of its model at light height 160. The maximum model offset error relative to the rotating table was 0.0111 units. The switch changed at 1365. Pickup transferred the selected item to pocket three at 1524 and its actor disappeared at 1531. Each fade changed range by ten units per update. The other lamp retained its state and position.
 
 At updates 320, 829, 1248, 1400 and 1600 the crop above contained 78–92 near-white pixels with the lantern on and zero without it. This measures the lantern highlight only. Desk light checks use the native light position, range, tint and activation. Recovery matched the initial saves without saving the pickup. Other support heights, indoor brightness comparisons and physical performance remain open.
+
+### Three lamps on a moving table
+
+The same `check_table_lights.py` command compares R2861 and R2862. Add a powered exotic lamp (29E6) on the northwest cell to the four R2859 layouts. R2860 used a green lamp that was ineligible for tabletop placement and is excluded. Turn the table, switch the desk light and pick it up. Across updates 200–1649 count a missing point whenever at least two lamps are lit but only one point is active.
+
+| Initially lit in addition to the exotic lamp | Before | After |
+|---|---:|---:|
+| Neither | 159 | 0 |
+| Lantern | 1,324 | 0 |
+| Desk light | 1,165 | 0 |
+| Both | 1,324 | 0 |
+
+The compact table never spanned the 96 units required for a spatial split. Counting the third lamp, even when dark, disabled independent assignment. The trial now records powered slots in one 32-bit mask during the existing scan. When exactly two are lit, or a compact group has no spatial split, retain a powered secondary anchor if possible. Otherwise isolate one powered slot distinct from the previous primary. A lone survivor can stay on the secondary point. This uses the existing two processes.
+
+The support paths matched and all eight recovery checks passed. With one or two powered lamps, R2862 also checked the points against the expected pivots within 0.02 units horizontally at height 160. With all three lit, two lamps share a point. The active count cannot prove the brightness or exact position of the shared light. Check wide groups with several powered lamps on one side and dark outliers on the other, rapid reversals and actual frame delivery before promotion.
 
 ## Independent lamp and sign states
 

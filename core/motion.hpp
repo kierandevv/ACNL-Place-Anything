@@ -425,6 +425,7 @@ struct LampGroups {
     } entries[32];
     unsigned count=0;
     float low[2]{}, high[2]{};
+    uint32_t powered=0;
 
     void add(unsigned slot,const float* pos,float lift,bool on,const float* player,const float* tint) {
         const float dx=pos[0]-player[0], dz=pos[2]-player[2];
@@ -435,6 +436,8 @@ struct LampGroups {
             if (!count || v<low[k]) low[k]=v;
             if (!count || v>high[k]) high[k]=v;
         }
+        if (!count) powered=0;
+        if (on) powered|=1u<<slot;
         auto& e=entries[count++];
         for (unsigned i=0;i<3;++i) e.pos[i]=pos[i];
         e.lift=lift; e.slot=slot; e.on=on; e.coloured=tint!=nullptr;
@@ -478,6 +481,16 @@ struct LampGroups {
             if (gap>best || (gap==best && width>span)) {
                 best=gap; span=width; result=mask;
             }
+        }
+        // A small cluster may have no wide gap. A dark outlier can
+        // also leave both powered pieces on the same side of a split.
+        // Keep a surviving point attached even when the third lamp goes.
+        const uint32_t rest=powered & (powered-1);
+        if (!rest) return powered ? powered & second : result;
+        if (!(rest & (rest-1)) || !result) {
+            if (powered & second) return powered & second;
+            const uint32_t free=powered & ~first;
+            return free & (0u-free);
         }
         return result;
     }

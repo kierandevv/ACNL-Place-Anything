@@ -1,4 +1,4 @@
-"""Check a lantern and a desk light on the same moving ranch table in Azahar."""
+"""Check two or three lights on the same moving ranch table in Azahar."""
 import argparse
 from math import cos, pi, sin
 from pathlib import Path
@@ -8,28 +8,35 @@ from check_carried_light import PREFIX, ROW, clips, marked_frames, point, seal, 
 from check_cluster_walk import crc32c
 
 
-def pair(root, bits):
+def pair(root, bits, trio=False):
     data, files = table_fixture(root, bits)
     data = bytearray(data)
     struct.pack_into('<I', data, 0x9390+4*45, 0x2c7e)
+    if trio:
+        struct.pack_into('<I', data, 0x9390+4*44, 0x29e6)
     struct.pack_into('<I', data, 0x6c28, crc32c(data[0x6c2c:0x6c2c+0x38f4]))
     for slot in range(2):
         name = f'{PREFIX}-{slot}.bin'
         layout = bytearray(files[name])
         struct.pack_into('<I6B', layout, 12+10*45, 0x2c7e, 169, 29, 8 if bits & 2 else 4, 13, 45, 47)
+        if trio:
+            struct.pack_into('<I6B', layout, 12+10*44, 0x29e6, 168, 28, 8, 12, 44, 47)
         files[name] = layout
     return seal(data, files)
 
 
 def check(root, run, bits, ffmpeg):
     lab, seed = 'ABCD'[bits], 'UVYZ'[bits]
-    verify_recovery(root, run, lab, root/f'double2858{seed}', *pair(root, bits), count=3)
+    trio = run in (2861, 2862)
+    folder = 'trio2861' if trio else 'double2858'
+    verify_recovery(root, run, lab, root/(folder+seed), *pair(root, bits, trio), count=3+trio)
+    missing = 0
     base = root/f'azdense{lab}'
     trace = base/f'user/sdmc/Vapecord/Pa{run}.bin'
     rows = [r for r in ROW.iter_unpack(trace.read_bytes()) if r[3] < 1650]
     if [r[3] for r in rows] != list(range(1650)):
         raise ValueError(f'{trace} incomplete route')
-    desk = run == 2859
+    desk = run != 2858
     turn = 164 if (bits < 2) != desk else 165
     changes = [(t, rows[t][31]) for t in range(201, 1650) if rows[t][31] != rows[t-1][31]]
     if changes != clips(turn)[:-2]+[(1362, 159), (1368, 12), (1522, 166), (1552, 12)]:
@@ -67,6 +74,27 @@ def check(root, run, bits, ffmpeg):
                 raise ValueError(f'{trace} switch {i} at {t}')
             if powered:
                 expected.add(model)
+        if trio:
+            active = r[32]+r[51]
+            wanted = 1 + bool(expected)
+            if active != wanted:
+                if run != 2861 or active != 1 or t >= 1524:
+                    raise ValueError(f'{trace} {active}/{wanted} active at {t}')
+                missing += 1
+            # The third pivot is inferred from the support. With all three
+            # lit the grouped point can interpolate between nearest lamps.
+            if run == 2861 or len(expected) == 2:
+                continue
+            targets = [(tx-16*cos(yaw)-16*sin(yaw), tz-16*cos(yaw)+16*sin(yaw))]
+            targets += [(r[m]/100, r[m+2]/100) for m in expected]
+            for flag, pos in ((32, 33), (51, 57)):
+                if r[flag]:
+                    x, y, z = point(r, pos)
+                    match = [p for p in targets if abs(p[0]-x)<.02 and abs(p[1]-z)<.02]
+                    if len(match) != 1 or y != 160:
+                        raise ValueError(f'{trace} pivot at {t} {point(r,pos)} {targets}')
+                    targets.remove(match[0])
+            continue
         for flag, pos, end, rgb, mask in ((32, 33, 36, 38, 55), (51, 57, 52, 60, 53)):
             last = point(rows[t-1], end)[0]
             if point(r, end)[0] != min(100, max(0, last+(10 if r[flag] else -10))):
@@ -89,6 +117,11 @@ def check(root, run, bits, ffmpeg):
     for i in range(1, 5):
         if rows[730+130*i][29] != (i*16384*(1 if turn == 164 else -1)) % 65536:
             raise ValueError(f'{trace} rotation {i}')
+    if trio:
+        if run == 2861 and missing != (159, 1324, 1165, 1324)[bits]:
+            raise ValueError(f'{trace} missing source baseline changed')
+        print(run, lab, 'missing point updates', missing)
+        return turn, route
     ticks = [320, 829, 1248, 1400, 1600]
     bright = {t: int((frame[35:105, 120:285].min(axis=2) >= 230).sum())
               for t, frame in marked_frames(base/f'turn{run}.mkv', ffmpeg, ticks)}
@@ -109,7 +142,7 @@ def main():
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
     reference = {}
-    for run in (2858, 2859):
+    for run in (2858, 2859, 2861, 2862):
         for bits in range(4):
             turn, route = check(args.root, run, bits, args.ffmpeg)
             if reference.setdefault(turn, route) != route:
