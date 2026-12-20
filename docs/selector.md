@@ -35,6 +35,25 @@ R5944 and R5951 repeated all eight pairs with fixed anchors. The 70 stereo attac
 
 The trace still differed on 56 cue-active polls across the eight pairs. This measures when a sound ID was read. It does not prove identical decay, overlapping audio or speaker output. Recheck full mixes and physical hardware. Neither the isolated filter nor the pan trace is in the playable builds.
 
+### Full mix and registration checks
+
+The same checker also compares the entire non-silent interval of each paired burst. Of 70 isolated bursts, 59 matched sample for sample through the end. Eleven varied in duration or content after the attack. Four were repeated navigation ticks in R5944 AU, three were overlapping controls and prompts in R5944 DZ, and four were guide or removal sequences in R5951 CY and DZ. Individual sound endings within those overlaps remain unverified.
+
+R5958 AU, CY and DZ and R6014 BV kept the full game mix. Required the same inputs and selector onset groups as R5944. R5958 V entered Wisp dialogue instead of the stereo, as did R5895 V in the earlier set. Preserve that event and repeat the route separately. Each recording used a private save copy. No test changed the live town.
+
+For each isolated burst find one offset in the matching full mix. Limit opening to 60–89 seconds because Play can match the same attack later. Then use chronological windows based on the previous match and the spacing in the reference. Compare both channels at that offset. With direct correlation at least 0.5 and gain within 15%, 33/38 indoor and 26/38 outdoor attacks stood out above the mix. To check for quiet clicks under music, take the second sample difference in both recordings at the same offset. Require at least 0.65 correlation in each channel, gain within 10%, and a margin above 0.1 over the best of six nearby offsets (±45, ±91, ±200 samples). These thresholds were chosen while inspecting these captures. All 76 attacks passed, with minimum correlation 0.7045 and highest control 0.6222. This identifies transient sounds in these recordings. It does not establish equal perceived loudness or exact mixing elsewhere.
+
+The transfer check follows pocket 0 and the first library word on every update from 301 through 1299. It also checks the free slot index during the full bag trial.
+
+| Pair | Operation | Result |
+| --- | --- | --- |
+| R5972 AU | Eject twice into full pockets | Both warnings sounded at 563 and 833. A dismissed one and touch dismissed the other. The bag stayed full. |
+| R5986 BV | Register duplicate 212B | The picker confirmed at 706, the warning sounded at 728 and A dismissed it at 941. Pocket and library stayed unchanged. |
+| R6000 CY | Register new 2136 | Pocket 0 emptied and the library changed from 007F to 087F at 726. Song 027C appeared at 743 on both traces. |
+| R5972 DZ | Start with no selected song | Down selected the first row. Four navigation sounds matched at 431, 606, 766 and 921. |
+
+For both picker confirmations tap pocket 0 at (35, 103) on update 600 and Register at (265, 220) on 700. The earlier A-only input in R5972 BV and CY did not confirm a record. R5986 Y missed opening and was excluded. These are in-session transfers. Save and reload have separate checks.
+
 ## Language and layout
 
 The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. B closes the list. Use the middle touch control for Play or Stop. Add remains available with empty pockets so the game can explain why there is no disc to register.

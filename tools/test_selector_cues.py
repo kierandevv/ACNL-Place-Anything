@@ -1,6 +1,6 @@
 import unittest
 
-from check_selector_cues import check
+from check_selector_cues import check, transfer
 
 
 def trace():
@@ -37,3 +37,17 @@ class SelectorCues(unittest.TestCase):
             town[436][index] = value
             with self.assertRaises(ValueError):
                 check(trace(), town)
+
+    def test_registration_interval(self):
+        rows = trace()
+        for t, r in enumerate(rows):
+            r[57:59] = [0x2136, 0x7f] if t < 726 else [0x7ffe, 0x87f]
+        for t, sound in ((706, 0x4f8), (1061, 0x392)):
+            rows[t][16:18] = [1, sound]
+        transfer(rows, 2)
+        for t, field in ((725, 57), (726, 58), (1100, 57)):
+            saved = rows[t][field]
+            rows[t][field] = 0
+            with self.assertRaises(ValueError):
+                transfer(rows, 2)
+            rows[t][field] = saved
