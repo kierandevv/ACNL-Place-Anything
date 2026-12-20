@@ -7,13 +7,60 @@ struct TrialSwitches {
     u32 tap=0, fluorescent=0;
     outdoor::LampSwitchFade fades[2]{};
     float shades[2]{};
+    u32 delayed=0;
+    unsigned wait=0;
+    bool stopping[2]{};
+
+    // With both points occupied, a dark fluorescent startup must not
+    // move a neighbour's light. Include it on the update after the
+    // first visible shade sample, bounded like the independent fade.
+    void beginScan(bool busy) {
+        if (tap) {
+            delayed=busy ? fluorescent : 0;
+            wait=0;
+        } else if (!busy || (delayed && ++wait>=36)) delayed=0;
+    }
+
+    bool visible(unsigned slot,bool lit,u32 actor) {
+        if (delayed!=(1u<<slot)) return lit;
+        if (!lit || *reinterpret_cast<const float*>(actor+0x770)>0.f) delayed=0;
+        return false;
+    }
 
     void route(unsigned index,u32 before,u32 after) {
         if (tap && ((!before && after==tap) || (!after && before==tap))) {
+            // If interrupted during startup, keep the last submitted
+            // sample and full tint for the shorter remaining decay.
+            stopping[index]=!after && fades[index].follows(tap);
+            if (stopping[index]) return;
             fades[index].tap=tap;
             fades[index].fluorescent=fluorescent;
             shades[index]=0.f;
         }
+    }
+
+    bool apply(unsigned index,u32 before,u32 after,float* color,float& end,u8& on) {
+        auto& fade=fades[index];
+        if (fade.tap && fade.tap==fade.fluorescent) {
+            for (unsigned i=0;i<3;++i) {
+                fade.prior[i]=color[i];
+                fade.prior[i+3]=color[i+4];
+            }
+        }
+        if (after) stopping[index]=false;
+        if (stopping[index]) {
+            const float gain=fade.submitted;
+            on=gain>0.f;
+            end=on ? 90.f : 0.f;
+            for (unsigned i=0;i<3;++i) {
+                color[i]=gain*fade.prior[i];
+                color[i+4]=gain*fade.prior[i+3];
+            }
+            if (!on) { fade.source=0; stopping[index]=false; }
+            fade.submitted=gain>.2f ? gain-.2f : 0.f;
+            return true;
+        }
+        return fade.apply(before,after,color,end,on,shades[index]);
     }
 } lampFade;
 

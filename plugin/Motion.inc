@@ -297,6 +297,7 @@ u32 lightUpdate(u32 light) {
         lightPair.pending={};
         lightPair.groups.count=0;
         lightPair.exposure=1.f;
+        lampFade.beginScan(lampTransition.sources && lightPair.transition.sources);
     }
 #else
     if (!ownLight || !matches(pointInstance,light)) return regular;
@@ -370,7 +371,8 @@ u32 lightUpdate(u32 light) {
                     lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
             }
 #ifdef OUTDOOR_LIGHT_TRIAL
-            lightPair.groups.add(n,pos,lift,lit,playerPos,lit ? lampTint(n,actor,palette) : nullptr);
+            const bool visible=lampFade.visible(n,lit,actor);
+            lightPair.groups.add(n,pos,lift,visible,playerPos,visible ? lampTint(n,actor,palette) : nullptr);
 #else
             if (!lamp.listener) lamp.listener=lampTransition.listen(playerPos);
             lamp.offer(pos,playerPos,lift,lampTint(n,actor,palette),1u<<n);
@@ -450,7 +452,7 @@ u32 lightUpdate(u32 light) {
     }
 #ifdef OUTDOOR_LIGHT_TRIAL
     auto cast=reinterpret_cast<float*>(light+0xA8);
-    if (!lampFade.fades[secondary].apply(before,lamp.sources,cast,*end,*on,lampFade.shades[secondary]))
+    if (!lampFade.apply(secondary,before,lamp.sources,cast,*end,*on))
         *on=lamp.found;
 #else
     if (!heldPoint && lampTransition.dim)

@@ -657,7 +657,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [walking and reversing across four tiles](streaming.md#walking-between-distant-lamps) with indoor routes and a dark control. Fade the standard point from its visible brightness.
 - [x] Smooth [distant wall and floor transitions](streaming.md#distant-wall-panels) for a 12-unit height difference. Check two panels against indoor and dark controls.
 - [x] Compare [near-wall speed with Place Anything disabled](streaming.md#speed-beside-a-continuous-panel-row). Continuous panels match the indoor wall. A single panel returns to open-town speed after its edge.
-- [ ] Check reversed point ownership, rapid restarts and dense groups with the new fades. Verify lighting on hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
+- [x] Check [rapid fluorescent restarts](streaming.md#rapid-fluorescent-restarts) with both point assignments and two dense layouts. Match interrupted material state and prevent premature trial light movement.
+- [ ] Check alternating taps on different fixtures during startup, including grouped lights. Verify lighting on hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
 - [x] Compare [point height and range](streaming.md#point-light-height-and-range) while holding furniture switches steady. Neither produced useful snow spill in R2813.
 - [x] Identify the missing terrain light set and [verify snow illumination](streaming.md#terrain-lighting) with an orange lamp and red sign by day and night on EUR WA Azahar.
 - [x] Smooth [nearby light transitions](streaming.md#walking-between-lights) and measure both crossings against an unlit walk on Azahar.

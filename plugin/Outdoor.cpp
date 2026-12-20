@@ -25,6 +25,13 @@ u32 walkRevision=1;
 float listener[3]{};
 bool listenerReady=false;
 u32 switchActor=0;
+// One queued tap per update. A fluorescent shade can advance between
+// release and dispatch. Keep only its scalar state, never the material.
+struct ShadeContact {
+    float current, submitted;
+    u32 phase;
+    bool active;
+} shadeContact{};
 unsigned boxOwner=~0u;
 bool boxPaused=false;
 u32 reachPlayer=0;
@@ -409,6 +416,7 @@ const StageInfo* moduleInfo(u32 stage) {
     shrinking={};
     listenerReady=false;
     switchActor=0;
+    shadeContact.active=false;
     walkMotion={};
     landing={};
     pocketSound={};
@@ -2098,7 +2106,13 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
             const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
             const auto material=*reinterpret_cast<const u32*>(actor+0x784);
             const auto shade=actor+0x768;
-            if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),material) &&
+            const bool ready=outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),material);
+            if (ready && !power && (param[27]&0x30)==0x10 && shadeContact.active) {
+                *reinterpret_cast<float*>(actor+0x770)=shadeContact.current;
+                *reinterpret_cast<float*>(actor+0x774)=shadeContact.submitted;
+                *reinterpret_cast<u32*>(actor+0x77C)=shadeContact.phase;
+            }
+            if (ready &&
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(
                     shade,power,1,(param[27]&0x30)==0x10)) {
                 reinterpret_cast<u32(*)(u32)>(0x6A9590)(shade);
@@ -2319,6 +2333,15 @@ void interact(u32 player,unsigned i,u32 actor,bool continuing=false) {
     }
     // Dispatch after the native actor update, as in the house. Starting
     // in the input hook advances the animation and loop cutoff one tick.
+    shadeContact.active=false;
+    if (outdoor::emitsLight(visuals[i]) && (param[27]&0x30)==0x10 &&
+        *reinterpret_cast<const u8*>(actor+0x7A3)==1 &&
+        *reinterpret_cast<const u8*>(actor+0x780)==1 &&
+        *reinterpret_cast<const float*>(actor+0x770)<1.f) {
+        shadeContact={*reinterpret_cast<const float*>(actor+0x770),
+                      *reinterpret_cast<const float*>(actor+0x774),
+                      *reinterpret_cast<const u32*>(actor+0x77C),true};
+    }
     switchSlot=i;
     switchActor=actor;
 }
@@ -2347,6 +2370,7 @@ void finishSwitch() {
     switchActor=0;
     if (inTown() && readyActor(switchSlot)==actor)
         switchPiece(switchSlot,actor);
+    shadeContact.active=false;
 }
 
 int surfaceTarget(unsigned floor);
@@ -3152,7 +3176,7 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     }
     traces[i].actor.store(0);
     if (walkMotion.actor==actor) walkMotion={};
-    if (switchActor==actor) switchActor=0;
+    if (switchActor==actor) { switchActor=0; shadeContact.active=false; }
     ++walkRevision;
     if (boxOwner==i) boxOwner=~0u;
     if (stream.groundScan.slot==i) stream.groundScan.hits=0;

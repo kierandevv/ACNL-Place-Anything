@@ -2008,7 +2008,7 @@ Largest adjacent change in mean red over a 12 × 12 snow patch at (226, 134), us
 | Lantern | 4 | 76.03 | 9.68 | 9.06 |
 | Desk light | 4 | 75.79 | 10.28 | 9.08 |
 
-The trial divides the light budget. Its steady patch change was about 38 units versus 76 with one point. Smaller jumps alone cannot establish an exposure match. The revised desk light stayed within one unit of dark during startup in both layouts. The R6136 single-point jump beyond 96 units prompted the [distant switch correction](#distant-single-point-switches). Recheck the opposite point order, fast reversals, dense groups and real hardware before considering a change of default.
+The trial divides the light budget. Its steady patch change was about 38 units versus 76 with one point. Smaller jumps alone cannot establish an exposure match. The revised desk light stayed within one unit of dark during startup in both layouts. The R6136 single-point jump beyond 96 units prompted the [distant switch correction](#distant-single-point-switches). See [rapid fluorescent restarts](#rapid-fluorescent-restarts) for both point orders and dense groups. Physical hardware checks are still required before considering a change of default.
 
 ### Distant single-point switches
 
@@ -2200,6 +2200,21 @@ R2865 C lost the desk light's assignment as soon as it switched off. At update 2
 The trial retains the nearest slot bit until the native fade ends. It clears movement and listener history immediately and keeps no actor pointer. R2866 B encountered Wisp at 255 and missed the first four switches. Record that separately and repeat B in R2867. R2868 isolated the change from the single-point build. All four final routes passed 80 switches each, including 20 mid-fade restarts across C and D. No positive range jumped between lamps or appeared twice at the same pivot. Clip 159 started one update before each power change and clip 12 returned five updates after. Pickup used clip 166 at 1522, occupied pocket three at 1524 and removed the lantern actor at 1531. Recovery matched the initial files without saving the pickup.
 
 These checks measure point position, range and timing. Check visible brightness during fades and reassignment with more than two lit pieces separately.
+
+### Rapid fluorescent restarts
+
+R6157 exposed an extra material tick when turning off a desk light during startup. The town actor advanced after the player released A but before dispatch. At update 873 the indoor shade had reached zero while the outdoor one still showed 0.1. The animation counter could also differ while the lamp looked dark. At release, keep the current and submitted levels and the phase word for the one queued fluorescent switch if still starting. Use those scalars only for a successful manual shutdown with a ready material, before the existing first shade step. Clear the snapshot at dispatch, retirement or room reset. This adds no per-actor storage or new scan.
+
+Run `python tools/check_rapid_shades.py local --ffmpeg PATH` on the private EUR Welcome amiibo captures. Use the R6138 room pair and R6136 four-tile town pair. In U and V move the snowman one tile east to reverse which trial point owns the switched piece. For A and B replace slot 34 of the 32-lantern aisle with a desk light. Use alternating and fully lit surrounding columns respectively. Press A for two updates ten times per block at 8, 9, 10 and 11 update intervals starting at 220, 340, 460 and 580. Follow with four presses per block at 16, 20, 24 and 28 update intervals starting at 700, 850, 1000 and 1150.
+
+R6161 Hardware32 and R6162 two-point trial each matched all 56 switch edges, heading, reach clips and seven material words per route against R6157 indoors. Each build covered six outdoor routes and 6,660 compared updates. The dense runs had 32 active actors in Hardware32 and 24 in the trial, with 32 saved reservations in each. Inventory and recovery checks passed. The original R6157 V route entered action 15 and missed four inputs, so exclude it from baseline counts. Z, A and B each went from 628 updates with at least one differing material word to zero. This count includes counter differences, not just visible frames.
+
+Two additional corrections apply only to the experimental two-point build.
+
+- If a tap interrupts an independently lit fluorescent lamp, decay the last submitted level by 0.2 per update using the full tint. R6158 had 30 point timing differences in each desk light assignment. R6162 had zero. The other lamp retained its position and diffuse tint.
+- If both points are occupied, keep a newly switched fluorescent lamp out of the powered group until the update following its first positive shade sample, with a 36-update bound. In R6158 the second pivot moved away from its resting position on 330 of the first 480 sampled updates in each dense layout even though the desk shade was dark. R6162 kept both points steady through those rapid taps. During updates 580–679, the largest range in mean red over four 12 × 12 patches fell from 48.69 to 0.24 for A and 38.51 to 0.03 for B. Exclude the initial camera tilt.
+
+These tests do not establish independent illumination for more than two active sources, the response to simultaneous changes on different fixtures, or real 3DS performance.
 
 ### Three lamps during rapid switches
 
