@@ -713,6 +713,29 @@ int main() {
     blend.move(xyz,distant);
     assert(xyz[0]==208 && !blend.remaining);
 
+    // With one colour buffer, hold the outgoing pivot until dark.
+    // Reverse at every stage, including before the point changes ends.
+    for (unsigned turn=1;turn<=12;++turn) {
+        LampTransition gap;
+        float cast[]={.32f,.16f,.08f,1,.08f,.04f,.02f};
+        gap.move(xyz,left,cast);
+        float previous=.32f;
+        for (unsigned tick=1;tick<=turn+12;++tick) {
+            const auto& target=tick<=turn ? distant : left;
+            const float oldX=xyz[0];
+            if (!gap.move(xyz,target,cast)) {
+                cast[0]=.32f; cast[4]=.08f;
+                if (gap.dim) LampTransition::scalePoint(cast,(6-gap.dim)/6.f);
+            }
+            assert(xyz[0]==96 || xyz[0]==208);
+            assert(xyz[0]==oldX || !cast[0]);
+            assert(std::fabs(previous-cast[0])<=.32f/6+.00001f);
+            assert(cast[4]==cast[0]*.25f && cast[3]==1);
+            previous=cast[0];
+        }
+        assert(xyz[0]==96 && !gap.dim && cast[0]==.32f);
+    }
+
     // Newly streamed lights outside the handoff must not snap its pivot.
     LampTransition streamBlend;
     streamBlend.move(xyz,left);

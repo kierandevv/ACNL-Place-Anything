@@ -12,9 +12,8 @@ ITEMS = (0x2c17, 0x2c7e)
 DISTANCE = (3, 2, 4, 4)
 
 
-def read(root, run, lab, index):
+def trace(root, run, lab, index, shift):
     # Move the indoor pair south one tile to clear the north wall at four tiles.
-    shift = int(run == 6138)
     item = ITEMS[index % 2]
     distance = DISTANCE[index]
     data, files = fixture(root, 0, (0x2a77, item))
@@ -40,6 +39,14 @@ def read(root, run, lab, index):
     rows = [r for r in ROW.iter_unpack(path.read_bytes()) if r[3] < 1110]
     if [r[3] for r in rows] != list(range(1110)):
         raise ValueError(f'{run} {lab} incomplete trace')
+    return rows
+
+
+def read(root, run, lab, index):
+    shift = int(run == 6138)
+    rows = trace(root, run, lab, index, shift)
+    distance = DISTANCE[index]
+    item = ITEMS[index % 2]
     n = 'ABCDUVYZ'.index(lab)
     contact = 225
     for t in range(190, 1110):

@@ -2023,7 +2023,20 @@ Maximum adjacent change in the same snow patch over three cycles on EUR Welcome 
 | Lantern | 76.03 | 31.31 | 26.03 | 19.76 |
 | Desk light | 75.79 | 31.32 | 26.01 | 19.76 |
 
-The final patch retained about 76 units of steady contrast. The desk light contributed no early increase there. Both nearby controls retained identical point state, range, position and colour over 920 updates each. The four final profiles passed clip, material, inventory and journal checks across eight switches each. Host tests also cover separations of 97 and 256 units. A single point still cannot illuminate both ends simultaneously. Walking across distant groups, rapid restarts and physical 3DS appearance remain open.
+The final patch retained about 76 units of steady contrast. The desk light contributed no early increase there. Both nearby controls retained identical point state, range, position and colour over 920 updates each. The four final profiles passed clip, material, inventory and journal checks across eight switches each. Host tests also cover separations of 97 and 256 units. A single point still cannot illuminate both ends simultaneously. See [walking between distant lamps](#walking-between-distant-lamps) for movement tests. Rapid switch restarts and physical 3DS appearance remain open.
+
+### Walking between distant lamps
+
+R6143 confirmed that crossing the midpoint between two powered lamps four tiles apart still moved the standard point 128 units in one update. During desk light startup the light also doubled in strength at the first crossing. R6145 holds the outgoing position for five updates, places the point at the destination at zero intensity on the sixth, then restores the destination over six updates. Scale the outgoing diffuse and highlight from the actual previous sample. One counter tracks dimming so turning around partway through uses the current brightness. No additional light or furniture scan is required. This applies only to the single point, same-height gaps over 96 units and a change of nearest source with both endpoints powered before and after. The point still cannot light both endpoints at once.
+
+Run `python tools/check_distant_walk.py local --ffmpeg PATH` with private EUR Welcome amiibo Azahar captures. Use the four-tile room and town fixtures from the [switch comparison](#independent-light-switches). R6143 supplies indoor and outdoor routes. R6144 suppresses drawing the owned point outdoors. R6145 repeats the outdoor routes. After contacts at 465, 705 and 945, wait 3, 10 and 17 updates respectively. Apply full stick north then south for 31, 21 and 31 updates per direction. Restore the approach 98 updates after contact. The middle route reverses eight updates after the first crossing, at one-third intensity.
+
+| Pair with snowman lamp | Peak before | Peak after | Crossings |
+|---|---:|---:|---:|
+| Lantern | 97.26 | 24.01 | 6 |
+| Desk light | 96.20 | 28.05 | 6 |
+
+The metric is the largest adjacent change in mean red after subtracting the dark control, in 12 × 12 patches at X 240 and Y 55, 85, 115, 145 and 175. Sample from one update before through eleven after each crossing. All twelve windows fell below 40% of their original peak. Indoor player coordinates after translation matched within 0.001 unit, with matching heading, animation clip and shade progression across 920 updates per pair. Inventory and journal checks passed. Host tests reverse at each of the twelve steps. Dense changing groups, vertical offsets and physical hardware still need separate checks.
 
 ### Two independent points on Azahar
 

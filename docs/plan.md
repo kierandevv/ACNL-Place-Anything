@@ -654,7 +654,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Check [walking during wider switches](streaming.md#walking-through-a-wide-light-transition) with matched indoor routes and a dark control. Correct two abrupt brightness changes during the desk light startup.
 - [x] Check [independent light switches](streaming.md#independent-light-switches) across two to four tiles. Correct early illumination in the two-point Azahar trial and compare with the single point.
 - [x] Smooth [distant single-point switches](streaming.md#distant-single-point-switches) in the standard build. Check four-tile ground brightness, fluorescent timing and two nearby controls on Azahar.
-- [ ] Check reversed point ownership, rapid restarts and dense groups with the new fades. Measure walking across gaps beyond 96 units and verify lighting on hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
+- [x] Check [walking and reversing across four tiles](streaming.md#walking-between-distant-lamps) with indoor routes and a dark control. Fade the standard point from its visible brightness.
+- [ ] Check reversed point ownership, rapid restarts and dense groups with the new fades. Check height changes and verify lighting on hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
 - [x] Compare [point height and range](streaming.md#point-light-height-and-range) while holding furniture switches steady. Neither produced useful snow spill in R2813.
 - [x] Identify the missing terrain light set and [verify snow illumination](streaming.md#terrain-lighting) with an orange lamp and red sign by day and night on EUR WA Azahar.
 - [x] Smooth [nearby light transitions](streaming.md#walking-between-lights) and measure both crossings against an unlit walk on Azahar.

@@ -823,10 +823,19 @@ struct LampTransition {
         move(xyz,lamp);
         if (!lamp.found && fading) nearest=previous;
     }
-    void move(float* xyz,const NearestLamp& lamp) {
+    // Only the single-point path supplies the previous colour. Hold its
+    // position and fade that exact sample before changing distant ends.
+    unsigned dim=0;
+    static void scalePoint(float* color,float factor) {
+        for (unsigned i=0;i<3;++i) {
+            color[i]*=factor;
+            color[i+4]*=factor;
+        }
+    }
+    bool move(float* xyz,const NearestLamp& lamp,float* prior=nullptr) {
         if (!lamp.found) {
             *this={};
-            return;
+            return false;
         }
         if (nearest!=lamp.nearest) {
             origin=nearest;
@@ -835,19 +844,37 @@ struct LampTransition {
         } else if (remaining && lamp.sources!=sources && !(lamp.sources & origin)) {
             remaining=0;
         }
+        if (!remaining && nearest!=lamp.nearest) dim=0;
         nearest=lamp.nearest;
         sources=lamp.sources;
+        if (prior && remaining>1 && xyz[1]==lamp.y) {
+            const float dx=lamp.x-xyz[0], dz=lamp.z-xyz[2];
+            if (dx*dx+dz*dz>96.f*96.f) {
+                if (dim<5) {
+                    scalePoint(prior,float(5-dim)/float(6-dim));
+                    ++dim;
+                    --remaining;
+                    return true;
+                }
+                dim=6;
+                remaining=0;
+                xyz[0]=lamp.x; xyz[2]=lamp.z;
+                return false;
+            }
+        }
+        if (dim) --dim;
         if (remaining>1) {
             const float dx=lamp.x-xyz[0], dy=lamp.y-xyz[1], dz=lamp.z-xyz[2];
             // Never sweep light through an unlit gap between distant groups.
             if (dx*dx+dy*dy+dz*dz<=96.f*96.f) {
                 const float f=1.f/remaining--;
                 xyz[0]+=dx*f; xyz[1]+=dy*f; xyz[2]+=dz*f;
-                return;
+                return false;
             }
         }
         remaining=0;
         xyz[0]=lamp.x; xyz[1]=lamp.y; xyz[2]=lamp.z;
+        return false;
     }
 };
 }

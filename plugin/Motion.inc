@@ -412,16 +412,19 @@ u32 lightUpdate(u32 light) {
         else if (steps) --steps;
     }
     motion.moveTrial(reinterpret_cast<float*>(light+0xD8),lamp,*end>0.f);
-#endif
-#ifndef OUTDOOR_LIGHT_TRIAL
+    constexpr bool heldPoint=false;
+#else
     auto xyz=reinterpret_cast<float*>(light+0xD8);
     auto cast=reinterpret_cast<float*>(light+0xA8);
     const auto before=lampTransition.sources;
     const bool crossed=before==lamp.sources && lampTransition.nearest!=lamp.nearest;
-    if (lampFade.tap)
+    if (lampFade.tap) {
         lampFade.capture(before,lamp.sources,cast,xyz,lamp.x,lamp.y,lamp.z);
+        lampTransition.dim=0;
+    }
+    const bool heldPoint=lampTransition.move(xyz,lamp,cast);
 #endif
-    if (lamp.found) {
+    if (lamp.found && !heldPoint) {
         float ceiling=1.f;
         if (lampClock) {
             const auto clock=reinterpret_cast<const u8*>(0xAD56B0);
@@ -450,7 +453,8 @@ u32 lightUpdate(u32 light) {
     if (!lampFade.fades[secondary].apply(before,lamp.sources,cast,*end,*on,lampFade.shades[secondary]))
         *on=lamp.found;
 #else
-    lampTransition.move(xyz,lamp);
+    if (!heldPoint && lampTransition.dim)
+        outdoor::LampTransition::scalePoint(cast,float(6-lampTransition.dim)/6.f);
     if (!lampFade.apply(before,lamp.sources,cast,*end,*on,shade,xyz,crossed))
         *on=lamp.found;
     lampFade.finishWalk(cast,lampTransition.remaining);
