@@ -301,6 +301,11 @@ struct View {
         return (far==5 || (extended && far==6)) &&
                forward(old)<=-6;
     }
+    // At the end of a group keep the full two-tile player advantage.
+    // The trailing camera may reduce the measured gap by one tile.
+    bool trailingEnd(const Record& old,unsigned far) const {
+        return far==6 && forward(old)<=-7;
+    }
     bool replace(const Record& old,const Record& next,bool lookAhead=false) const {
         const unsigned far=range(old);
         const unsigned close=range(next);

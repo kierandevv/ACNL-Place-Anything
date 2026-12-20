@@ -32,6 +32,7 @@ CASES = {
     2720: {},
     2724: {},
     2728: {},
+    2732: {},
 }
 
 
@@ -86,8 +87,9 @@ def verify(root, run, town):
         print('D after Continue diverged at 1027, excluded from matched paths')
     else:
         compare_positions(root, town, run)
-    if run in (2720, 2724, 2728):
-        before = check(root, 2724 if run == 2728 else 2719, mode, town, True, routing_trial=True)
+    references = {2720: 2719, 2724: 2719, 2728: 2724, 2732: 2728}
+    if run in references:
+        before = check(root, references[run], mode, town, True, routing_trial=True)
         after = check(root, run, mode, town, True, routing_trial=True)
         for old, new in zip(before, after, strict=True):
             if (new[8] < old[8] or new[-1] > old[-1] or
@@ -104,7 +106,7 @@ def verify(root, run, town):
         raise ValueError(f'Unexpected model pressure {run} {town} {metrics}')
     trace = ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes())
     play = [r for r in trace if r[3] < 1260]
-    if run in (2724, 2728) and town in 'DZ':
+    if run in (2724, 2728, 2732) and town in 'DZ':
         samples = [r for r in play if r[3] == 984]
         if len(samples) != 2 or any(not r[10] & (1 << 28) for r in samples):
             raise ValueError('Trailing cushion still missing at three tiles')
@@ -138,7 +140,18 @@ def pressure_turns(root, run, town):
         raise ValueError(f'Incomplete pressure turn trial {run} {town}')
     phases = list(turn_metrics(run, mode, town, play, records))
     full = sum(play[t][9].bit_count() == 32 for t in range(1440, 3540, 190))
-    if run == 2722:
+    if (run, town) == (2730, 'A'):
+        # The route diverged before the active records changed. The player
+        # repeatedly touched the next tile during the reversal interval.
+        raw = path(root, 2727, town, 'Pa').read_bytes()
+        control = [r for r in ROW.iter_unpack(raw) if r[3] != 0xffffffff][:4300]
+        changed = [t for t in range(4300) if pos(play[t]) != pos(control[t])]
+        if (changed != list(range(188, 4300)) or
+                any(x[6] != y[6] or x[8:14] != y[8:14] for x, y in zip(play[:192], control[:192])) or
+                [t for t in range(3540, 4100) if pos(play[t])[0] >= 1472] != list(range(3571, 4100, 28))
+                or phases[2][5] != 2):
+            raise ValueError('Unexpected disturbed approach')
+    elif run == 2722:
         # The unrestricted fifth row made rapid direction changes expensive.
         expected = {'A': (12, 26, 0), 'U': (12, 26, 0),
                     'D': (11, 0, 0), 'Z': (11, 0, 20)}
@@ -167,6 +180,10 @@ def compare_turns(root, town, trial, reference=2721):
     positions, after = pressure_turns(root, trial, town)
     if control != positions:
         raise ValueError(f'Unmatched turn route {town}')
+    if trial == 2729:
+        if after[1][11] != 263 or after[1][12] != before[1][12] + 48:
+            raise ValueError(f'Expected midpoint tradeoff {town}')
+        return
     for old, new in zip(before, after, strict=True):
         if new[4] < old[4] or any(a > b for a, b in zip(new[5:], old[5:], strict=True)):
             raise ValueError(f'Turn coverage regression {old} -> {new}')
@@ -185,3 +202,9 @@ if __name__ == '__main__':
         compare_turns(Path(sys.argv[1]), lab, 2723)
         for run in (2725, 2726, 2727):
             compare_turns(Path(sys.argv[1]), lab, run, 2723)
+        compare_turns(Path(sys.argv[1]), lab, 2729, 2727)
+        if lab == 'A':
+            pressure_turns(Path(sys.argv[1]), 2730, lab)
+        else:
+            compare_turns(Path(sys.argv[1]), lab, 2730, 2727)
+        compare_turns(Path(sys.argv[1]), lab, 2731, 2727)

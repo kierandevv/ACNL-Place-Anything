@@ -4468,9 +4468,10 @@ void restoreVillage(u32 player,bool entering) {
     const bool extendedRow=checkAhead && (stream.tied>=4 || stream.moreAhead);
     const bool advance=incoming && lookAhead && liveActors.occupied==0xffffffffu &&
         (routing.bytes==outdoor::tvFallbackBytes || routing.bytes==outdoor::tvRoomyBytes) &&
-        view.rowAhead(*incoming,extendedRow);
+        view.rowAhead(*incoming,checkAhead);
+    const bool endRow=advance && !extendedRow && view.forward(*incoming)==5;
 #else
-    constexpr bool advance=false, extendedRow=false;
+    constexpr bool advance=false, extendedRow=false, endRow=false;
 #endif
     unsigned farthest=0, victim=previewSlots;
     u32 parents=0;
@@ -4488,7 +4489,8 @@ void restoreVillage(u32 player,bool entering) {
         const auto& base=outdoor::anchor(layout,p);
         const unsigned d=view.range(base);
         if (d<=farthest) continue;
-        if (d<=outdoor::keepRadius && !(advance && view.behindCamera(base,d,extendedRow)) &&
+        if (d<=outdoor::keepRadius && !(advance && (endRow ?
+            view.trailingEnd(base,d) : view.behindCamera(base,d,extendedRow))) &&
             (!incoming || !view.replace(base,*incoming,lookAhead))) continue;
         const auto actor=traces[i].actor.load();
         if (!actor || actor==sittingActor || actor==grip.actor ||

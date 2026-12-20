@@ -643,6 +643,13 @@ int main() {
             front.x=40+5*sign;
             assert(!lag.rowAhead(front) && lag.rowAhead(front,true));
             assert(lag.behindCamera(rear,6,true) && !lag.behindCamera(rear,6));
+            assert(!lag.trailingEnd(rear,6)); // Only one tile of advantage.
+            rear.x=40-7*sign;
+            assert(lag.range(rear)==6 && lag.trailingEnd(rear,lag.range(rear)));
+            assert(!lag.trailingEnd(rear,5)); // Camera is too close.
+            rear.x=40+7*sign;
+            assert(!lag.trailingEnd(rear,6)); // Ahead, not behind.
+            rear.x=40-6*sign;
             front.z=36;
             assert(!lag.rowAhead(front,true)); // Outside the approaching row.
             front.z=30;
@@ -662,6 +669,8 @@ int main() {
             front.z=35;
             assert(!lag.rowAhead(front) && lag.rowAhead(front,true));
             assert(!lag.behindCamera(rear,4,true));
+            rear.z=23;
+            assert(lag.trailingEnd(rear,lag.range(rear)));
             lag.update(41,31,40,30);
             assert(!lag.rowAhead(front,true));
         }

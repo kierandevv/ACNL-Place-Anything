@@ -729,10 +729,17 @@ R2727 matched all 17,200 R2723 positions and all 48 turn targets with 32 actors 
 
 R2728 repeated Save and Continue against R2724. All 24 stops and 10,080 positions matched with 369 fewer missing samples at four tiles and 249 fewer at five. Gaps through three tiles during the forced shortage and recovery were unchanged. The checker also compares the inventories, both layout files and the journal. Run `python tools/check_tv_recovery.py local` with private traces.
 
+#### Short final rows with a trailing camera
 
+For the last fifth row, if fewer than four requests tie and no eligible piece is queued beyond it, retain a two-tile advantage measured from the player. A piece at least seven tiles behind may look six tiles away to a trailing camera. Accept that one-tile camera difference at full capacity with the late TV reserve on a straight approach. Keep the usual handling of clustered rows, turns, occupied pieces and stage limits.
 
+R2729 tested releasing a piece five tiles behind after crossing the tile centre. It reduced four-tile gaps from 1,348 to 1,052 but added 192 five-tile gaps behind the player. Reject that tradeoff. R2730 used the seven-tile rule. On A the player's path diverged at 188 before the recorded active set changed at 192. During rapid reversals the player crossed X 1472 for a single update every 28 updates and two pieces were removed. The cause of the path change is unknown. Check the inventory, journal and route separately and exclude A from the matched comparison.
 
+R2731 repeated the seven-tile rule across all four towns. All 17,200 player positions matched R2727. All 48 turn targets held 32 actors with the twelve table and device records ready. Four-tile gaps fell from 1,348 to 1,156. Five-tile gaps ahead fell from 9,900 to 9,708 and stayed at 728 behind. Turn removals stayed at 676, with zero model refusals and no removals during rapid reversals or rest. There were no gaps through three tiles on the turn legs.
 
+R2732 repeated Save and Continue. All 24 stops matched R2728 across 10,080 sampled positions. Four-tile gaps fell by 44 and five-tile gaps by 52 across the eight walks. A and U had identical coverage. D and Z improved without extra removals. Gaps nearer the player during forced pressure were unchanged. The script checks the inventory, both layouts and the journal after the native save.
+
+#### Standard pool without artificial pressure
 
 R2710 carried the TV through ten crossings per town without any artificially reserved stage memory. With the standard optional Hardware32 pool flag and cap 32, the four towns with saved TVs used 744 KiB primaries and the other four used 748 KiB. All eight opened a 376 KiB secondary. All 80 stops matched with zero model refusals and no missing matrices within two tiles during updates 70–4199. This does not measure physical frame delivery or rule out visible loading farther away. The private input adapter used for Continue was removed before packaging.
 
