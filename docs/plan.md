@@ -625,7 +625,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Match [lamp startup and switch-off timing](streaming.md#lamp-switch-timing) on the lantern, desk light and outdoor sign. Check the mounted round sign against the floor sign sequence.
 - [x] Compare the [round sign directly on all four walls](wall.md#round-electric-sign-on-all-four-walls) and measure off-centre alignment.
 - [x] Compare all 16 wall lights and all 13 [light-emitting class 61 effects](wall.md#light-emitting-effects). Correct the missing first material step on a manual switch.
-- [ ] Test lamp switching on hardware and check the visible flame particles independently of the shade.
+- [x] Compare [visible flame timing](wall.md#visible-flame-timing) across 13 models and 39 recordings including a room-light control.
+- [ ] Check the one-update fade differences, particularly 2E5F and 2DD9, as light spill changes. Test lamp switching on hardware.
 - [ ] Match ground spill, check daylight lantern contrast in shade, weather and more remakes. Investigate the absent R2772 lamp and R2787 V displacement if repeated. Measure real 3DS stage query time and frame delivery.
 - [x] Add a [216 KiB optional fallback](streaming.md#tight-stage-at-32-active-pieces) for cap 32 with a 744 KiB primary pool. Check 96 turn stops, 80 straight stops, 48 Save and Continue crossings and 24 cold crossings on EUR WA Azahar. Physical tests remain open.
 - [x] Reproduce [model pressure on the Continue walk](streaming.md#walking-after-save-and-continue). Verify earlier fallback allocation for crowded views and a 240 KiB option under increased pressure across 96 stops.

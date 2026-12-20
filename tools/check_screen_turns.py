@@ -76,11 +76,11 @@ def read_walk(root, run, town):
     return play, phases
 
 
-def marked_frames(movie, ffmpeg, wanted):
+def marked_frames(movie, ffmpeg, wanted, *, skip_seconds=48):
     """First dumped frame for each requested update, selected by the lower screen."""
     import numpy as np
 
-    cmd = [ffmpeg, '-loglevel', 'error', '-i', str(movie), '-ss', '48',
+    cmd = [ffmpeg, '-loglevel', 'error', '-i', str(movie), '-ss', str(skip_seconds),
            '-map', '0:v', '-fps_mode', 'passthrough', '-pix_fmt', 'rgb24',
            '-f', 'rawvideo', 'pipe:1']
     wanted = set(wanted)

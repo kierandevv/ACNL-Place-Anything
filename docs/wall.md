@@ -143,6 +143,31 @@ For floor coverage run `python tools/check_lamp_switch.py local --run 2802`, the
 
 These tests check inventory and layout recovery after each isolated run. They do not measure individual flame particles, ground illumination, audio mixing or physical frame delivery.
 
+### Visible flame timing
+
+Run `python tools/check_flame_video.py local --ffmpeg PATH` on the private EUR Welcome amiibo 1.5 recordings. Compare updates 430–629 of the second switch cycle. For every model use a house recording, a town recording and a house control. Verify switch edges, player clip, material controller and recovery before comparing pixels.
+
+- R2802–04 cover floor items. The original camera hid the stone lantern opening under its roof. R2807 B uses the lower room camera and U supplies the outdoor view.
+- R2805 showed the player's hat crossing the sconce while reaching up. R2808 faces the right wall to expose the flames from the side.
+- R2809–12 repeat the indoor switches in disposable profiles with only the ten furniture palette entries zeroed. The checker requires zero room contribution, unchanged actor positions, player movement, switches and material values. This separates light cast around the room from the visible source. The normal builds use the game's unmodified palette.
+- A delayed entry in R2810 D reused marker numbers during the door transition. Begin decoding the room captures at 78 seconds. Use the same crop for each indoor control and original. Centre the birthday table and 2017 cake patches on their wicks to avoid measuring the illuminated cake surface.
+
+The checker measures each camera's change from unlit to lit in a fixed region. It requires a warm source, sustained illumination and a return to the unlit baseline. Times are the first updates crossing half of that region's RGB change after contact. They measure rendered output and include local bloom, material response and video compression. They cannot prove identical individual particle trajectories.
+
+All 13 normal pairs reached the visible midpoint three updates after activation. Every steady source remained visible and every tested source went dark again. The table gives switch-off midpoints in game updates. The birthday cake 2E61 was the only control whose activation midpoint changed, from three to two.
+
+| Models | House | Town | House without cast light |
+|---|---:|---:|---:|
+| 2C7C, 2AF9, 2E5E | 2 | 2 | 1 |
+| 2CA0, 2AFA, 2AFC, 2D7B | 2 | 1 | 1 |
+| 2D06, 30B4 | 2 | 2 | 2 |
+| 2E5F | 3 | 2 | 1 |
+| 2E61 | 3 | 2 | 2 |
+| 3074 | 1 | 1 | 1 |
+| 2DD9 | 2 | 1 | 2 |
+
+Seven outdoor regions faded through the midpoint one update sooner. Removing the indoor tint reproduced the outdoor midpoint in five of those seven. Birthday candles 2E5F and rococo candlestick 2DD9 still differ from the control. The earlier exploratory comparison used wider cake crops and found nine differences. Crops containing illuminated surfaces can change the measurement. Preserve the matched controller timing while investigating spill and the two residual differences.
+
 ## Indoor interaction baseline
 
 R1188–89 opened a dresser directly below the back wall. Discard these runs. For R1192–93 remove the dresser with Y at update 16 from X 240 Z 239 facing north, then place the wall item in the house. Use 900 updates per item, repeating the first model at the end. Display from pocket index 12 at 260 with confirmation at 380. Face the item at 520, hold A from 560 through 563, press Y at 675. For outdoor pairs place the panel first and pick it up at 795.
