@@ -92,6 +92,12 @@ constexpr uint32_t bankStride=20, firstAllocator=0x24;
 // records ownership per bank, independently of the actor slot number.
 constexpr uint32_t secondaryBytes=396*1024, compactBytes=376*1024;
 constexpr uint32_t fallbackBytes=256*1024, smallFallbackBytes=240*1024;
+// Two extra pages can keep a replacement above modelBytes when
+// the building heap caps the primary at 736 or 740 KiB.
+constexpr uint32_t balancedBytes=smallFallbackBytes+8192;
+constexpr bool smallPool(uint32_t bytes) {
+    return bytes==smallFallbackBytes || bytes==balancedBytes;
+}
 constexpr uint32_t tightFallbackBytes=216*1024, tvFallbackBytes=204*1024;
 constexpr uint32_t nextTVBytes=20*1024, tvRoomyBytes=208*1024;
 constexpr uint32_t secondaryReserve=128*1024, poolAllowance=8*1024;
@@ -104,9 +110,11 @@ inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
     if (limit<=24 || limit>32) return 0;
     constexpr auto keep=secondaryReserve+poolAllowance;
     // One allocation step below 744 KiB, retain the full secondary
-    // when it fits. Otherwise use the tested 240 KiB pool at 32 slots.
-    if (limit==32 && (primary==reducedModels || primary==reducedWithPage) && stage<secondaryBytes+keep)
+    // when it fits. Otherwise use the largest tested small pool that fits.
+    if (limit==32 && (primary==reducedModels || primary==reducedWithPage) && stage<secondaryBytes+keep) {
+        if (stage>=balancedBytes+keep) return balancedBytes;
         return stage>=smallFallbackBytes+keep ? smallFallbackBytes : 0;
+    }
     if ((primary==maxModels || (limit==32 && (primary==singlePoolLimit || primary==tablePoolBytes || primary==extendedTables))) &&
         stage<secondaryBytes+keep+(secondaryBytes-compactBytes)) {
         if (stage>=compactBytes+keep) return compactBytes;
@@ -147,16 +155,16 @@ constexpr bool tableRouting(uint32_t primary,uint32_t bytes) {
              bytes==tightFallbackBytes || bytes==tvRoomyBytes || bytes==tvFallbackBytes));
 }
 constexpr uint32_t switchThreshold(uint32_t bytes) {
-    // With the 240 KiB pool a secondary gap can fit a replacement
+    // With a small pool a secondary gap can fit a replacement
     // plus the next admission even when it falls just below 128 KiB.
-    return bytes==smallFallbackBytes ? replacementRoom :
+    return smallPool(bytes) ? replacementRoom :
            (bytes==compactBytes || bytes==tvFallbackBytes ? compactSwitch : switchAt);
 }
 // In a crowded view, switching before the next replacement can keep
 // both heaps above the admission minimum. Check density only in that band.
 template<class Crowded>
 inline bool needsExtra(uint32_t bytes,uint32_t models,Crowded crowded,bool lastPage=false,uint32_t primary=0) {
-    if (bytes!=fallbackBytes && bytes!=smallFallbackBytes && bytes!=tightFallbackBytes)
+    if (bytes!=fallbackBytes && !smallPool(bytes) && bytes!=tightFallbackBytes)
         return models<switchThreshold(bytes);
     const auto trigger=tableRouting(primary,bytes) ? tableSwitch :
                        (lastPage ? 132u*1024 : 128u*1024);
@@ -209,7 +217,7 @@ struct ModelRouting {
     // Retain the original size after allocation reduces the stage opening.
     uint32_t bytes=secondaryBytes;
     bool preferMatchingModels() const {
-        return bytes==smallFallbackBytes || switchKiB==tableSwitch/1024;
+        return smallPool(bytes) || switchKiB==tableSwitch/1024;
     }
     uint8_t previous[(nativeSlots+7)/8]{};
 

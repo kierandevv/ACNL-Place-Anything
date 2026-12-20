@@ -106,8 +106,21 @@ int main() {
     assert(extraBudget(32,reducedModels,small)==smallFallbackBytes);
     assert(!extraBudget(31,reducedModels,small));
     assert(!extraBudget(32,reducedModels-8192,small));
-    assert(extraBudget(32,reducedModels,reserve-1)==smallFallbackBytes);
+    assert(extraBudget(32,reducedModels,reserve-1)==balancedBytes);
     assert(extraBudget(32,reducedModels,reserve)==secondaryBytes);
+    constexpr auto balanced=balancedBytes+secondaryReserve+poolAllowance;
+    for (auto primary : {reducedModels,reducedWithPage}) {
+        assert(!extraBudget(31,primary,balanced));
+        assert(extraBudget(32,primary,balanced-1)==smallFallbackBytes);
+        assert(extraBudget(32,primary,balanced)==balancedBytes);
+        assert(extraBudget(32,primary,reserve-1)==balancedBytes);
+        assert(extraBudget(32,primary,reserve)==secondaryBytes);
+    }
+    assert(extraBudget(32,maxModels,balanced)==smallFallbackBytes);
+    assert(switchThreshold(balancedBytes)==replacementRoom);
+    assert(!needsExtra(balancedBytes,modelBytes,[]{return false;}));
+    assert(needsExtra(balancedBytes,modelBytes,[]{return true;}));
+    assert(!needsExtra(balancedBytes,128*1024,[]{return true;}));
     assert(extraBudget(32,maxModels,tight)==tightFallbackBytes);
     assert(extraBudget(32,maxModels,small-1)==tightFallbackBytes);
     assert(extraBudget(32,maxModels,small)==smallFallbackBytes);
@@ -130,7 +143,7 @@ int main() {
     }
     assert(!extraBudget(31,maxModels,reserve-delta-1));
     assert(!extraBudget(32,reducedModels-8192,reserve-delta-1));
-    assert(extraBudget(32,reducedModels,reserve-delta-1)==smallFallbackBytes);
+    assert(extraBudget(32,reducedModels,reserve-delta-1)==balancedBytes);
     assert(extraBudget(32,maxModels,fallback)==fallbackBytes);
     assert(extraBudget(32,maxModels,reserve-delta-1)==fallbackBytes);
     for (auto bytes : {compactBytes,secondaryBytes}) {

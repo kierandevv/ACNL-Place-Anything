@@ -1111,11 +1111,33 @@ Run `python tools/check_table_fallbacks.py local` on the private captures. Use t
 
 **Hardware32 with verified routing.** For the saved TV and table combination above, a contiguous building opening of 1,208,320 bytes permits a 792 KiB primary. Otherwise retain the 760 KiB choice where it fits. At 792 KiB use the 140 KiB switch and equal-distance matching with the small secondary pools. Reduce a 240 KiB secondary to 208 KiB to offset the extra 32 KiB. With 204, 208 or 376 KiB already selected, the extra 32 KiB comes from the building heap. The measured building opening after allocation was 443,868 bytes. No change to model detail, actor cap or admission checks.
 
-With only 1,156,572 bytes available, the old 8 KiB rounding discarded one usable page. R2962 and R3026 use this same opening. At 32 slots allow 740 KiB there, leaving 398,812 bytes. For 736 or 740 KiB use a 240 KiB secondary when the stage opening is at least 376 but below 532 KiB. Keep 396 KiB when it fits. R3016 starts with only 1,152,476 bytes. Its drops remain unresolved. At 740 / 240 only, a live tabletop item and 27 occupied slots can trigger secondary allocation within the crowded threshold. Applying this early trigger at 736 KiB reduced full stops from 34 to 32 in R3008.
+With only 1,156,572 bytes available, the old 8 KiB rounding discarded one usable page. R2962 and R3026 use this same opening. At 32 slots allow 740 KiB there, leaving 398,812 bytes. For 736 or 740 KiB use a 240 KiB secondary when the stage opening is at least 376 but below 532 KiB. Keep 396 KiB when it fits. R3016 starts with only 1,152,476 bytes. See the [two-page follow-up](#two-extra-pages-for-the-secondary-pool) for the revised 736 KiB route. At 740 / 240 only, a live tabletop item and 27 occupied slots can trigger secondary allocation within the crowded threshold. Applying this early trigger at 736 KiB reduced full stops from 34 to 32 in R3008.
 
 R3026 still dropped to 22 on the initial approach with 34 model admission refusals across the four profiles. The subsequent jump and ten walks held 31–32. All four 792 KiB trials held 31–32 across all three phases.
 
 The controls also include naturally obstructed records 47 in R2956 A, 13 in R2976 D and 41 in R2980 D. Exclude these from direct memory comparisons. The walks check lamp links, heights, power, TV switching and unchanged save data. Repeat on physical hardware, especially the 736 KiB case and 760 KiB with a small secondary.
+
+### Two extra pages for the secondary pool
+
+On the first failed swap in R3016 A at update 3945 the largest free blocks were 95,800 and 93,360 bytes. Neither met the 96,000-byte model admission check. Retiring another piece did not immediately enlarge either opening. The count fell as the game kept trying to restore nearer pieces.
+
+Repeat the same 48-record walk with the 148 KiB stage load and a 396,448-byte opening before the second pool. Use `python tools/check_table_fallbacks.py local --ffmpeg PATH`. The first approach and the repeated walks are separate. The final two columns count missing matrices within three rows and failed model admissions during the ten walks per profile.
+
+| Run | Primary / secondary KiB | Early activation with tabletop | Approach minimum | Walk minimum | Full stops / 40 | Nearby gaps | Refusals |
+|---|---|---|---:|---:|---:|---:|---:|
+| 3016 | 736 / 240 | No | 24 | 10 | 34 | 392 | 230 |
+| 3032 | 736 / 244 | No | 24 | 21 | 40 | 16 | 34 |
+| 3034 | 736 / 244 | Yes | 25 | 21 | 40 | 16 | 32 |
+| 3028 | 736 / 248 | No | 24 | 31 | 40 | 0 | 0 |
+| 3044 | 736 / 248 | Yes | 31 | 31 | 40 | 0 | 0 |
+| 3026 | 740 / 240 | Yes | 22 | 31 | 40 | 0 | 0 |
+| 3046 | 740 / 248 | Yes | 31 | 31 | 40 | 0 | 0 |
+
+In R3044 and R3046 all eight profiles saw all 48 records over the course of the walks. The 80 stops filled, the powered TV stayed ready and the save snapshots were unchanged. In A, C, U and Y the orange table and dark desk light passed the pixel checks at updates 5669 and 6512. These are two sampled views per recording.
+
+R3030 V had a snowball on paper tiger 39 at update 108. The record never appeared. Including this obstructed profile, the earlier 736 / 248 trial with early activation filled 35 of 40 stops with 577 missing matrices and no model refusals during the walks. Keep the obstruction in the checker and compare to R3044 separately.
+
+Use 248 KiB only for the verified 32-slot router with a 736 or 740 KiB primary and a stage opening of at least 384 but below 532 KiB. This leaves the 128 KiB reserve and 8 KiB allowance at allocation. Keep the previous 240 KiB route from 376 to below 384 KiB and the full secondary from 532 KiB. The new pool uses the same bank switching and equal-distance preference as 240 KiB. Allow early activation with a live tabletop item and at least 27 occupied slots in the crowded band. These trials do not resolve the smaller openings, prove performance on a console or cover the 760 KiB primary under pressure.
 
 ### Turning between lantern rows
 

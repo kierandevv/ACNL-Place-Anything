@@ -4103,9 +4103,10 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
     if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[&]{
-        // With the extra page, start the second bank before the last
+        // With spare model pages, start the second bank before the last
         // five slots fill if a tabletop model is already live.
-        if (primary==reducedWithPage && bytes==smallFallbackBytes && occupied>=27 &&
+        if ((bytes==balancedBytes || (primary==reducedWithPage && bytes==smallFallbackBytes)) &&
+            occupied>=27 &&
             (previews.upper & liveActors.occupied)) return true;
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
     },lateTV && occupied==31,primary))) return true;
