@@ -367,5 +367,31 @@ int main() {
     lamp.offer(mount,player,36);
     lamp.offer(a,player);
     assert(lamp.x==48 && lamp.y==148 && lamp.z==19);
+    float colors[8]={0,0,0,1,0,0,0,1};
+    lamp.apply(colors);
+    assert(colors[0]==.32f && colors[1]==.235f && colors[2]==.14f);
+    const float orange[]={.4f,.2f,0},red[]={.4f,0,0},invalid[]={.1f,NAN,.1f};
+    const float far[]={272,112,16},mid[]={208,112,16};
+    NearestLamp mix;
+    mix.offer(a,player,24,orange);
+    mix.offer(b,player,24,red);
+    mix.offer(c,player,24,orange);
+    mix.offer(bad,player,24,red);
+    mix.offer(a,player,24,invalid);
+    mix.offer(far,player,24,orange);
+    mix.apply(colors);
+    assert(mix.x==96 && mix.rgb[0]==.8f && mix.rgb[1]==.2f);
+    assert(std::abs(colors[0]-.64f)<1e-6f && std::abs(colors[1]-.16f)<1e-6f);
+    assert(colors[2]==0 && colors[3]==1 && colors[4]==colors[0]/4 && colors[7]==1);
+    NearestLamp reverse;
+    reverse.offer(b,player,24,red);
+    reverse.offer(a,player,24,orange);
+    assert(reverse.rgb[0]==mix.rgb[0] && reverse.rgb[1]==mix.rgb[1]);
+    reverse.offer(mid,player,24,red);
+    assert(reverse.rgb[0]>.8f && reverse.rgb[0]<1.2f);
+    for (unsigned i=0;i<32;++i) mix.offer(b,player,24,orange);
+    mix.apply(colors);
+    assert(std::abs(colors[0]-.8f)<1e-6f && colors[4]<=.200001f);
+    assert(std::abs(colors[1]/colors[0]-mix.rgb[1]/mix.rgb[0])<1e-6f);
 }
 

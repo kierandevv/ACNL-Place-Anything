@@ -404,13 +404,39 @@ struct NearestLamp {
     float x=0,y=0,z=0;
     float distance=256.f*256.f;
     bool found=false;
-    void offer(const float* pos,const float* player,float lift=24.f) {
+    float rgb[3]{};
+    void offer(const float* pos,const float* player,float lift=24.f,const float* tint=nullptr) {
         const float dx=pos[0]-player[0], dz=pos[2]-player[2];
         const float d=dx*dx+dz*dz;
-        if (!(d<distance) || !(pos[1]>=0 && pos[1]<=248)) return;
+        if (!(d<256.f*256.f) || !(pos[1]>=0 && pos[1]<=248)) return;
+        // The room sums by colour class. Fade distant contributions towards
+        // the stream boundary so another acre cannot tint the whole group.
+        if (tint && tint[0]>=0 && tint[0]<=1 && tint[1]>=0 && tint[1]<=1 &&
+            tint[2]>=0 && tint[2]<=1) {
+            const float w=d<=128.f*128.f ? 1.f : (65536.f-d)*(1.f/49152.f);
+            for (unsigned i=0;i<3;++i) rgb[i]+=w*tint[i];
+        }
+        if (!(d<distance)) return;
         distance=d;
         x=pos[0]; y=pos[1]+lift; z=pos[2];
         found=true;
+    }
+    void apply(float* color) const {
+        float peak=rgb[0];
+        if (rgb[1]>peak) peak=rgb[1];
+        if (rgb[2]>peak) peak=rgb[2];
+        if (peak<=0) {
+            color[0]=0.32f; color[1]=0.235f; color[2]=0.14f;
+            color[4]=0.08f; color[5]=0.06f; color[6]=0.04f;
+            return;
+        }
+        // Preserve hue when the room sum exceeds one. Reserve headroom
+        // for sunlight and the highlight on the same point light.
+        const float scale=peak>1.f ? .8f/peak : .8f;
+        for (unsigned i=0;i<3;++i) {
+            color[i]=scale*rgb[i];
+            color[i+4]=.25f*color[i];
+        }
     }
 };
 }

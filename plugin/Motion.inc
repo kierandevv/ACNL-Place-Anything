@@ -233,14 +233,38 @@ bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame)
     return ok;
 }
 
-bool ownLight=false;
+bool ownLight=false, lampPalette=false;
+struct LampClass { u32 item; u8 index; };
+LampClass lampClasses[previewSlots]{};
+const float* lampTint(unsigned n,u32 actor) {
+    if (!lampPalette) return nullptr;
+    auto& state=lampClasses[n];
+    const auto item=requests[n].item;
+    if (state.item!=item) {
+        // The native resolver includes remake colours. Cache the index,
+        // never the scene-owned palette pointer.
+        state.index=reinterpret_cast<u8(*)(u32)>(gameSite(0x768520))(actor+0x5E4);
+        state.item=item;
+    }
+    if (state.index>=10) return nullptr;
+    const auto table=reinterpret_cast<const float*(*)()>(0x615404)();
+    return table ? table+4+9*state.index : nullptr;
+}
 constexpr u32 pointInstance=0x94F6A4;
+bool paletteWord(u32 site,u32 word) {
+    return matches(gameSite(site),edition.expected(site,word));
+}
 bool lightPath(u32 path) {
     const bool existing=reinterpret_cast<bool(*)(u32)>(0x569FD4)(path);
     // Preserve existing maps and custom light files. Only this one check
     // requests the optional light. Its initializer keeps the game defaults.
     ownLight=!existing && !reinterpret_cast<u32(*)()>(0x2F73AC)() &&
              Game::GetGameMode()==Game::OFFLINE && matches(pointInstance,0);
+    // Colour lookup is optional on revisions with different code.
+    lampPalette=ownLight && paletteWord(0x570164,0xEB07E0ED) &&
+        paletteWord(0x768520,0xE92D4010) && paletteWord(0x768524,0xEB00011D) &&
+        paletteWord(0x1E75BC,0xEB10B790) && paletteWord(0x615404,0xE59F0004) &&
+        paletteWord(0x615408,0xE5900004) && paletteWord(0x61540C,0xE12FFF1E);
     return existing || ownLight;
 }
 u32 lightUpdate(u32 light) {
@@ -277,7 +301,8 @@ u32 lightUpdate(u32 light) {
             if (emits && !dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
                 const auto pos=reinterpret_cast<const float*>(actor+0x14);
                 const auto playerPos=reinterpret_cast<const float*>(player+0x14);
-                if (!requests[n].layer) lamp.offer(pos,playerPos);
+                const auto tint=lampTint(n,actor);
+                if (!requests[n].layer) lamp.offer(pos,playerPos,24.f,tint);
                 else {
                     // The reservation already points at the destination during
                     // movement. Follow the latest uncurved model pivot instead.
@@ -288,18 +313,12 @@ u32 lightUpdate(u32 light) {
                     if (support && support<=layoutSlots) {
                         lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
                     }
-                    lamp.offer(top,playerPos,lift);
+                    lamp.offer(top,playerPos,lift,tint);
                 }
             }
         }
     } else *end=0;
-    // A full-strength white light clips the player's face in daylight.
-    // Keep the native fade, with warm diffuse light and a small highlight.
-    if (lamp.found) {
-        auto color=reinterpret_cast<float*>(light+0xA8);
-        color[0]=0.32f; color[1]=0.235f; color[2]=0.14f;
-        color[4]=0.08f; color[5]=0.06f; color[6]=0.04f;
-    }
+    if (lamp.found) lamp.apply(reinterpret_cast<float*>(light+0xA8));
     *on=lamp.found;
     if (lamp.found) {
         auto xyz=reinterpret_cast<float*>(light+0xD8);

@@ -830,6 +830,18 @@ Mean RGB changes from both off over 48 marked frames (185–208 and 345–368) i
 
 The outdoor source handoff works. A single warm point cannot reproduce the distinct summed indoor tints. The crops measure scene response, not a calibration target for outdoor intensity. Check the game's per-model lighting parameters and material response before changing the light. Preserve the daylight face highlights and the town's own lights.
 
+### Native furniture colours
+
+R2772 sampled the EUR Welcome amiibo 1.5 room counters and colour accumulator. Lamp 2A28 uses class 3 (orange) and sign 2FAA class 2 (red). The four indoor RGB sums were (0,0,0), (0.4,0.2,0), (0.4,0,0) and (0.8,0.2,0). The village table was present but the room counters stayed zero. Only the sign appeared in that outdoor probe. The reason is unknown. Both actors were present on the subsequent paired walks.
+
+The room resolves the item word at 768520. The loop at 1E75BC reads the first colour triplet from the native palette returned by 615404, starting at byte 16 with a 36-byte stride for ten classes. It adds contributions before scaling channels by the maximum if that exceeds one (56A194). The outdoor plugin now caches the class per slot and full item word, reads live palette values and mixes nearby powered pieces in the existing scan. It never changes the room counters. If the optional code signatures fail, keep the old warm light. Maps with their own light file still take precedence.
+
+Keep the nearest pivot and native attenuation. Weight each RGB contribution fully to four tiles, then linearly in squared distance to zero at eight. Scale the normalized sum by 0.8 and use one quarter of that for the highlight. These are outdoor exposure choices. No new light objects, heap allocations, hooks or save fields.
+
+Run the paired checker with `--run 2773` (night), `2774` (morning), `2775` (night after the profile guard refactor) and `2776` (previous lighting, morning off and both). All accepted walks passed inventory, reservation, pose, switch and nearest-source checks. The new builds held diffuse (0.32,0.16,0), (0.32,0,0) and (0.64,0.16,0) respectively for the lamp, sign and pair across both handoffs. R2775 moving strip changes were (+0.65,+0.33,0), (+1.66,−0.03,+0.15) and (+2.16,+0.47,+0.02). The previous night pair measured (+1.06,+0.70,+0.41). The combined colour now reflects both pieces. The point still illuminates far less of the scene than the indoor environment.
+
+Morning R2774 and R2776 used the same walking inputs. With both on, two 28 by 14 face patches at updates 191 and 197 contained 378 red samples at or above 250 versus 358 previously, and three near-white pixels versus one. With both off those counts were 352 versus 356 and two versus three. Source tint can increase red saturation. Check more sun angles, white clusters and remakes before settling exposure. Compression and separate runs limit pixel precision. No physical illumination or frame pacing result yet.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.

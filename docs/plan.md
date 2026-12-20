@@ -619,7 +619,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [four saved combinations of a green lamp and an outdoor sign](streaming.md#independent-lamp-and-sign-states). The two device crops brightened independently on all 40 comparisons per device.
 - [x] Compare [two independent sources in a house and town](streaming.md#paired-room-and-town-lighting) at eight stops. R2768 confirmed a daytime spill discrepancy.
 - [x] Repeat [at night and during continuous movement](streaming.md#night-and-moving-light-comparisons). Nearest-source selection passed both crossings. The combined tint still differs.
-- [ ] Identify per-model light contributions. Match the combined tint on the resident and ground. Measure real 3DS stage query time and frame delivery.
+- [x] Resolve [native lamp colours](streaming.md#native-furniture-colours) and combine nearby sources. Compare the room accumulator and outdoor light during both crossings.
+- [ ] Match ground spill and check daylight saturation, white clusters and remakes. Investigate the absent R2772 lamp if repeated. Measure real 3DS stage query time and frame delivery.
 - [x] Add a [216 KiB optional fallback](streaming.md#tight-stage-at-32-active-pieces) for cap 32 with a 744 KiB primary pool. Check 96 turn stops, 80 straight stops, 48 Save and Continue crossings and 24 cold crossings on EUR WA Azahar. Physical tests remain open.
 - [x] Reproduce [model pressure on the Continue walk](streaming.md#walking-after-save-and-continue). Verify earlier fallback allocation for crowded views and a 240 KiB option under increased pressure across 96 stops.
 - [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.

@@ -46,6 +46,10 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(verify.profile_words().get(a), b, hex(a))
         files = list((root / 'plugin').glob('*.inc')) + [root / 'tools/comparison/benchmark.inc']
         source += ''.join(p.read_text() for p in files)
+        palette = {int(a, 16): int(b, 16) for a, b in
+                   re.findall(r'paletteWord\((0x\w+),(0x\w+)\)', source)}
+        self.assertEqual(palette, verify.PALETTE_WORDS)
+        guards.update(palette)
         for addr in re.findall(r'gameSite\((0x\w+)\)', source):
             self.assertIn(int(addr, 16), guards, addr)
         for addr in re.findall(r'(?:reinterpret_cast<[^;\n]*?>|Hook.Initialize)\((0x[0-9A-Fa-f]{6})[),]', source):
@@ -85,6 +89,10 @@ class ProfileTests(unittest.TestCase):
             put(0x846E3C, 2944)
             put(0x88919C, 38, 0, 0, 48)
             self.assertIn(f'{audio}/{stats}/40', verify.verify(data, original=True))
+            self.assertIn('fallback lamp colour', verify.verify(data, original=True))
+            for k, v in verify.PALETTE_WORDS.items():
+                put(*verify.translate(k, v, audio, stats))
+            self.assertIn('native lamp palette', verify.verify(data, original=True))
             put(0x58CEFC, 0xEB049E25)
             with self.assertRaisesRegex(ValueError, '0x58cefc'):
                 verify.verify(data, original=True)

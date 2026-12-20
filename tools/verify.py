@@ -7,6 +7,14 @@ from pathlib import Path
 SHA256 = 'b8093e0e6f13c6b37e7c42f6daf50b4d385e63e12e3c6ef1fb3a0de9684a59cc'
 
 
+# Optional on hardware. A mismatch keeps the original warm outdoor light.
+PALETTE_WORDS = {
+    0x570164: 0xEB07E0ED, 0x768520: 0xE92D4010, 0x768524: 0xEB00011D,
+    0x1E75BC: 0xEB10B790, 0x615404: 0xE59F0004, 0x615408: 0xE5900004,
+    0x61540C: 0xE12FFF1E,
+}
+
+
 def extract(data):
     if data[0x100:0x104] != b'NCCH':
         return data
@@ -532,6 +540,14 @@ def verify(code, original=False):
     if not method and not original:
         raise ValueError('Unexpected model bank method')
     label += f' | extra model pool method {method:08X}'
+    palette = [translate(a, v, audio, stats) if original else (a, v)
+               for a, v in PALETTE_WORDS.items()]
+    if all(words(a)[0] == v for a, v in palette):
+        label += ' | native lamp palette'
+    elif original:
+        label += ' | fallback lamp colour'
+    else:
+        raise ValueError('Unexpected lamp palette methods')
     for address, value in guards.items():
         if original:
             address, value = translate(address, value, audio, stats)
