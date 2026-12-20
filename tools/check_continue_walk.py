@@ -81,7 +81,7 @@ def check(root, run, n, lab, directional=False, *, routing_trial=False):
         pressure = 176 if run == 2605 else 180
         if len(back) < 1260:
             raise ValueError('Missing Continue crossing')
-    expanded_trial = 2692 <= run <= 2698 or run in (2702, 2703, 2704, 2705, 2711, 2712, 2713, 2714, 2716, 2717, 2718)
+    expanded_trial = 2692 <= run <= 2698 or run in (2702, 2703, 2704, 2705, 2711, 2712, 2713, 2714, 2716, 2717, 2718, 2719)
     # Some private builds sample an aligned opening in word 14 after allocation.
     if run == 2616 or expanded_trial:
         if any(r[14] != pressure*1024 for r in first[3:1260] if not r[15]):
@@ -105,6 +105,17 @@ def check(root, run, n, lab, directional=False, *, routing_trial=False):
                     or play[window.stop][60] & (1 << 15)):
                 raise ValueError('Late allocation or retirement mismatch')
         metrics = measure(play, n, records, directional, window)
+        if run == 2719:
+            # The artificial shortage ends at 635. Check individual updates,
+            # including the return leg, rather than only the stopped player.
+            for row in play[70:1260]:
+                t = row[3]
+                radius = 2 if t < 400 or t >= 661 else 1 if t >= 648 else 0
+                x, z = pos(row)
+                drawn = row[10] | row[11] << 32
+                for i, piece in records.items():
+                    if not drawn & (1 << i) and distance(piece, int(x//32), int(z//32)) <= radius:
+                        raise ValueError(f'Late model {lab} visit {visit} update {t} record {i}')
         if routing_trial:
             pool_kib = 204 if run == 2691 or expanded_trial else 216
             if (metrics[:2] != [3, pool_kib] or play[3][14] != 180*1024

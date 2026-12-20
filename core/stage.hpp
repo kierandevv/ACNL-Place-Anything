@@ -153,7 +153,23 @@ uint32_t verifiedBitmap(unsigned late,Match match) {
     return method-sizeof(words);
 }
 
+// A pressure eviction can guide only the next restore poll. A cancelled
+// request or a new candidate must not inherit the old heap preference.
+struct ModelReplacement {
+    unsigned record;
+    uint32_t item;
+    bool matches(unsigned index,uint32_t word) const {
+        return item && record==index && item==word;
+    }
+};
+
 struct ModelRouting {
+    ModelReplacement replacement{};
+    ModelReplacement takeReplacement() {
+        const auto queued=replacement;
+        replacement={};
+        return queued;
+    }
     uint32_t extra=0;
     bool secondary=false;
     bool recovering=false;
@@ -192,8 +208,11 @@ struct ModelRouting {
     // choice. Never switch heaps while an actor is pending.
     template<class HeapAt>
     bool select(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,
-                const uint8_t* bits,HeapAt heapAt) const {
+                const uint8_t* bits,HeapAt heapAt,bool differentItem=false) const {
         if (pending) return secondary;
+        if (differentItem && lateTV && !recovering && occupied==31 &&
+            mainBytes>=replacementRoom && extraBytes>=modelBytes &&
+            extraBytes<replacementRoom) return false;
         // Leave room for a 28 KiB model on the final replacement after
         // a stage shortage. Do not bypass the native admission check.
         if (recovering && lateTV && occupied==31) {

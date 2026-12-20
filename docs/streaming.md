@@ -685,6 +685,15 @@ Run `python tools/check_tv_recovery.py local` against private captures. R2712 th
 
 Experimental R2718 also preferred the primary before the shortage when replacing a different item with the last slot free, the primary had at least 124,672 bytes and the secondary had 96,000 to 124,671. Same-item swaps kept normal routing. All 12 D and Z stops passed with no model refusals or pressure removals. This probe sampled secondary space instead of structure space. Before adopting it, bind the outgoing item to its replacement across cancelled or delayed requests and repeat all four layouts with structure checks.
 
+#### Different-item replacements at the active limit
+
+R2719 keeps the R2718 preference only for the next restore attempt. When a validated replacement at 32 active actors would change the item, remember the incoming record number and full item word. Consume that pair at the start of the next poll, even if the poll exits early. A different candidate, a changed item, a pending actor or a delayed retry follows ordinary routing. Finalizing the pool clears the pair. This costs eight bytes per Hardware32 manager and uses the existing heap measurements. No additional actor, model copy or change to the save format is needed.
+
+On private EUR WA Azahar copies A, D, U and Z, all 10,080 sampled positions matched R2614. All 24 stops passed, with the expected layout copies, journal and inventories after the switch, pickup and Save and Continue. The 384 KiB structure reserve held. There were no model refusals or pressure removals across the eight crossings of the shortage. D after Continue previously had 11 of each. Missing model samples at two and three tiles there fell from 221 and 403 to 217 and 391. No other visit lost coverage at distances zero through three.
+
+The deliberate shortage still prevents some loads. At update 635 the extra allocation was released. On all eight visits every piece within one tile had a model matrix from update 648, and within two tiles from 661 through 1259. Before the shortage there were no gaps within two tiles from update 70. In D and Z on both visits, cushion 28 at (39,31) encountered a full registry at 983, entered the active set at 984 at distance three and produced its first matrix at 985. This one-update gap follows successful admission. The checker enforces the near-player deadlines. A matrix is evidence of model setup, not a measurement of screen presentation or hardware frame time.
+
+
 
 R2710 carried the TV through ten crossings per town without any artificially reserved stage memory. With the standard optional Hardware32 pool flag and cap 32, the four towns with saved TVs used 744 KiB primaries and the other four used 748 KiB. All eight opened a 376 KiB secondary. All 80 stops matched with zero model refusals and no missing matrices within two tiles during updates 70–4199. This does not measure physical frame delivery or rule out visible loading farther away. The private input adapter used for Continue was removed before packaging.
 

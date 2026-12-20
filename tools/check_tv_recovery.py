@@ -28,6 +28,7 @@ CASES = {
     2716: {},
     2717: {'D': (0, 0, 11, 11)},
     2718: {},
+    2719: {},
 }
 
 
@@ -82,6 +83,12 @@ def verify(root, run, town):
         print('D after Continue diverged at 1027, excluded from matched paths')
     else:
         compare_positions(root, town, run)
+    if run == 2719:
+        baseline = list(check(root, 2717, mode, town, routing_trial=True))
+        for old, new in zip(baseline, visits, strict=True):
+            # Minimum occupancy and missing-model samples at distances 0–3.
+            if new[8] < old[8] or any(a > b for a, b in zip(new[9:], old[9:], strict=True)):
+                raise ValueError(f'Replacement coverage regressed {town} {old} -> {new}')
     metrics = tuple(value for visit in visits for value in visit[6:8])
     if metrics != CASES[run].get(town, (0, 0, 0, 0)):
         raise ValueError(f'Unexpected model pressure {run} {town} {metrics}')

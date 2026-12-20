@@ -4066,7 +4066,7 @@ void expandModelPool(u32 mgr) {
 #ifdef OUTDOOR_HARDWARE32
 // The expanded pool returned its original block to the stage. Only
 // borrow part of that space when a settled request nears the reserve.
-bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage) {
+bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage,bool differentItem) {
     using namespace outdoor;
     if (!poolMethod || !arena.structureParent) return true;
     // Select only on creation. Stage space drops after the allocation.
@@ -4127,12 +4127,12 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||
         !matches(routing.extra+36,arena.parent)) return false;
     const auto available=largestBlock(routing.extra);
-    routing.secondary=routing.select(occupied,pending,models,available,bits,bank);
+    routing.secondary=routing.select(occupied,pending,models,available,bits,bank,differentItem);
     if (routing.secondary) models=available;
     return routing.route(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),bits,bank);
 }
 #endif
-Event poolStatus() {
+Event poolStatus([[maybe_unused]] bool differentItem=false) {
     blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
     if (!Process::Read32(manager,mgr) || !Process::Read32(pool,size) ||
@@ -4195,7 +4195,7 @@ Event poolStatus() {
     // Never borrow stage space for a request already blocked by graphics.
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
     if (outdoor::roomForGraphics(pending,a,b) && outdoor::roomOnStage(occupied,stage) &&
-        !routeModels(mgr,occupied,pending,models,stage)) return Unready;
+        !routeModels(mgr,occupied,pending,models,stage,differentItem)) return Unready;
 #endif
     modelRoom=models;
     stageRoom=stage;
@@ -4386,6 +4386,11 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
 // One transition per call. A blocked spot stays stored until the next
 // approach. Standing over a spot only postpones that particular actor.
 void restoreVillage(u32 player,bool entering) {
+#ifdef OUTDOOR_HARDWARE32
+    const auto replacement=routing.takeReplacement();
+#else
+    constexpr outdoor::ModelReplacement replacement{};
+#endif
     if (player!=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0) ||
         (!entering && Game::IsRoomLoading()) || !offlineTown() ||
         Game::BaseInvPointer() || !Game::GetCurrentMap()) return;
@@ -4503,7 +4508,7 @@ void restoreVillage(u32 player,bool entering) {
     // A full registry skips poolStatus. Check the stage only when a
     // replacement is possible, before sacrificing a retained actor.
     const unsigned occupied=__builtin_popcount(liveActors.occupied);
-    Event status=occupied>=actorLimit ? Full : poolStatus();
+    Event status=occupied>=actorLimit ? Full : poolStatus(replacement.matches(candidate,request.item));
     if (status==Full && victim!=previewSlots && occupied>=outdoor::baselineSlots &&
         (!matches(0x952C48,arena.parent) ||
          !outdoor::roomOnStage(occupied,largestBlock(arena.parent))))
@@ -4517,6 +4522,11 @@ void restoreVillage(u32 player,bool entering) {
             // Never sacrifice a live piece for an occupied or blocked tile.
             const Event eligibleNow=restoreOne(candidate,inventory,player,true);
             if (eligibleNow==Listed) {
+#ifdef OUTDOOR_HARDWARE32
+                if (routing.lateTV && !routing.recovering && occupied==32 &&
+                    layout.pieces[recordIndex[victim]].item!=request.item)
+                    routing.replacement={candidate,request.item};
+#endif
                 retire(victim,traces[victim].actor.load());
                 untilPoll=1;
                 return;
