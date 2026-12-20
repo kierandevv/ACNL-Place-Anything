@@ -31,6 +31,7 @@ CASES = {
     2719: {},
     2720: {},
     2724: {},
+    2728: {},
 }
 
 
@@ -85,8 +86,8 @@ def verify(root, run, town):
         print('D after Continue diverged at 1027, excluded from matched paths')
     else:
         compare_positions(root, town, run)
-    if run in (2720, 2724):
-        before = check(root, 2719, mode, town, True, routing_trial=True)
+    if run in (2720, 2724, 2728):
+        before = check(root, 2724 if run == 2728 else 2719, mode, town, True, routing_trial=True)
         after = check(root, run, mode, town, True, routing_trial=True)
         for old, new in zip(before, after, strict=True):
             if (new[8] < old[8] or new[-1] > old[-1] or
@@ -103,7 +104,7 @@ def verify(root, run, town):
         raise ValueError(f'Unexpected model pressure {run} {town} {metrics}')
     trace = ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes())
     play = [r for r in trace if r[3] < 1260]
-    if run == 2724 and town in 'DZ':
+    if run in (2724, 2728) and town in 'DZ':
         samples = [r for r in play if r[3] == 984]
         if len(samples) != 2 or any(not r[10] & (1 << 28) for r in samples):
             raise ValueError('Trailing cushion still missing at three tiles')
@@ -146,18 +147,32 @@ def pressure_turns(root, run, town):
     elif (full != 12 or any(p[6] or any(p[7:10]) for p in phases[1:]) or
           phases[2][5] or phases[3][5]):
         raise ValueError(f'Unstable turns {phases}')
+    # Check whether gains ahead were paid for by dropping pieces behind.
+    from check_cluster_walk import distance
+    edges = [0, 0]
+    for t in range(1260, 3540):
+        row = play[t]
+        x, z = (int(k//32) for k in pos(row))
+        direction = 1 if (mode + (t-1260)//190) % 2 else -1
+        drawn = row[10] | row[11] << 32
+        for index, piece in records.items():
+            if not drawn & (1 << index) and distance(piece, x, z) == 5:
+                edges[int(direction*(piece[1]-x) > 0)] += 1
+    phases[1].extend(edges)
     return [pos(r) for r in play], phases
 
 
-def compare_turns(root, town, trial):
-    control, before = pressure_turns(root, 2721, town)
+def compare_turns(root, town, trial, reference=2721):
+    control, before = pressure_turns(root, reference, town)
     positions, after = pressure_turns(root, trial, town)
     if control != positions:
         raise ValueError(f'Unmatched turn route {town}')
     for old, new in zip(before, after, strict=True):
         if new[4] < old[4] or any(a > b for a, b in zip(new[5:], old[5:], strict=True)):
             raise ValueError(f'Turn coverage regression {old} -> {new}')
-    print(trial, town, 'Turn gaps at three and four tiles', before[1][-2:], after[1][-2:])
+    if trial >= 2725 and after[1][11] >= before[1][11]:
+        raise ValueError(f'No improvement at four tiles {trial} {town}')
+    print(trial, town, 'Turn gaps at three, four, five rear and five ahead', before[1][10:], after[1][10:])
 
 
 if __name__ == '__main__':
@@ -168,3 +183,5 @@ if __name__ == '__main__':
     for lab in 'ADUZ':
         pressure_turns(Path(sys.argv[1]), 2722, lab)
         compare_turns(Path(sys.argv[1]), lab, 2723)
+        for run in (2725, 2726, 2727):
+            compare_turns(Path(sys.argv[1]), lab, run, 2723)

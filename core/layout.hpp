@@ -287,16 +287,19 @@ struct View {
     unsigned rank(const Record& p) const {
         return range(p)*64+2*distance(x+dx,z+dz,p)+distance(cx,cz,p);
     }
+    int forward(const Record& p) const {
+        return dx*(int(p.x)-x)+dz*(int(p.z)-z);
+    }
     // With the late-TV reserve, start the fifth row one crossing
     // earlier. A full row can take eight updates to replace and draw.
     bool rowAhead(const Record& next,bool extended=false) const {
         if ((dx!=0)==(dz!=0)) return false;
-        const int lead=dx*(int(next.x)-x)+dz*(int(next.z)-z);
+        const int lead=forward(next);
         return (lead==4 || (extended && lead==5)) && range(next)==unsigned(lead);
     }
     bool behindCamera(const Record& old,unsigned far,bool extended=false) const {
         return (far==5 || (extended && far==6)) &&
-               dx*(x-int(old.x))+dz*(z-int(old.z))>=6;
+               forward(old)<=-6;
     }
     bool replace(const Record& old,const Record& next,bool lookAhead=false) const {
         const unsigned far=range(old);
@@ -305,7 +308,7 @@ struct View {
         // extra model space start earlier for pieces ahead of a walker.
         if (far<close+2) return false;
         if (far>6 || (close<=2 && far>3)) return true;
-        return lookAhead && far>4 && dx*(int(next.x)-x)+dz*(int(next.z)-z)>0;
+        return lookAhead && far>4 && forward(next)>0;
     }
 };
 inline const Record& anchor(const Layout& layout,const Record& p) {
@@ -612,10 +615,14 @@ struct Stream {
     // Equal first choices indicate a backlog. Count them during the
     // existing pass rather than scanning the layout again.
     unsigned tied=0;
+    bool moreAhead=false;
 #endif
-    unsigned next(const Layout& layout,const ActiveSet& active,bool group=false) {
+    unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false) {
 #ifdef OUTDOOR_HARDWARE32
         unsigned count=0;
+        bool beyond=false;
+#else
+        (void)checkAhead;
 #endif
         unsigned best=layoutSlots, score=~0u;
         const unsigned tail=group && repeatFit ? lastFit : lastTop;
@@ -626,8 +633,14 @@ struct Stream {
                 const unsigned n=w*32+ActiveSet::take(bits);
                 const auto& p=layout.pieces[n];
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
-                const unsigned cost=n==tail ? ~1u :
-                    restoreRank(anchor(layout,p),group);
+                const auto& base=anchor(layout,p);
+#ifdef OUTDOOR_HARDWARE32
+                // Keep small end rows on the ordinary schedule when the
+                // player reverses at the edge of a dense group.
+                if (checkAhead && !beyond && view.forward(base)>5)
+                    beyond=true;
+#endif
+                const unsigned cost=n==tail ? ~1u : restoreRank(base,group);
                 if (cost<score) {
                     best=n;
                     score=cost;
@@ -647,6 +660,7 @@ struct Stream {
         }
 #ifdef OUTDOOR_HARDWARE32
         tied=count;
+        moreAhead=beyond;
 #endif
         if (best==layoutSlots) deferred={};
         return best;

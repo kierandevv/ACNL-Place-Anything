@@ -714,6 +714,22 @@ R2721 and R2723 used the same initial shortage followed by twelve alternating ta
 
 R2724 repeated the R2719 Save and Continue test with the restricted rule. Cushion 28 produced its first matrix at 983 instead of 985 on both visits to D and Z. All 24 stops and 10,080 player positions matched. There were no model refusals or additional removals. Across the eight walks there were 11 fewer missing matrix samples at three tiles, 221 fewer at four and 118 fewer at five. The forced shortage still delayed nearby models. These are emulator update counts, not physical 3DS frame measurements.
 
+#### Looking beyond the fifth row
+
+All 2,462 missing four-tile samples in the R2723 turn interval were ahead of the player. R2725 allowed three tied requests instead of four. R2726 kept four and also started early when another row lay farther ahead. R2727 integrated the second approach into the existing selection pass. Only consider eligible requests, excluding active, deferred and dormant records and children waiting for their support. Measure a child's position at its support. The extra check runs at full capacity with the late TV reserve. A short final row with no further requests keeps the original schedule to avoid unnecessary swaps at a reversal.
+
+| EUR WA Azahar, four towns | Missing four-tile samples on turns |
+|---|---:|
+| Four tied requests, R2723 | 2,462 |
+| Three tied requests, R2725 | 1,944 |
+| Separate scan beyond the fifth row, R2726 | 1,348 |
+| Integrated selection, R2727 | 1,348 |
+
+R2727 matched all 17,200 R2723 positions and all 48 turn targets with 32 actors and the twelve table and device records ready. Across turns the missing samples at five tiles ahead fell from 10,802 to 9,900. Behind the player they stayed at 728. There were still 676 removals on turns, none during rapid reversals or rest, no model refusals and no gaps through three tiles on turns. These counts measure model matrices per update. They do not measure rendered frames.
+
+R2728 repeated Save and Continue against R2724. All 24 stops and 10,080 positions matched with 369 fewer missing samples at four tiles and 249 fewer at five. Gaps through three tiles during the forced shortage and recovery were unchanged. The checker also compares the inventories, both layout files and the journal. Run `python tools/check_tv_recovery.py local` with private traces.
+
+
 
 
 

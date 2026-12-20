@@ -4445,7 +4445,12 @@ void restoreVillage(u32 player,bool entering) {
     // next clears deferrals at the end of a pass. A villager may move
     // or a table may finish initializing before control returns.
     const bool retryEntry=entering && stream.deferred.any();
-    const unsigned candidate=stream.next(layout,liveActors,group);
+#ifdef OUTDOOR_HARDWARE32
+    const bool checkAhead=lookAhead && routing.lateTV && liveActors.occupied==0xffffffffu;
+#else
+    constexpr bool checkAhead=false;
+#endif
+    const unsigned candidate=stream.next(layout,liveActors,group,checkAhead);
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 
@@ -4460,7 +4465,7 @@ void restoreVillage(u32 player,bool entering) {
     // Release children first. Keep the nearest group together when the
     // actor or memory budget fills, and avoid swapping equal-distance rows.
 #ifdef OUTDOOR_HARDWARE32
-    const bool extendedRow=routing.lateTV && stream.tied>=4;
+    const bool extendedRow=checkAhead && (stream.tied>=4 || stream.moreAhead);
     const bool advance=incoming && lookAhead && liveActors.occupied==0xffffffffu &&
         (routing.bytes==outdoor::tvFallbackBytes || routing.bytes==outdoor::tvRoomyBytes) &&
         view.rowAhead(*incoming,extendedRow);

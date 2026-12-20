@@ -681,6 +681,25 @@ int main() {
             assert(rows.next(line,vacant)==0 && rows.tied==4);
             rows.deferred.set(0);
             assert(rows.next(line,vacant)==1 && rows.tied==3);
+            assert(rows.next(line,vacant,false,true)==1 && !rows.moreAhead);
+            line.pieces[3].x=38; // Six tiles ahead of the westbound player.
+            assert(rows.next(line,vacant,false,true)==1 && rows.moreAhead);
+            rows.dormant.set(3);
+            assert(rows.next(line,vacant,false,true)==1 && !rows.moreAhead);
+            rows.dormant.clear(3);
+            rows.deferred.set(3);
+            assert(rows.next(line,vacant,false,true)==1 && !rows.moreAhead);
+            rows.deferred.clear(3);
+            ActiveSet present{};
+            present.add(0,3,true);
+            assert(rows.next(line,present,false,true)==1 && !rows.moreAhead);
+            line.pieces[3].support=1;
+            assert(rows.next(line,vacant,false,true)==1 && !rows.moreAhead);
+            line.pieces[3].support=0;
+            line.pieces[3].x=50;
+            assert(rows.next(line,vacant,false,true)==1 && !rows.moreAhead);
+            line.pieces[3].x=38;
+            assert(rows.next(line,vacant)==1 && !rows.moreAhead);
             line.pieces[3].x=41;
             assert(rows.next(line,vacant)==3 && rows.tied==1);
             rows.nearby={};
