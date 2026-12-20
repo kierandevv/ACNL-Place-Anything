@@ -928,7 +928,20 @@ Mean red increase in the first six sampled frames of the first enabled interval 
 | Red sign | 24.58 | 22.24 | 37.37 | 29.25 |
 | Both | 26.95 | 25.22 | 75.66 | 58.88 |
 
-Both patches gained more than five levels in all 30 powered test intervals. Original-mask controls and unpowered comparisons stayed within one level. These thresholds apply to this scene only. The light still combines sources at the nearest emitter. Check origin changes while walking, bare grass, paths, nearby water, weather, dense layouts and physical hardware separately.
+Both patches gained more than five levels in all 30 powered test intervals. Original-mask controls and unpowered comparisons stayed within one level. These thresholds apply to this scene only. The light still combines sources. Check bare grass, paths, nearby water, weather, dense layouts and physical hardware separately.
+
+### Walking between lights
+
+R2820 exposed a 32-unit jump on the snow when the resident passed the midpoint between 2A28 and 2FAA. R2821 moves the existing point to its new source over 12 updates when the same powered slots remain active. On reversal the transition starts from the current position. A change of powered slots cancels the transition. One moving lamp still tracks its model. The scene path resets the three stored words. There is no second scan or extra light. Distances over 96 units snap to avoid sweeping light through a dark gap.
+
+Run `python tools/check_light_transition.py local --ffmpeg PATH` on the private EUR WA Azahar captures. Both runs used A through D with the four outdoor switch combinations. The position, yaw, action and clip matched in all eight walks from updates 50 to 799. Check both reservations, inventory, mask, colour and point position. In each direction compare the mean red level on the ground below the sign against the unpowered walk, then measure the largest change between consecutive marked updates. Use x 220–279 and 20 rows starting at y 189 outbound and 174 returning to keep the sign feet out of the measurement.
+
+| Crossing | Original peak | Transition peak |
+|---|---:|---:|
+| Towards the sign, update 197 | 46.38 | 2.81 |
+| Towards the lamp, update 365 | 31.43 | 3.78 |
+
+These measurements cover two adjacent lights on snow. The transition is an outdoor approximation. It does not create independent pools. Reversals, source removal, empty sets, single-source movement, slot 31 and long gaps have host tests. Repeat with multiple heights, dense groups, live pickup and quick reversals on hardware.
 
 ## Independent lamp and sign states
 

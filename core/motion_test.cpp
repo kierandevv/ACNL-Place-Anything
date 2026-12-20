@@ -420,4 +420,44 @@ int main() {
     assert(std::abs(colors[0]-.4f)<1e-6f && std::abs(colors[1]-.1f)<1e-6f);
     day.apply(colors,lampCeiling(17,30));
     assert(std::abs(colors[0]-.6f)<1e-6f);
+
+    LampTransition blend;
+    float xyz[3]={};
+    const float otherSide[]={176,112,16};
+    auto pairAt=[&](const float* listener) {
+        NearestLamp pair;
+        pair.offer(a,listener,24,orange,1);
+        pair.offer(b,listener,36,red,1u<<31);
+        return pair;
+    };
+    const auto left=pairAt(player), right=pairAt(otherSide);
+    assert(left.sources==0x80000001u && right.sources==left.sources);
+    blend.move(xyz,left);
+    assert(xyz[0]==96 && xyz[1]==136);
+    for (int k=1;k<=12;++k) {
+        blend.move(xyz,right);
+        assert(xyz[0]==96+4*k && xyz[1]==136+k && xyz[2]==16);
+    }
+    blend.move(xyz,left);
+    assert(xyz[0]==140);
+    blend.move(xyz,right);
+    assert(xyz[0]>140 && xyz[0]<141);
+    // Pickup or switch off the near emitter during the transition.
+    NearestLamp alone;
+    alone.offer(a,player,24,orange,1);
+    blend.move(xyz,alone);
+    assert(xyz[0]==96 && !blend.remaining);
+    NearestLamp carried;
+    carried.offer(b,player,24,orange,1);
+    blend.move(xyz,carried);
+    assert(xyz[0]==144);
+    blend.move(xyz,{});
+    assert(!blend.sources && !blend.remaining && xyz[0]==144);
+    blend.move(xyz,left);
+    assert(xyz[0]==96);
+    NearestLamp distant;
+    distant.offer(a,otherSide,24,orange,1);
+    distant.offer(mid,otherSide,24,red,1u<<31);
+    blend.move(xyz,distant);
+    assert(xyz[0]==208 && !blend.remaining);
 }

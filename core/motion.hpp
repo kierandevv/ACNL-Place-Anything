@@ -418,7 +418,9 @@ struct NearestLamp {
     float distance=256.f*256.f;
     bool found=false;
     float rgb[3]{};
-    void offer(const float* pos,const float* player,float lift=24.f,const float* tint=nullptr) {
+    uint32_t sources=0, nearest=0;
+    void offer(const float* pos,const float* player,float lift=24.f,const float* tint=nullptr,
+               uint32_t source=0) {
         const float dx=pos[0]-player[0], dz=pos[2]-player[2];
         const float d=dx*dx+dz*dz;
         if (!(d<256.f*256.f) || !(pos[1]>=0 && pos[1]<=248)) return;
@@ -429,7 +431,9 @@ struct NearestLamp {
             const float w=d<=128.f*128.f ? 1.f : (65536.f-d)*(1.f/49152.f);
             for (unsigned i=0;i<3;++i) rgb[i]+=w*tint[i];
         }
+        sources|=source;
         if (!(d<distance)) return;
+        nearest=source;
         distance=d;
         x=pos[0]; y=pos[1]+lift; z=pos[2];
         found=true;
@@ -450,6 +454,34 @@ struct NearestLamp {
             color[i]=scale*rgb[i];
             color[i+4]=.25f*color[i];
         }
+    }
+};
+
+// Only interpolate a change of nearest emitter within an unchanged group.
+// Read the last applied point directly so a reversal starts where it left off.
+struct LampTransition {
+    uint32_t sources=0, nearest=0;
+    unsigned remaining=0;
+    void move(float* xyz,const NearestLamp& lamp) {
+        if (!lamp.found) {
+            *this={};
+            return;
+        }
+        if (lamp.sources!=sources) remaining=0;
+        else if (nearest!=lamp.nearest) remaining=12;
+        nearest=lamp.nearest;
+        sources=lamp.sources;
+        if (remaining>1) {
+            const float dx=lamp.x-xyz[0], dy=lamp.y-xyz[1], dz=lamp.z-xyz[2];
+            // Never sweep light through an unlit gap between distant groups.
+            if (dx*dx+dy*dy+dz*dz<=96.f*96.f) {
+                const float f=1.f/remaining--;
+                xyz[0]+=dx*f; xyz[1]+=dy*f; xyz[2]+=dz*f;
+                return;
+            }
+        }
+        remaining=0;
+        xyz[0]=lamp.x; xyz[1]=lamp.y; xyz[2]=lamp.z;
     }
 };
 }

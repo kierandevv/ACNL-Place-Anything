@@ -235,6 +235,7 @@ bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame)
 
 bool ownLight=false, lampPalette=false, lampClock=false, terrainLight=false;
 struct LampClass { u32 item; u8 index; };
+outdoor::LampTransition lampTransition;
 LampClass lampClasses[previewSlots]{};
 const float* lampTint(unsigned n,u32 actor) {
     if (!lampPalette) return nullptr;
@@ -258,6 +259,7 @@ bool lightPath(u32 path) {
     const bool existing=reinterpret_cast<bool(*)(u32)>(0x569FD4)(path);
     // Preserve existing maps and custom light files. Only this one check
     // requests the optional light. Its initializer keeps the game defaults.
+    lampTransition={};
     ownLight=!existing && !reinterpret_cast<u32(*)()>(0x2F73AC)() &&
              Game::GetGameMode()==Game::OFFLINE && matches(pointInstance,0);
     // Colour lookup is optional on revisions with different code.
@@ -307,7 +309,7 @@ u32 lightUpdate(u32 light) {
                 const auto pos=reinterpret_cast<const float*>(actor+0x14);
                 const auto playerPos=reinterpret_cast<const float*>(player+0x14);
                 const auto tint=lampTint(n,actor);
-                if (!requests[n].layer) lamp.offer(pos,playerPos,24.f,tint);
+                if (!requests[n].layer) lamp.offer(pos,playerPos,24.f,tint,1u<<n);
                 else {
                     // The reservation already points at the destination during
                     // movement. Follow the latest uncurved model pivot instead.
@@ -318,7 +320,7 @@ u32 lightUpdate(u32 light) {
                     if (support && support<=layoutSlots) {
                         lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
                     }
-                    lamp.offer(top,playerPos,lift,tint);
+                    lamp.offer(top,playerPos,lift,tint,1u<<n);
                 }
             }
         }
@@ -335,10 +337,7 @@ u32 lightUpdate(u32 light) {
         lamp.apply(reinterpret_cast<float*>(light+0xA8),ceiling);
     }
     *on=lamp.found;
-    if (lamp.found) {
-        auto xyz=reinterpret_cast<float*>(light+0xD8);
-        xyz[0]=lamp.x; xyz[1]=lamp.y; xyz[2]=lamp.z;
-    }
+    lampTransition.move(reinterpret_cast<float*>(light+0xD8),lamp);
     return regular;
 }
 bool lightDraw(u32 mgr,u32 fragment) {
