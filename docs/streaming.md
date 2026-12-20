@@ -943,6 +943,24 @@ Run `python tools/check_light_transition.py local --ffmpeg PATH` on the private 
 
 These measurements cover two adjacent lights on snow. The transition is an outdoor approximation. It does not create independent pools. Reversals, source removal, empty sets, single-source movement, slot 31 and long gaps have host tests. Repeat with multiple heights, dense groups, live pickup and quick reversals on hardware.
 
+### Turning between lantern rows
+
+R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
+
+For source selection only, remember the last player coordinate on each horizontal axis and update that coordinate once the difference exceeds two world units (one sixteenth of a tile). A turn can still advance along the aisle. Real distance continues to control which sources contribute and how fast the tint fades. Starting a scene or losing all active sources clears the history. This costs two floats of persistent state. Near a tie the selected source can stay on the previous side until the resident moves farther.
+
+Run `python tools/check_light_aisle.py local --ffmpeg PATH` with the private EUR WA Azahar recordings. A starts with all 32 off, B and C power opposite alternating columns and D powers all 32. Apply stick Y ±94 from updates 180 through 1129, reversing at Z above 992 or below 854. Compare updates 60–1319. All twelve cold starts reached 32 ready actors at update 35. Check the item, shade and power masks, player movement, animation, point position, colour ceiling, inventory, saved layouts and recovery journal. Each walk includes 21 samples of the largest allocatable block in three heaps.
+
+| Run | Fully lit lateral crossings | Largest point step with all lit | Longest interval across four walks |
+|---|---:|---:|---:|
+| R2822 before, night | 18 | 6.39 | 35.90 ms |
+| R2823 after, night | 0 | 3.83 | 38.80 ms |
+| R2824 after, morning | 0 | 3.83 | 63.88 ms |
+
+All 15,120 requested screen markers were present. The median emulated input interval was 33.426 ms in every walk. The six intervals above 40 ms all followed diagnostic writes in R2824 A, B and C. The diagnostic flushes every 20 updates. Other intervals peaked at 33.545 ms. The largest blocks stayed at 548,000 bytes in the stage heap, 67,768 in the network heap and 191,176 in the model arena. These samples cannot establish real GPU presentation times, total free memory or long-term hardware stability. Each run reloaded a prepared save. No new in-game save was requested.
+
+R2825 repeated the [adjacent lamp and sign test](#walking-between-lights) after this change. Deliberate crossings still started at updates 197 and 365. Peak ground steps were 3.11 and 3.93. One point still lights the group. Verify separated groups, slopes and multiple heights independently.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.

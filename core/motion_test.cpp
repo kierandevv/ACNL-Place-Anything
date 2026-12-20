@@ -460,4 +460,35 @@ int main() {
     distant.offer(mid,otherSide,24,red,1u<<31);
     blend.move(xyz,distant);
     assert(xyz[0]==208 && !blend.remaining);
+
+    // Reversing in a two-tile aisle moves X from centre to +1 and -1.
+    // Motion along Z must not force a new X measurement.
+    LampTransition aisle;
+    const float west[]={96,112,16}, east[]={160,112,16};
+    const float west2[]={96,112,48}, east2[]={160,112,48};
+    auto select=[&](float x,float z) {
+        const float pos[]={x,112,z};
+        NearestLamp scan;
+        scan.listener=aisle.listen(pos);
+        scan.offer(west,pos,24,red,1);
+        scan.offer(east,pos,24,red,2);
+        scan.offer(west2,pos,24,red,4);
+        scan.offer(east2,pos,24,red,8);
+        aisle.move(xyz,scan);
+        return scan.nearest;
+    };
+    assert(select(128,16)==1 && select(129,48)==4 && select(127,16)==1);
+    assert(select(130,16)==1 && select(131,16)==2);
+    assert(select(128,48)==4);
+    aisle.move(xyz,{});
+    assert(select(129,48)==8);
+    // Actual range is authoritative at both sides of the stream boundary.
+    const float nearLimit[]={384,112,48}, beyond[]={385,112,48};
+    const float held[]={128,48}, pos[]={129,112,48};
+    NearestLamp edgeLamp;
+    edgeLamp.listener=held;
+    edgeLamp.offer(nearLimit,pos,24,red,1);
+    edgeLamp.offer(beyond,pos,24,red,2);
+    assert(edgeLamp.sources==1 && edgeLamp.found && edgeLamp.x==384);
+    assert(edgeLamp.rgb[0]>0 && edgeLamp.rgb[0]<.01f);
 }

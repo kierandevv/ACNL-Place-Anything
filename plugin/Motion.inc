@@ -308,6 +308,7 @@ u32 lightUpdate(u32 light) {
             if (emits && !dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
                 const auto pos=reinterpret_cast<const float*>(actor+0x14);
                 const auto playerPos=reinterpret_cast<const float*>(player+0x14);
+                if (!lamp.listener) lamp.listener=lampTransition.listen(playerPos);
                 const auto tint=lampTint(n,actor);
                 if (!requests[n].layer) lamp.offer(pos,playerPos,24.f,tint,1u<<n);
                 else {

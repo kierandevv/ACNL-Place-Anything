@@ -419,6 +419,7 @@ struct NearestLamp {
     bool found=false;
     float rgb[3]{};
     uint32_t sources=0, nearest=0;
+    const float* listener=nullptr;
     void offer(const float* pos,const float* player,float lift=24.f,const float* tint=nullptr,
                uint32_t source=0) {
         const float dx=pos[0]-player[0], dz=pos[2]-player[2];
@@ -432,9 +433,16 @@ struct NearestLamp {
             for (unsigned i=0;i<3;++i) rgb[i]+=w*tint[i];
         }
         sources|=source;
-        if (!(d<distance)) return;
+        // Only the origin uses the stabilised listener. Keep the real
+        // position for source eligibility and colour attenuation.
+        float rank=d;
+        if (listener) {
+            const float xdiff=pos[0]-listener[0], zdiff=pos[2]-listener[1];
+            rank=xdiff*xdiff+zdiff*zdiff;
+        }
+        if (found && !(rank<distance)) return;
         nearest=source;
-        distance=d;
+        distance=rank;
         x=pos[0]; y=pos[1]+lift; z=pos[2];
         found=true;
     }
@@ -462,6 +470,16 @@ struct NearestLamp {
 struct LampTransition {
     uint32_t sources=0, nearest=0;
     unsigned remaining=0;
+    float listener[2]{};
+    // The native turn shifts the resident sideways by one world unit.
+    // Update each axis independently so walking down an aisle still tracks.
+    const float* listen(const float* player) {
+        for (unsigned k=0;k<2;++k) {
+            const float delta=player[2*k]-listener[k];
+            if (!sources || delta>2.f || delta< -2.f) listener[k]=player[2*k];
+        }
+        return listener;
+    }
     void move(float* xyz,const NearestLamp& lamp) {
         if (!lamp.found) {
             *this={};

@@ -37,7 +37,7 @@ def route(root, run, bits):
             south = point(row, 5)[2] > 928
             if south != (197 <= t < 365):
                 raise ValueError(f'{trace} changed crossing at {t}')
-            duration = 12 if run == 2821 else 1
+            duration = 1 if run == 2820 else 12
             sign = min(1, max(0, (t-196)/duration), max(0, (364+duration-t)/duration))
         else:
             sign = bits-1
@@ -66,7 +66,7 @@ def main():
     args = parser.parse_args()
     peaks = {}
     reference = None
-    for run in (2820, 2821):
+    for run in (2820, 2821, 2825):
         for bits in range(4):
             poses = route(args.root, run, bits)
             if reference is None:
