@@ -955,7 +955,24 @@ The diagnostic builds used cumulative counters in words 61–63 for registry com
 | 16, either alternating layout | 528 / 32 | 16 / 1 |
 | 32 | 528 / 32 | 32 / 1 |
 
-The two builds matched on all 5,040 paired updates for resident position, yaw, action, clip, actor and power masks, light position, range, tint and light sets. All eight recordings had a marked frame for every checked update. Largest free blocks sampled every 60 updates stayed at 548,000, 67,768 and 191,176 bytes. All initial layouts and inventories recovered. Median spacing was 33.426 ms in both builds. These counts apply to steady slots. They do not establish a console frame-rate improvement. Repeat under streaming churn before extrapolating to dense transitions.
+The two builds matched on all 5,040 paired updates for resident position, yaw, action, clip, actor and power masks, light position, range, tint and light sets. All eight recordings had a marked frame for every checked update. Largest free blocks sampled every 60 updates stayed at 548,000, 67,768 and 191,176 bytes. All initial layouts and inventories recovered. Median spacing was 33.426 ms in both builds. These counts apply to steady slots. They do not establish a console frame-rate improvement. See the [registry replacement test](#registry-replacement-test) for moving between loaded groups.
+
+### Registry replacement test
+
+Run `python tools/check_registry_churn.py local` against private EUR WA Azahar captures R2889 and R2890. Use the 32-slot single-point configuration with 48 saved lanterns on columns 39, 40, 42 and 43 at odd rows 21–43. Walk along column 41 ten times per copy, alternating directions. A had all lights off, B and C used opposite alternating columns and D had all on. The driver moved nearby villagers clear. This isolates lighting and streaming from NPC navigation.
+
+The diagnostic build ran a full 38-entry search alongside each hinted lookup and compared both the membership result and the exact registry index. Record cumulative full-search comparisons, hint changes, mismatches and calls in words 13–16. Words 61–63 count actual hinted comparisons, palette reads and passes. Compare updates 70–4199. A removal means a previously live layout record left the active set. Another piece can reuse the same slot without changing the hint.
+
+| Route | Records with matrix updates | Live range | Removals per copy | Hint changes per copy |
+|---|---:|---:|---:|---:|
+| R2889, two occupied sites | 46 | 22–32 | 155 | 8–10 |
+| R2890, clear sites | 48 | 24–32 | 160 | 8 |
+
+Records 26 and 47 correspond to town items 00CC at (42,33) and 007D at (43,43). Both stayed out of the active set throughout R2889. R2890 cleared only those two tiles in disposable copies, using the five-acre row stride. Every eligible record within three rows of the player had a matrix update in the current actor lifetime. A matrix alone cannot prove on-screen visibility.
+
+Across 80 crossings and 1,260 removals, all 1,037,208 lookups agreed. The hinted path made 1,039,126 comparisons against 17,008,644 for the full search. Each pass fetched the palette once when lit or zero times when dark. Ready actors matched the expected power and shade masks. The light stayed within two tiles per axis and retained its expected range and colour. The three sampled free-block minima were 548,000, 67,768 and 191,176 bytes. All three readings repeated at the same phase on each return to either endpoint. Inventory and layout recovery passed in all eight copies.
+
+The full search in the diagnostic build adds work. Do not use these runs as a frame-time benchmark. Repeat with mixed models, allocation pressure and physical hardware before drawing conclusions about console performance.
 
 ### Turning between lantern rows
 

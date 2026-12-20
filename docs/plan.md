@@ -647,7 +647,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Measure the [unlit lantern with each neighbour separately](streaming.md#unlit-lantern-glass), both cameras at night and a morning control. Compare the switch material fades in all 12 pairs.
 - [x] [Exchange both lamp positions and check four cedar sites](streaming.md#exchanging-the-lamps-and-testing-cedars). The night response followed position outdoors. The cedars did not darken the glass.
 - [x] [Reduce repeated live actor checks and palette lookups](streaming.md#lighting-registry-cost) on the 32-lantern route. Compare movement, output and free blocks against the single-point baseline.
-- [ ] Measure registry fallback under repeated actor replacement and on physical hardware.
+- [x] Compare [registry fallback during 80 streaming crossings](streaming.md#registry-replacement-test) against a full search with two blocked sites and with all 48 sites clear.
+- [ ] Repeat registry replacement with mixed models, constrained memory and physical hardware.
 - [ ] Verify shade on the model itself and repeat the reach test on physical hardware.
 - [ ] Investigate the R2849 C rejected moves if repeated and test later allocation failures, changing group boundaries, multiple heights, additional moving supports, fades across larger groups and indoor handoff comparisons, grass, paths, water, daylight highlights and actual GPU cost before considering a hardware trial. Check daylight lantern contrast in shade, weather and more remakes. Investigate the absent R2772 lamp and R2787 V displacement if repeated. Measure real 3DS stage query time and frame delivery.
 - [x] Add a [216 KiB optional fallback](streaming.md#tight-stage-at-32-active-pieces) for cap 32 with a 744 KiB primary pool. Check 96 turn stops, 80 straight stops, 48 Save and Continue crossings and 24 cold crossings on EUR WA Azahar. Physical tests remain open.
