@@ -429,6 +429,52 @@ int main() {
             for (auto& b:banks) b=main;
         }
     }
+    {
+        constexpr uint32_t primary=100, extra=200, spare=300;
+        constexpr uint32_t room=secondaryReserve+nextTVBytes+32;
+        assert(spareCandidate(tablePoolBytes,tightFallbackBytes,narrowStart,16,true));
+        assert(!spareCandidate(tablePoolBytes,tightFallbackBytes,narrowStart,15,true));
+        assert(!spareCandidate(tablePoolBytes,tightFallbackBytes,narrowStart,16,false));
+        assert(!spareCandidate(middleTables,tightFallbackBytes,narrowStart,16,true));
+        assert(!spareCandidate(tablePoolBytes,tightFallbackBytes,narrowStart-1,16,true));
+        assert(!spareCandidate(tablePoolBytes,tightFallbackBytes,fullTV,16,true));
+        assert(!spareCandidate(tablePoolBytes,smallFallbackBytes,narrowStart,16,true));
+        assert(spareFits(room,room,modelBytes));
+        assert(!spareFits(room-1,room,modelBytes));
+        assert(!spareFits(room,room-1,modelBytes));
+        assert(!spareFits(room,room,modelBytes-1));
+        ModelRouting route{};
+        route.extra=extra;
+        route.chooseSpare(16,0,modelBytes,modelBytes,modelBytes,true);
+        assert(route.current(primary)==primary);
+        route.spare=spare;
+        route.chooseSpare(16,0,modelBytes,modelBytes,modelBytes,true);
+        assert(route.current(primary)==spare);
+        route.chooseSpare(27,1,modelBytes,modelBytes,0,false);
+        assert(route.current(primary)==spare);
+        route.chooseSpare(27,0,modelBytes,modelBytes,modelBytes-1,true);
+        assert(route.current(primary)==extra);
+        route.chooseSpare(26,0,modelBytes,modelBytes,modelBytes,false);
+        assert(route.current(primary)==primary);
+        uint32_t banks[nativeSlots]{};
+        for (auto& b:banks) b=primary;
+        auto bank=[&](unsigned i)->uint32_t& { return banks[i]; };
+        uint8_t bits[7]={3};
+        banks[1]=extra;
+        route.chooseSpare(27,0,modelBytes,modelBytes,modelBytes,true);
+        assert(route.route(primary,nativeSlots,2,bits,bank));
+        assert(banks[0]==primary && banks[1]==extra);
+        for (unsigned i=2;i<nativeSlots;++i) assert(banks[i]==spare);
+        bits[0]=7;
+        route.chooseSpare(27,0,modelBytes,modelBytes,0,false);
+        assert(route.route(primary,nativeSlots,3,bits,bank));
+        assert(banks[2]==spare && banks[3]==extra);
+        for (auto& b:banks) b=primary;
+        route.finalize(primary,bank);
+        assert(!route.spare && !route.useSpare && !route.extra);
+        assert(banks[0]==primary && banks[1]==extra && banks[2]==spare);
+        for (unsigned i=3;i<nativeSlots;++i) assert(!banks[i]);
+    }
     constexpr auto opening=minModels+structureReserve+4096;
     assert(!expandedModelBytes(24,opening));
     assert(!expandedModelBytes(33,opening));

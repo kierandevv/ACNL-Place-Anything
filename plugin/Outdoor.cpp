@@ -4095,7 +4095,8 @@ void expandModelPool(u32 mgr) {
 #ifdef OUTDOOR_HARDWARE32
 // The expanded pool returned its original block to the stage. Only
 // borrow part of that space when a settled request nears the reserve.
-bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage,bool differentItem) {
+bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& stage,
+                 bool differentItem,bool customizedFloor) {
     using namespace outdoor;
     if (!poolMethod || !arena.structureParent) return true;
     // Select only on creation. Stage space drops after the allocation.
@@ -4113,7 +4114,12 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         (earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0) &&
          !(stream.view.dz>0 && stream.singleBlockedTile()))) &&
         !stream.rebuild && stream.retained.exceeds(actorLimit));
-    if (!routing.extra && (pending || !bytes || (!early && !needsExtra(bytes,models,[&]{
+#ifdef OUTDOOR_SPARE_TRIAL
+    const bool seekSpare=!routing.spareDeclined && spareCandidate(primary,bytes,stage,occupied,customizedFloor);
+#else
+    constexpr bool seekSpare=false;
+#endif
+    if (!routing.extra && (pending || !bytes || (!seekSpare && !early && !needsExtra(bytes,models,[&]{
         // In constrained pools, start the second bank before the last
         // five slots fill if a tabletop model is already live.
         if ((balanceLast || bytes==balancedBytes || (primary==reducedWithPage && bytes==smallFallbackBytes)) &&
@@ -4164,6 +4170,31 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         }
         selectSmallestFit(actorLimit,bytes,bytes,expHeapType,0,
                           *reinterpret_cast<u8*>(next+modeOffset));
+        // The compact building profile leaves the bigger extent at the
+        // far end. Prefer the smaller extent and verify the result.
+        // Reject any loss of contiguous stage space, even with the TV off.
+        if (seekSpare && (bytes==tvFallbackBytes || bytes==tvRoomyBytes) &&
+            stage>=secondaryReserve+nextTVBytes+32) {
+            u32 slot[2]={temp[0],0};
+            const u32 direction=stage>180*1024 ? 1u : ~0u;
+            if (create(u32(slot),spareBytes,arena.parent,arena.heap+0x10,direction,1) && slot[1]) {
+                const u32 spare=slot[1];
+                if (matches(spare,expHeapType) && matches(spare+32,spareBytes) &&
+                    matches(spare+36,arena.parent) && matches(spare+usedCountOffset,0) &&
+                    spareFits(stage,largestBlock(arena.parent),largestBlock(spare))) {
+                    routing.spare=spare;
+                    modelPoolBytes+=spareBytes;
+                } else reinterpret_cast<void(*)(u32)>(0x55DE3C)(spare);
+            }
+        }
+        if (seekSpare && !routing.spare) {
+            // Roll back the early secondary as well. Revert to normal
+            // timing for later attempts on this visit.
+            reinterpret_cast<void(*)(u32)>(0x55DE3C)(next);
+            routing.spareDeclined=true;
+            stage=largestBlock(arena.parent);
+            return true;
+        }
         routing.extra=next;
         routing.bytes=bytes;
         routing.lateTV=lateTV;
@@ -4179,11 +4210,21 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     const auto available=largestBlock(routing.extra);
     routing.secondary=(early && available>=modelBytes) ||
         routing.select(occupied,pending,models,available,bits,bank,differentItem,stream.visitorCount!=0);
-    if (routing.secondary) models=available;
+    if (routing.spare) {
+        const u32 spare=routing.spare;
+        if (!matches(spare,expHeapType) || !matches(spare+32,spareBytes) ||
+            !matches(spare+36,arena.parent)) return false;
+        const auto opening=(pending ? routing.useSpare : customizedFloor && occupied>=16)
+            ? largestBlock(spare) : 0;
+        routing.chooseSpare(occupied,pending,models,available,opening,customizedFloor);
+        if (routing.useSpare) models=opening;
+    }
+    if (!routing.useSpare && routing.secondary) models=available;
     return routing.route(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),bits,bank);
 }
 #endif
-Event poolStatus([[maybe_unused]] bool differentItem=false) {
+Event poolStatus([[maybe_unused]] bool differentItem=false,
+                 [[maybe_unused]] bool customizedFloor=false) {
     blocks=blockBytes=used=managerPtr=poolPtr=0;
     u32 mgr,size,count,buffer;
     if (!Process::Read32(manager,mgr) || !Process::Read32(pool,size) ||
@@ -4246,7 +4287,7 @@ Event poolStatus([[maybe_unused]] bool differentItem=false) {
     // Never borrow stage space for a request already blocked by graphics.
     if (!graphicsSpace(0,a) || !graphicsSpace(1,b)) return Unready;
     if (outdoor::roomForGraphics(pending,a,b) && outdoor::roomOnStage(occupied,stage) &&
-        !routeModels(mgr,occupied,pending,models,stage,differentItem)) return Unready;
+        !routeModels(mgr,occupied,pending,models,stage,differentItem,customizedFloor)) return Unready;
 #endif
     modelRoom=models;
     stageRoom=stage;
@@ -4509,7 +4550,8 @@ void restoreVillage(u32 player,bool entering) {
     const bool checkAhead=fullView && (routing.lateTV || routing.bytes==outdoor::compactBytes);
     using Tie=outdoor::Stream::Tie;
     auto tie=Tie::Ordinary;
-    if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {
+    if (routing.spare && stream.visitorCount && view.dz) tie=Tie::Plain;
+    else if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {
         if (stream.singleBlockedTile() || routing.bytes==outdoor::smallFallbackBytes ||
             (routing.southEntry && routing.wideRecord==stream.visitors[0].record)) tie=Tie::Plain;
         else if (routing.preferReturn(stream.visitors[0].record,view.dz))
@@ -4598,7 +4640,8 @@ void restoreVillage(u32 player,bool entering) {
     // A full registry skips poolStatus. Check the stage only when a
     // replacement is possible, before sacrificing a retained actor.
     const unsigned occupied=__builtin_popcount(liveActors.occupied);
-    Event status=occupied>=actorLimit ? Full : poolStatus(replacement.matches(candidate,request.item));
+    Event status=occupied>=actorLimit ? Full : poolStatus(
+        replacement.matches(candidate,request.item),!request.support && (request.item>>16));
     if (status==Full && victim!=previewSlots && occupied>=outdoor::baselineSlots &&
         (!matches(0x952C48,arena.parent) ||
          !outdoor::roomOnStage(occupied,largestBlock(arena.parent))))
@@ -4807,7 +4850,9 @@ void AddOutdoor(PluginMenu* menu) {
 #endif
     poolMethod=accepted && requestPool ? outdoor::verifiedBitmap(edition.late,matches) : 0;
 #endif
-#ifdef OUTDOOR_POOL_TRIAL
+#ifdef OUTDOOR_SPARE_TRIAL
+    const auto line=Utils::Format("Outdoor pool trial + spare | cap %u | profile %u\n",actorLimit,unsigned(accepted));
+#elif defined(OUTDOOR_POOL_TRIAL)
     const auto line=Utils::Format("Outdoor pool trial | cap %u | profile %u\n",actorLimit,unsigned(accepted));
 #elif defined(OUTDOOR_CAPACITY_TRIAL)
     const auto line=Utils::Format("Outdoor density trial | cap %u | profile %u\n",

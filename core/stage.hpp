@@ -230,6 +230,20 @@ uint32_t verifiedBitmap(unsigned late,Match match) {
     return method-sizeof(words);
 }
 
+// Trial for the narrow TV pool. The stage may have a second free
+// extent large enough for one complete bank. Never split a request.
+constexpr uint32_t spareBytes=100*1024;
+constexpr bool spareCandidate(uint32_t primary,uint32_t bytes,uint32_t stage,
+                              unsigned occupied,bool customizedFloor) {
+    return customizedFloor && occupied>=16 && primary==tablePoolBytes &&
+           bytes==tightFallbackBytes &&
+           stage>=tightFallbackBytes+secondaryReserve+poolAllowance &&
+           stage<tightFallbackBytes+secondaryReserve+poolAllowance+nextTVBytes;
+}
+constexpr bool spareFits(uint32_t before,uint32_t after,uint32_t usable) {
+    return before>=secondaryReserve+nextTVBytes+32 && after>=before && usable>=modelBytes;
+}
+
 // A pressure eviction can guide only the next restore poll. A cancelled
 // request or a new candidate must not inherit the old heap preference.
 struct ModelReplacement {
@@ -248,6 +262,8 @@ struct ModelRouting {
         return queued;
     }
     uint32_t extra=0;
+    uint32_t spare=0;
+    bool useSpare=false, spareDeclined=false;
     bool secondary=false;
     bool recovering=false;
     uint8_t switchKiB=0;
@@ -310,9 +326,19 @@ struct ModelRouting {
         return fallback;
     }
 
-    uint32_t current(uint32_t main) const { return secondary ? extra : main; }
+    uint32_t current(uint32_t main) const { return useSpare ? spare : secondary ? extra : main; }
     bool owns(uint32_t main,uint32_t ptr) const {
-        return ptr && (ptr==main || ptr==extra);
+        return ptr && (ptr==main || ptr==extra || ptr==spare);
+    }
+
+    void chooseSpare(unsigned occupied,unsigned pending,uint32_t mainBytes,
+                     uint32_t extraBytes,uint32_t freeSpare,bool customizedFloor) {
+        if (!spare || pending) return;
+        useSpare=customizedFloor && occupied>=16 && freeSpare>=modelBytes;
+        if (occupied>=27 && mainBytes<180*1024 && extraBytes>=modelBytes)
+            secondary=true;
+        else if (occupied<27 && mainBytes>=modelBytes)
+            secondary=false;
     }
 
     bool choose(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,bool preferExtra) const {
@@ -395,7 +421,7 @@ struct ModelRouting {
         for (unsigned i=0;i<nativeSlots;++i) {
             auto& bank=heapAt(i);
             if (owns(main,bank)) {
-                bank=owners==0 ? main : owners==1 ? extra : 0;
+                bank=owners==0 ? main : owners==1 ? extra : owners==2 ? spare : 0;
                 ++owners;
             }
         }

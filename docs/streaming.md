@@ -1470,6 +1470,58 @@ Run `python tools/check_table_visitors.py local --ffmpeg PATH_TO_FFMPEG`. The pr
 
 Neither experiment is enabled. R3816–18 tried earlier allocation, a preference for plain items on distant ties and balancing the final slot. On B this cleared the approach but still left 49 refusals after clearance. R3824–26 counted the waiting pair against the limit while queued. This reduced refusals but left visible-range gaps after the queue emptied. Investigate the sequence of pressure removals after the first failed request, including the initial 93,172 and 81,072 byte openings on R3810 U at 3101. Keep the clear controls and the native 96,000-byte admission minimum.
 
+### Model fragmentation during the TV disappearance
+
+R3828 and R3830 repeated the controlled A, B, U and V visitor routes. The private probe sampled the native free lists under their heap locks. Words 13–14 for primary models, 8–9 for secondary models and 59–60 for the stage contain the sum of free block sizes and the second-largest usable opening after 4 KiB alignment. Words 50–52 retain the native largest openings. These are private measurements. Production does not scan the lists.
+
+| Route | Failed admissions across 6,720 updates | Minimum combined free bytes at a refusal |
+|---|---:|---:|
+| A | 163 | 230,744 |
+| B | 220 | 228,020 |
+| U | 176 | 226,648 |
+| V | 218 | 223,924 |
+
+All 777 refusals had more than two requests' worth of free bytes across the two heaps. Neither heap had a contiguous 96,000-byte opening. Player positions, actor masks, render and power masks and admission codes matched the corresponding R3820 and R3822 controls. The primary opening differed on one early V sample at update 8. Both model openings and the stage opening matched from 110 through 6719.
+
+On B at 5667, the update when the TV retired, the primary had 440,804 bytes free, split across openings no larger than 94,120 bytes. The runner-up was 93,960 bytes. The secondary had 174,580 bytes free with two openings of 72,880 and 69,016 bytes. The stage had 284,368 bytes free, including separate openings of 154,784 and 103,732 bytes. These are snapshots taken after the update. They do not guarantee the allocator can combine any two blocks.
+
+#### Testing a third model heap
+
+Diagnostic builds only. Reuse the blocked-table routes and verify the initial stage opening after the secondary allocation. Ask the native factory for a 100 KiB locked heap. Reject a failed creation, invalid type, size, parent, nonempty heap, opening below 96,000 bytes or any reduction of the largest stage opening. Destroy rejected candidates immediately. The trial redirects free banks only and keeps the previous selection while a model is pending. The sampled stage opening can fall by the 20 KiB TV programme allocation later. Require at least 128 KiB even then. These runs do not test teardown on house entry, saves or physical hardware.
+
+R3832–34 requested the heap on the first model shortage in the ordinary direction. Only C, with the larger 189,748-byte stage opening, kept the candidate. R3836–38 requested it in reverse. This worked on the seven other profiles with 154,784 bytes available. R3840–42 opened both banks at the first floor piece with a nonzero power field after 16 occupied slots. R3844–46 tried a floor piece with nonzero high item bits instead, using the ordinary direction above 180 KiB and reverse otherwise. Extra snowballs affected R3836 C and R3844 C. Keep their traces but exclude both from the aggregates for their respective experiments.
+
+| Trial | Compared routes | Minimum active during walks | Nearby gaps | Refusals | TV missing updates |
+|---|---:|---:|---:|---:|---:|
+| R3820–22 current | 8 | 8 | 1,286 | 1,372 | 293 |
+| R3832–34 forward | 8 | 8 | 1,327 | 1,398 | 297 |
+| R3836–38 reverse | 7 | 14 | 412 | 800 | 844 |
+| R3840–42 power field | 8 | 16 | 391 | 728 | 116 |
+| R3844–46 high item bits | 7 | 13 | 194 | 496 | 389 |
+
+R3848–50 used the same high-item-bit rule. For settled requests at 27 or more occupied slots with less than 180 KiB in the primary, prefer the secondary when it can fit a whole request. Below 27 slots use the primary if it can fit one. All eight approaches and camera jumps stayed at 30–32 with no missing nearby matrices, TV misses or model refusals. C, D, Y and Z had no refusals in any phase. B restored the pair at 4209 and kept the TV bezel visible at updates 5664, 5670 and 5682. V still lost TV readiness at 4003–4013 and 5689–5960, even with the same initial stage reserve. A and U each recorded 48 refusals before clearance and 14 afterwards. Do not promote this version based on the B video.
+
+Run `python tools/check_model_openings.py local --ffmpeg PATH_TO_FFMPEG` on the private captures. The third-heap trials repurpose words 59 and 60 for the usable opening and two flags indicating an attempt and selection respectively. The checker preserves the previously observed V failure. Future passing builds must keep both the TV state and the visible picture. A count of missing ready matrices alone cannot establish how long the TV was in the camera view.
+
+#### SpareTrial on Azahar
+
+Build with `./build.ps1 -SpareTrial` for the EUR Welcome amiibo emulator profile. This creates `local/SpareTrial.3gx`. Use the isolated PoolTrial setup with `Vapecord/OutdoorLimit.txt` set to 32. The identifying log line starts with `Outdoor pool trial + spare`. The standard and hardware packages do not request this heap. The measurements here use the private route driver, which also applies memory pressure. Installing the standalone build does not create a blocked tile or force allocations.
+
+R3852–54 kept the R3848 switching rule and let plain items win distant ties during movement when a visitor was blocking restoration. On V the green TV programme was visible at 5682 and 5693. R3850 V lost it at the latter sample. On Y a second snowball blocked record 40 at 179. There were ten later model refusals on Y starting at 6522. The measurements cannot establish whether the snowball caused them. R3856–58 repeated all eight without another obstruction. R3860–62 left the table clear. R3864–66 tried the switch and tie changes using only two model heaps. They still had 342 refusals during the walks and dropped to 14 active pieces.
+
+The integrated R3868–70 trial only starts early for a 760 KiB primary with a tight 216 KiB offer in the TV reserve band, at least 16 occupied slots and an incoming floor item with high item bits. It reverts to normal allocation timing if the spare cannot be retained. The tie change only applies once the spare exists. C and Y therefore opened at 81 instead of 90. The host tests check the eligibility boundaries, pending selection, live bank ownership and restoring three owners for destruction.
+
+| Controlled walks | Minimum active | Nearby gaps | Model refusals | TV missing updates |
+|---|---:|---:|---:|---:|
+| R3820–22 previous two heaps | 8 | 1,286 | 1,372 | 293 |
+| R3848–50 before tie change | 15 | 89 | 211 | 283 |
+| R3856–58 prototype repeat | 30 | 6 | 0 | 0 |
+| R3868–70 integrated trial | 30 | 6 | 0 | 0 |
+
+R3872–74 repeated the clear controls with the integrated trial. All 80 stops reached 32 active pieces. The minimum while walking was 31 with no missing nearby matrices, TV readiness losses or model refusals. The TV bezel check also passed on the obstructed R3868 B at 5664, 5670 and 5682.
+
+On the blocked routes C and Y each had three nearby matrix gaps at clearance. The pair was ready at 4363, 4205, 4204 and 4389 on A–D and U, V, Y, Z respectively. Check house entry and exit, both save paths, cold reload, forced fallback, single-tile and simultaneous obstructions before considering hardware. The reserve check covers the largest opening at allocation. It does not guarantee future capacity for every stage request.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
