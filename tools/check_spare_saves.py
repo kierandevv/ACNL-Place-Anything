@@ -21,12 +21,12 @@ def check_save(root, run, label, bits):
     check_files(post, files, inventories(data))
 
 
-def check_field(rows, bits, pressure, secondary, restored, *, spare=True):
-    if len(rows) < 810:
+def check_field(rows, bits, pressure, secondary, restored, *, spare=True, length=810, blocked_tv=False):
+    if len(rows) < length:
         raise ValueError('Incomplete field visit')
     expected = bits * 0x555555555555
     seen = 0
-    for t, r in enumerate(rows[:810]):
+    for t, r in enumerate(rows[:length]):
         if r[3] & 65535 != t or r[2] or r[15] or r[29]:
             raise ValueError(f'Actor or timeline mismatch at {t}')
         if t < 110:
@@ -51,17 +51,17 @@ def check_field(rows, bits, pressure, secondary, restored, *, spare=True):
                 if not 1 <= parent <= 38 or slot != parent-1 or point(r, 38+i)[0] != 136:
                     raise ValueError(f'Attachment mismatch at {t}')
                 seen |= 1 << i
-        if r[48] != (2 if restored or t >= 565 else 0):
+        if r[48] != (2 if not blocked_tv and (restored or t >= 565) else 0):
             raise ValueError(f'Incorrect saved TV power at {t}')
-        if 710 <= t < 810 and not ready & on & drawn & (1 << 21):
+        if not blocked_tv and 710 <= t < 810 and not ready & on & drawn & (1 << 21):
             raise ValueError(f'Unpowered TV at {t}')
     return seen
 
 
-def check_walk(visit, north, *, experiment=False, baseline=False):
-    # Preserve the failing measurements as a baseline for a future fix.
-    route = visit[:1680]
-    if len(route) != 1680 or point(route[0], 5) != (1328, 112, 1040):
+def check_walk(visit, north, *, experiment=False, baseline=False, legs=4):
+    # Preserve the failing measurements alongside the integrated results.
+    route = visit[:420*legs]
+    if len(route) != 420*legs or point(route[0], 5) != (1328, 112, 1040):
         raise ValueError('Incomplete walk from the saved position')
     for leg, r in enumerate(route[390::420]):
         if abs(point(r, 5)[2] - (720 if (north+leg) % 2 else 1376)) > 4:
@@ -76,12 +76,55 @@ def check_walk(visit, north, *, experiment=False, baseline=False):
     missing = [t for t, r in enumerate(route) if not mask(r, 19) & mask(r, 25) & (1 << 21)]
     expected = (13, 51, 26, 15) if baseline and north else (31, 0, 0, 0)
     if (result != expected or route[-1][12].bit_count() != 32 or obstacles
+            or (legs == 10 and any(r[12].bit_count() != 32 for r in route[390::420]))
             or missing != (list(range(1090, 1105)) if baseline and north else [])):
         raise ValueError(f'Changed streaming baseline {result}')
 
 
+def check_jump(visit, run, label, bits):
+    north = bool(bits % 2) ^ (run in (4264, 4266, 4270))
+    for t, x, z in ((0, 1328, 1376 if north else 720),
+                    (390, 1328, 720 if north else 1376),
+                    (420, 1296, 1039), (670, 1328, 1040)):
+        px, _, pz = point(visit[t], 5)
+        if abs(px-x) > 4 or abs(pz-z) > 4:
+            raise ValueError(f'Jump position at {t}')
+    if run in (4216, 4218, 4248, 4250, 4264, 4266, 4270):
+        initial, later = phase(visit[:110]), phase(visit[110:810])
+        # A better initial fill can still fail during the crossing.
+        print('Jump', run, label, 'north' if north else 'south', initial, later)
+        if (run, label) == (4266, 'Z'):
+            pair = 3 << 34
+            if (initial != (19, 83, 12, 0) or later != (17, 41, 20, 17)
+                    or visit[0][61] != 547
+                    or next(i for i, r in enumerate(visit) if mask(r, 25) & pair == pair) != 155):
+                raise ValueError('Changed visitor interruption')
+            return
+        if (initial[0] < 30 or initial[1] >= 124 or any(initial[2:])
+                or any(r[61] for r in visit[:810])):
+            raise ValueError('Changed jump entry or obstruction')
+        if north and later not in ((31, 0, 0, 0), (18, 101, 15, 16)):
+            raise ValueError('Changed northbound crossing')
+        if not north and later not in ((31, 0, 0, 0), (30, 0, 1, 0)):
+            raise ValueError('Changed southbound crossing')
+        return
+    expected = (18, 101, 15, 16) if north else (20, 32, 12, 11)
+    obstacles = set()
+    if run == 3880 and label == 'A':
+        expected = (31, 0, 0, 0)
+    if run == 4056 and label == 'A':
+        expected = (20, 478, 12, 10)
+        obstacles = {281}
+    if run in (4136, 4138) and not north:
+        expected = (30, 0, 1, 0)
+    if (phase(visit[110:810]) != expected
+            or {r[61] for r in visit[:810] if r[61]} != obstacles):
+        raise ValueError(f'Unexpected jump measurements R{run} {label}')
+
+
 def check(root, run, label, bits):
-    mode = (run-3876) % 16
+    mode = 4 if run in (4076, 4270) else (run-3876) % 16
+    blocked_tv = (run, label) == (4072, "C")
     house = 8 <= mode < 12
     cold = bool(run & 1)
     continuing = not cold and 4 <= mode < 8
@@ -93,14 +136,17 @@ def check(root, run, label, bits):
         expected_rooms += [3, 0, 3, 0]
     elif not cold:
         expected_rooms += [96, 0 if continuing else 94]
+    long_walk = run in (4072, 4074, 4076, 4088, 4090)
     samples = 3000 if cold else 7400 if house else 5600 if continuing else 4800
+    if long_walk:
+        samples = 8000
     if (rooms != expected_rooms or len(trace) != samples
             or any(r[:2] != (bits+4, t) for t, r in enumerate(trace))):
         raise ValueError(f'{path} interrupted route {rooms}')
     log = (root/f'wall{run}{label}.log').read_bytes().lower()
     if b'unmapped' in log or b'exception type:' in log:
         raise ValueError(f'{path} game error')
-    if house:
+    if house or blocked_tv:
         seed = root/('tables2926'+'UVYZ'[bits])
         verify_recovery(root, run, label, seed, *tables(root, bits))
     else:
@@ -129,7 +175,8 @@ def check(root, run, label, bits):
         if visit[0][3] != index << 16:
             raise ValueError(f'{path} wrong field visit number')
         pressure, secondary = (180, 204) if run % 4 >= 2 else (176, 208)
-        seen = check_field(visit, bits, pressure, secondary, cold or index > 0)
+        seen = check_field(visit, bits, pressure, secondary, cold or index > 0,
+                           length=4200 if long_walk and index else 810, blocked_tv=blocked_tv)
         if (run, label) == (3883, 'Y'):
             if (seen != 47 or visit[149][61] != 291
                     or any(mask(r, 10) & (3 << 34) for r in visit)):
@@ -139,6 +186,21 @@ def check(root, run, label, bits):
         taps = [r[3] & 65535 for r in visit[:810] if r[4] & 1]
         if taps != ([] if cold or index else list(range(560, 564))):
             raise ValueError(f'{path} wrong TV switch sequence')
+    if run in (3880, 3882, 4056, 4058, 4136, 4138,
+               4216, 4218, 4248, 4250, 4264, 4266, 4270):
+        check_jump(visits[1], run, label, bits)
+    if blocked_tv:
+        # The TV was absent during A. The unmodified generation 42
+        # layout and both inventory stores must survive the save.
+        route = visits[1][:4200]
+        missing = [i for i, r in enumerate(route) if not mask(r, 25) & (1 << 21)]
+        if (any(mask(r, 10) & (1 << 21) for r in visits[0][560:565])
+                or [i for i, r in enumerate(route) if r[61] == 278] != [0, 499]
+                or missing != [*range(911), *range(1065, 1091)]
+                or phase(route) != (19, 180, 31, 937)):
+            raise ValueError('Unexpected blocked TV return')
+    elif long_walk:
+        check_walk(visits[1], bool(bits % 2) ^ (run >= 4088), legs=10)
     if (run, label) == (4026, 'Y'):
         # A person was present on entry. Leg two missed the endpoint,
         # so verify this observation independently of the clear repeat.
@@ -216,10 +278,14 @@ def main(root):
         for bits, label in enumerate('UVYZ' if run % 4 else 'ABCD'):
             rollback(root, run, label, bits)
     for run in (3876, 3878, 3877, 3879, 3880, 3882, 3881, 3883, 3884, 3886,
-                3896, 3898, 3912, 3914, 4008, 4010, 4024, 4026):
+                3896, 3898, 3912, 3914, 4008, 4010, 4024, 4026,
+                4056, 4058, 4072, 4074, 4136, 4138,
+                4216, 4218, 4248, 4250, 4264, 4266):
         for bits, label in enumerate('UVYZ' if run % 4 >= 2 else 'ABCD'):
             check(root, run, label, bits)
     check(root, 4042, "Y", 2)
+    check(root, 4076, "C", 2)
+    check(root, 4270, 'Z', 3)
 
 
 if __name__ == '__main__':

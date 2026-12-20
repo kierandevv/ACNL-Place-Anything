@@ -4623,7 +4623,14 @@ void restoreVillage(u32 player,bool entering) {
         farthest=d;
         victim=i;
     }
-    if (farthest>outdoor::keepRadius) {
+    bool drain=farthest>outdoor::keepRadius;
+#ifdef OUTDOOR_SPARE_TRIAL
+    if (drain && routing.spare && !entering && incoming &&
+        view.refillAfterJump(layout.pieces[recordIndex[victim]],
+                             __builtin_popcount(liveActors.occupied),actorLimit))
+        drain=false;
+#endif
+    if (drain) {
         retire(victim,traces[victim].actor.load());
         untilPoll=incoming ? 1 : streamPoll;
         return;

@@ -1556,6 +1556,42 @@ All 16 clear walks with reuse ended at 32. Each saved file passed the pocket, dr
 
 R4000–02 replayed the longer blocked-table controls with reuse. The table and lamp returned at the same updates as R3868–70. The six nearby gaps at clearance remained. R4004–06 repeated the clear route with 31–32 active pieces, all 80 stops at 32, no nearby gaps, no model refusals and no missing TV updates. Use `python tools/check_model_openings.py local` to check the saved traces. These are actor and matrix checks. They do not measure physical frame delivery or the TV audio mix.
 
+#### Ten legs after saving
+
+R4072–74 used ten 420-update legs from the saved position in the same EUR WA trial. The checker follows ready lamps from update 110 to 4199. R4076 repeated C with the TV tile clear. The eight clear walks reached 32 pieces at each of 80 stops, with at least 31 active, no nearby matrix gaps, no model refusals and no missing TV updates.
+
+In C a snowball blocked TV record 21 before A. The TV stayed off. Both layout files and inventories matched the original fixture. The recovery journal retained generation 42 with the new town stamp. The TV first became ready at return update 911. The third leg had 31 model refusals, a drop to 19 active pieces and another TV absence on updates 1065–1090. Legs five through ten were clear. Reproduce this separate obstruction before calling the route reliable with snowballs.
+
+#### Forced jumps after saving
+
+R4056–58 deliberately changed the player's position from the middle of the preloaded layout to one end, walked the full row, jumped back to the TV at 420 and moved back to the middle at 670. The earlier four-leg fix did not prevent losses on these jumps. Seven unobstructed returns fell to 18–20 actors with 12–15 refusals per run during updates 110–809. A also had a snowball on record 24. Keep this artificial stress test separate from ordinary walking.
+
+R4136–38 gave replacements priority after freeing one distant slot. Southbound walks stayed at 30–32 with one refusal each and no TV gaps. Northbound walks still fell to 18 with 16 missing TV updates each. This change remains diagnostic only.
+
+R4154 tested two to five vacancies in the 204 KiB northbound case. Two kept at least 31 pieces without refusals or nearby gaps. Three and four fell to 15 and five fell to 21. Southbound with 208 KiB, R4168 tried two, three and five and fell to 14, 21 and 18 respectively. R4186 and R4200 used distance ordering after entry with one, two, four and eight vacancies. Only the northbound two-slot case avoided refusals. These are screening runs with different power settings, not a full cross-comparison.
+
+R4216–18 screened a directional rule. R4232–34 changed the stick input without changing the starting end, so exclude those runs. R4248–50 used the integrated rule. R4264–66 reversed both the position and the stick. A person blocked table 34 at the start of R4266 Z, the pair became ready at 155 and the later crossing fell to 17 with 17 missing TV updates. Count that interruption separately and use R4270 Z for the clear crossing.
+
+In SpareTrial only, when the player has jumped vertically and a replacement is ready to request, stop removing distant actors once there is one vacancy for a southern victim or two for a northern one. Preserve the original walk, entry and memory checks. The rule is based on the measured packing of these rows. Other layouts may differ.
+
+- During updates 0–109 the 16 clear integrated runs kept at least 30 active, up from 24 in the original clear cases. Newly approached models still took time to draw. Missing nearby samples fell from 124 per clear jump to 77–103.
+- During updates 110–809 all eight southbound crossings kept at least 30 active, with seven refusals in total and no missing TV or nearby samples. Five northbound crossings stayed at 31–32. Three fell to 18 with 15 refusals and 16 missing TV updates each. The earlier R4216 D also fell to 18 despite following the same positions as B. The first difference in the sampled primary opening appeared at 183. Check why it sometimes falls from 121,560 to 105,176 bytes there before treating this as resolved.
+
+Run `python tools/check_spare_saves.py local` for the 132 private transition traces. Expected failures are checked separately. No diagnostic inputs are part of the standalone build.
+
+#### Two blocked tables
+
+R4104–06 and R4120–22 used two controlled visitor positions at the centres of tiles on separate wide tables, 128 world units apart. They exercise the plugin's normal occupancy checks. They do not model two independently walking villagers. Both records reached the deferral queue together. Neither table nor its lamp appeared while blocked. Every route eventually saw all 48 records ready with matrices. The [checker](../tools/check_dual_tables.py) excludes the blocked pairs from nearby gap counts only until their own clearance. Each row below combines eight walks.
+
+| Waiting period | Minimum active | Nearby gaps | Model refusals | Missing TV updates |
+|---|---:|---:|---:|---:|
+| Both blocked, 2520–4199, either schedule | 20 | 0 | 134 | 0 |
+| Both cleared together, 4200–6719 | 16 | 192 | 159 | 40 |
+| Only outer cleared, 4200–4619 | 17 | 35 | 87 | 20 |
+| Inner cleared later, 4620–6719 | 15 | 205 | 102 | 0 |
+
+The first refusals preceded either clearance. C and Y dropped to 16 after simultaneous clearance. A and U dropped to 15 when the second pair cleared later. Both schedules preserved the saved files and power checks. Treat the temporary losses as open defects. Run `python tools/check_dual_tables.py local` to compare the private recordings.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

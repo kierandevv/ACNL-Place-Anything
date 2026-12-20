@@ -326,6 +326,13 @@ struct View {
     bool trailingEnd(const Record& old,unsigned far) const {
         return far==6 && forward(old)<=-7;
     }
+    // After a warp, refill instead of draining the entire distant row.
+    // Leave two slots for a row north of the player, one to the south.
+    bool refillAfterJump(const Record& old,unsigned occupied,unsigned limit) const {
+        if (dx || dz || occupied>=limit) return false;
+        const int delta=int(old.z)-z;
+        return delta>int(keepRadius) || (delta < -int(keepRadius) && limit-occupied>=2);
+    }
     bool replace(const Record& old,const Record& next,bool lookAhead=false) const {
         const unsigned far=range(old);
         const unsigned close=range(next);
