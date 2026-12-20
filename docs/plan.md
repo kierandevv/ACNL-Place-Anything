@@ -102,6 +102,7 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Match [X and touchscreen Stop](selector.md#x-and-touchscreen-stop) on two paired players per input in EUR WA Azahar.
 - [x] Compare [eight music list buttons and four touch actions](selector.md#song-list-controls) on EUR WA Azahar. Remove outdoor-only shortcuts and verify scrolling preserves playback.
 - [x] Match [held navigation](selector.md#direction-changes-and-held-input), direct reversals, offscreen selections and B during navigation in twelve paired EUR WA Azahar routes.
+- [x] Compare [rapid song replacements](selector.md#rapid-song-replacement) at twelve gaps across fade, cancellation, load and playback in EUR WA Azahar.
 - [ ] Match the upper-screen selector presentation safely. Review close-up moving parts and check the additional CPU buffer and switch playback on hardware.
 
 ## Capacity and performance

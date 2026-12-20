@@ -1,7 +1,7 @@
 import struct
 import unittest
 
-from check_stereo_controls import check_button
+from check_stereo_controls import check_button, check_replacements
 
 
 def xyz(x, y, z):
@@ -39,3 +39,19 @@ class StereoControls(unittest.TestCase):
                 rows[t] = tuple(row)
                 with self.assertRaises(ValueError):
                     check_button(rows, 'U', 512)
+
+    def test_song_replacement_requires_the_whole_load_and_stable_handle(self):
+        rows = unchanged_list()
+        for t, song in ((544, 2), (644, 0)):
+            for tick in range(t-16, 620 if song else 800):
+                row = list(rows[tick])
+                row[11:15] = (1 if tick < t else 7, 0 if tick < t else t, 0, song)
+                rows[tick] = tuple(row)
+        check_replacements(rows, 1, 0)
+        for t, field, value in ((528, 11, 0), (544, 11, 1), (600, 12, 123), (650, 14, 1)):
+            changed = rows.copy()
+            row = list(rows[t])
+            row[field] = value
+            changed[t] = tuple(row)
+            with self.assertRaises(ValueError):
+                check_replacements(changed, 1, 0)

@@ -128,7 +128,7 @@ struct MusicPanel {
     unsigned skip=outdoor::noSong;
     Prompt prompt=Prompt::none;
     std::atomic<Prompt> shown{Prompt::none};
-    unsigned opening=0,promptWait=0,confirmWait=0,autoplay=outdoor::noSong;
+    unsigned opening=0,promptWait=0,confirmWait=0,autoplay=outdoor::noSong,fadeLeft=0;
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
     std::atomic<bool> visible{false},entering{false};
@@ -171,13 +171,19 @@ struct MusicPanel {
         skip=outdoor::noSong;
         prompt=Prompt::none;
         shown=Prompt::none;
-        opening=promptWait=confirmWait=0;
+        opening=promptWait=confirmWait=fadeLeft=0;
         autoplay=outdoor::noSong;
         contact=Button::none;
         request=pressed=0;
         refresh=false;
     }
 } panel;
+
+bool replacingRecord() {
+    return panel.player && panel.actor==musicSource && panel.navigation.browsing &&
+        panel.direction.load()==Button::none && panel.list.cursor<panel.list.count &&
+        panel.list.ids[panel.list.cursor]!=currentSong;
+}
 
 bool drawRecords(const Screen& screen) {
     if (screen.IsTop) return false;
@@ -562,7 +568,8 @@ void finishRegistration(u32 player) {
 }
 
 void playFromPanel(unsigned song,bool shuffle,bool touchShuffle=false) {
-    playStereo(panel.slot,panel.actor,song+1,true,shuffle,touchShuffle);
+    playStereo(panel.slot,panel.actor,song+1,true,shuffle,touchShuffle,panel.fadeLeft);
+    panel.fadeLeft=0;
     panel.finishPreparation();
     if (musicSource==panel.actor) panel.transition.pausedShuffle=false;
     // Our selector runs immediately before the room player's update.
@@ -636,7 +643,10 @@ void updateRecords() {
             if (commit && list.cursor<list.count) {
                 const unsigned song=list.ids[list.cursor];
                 if (song!=currentSong && outdoor::registeredSong(songLibrary(inv),song)) {
-                    if (musicSource) fadeSelectedRecord();
+                    // Retarget an existing fade without restarting the live handle.
+                    panel.fadeLeft=musicSource==actor && reloadWait && musicActive() &&
+                        *reinterpret_cast<const u8*>(musicInstance+0x19)==8 ? reloadWait : 0;
+                    if (musicSource) stopStereo(musicSource,6,false,panel.fadeLeft!=0);
                     panel.prepareSong(inv,song);
                     panel.autoplay=song;
                     panel.transition.selected=true;

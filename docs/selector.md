@@ -562,6 +562,22 @@ R5734 B reversed between repeat ticks. The indoor highlight returned to the seco
 
 R5762, R5776 and R5783 repeated the outdoor halves using the revised navigation. R5811 replaced R5762 Y because Wisp was speaking at the initial A press. All twelve paired routes matched on song index, playback state, handle presence, actor phase and player action from 463 through 799. Run the same `tools/check_stereo_controls.py` command as above. The arrows use (288,146) and (288,31). The paired tests used an instrumented build with an experimental load delay for rapid song changes. The held routes did not replace a pending load.
 
+### Rapid song replacement
+
+The room can replace a song while the old one fades or while the next recording is loading. R5741 BV exposed a one-update delay after a four-update gap. CY and DZ started the new song three updates early after eight and twelve. The player could also lose the pending transition to state 9 even when the eventual song started on time.
+
+Use the same room setup and first song as the held trials. Press Down for one update at 520 and again after the listed gap. Repeat with Up at 620 using the same gap. B closes at 740. The table lists the update when song 2 first reached playback state 7. Song 0 returned 100 updates later in each case.
+
+| House | Town | Gaps in AU, BV, CY, DZ order | Song 2 playing |
+| --- | --- | --- | --- |
+| R5741 | R5832 | 2, 4, 8, 12 | 544, 544, 550, 554 |
+| R5797 | R5839 | 3, 5, 6, 7 | 544, 547, 548, 549 |
+| R5804 | R5846 | 13, 16, 20, 23 | 555, 558, 562, 567 |
+
+A pending fade retains its remaining time. If the cursor changes on the update when the game would bind the old selection, the selector gets that update to publish the replacement. Once the service reaches state 9, let it finish handing off the old handle before cancelling. After state 4, wait three updates before binding again and account for the different order of menu and audio updates. The extra bookkeeping belongs to the one shared music player and menu. No allocation is made per piece.
+
+The controls checker verifies the two full 16-update loads of the final choices and stable playback handles after each change. It compares song, service state, handle presence, actor phase and player action against the room from 463 to 799. The extra private diagnostics R5769, R5790, R5797 town and R5804 town tested intermediate timing changes. The table uses the final outdoor repeats. These are service observations. They do not establish sample-level audio equality, physical audibility, or behavior under every possible input sequence.
+
 ### Upper screen
 
 The indoor selector showed a note pattern, album art and title while the outdoor selector left town visible. This is distinct from effects over a player after closing the menu. In a private R5664 experiment, invoking native menu 62 directly worked in the house but stopped town emulation after update 302 at an unresolved call (PC 01E78020, LR 005206A4). The manager and player both depend on ModuleIndoor, which was unloaded before town entry. Both save copies were unchanged. The experimental call stays out of playable builds.

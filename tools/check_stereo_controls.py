@@ -10,6 +10,9 @@ BUTTONS = (('L', 512), ('Y', 2048), ('R', 256), ('Right', 16),
 
 def gesture(case, i, t):
     """Pad bits shifted left once. Bit zero is stylus contact."""
+    if case in (1, 4, 5):
+        gap = {1: (2, 4, 8, 12), 4: (3, 5, 6, 7), 5: (13, 16, 20, 23)}[case][i]
+        return 256 if t in (520, 520+gap) else 128 if t in (620, 620+gap) else 0
     if case == 3 and i < 2:
         if 590 <= t < 612:
             return 1
@@ -111,16 +114,38 @@ def check_touch(room, town, i):
         raise ValueError('Scroll changed the selection or failed to move one row')
 
 
+ROUTES = ((5734, 5762), (5741, 5832), (5748, 5776), (5755, 5783), (5797, 5839), (5804, 5846))
+
+
+def check_replacements(rows, case, i):
+    start = {1: (544, 544, 550, 554), 4: (544, 547, 548, 549),
+             5: (555, 558, 562, 567)}[case][i]
+    for t, song in ((start, 2), (start+100, 0)):
+        for tick in range(t-16, t):
+            if rows[tick][11] != 1 or rows[tick][14] != song:
+                raise ValueError(f'Song {song} load at {tick}')
+        handle = rows[t][12]
+        for tick in range(t, 620 if song else 800):
+            if not handle or rows[tick][11:13] != (7, handle) or rows[tick][14] != song:
+                raise ValueError(f'Song {song} playback at {tick}')
+
+
 def check_navigation(root, case, i):
-    source = 5734+7*case
-    target = 5811 if (case, i) == (0, 2) else 5762+7*case  # Wisp interrupted R5762 Y.
+    source, target = ROUTES[case]
+    if (case, i) == (0, 2):
+        target = 5811  # Wisp interrupted R5762 Y.
     room = capture(root, source, 'ABCD'[i], ITEMS[i])[0]
     town = capture(root, target, 'UVYZ'[i], ITEMS[i])[0]
     for lab, rows in (('ABCD'[i], room), ('UVYZ'[i], town)):
         route(rows, lab, 0, navigation=(case, i))
     # The room capture must reach the expected selection and close,
     # even when both profiles encountered the same unrelated interruption.
-    expected = {0: (0, 0, 5, 4), 2: (1, 4, 5, 3), 3: (0, 0, 0, 5)}[case][i]
+    if case in (1, 4, 5):
+        expected = 0
+        for rows in (room, town):
+            check_replacements(rows, case, i)
+    else:
+        expected = {0: (0, 0, 5, 4), 2: (1, 4, 5, 3), 3: (0, 0, 0, 5)}[case][i]
     if room[799][14] != expected or room[799][63] >> 16 != 6 or room[799][11] != 7:
         raise ValueError(f'R{source} pair {i} room outcome')
     for t in range(463, 800):
@@ -137,10 +162,10 @@ def main():
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg')
     args = parser.parse_args()
-    for case in (0, 2, 3):
+    for case, (source, _) in enumerate(ROUTES):
         for i in range(4):
             check_navigation(args.root, case, i)
-        print(f'Navigation against R{5734+7*case} passed')
+        print(f'Navigation against R{source} passed')
     for index, (name, button) in enumerate(BUTTONS):
         i = index % 4
         run = 5713 + 7*(index//4)

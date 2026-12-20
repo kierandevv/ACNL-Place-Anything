@@ -534,6 +534,8 @@ void bindTrack(u32 mgr,unsigned song) {
 }
 
 unsigned pickupFade=0,reloadWait=0,recordResume=0;
+bool reloadCancelled=false;
+bool replacingRecord();
 // The indoor selector cancels an unbound load after the audio update.
 // Complete that stop before the next input sample, with a fallback
 // before another music update or source change if input was skipped.
@@ -562,7 +564,7 @@ void resumeRecordLoop() {
     if (!matches(obj+0x40,0) || (matches(obj+0x44,0) && matches(obj+0x48,0))) return;
     *reinterpret_cast<float*>(obj+0x1C)*=float(step)*0.125f;
 }
-void stopStereo(u32 actor,int fadeFrames=0,bool pickup=false);
+void stopStereo(u32 actor,int fadeFrames=0,bool pickup=false,bool keepFade=false);
 bool musicUpdate() {
     if (cancelManager) finishStereoCancel();
     // Only follow a shrinking source while it still owns its native slot.
@@ -576,12 +578,15 @@ bool musicUpdate() {
     }
     if ((stereoFadeChanged || tailHeightChanged) && !musicSource && !recordTail && musicActive())
         restoreStereoFade(*reinterpret_cast<const u32*>(manager));
-    if (reloadWait && --reloadWait==0 && musicSource && musicActive()) {
+    // A D-pad release on the binding update can replace the pending
+    // song. Let the selector publish its choice before binding.
+    if (reloadWait && !(reloadWait==1 && replacingRecord()) &&
+        --reloadWait==0 && musicSource && musicActive()) {
         const auto mgr=*reinterpret_cast<const u32*>(manager);
         if (mgr && matches(mgr+0x854,currentSong) && registered(musicSource)) {
             if (!pickupFade) *reinterpret_cast<u8*>(mgr+0x860)=shuffling();
             bindTrack(mgr,currentSong);
-            if (shuffling() && *reinterpret_cast<const u8*>(musicInstance+0x19)==1 &&
+            if ((shuffling() || reloadCancelled) && *reinterpret_cast<const u8*>(musicInstance+0x19)==1 &&
                 matches(musicInstance+0x20,15))
                 *reinterpret_cast<u32*>(musicInstance+0x20)=16;
         }
@@ -696,6 +701,7 @@ bool musicExit() {
     cancelManager=0;
     selectorReach=reachReturn=0;
     pickupFade=reloadWait=recordResume=0;
+    reloadCancelled=false;
     mixStereo(false);
     recordTail=0;
     tailHeightChanged=false;
@@ -787,7 +793,7 @@ bool stereoPose(u32 actor,StereoPhase next) {
 // The room player shares one SoundObjFurnitureAudio across stereo sources.
 // Town camera fades would attenuate its already indoor-relative depth again.
 // Keep the native distance curve, master volume, filters and track fades.
-void stopStereo(u32 actor,int fadeFrames,bool pickup) {
+void stopStereo(u32 actor,int fadeFrames,bool pickup,bool keepFade) {
     if (actor!=musicSource || !musicActive()) return;
     if (!pickup) stereoPose(actor,StereoPhase::idle);
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
@@ -821,19 +827,21 @@ void stopStereo(u32 actor,int fadeFrames,bool pickup) {
                 counter=previous;
             }
         }
-        // Only delay a silent request with time left before binding.
-        // Live handles retain their original fade schedule.
-        if (tail && fadeFrames==6 && matches(musicInstance+16,0) &&
-            *reinterpret_cast<const u8*>(musicInstance+0x19)==1 &&
-            *reinterpret_cast<const u32*>(musicInstance+0x20)>1)
+        // Phase 9 is handing off the old handle. A replacement must
+        // let the audio update finish that handoff before cancelling.
+        const auto phase=*reinterpret_cast<const u8*>(musicInstance+0x19);
+        if (tail && fadeFrames==6 && ((!pickup && phase==9) ||
+            (phase==1 && matches(musicInstance+16,0) && *reinterpret_cast<const u32*>(musicInstance+0x20)>1)))
             cancelManager=mgr;
-        else reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,fadeFrames);
+        else if (!keepFade)
+            reinterpret_cast<void(*)(u32,int)>(0x3313A8)(mgr+0x71C,fadeFrames);
         recordTail=tail ? 8 : 0;
         *reinterpret_cast<int*>(mgr+0x850)=-1;
         *reinterpret_cast<int*>(mgr+0x854)=-1;
         *reinterpret_cast<u8*>(mgr+0x860)=0;
     }
     pickupFade=reloadWait=recordResume=0;
+    reloadCancelled=false;
     musicSource=0;
     currentSong=outdoor::noSong;
 }
@@ -852,7 +860,8 @@ void setStereoKind(u32 mgr,const u8* param) {
     reinterpret_cast<void(*)(u32,unsigned)>(0x32D0DC)(mgr+0x71C,kind);
 }
 
-void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false,bool touchShuffle=false) {
+void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,bool shuffle=false,bool touchShuffle=false,
+                unsigned fadeLeft=0) {
     const auto inv=storage();
     const u32 mgr=*reinterpret_cast<const u32*>(manager);
     if (!mgr || !inv.bag || !layout.key || resident(inv)!=layout.key) return;
@@ -880,10 +889,13 @@ void playStereo(unsigned slot,u32 actor,unsigned selection,bool manual=false,boo
     // Registration publishes the new selection before queuing its
     // load. Match the room player's overlap with the previous fade.
     // Shuffle publishes the selected song one update before binding.
+    const auto phase=*reinterpret_cast<const u8*>(musicInstance+0x19);
+    reloadCancelled=manual && !touchShuffle && phase==4;
     if (touchShuffle) reloadWait=1;
-    else if (manual && *reinterpret_cast<const u8*>(musicInstance+0x19)==8)
-        reloadWait=3;
-    else bindTrack(mgr,song);
+    else if (manual && phase==8 && fadeLeft) reloadWait=fadeLeft-1;
+    else if (manual && (phase==8 || phase==4)) reloadWait=3;
+    else reloadWait=0;
+    if (!reloadWait) bindTrack(mgr,song);
     if (renderDiagnostics) event=MusicOn;
     currentSong=song;
     pickupFade=0;
