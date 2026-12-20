@@ -551,7 +551,7 @@ struct LampSwitchFade {
     uint32_t fluorescent=0;
     float submitted=0;
     float pivot[3]{};
-    bool shared=false, followPivot=false;
+    bool shared=false, followPivot=false, separated=false, powering=false;
     float loss=0;
 
     // A walk can take over partway through a dimmed switch. Restore the
@@ -581,9 +581,16 @@ struct LampSwitchFade {
     // Capture before the new palette and nearest position replace the old ones.
     void capture(uint32_t before,uint32_t after,const float* color,const float* xyz,
                  float x,float y,float z) {
-        shared=false;
+        shared=separated=false;
         if (!before || !after || (before^after)!=tap) return;
-        if (!overlaps(xyz,x,y,z)) return;
+        if (!overlaps(xyz,x,y,z)) {
+            // Never sweep the point through a dark gap. Keep both
+            // endpoints on the same level and inside one stream radius.
+            const float dx=x-xyz[0], dz=z-xyz[2];
+            if (y!=xyz[1] || !(dx*dx+dz*dz<=256.f*256.f)) return;
+            separated=true;
+            powering=(after&tap)!=0;
+        }
         shared=followPivot=true;
         for (unsigned i=0;i<3;++i) {
             prior[i]=color[i];
@@ -631,6 +638,32 @@ struct LampSwitchFade {
         if (shared) {
             // A moving player can change the nearest pivot without
             // changing the set of powered lamps during a delayed start.
+            if (separated) {
+                if (crossed || xyz[1]!=pivot[1]) {
+                    source=0;
+                    return false;
+                }
+                // Two steps for the neighbour and four for the switched
+                // lamp, sharing one step at the change of endpoint.
+                bool old;
+                float scale;
+                if (fluorescent && (after&fluorescent)) {
+                    // The submitted shade gives one update of warning.
+                    old=gain==0.f;
+                    scale=old ? (submitted>0.f ? .5f : 1.f) : gain;
+                } else {
+                    const float power=powering ? gain : 1.f-gain;
+                    const bool neighbour=power<.3f;
+                    old=powering==neighbour;
+                    scale=neighbour ? 1.f-2.5f*power : 1.25f*(power-.2f);
+                }
+                for (unsigned i=0;i<3;++i) {
+                    if (old) xyz[i]=pivot[i];
+                    color[i]=scale*(old ? prior[i] : color[i]);
+                    color[i+4]=scale*(old ? prior[i+3] : color[i+4]);
+                }
+                return false;
+            }
             if (!overlaps(pivot,xyz[0],xyz[1],xyz[2])) {
                 source=0;
                 return false;

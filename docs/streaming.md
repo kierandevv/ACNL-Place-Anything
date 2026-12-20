@@ -2008,7 +2008,22 @@ Largest adjacent change in mean red over a 12 × 12 snow patch at (226, 134), us
 | Lantern | 4 | 76.03 | 9.68 | 9.06 |
 | Desk light | 4 | 75.79 | 10.28 | 9.08 |
 
-The trial divides the light budget. Its steady patch change was about 38 units versus 76 with one point. Smaller jumps alone cannot establish an exposure match. The revised desk light stayed within one unit of dark during startup in both layouts. Standard hardware builds still have the single-point jump beyond 96 units. Recheck the opposite point order, fast reversals, dense groups and real hardware before considering a change of default.
+The trial divides the light budget. Its steady patch change was about 38 units versus 76 with one point. Smaller jumps alone cannot establish an exposure match. The revised desk light stayed within one unit of dark during startup in both layouts. The R6136 single-point jump beyond 96 units prompted the [distant switch correction](#distant-single-point-switches). Recheck the opposite point order, fast reversals, dense groups and real hardware before considering a change of default.
+
+### Distant single-point switches
+
+The standard build rejected manual transitions outside the 96-unit walking limit. A lamp four tiles away therefore took the full point at contact, even during a fluorescent dark interval. For a manual change of one source on the same level, beyond 96 and through 256 units, R6142 keeps the point at one of the two endpoints. It never draws an illuminated path through the gap. A change of nearest lamp during the transition hands control back to movement. Other height differences, streaming changes and ordinary walking retain their previous rules. The two extra flags fit alongside the existing flags, with no second process, per-frame allocation or extra actor scan.
+
+Use `python tools/check_distant_switches.py local --ffmpeg PATH` with the [independent switch fixtures](#independent-light-switches). R6140 faded around the midpoint and lost the early desk light flickers. R6141 followed the submitted shade but left a fully dark step in an ordinary switch. R6142 reduces the old light to half, then runs the new one at 25%, 50%, 75% and 100%. Switch-off reverses this sequence. On a fluorescent start the first positive shade submission halves the old light. The following update starts the new light at the actual submitted amount, preserving the dips.
+
+Maximum adjacent change in the same snow patch over three cycles on EUR Welcome amiibo Azahar:
+
+| Four-tile pair with powered snowman | R6136 | R6140 | R6141 | R6142 |
+|---|---:|---:|---:|---:|
+| Lantern | 76.03 | 31.31 | 26.03 | 19.76 |
+| Desk light | 75.79 | 31.32 | 26.01 | 19.76 |
+
+The final patch retained about 76 units of steady contrast. The desk light contributed no early increase there. Both nearby controls retained identical point state, range, position and colour over 920 updates each. The four final profiles passed clip, material, inventory and journal checks across eight switches each. Host tests also cover separations of 97 and 256 units. A single point still cannot illuminate both ends simultaneously. Walking across distant groups, rapid restarts and physical 3DS appearance remain open.
 
 ### Two independent points on Azahar
 

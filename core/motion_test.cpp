@@ -474,6 +474,8 @@ int main() {
         fade.capture(1,3,color,xyz,1357,148,944);
         assert(fade.shared);
         fade.capture(1,3,color,xyz,1360,136,1009);
+        assert(fade.shared && fade.separated);
+        fade.capture(1,3,color,xyz,1360,136,1169);
         assert(!fade.shared);
         fade.capture(1,3,color,xyz,1360,137,1008);
         assert(!fade.shared);
@@ -522,6 +524,46 @@ int main() {
             assert(!fade.apply(3,3,color,end,on,.2f,xyz,crossed));
             assert(std::fabs(xyz[2]-(921.6f-.8f*j))<.001f);
             assert(std::fabs(color[0]-.384f)<.0001f);
+        }
+    }
+    {
+        // No intermediate light in the gap. Both switch directions
+        // visit exactly the same intensities and endpoints in reverse.
+        for (float distance : {97.f,128.f,256.f}) {
+            LampSwitchFade fade;
+            float color[]={.32f,.32f,.32f,1,.08f,.08f,.08f};
+            float xyz[]={1360,136,944-distance};
+            float end=100;
+            uint8_t on=1;
+            for (bool adding : {true,false}) {
+                const unsigned from=adding ? 1 : 3, to=adding ? 3 : 1;
+                const float z=adding ? 944 : 944-distance;
+                fade.tap=2;
+                fade.capture(from,to,color,xyz,1360,136,z);
+                for (unsigned i=0;i<=5;++i) {
+                    color[0]=adding ? .64f : .32f;
+                    color[4]=color[0]*.25f;
+                    xyz[2]=z;
+                    assert(!fade.apply(i ? to : from,to,color,end,on,1,xyz));
+                    const float levels[]={.32f,.16f,.16f,.32f,.48f,.64f};
+                    const unsigned k=adding ? i : 5-i;
+                    assert(std::fabs(color[0]-levels[k])<.00001f);
+                    assert(color[4]==color[0]*.25f && color[3]==1);
+                    assert(xyz[2]==(k<2 ? 944-distance : 944));
+                    assert(end==100 && on);
+                }
+            }
+            fade.tap=fade.fluorescent=2;
+            fade.capture(1,3,color,xyz,1360,136,944);
+            const float samples[]={0,.1f,.2f,.1f,.3f,1,1};
+            for (unsigned i=0;i<7;++i) {
+                color[0]=.64f;
+                xyz[2]=944;
+                assert(!fade.apply(i ? 3 : 1,3,color,end,on,samples[i],xyz));
+                const float want=i<2 ? (i ? .16f : .32f) : .64f*samples[i-1];
+                assert(std::fabs(color[0]-want)<.00001f);
+                assert(xyz[2]==(i<2 ? 944-distance : 944));
+            }
         }
     }
     {
