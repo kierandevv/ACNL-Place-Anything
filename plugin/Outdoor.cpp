@@ -4582,7 +4582,12 @@ void restoreVillage(u32 player,bool entering) {
         (routing.allowOverflow || modelPoolBytes.load()==outdoor::narrowTables))
         tie=Tie::SouthGroup;
 #endif
-    if (routing.spare && stream.visitorCount && view.dz) tie=Tie::Plain;
+    if (routing.spare && stream.visitorCount && view.dz) {
+        tie=Tie::Plain;
+#ifdef OUTDOOR_SPARE_TRIAL
+        if (routing.allowOverflow && stream.eastByVisitor(layout,view)) tie=Tie::East;
+#endif
+    }
     else if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {
         if (stream.singleBlockedTile() || routing.bytes==outdoor::smallFallbackBytes ||
             (routing.southEntry && routing.wideRecord==stream.visitors[0].record)) tie=Tie::Plain;

@@ -2,7 +2,7 @@ import struct
 import unittest
 from unittest.mock import Mock
 
-from check_dual_tables import changed_requests, native_opening, read_openings, verify_bank_route
+from check_dual_tables import changed_requests, native_opening, near_gaps, read_openings, verify_bank_route
 
 
 def sample(t, live, slots, selected=1):
@@ -18,6 +18,17 @@ def sample(t, live, slots, selected=1):
 
 
 class ReplacementTests(unittest.TestCase):
+    def test_clearance_and_child_row(self):
+        rows = []
+        for tick, z in ((4199, 23), (4200, 22), (4201, 23), (4620, 27)):
+            row = sample(tick, 0, {})
+            row[7] = struct.unpack('<I', struct.pack('<f', z*32.0))[0]
+            row[19] = 0xffffffff ^ (3 << 10 | 3 << 18)
+            row[20] = 0xffff
+            rows.append(row)
+        self.assertEqual(near_gaps(rows, 10, 18, 4620),
+                         {10: [4200, 4201, 4620], 11: [4201, 4620], 18: [4620], 19: [4620]})
+
     def test_changed_full_request(self):
         rows = [[0]*64 for _ in range(2525)]
         rows[2520][56] = 0xc02a0908

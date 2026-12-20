@@ -770,6 +770,25 @@ int main() {
                 row.pieces[0].z=row.pieces[1].z=13;
                 assert(south()==0);
             }
+            {
+                View approach{};
+                approach.update(41,17,41,17);
+                approach.update(41,18,41,18);
+                Stream blocked{};
+                assert(!blocked.eastByVisitor(line,approach));
+                blocked.nearby.set(0);
+                blocked.waitForVisitor(0,{1,39,21,1,1,0});
+                assert(blocked.eastByVisitor(line,approach));
+                line.pieces[0].z=22;
+                assert(!blocked.eastByVisitor(line,approach));
+                line.pieces[0].z=21;
+                approach.dz=-1;
+                assert(!blocked.eastByVisitor(line,approach));
+                approach.dz=1;
+                blocked.nearby.set(1);
+                blocked.waitForVisitor(1,{1,40,21,1,1,0});
+                assert(!blocked.eastByVisitor(line,approach));
+            }
             auto east=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::East); };
             assert(east()==2 && rows.tied==3);
             rows.view.update(41,26,41,26);

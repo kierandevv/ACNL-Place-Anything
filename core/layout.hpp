@@ -500,6 +500,15 @@ struct Stream {
     Edge visitors[4]{};
     uint8_t visitorCount=0, visitorIndex=0, visitorDelay=0;
 
+#ifdef OUTDOOR_SPARE_TRIAL
+    // Fill the eastern end of distant rows first while passing a
+    // single nearby obstruction. Nearby candidates keep their rank.
+    bool eastByVisitor(const Layout& layout,const View& current) const {
+        return visitorCount==1 && current.dz>0 &&
+               current.range(layout.pieces[visitors[0].record])<=3;
+    }
+#endif
+
     bool singleBlockedTile() const {
         return visitorCount==1 && visitors[0].width==1 && visitors[0].height==1;
     }

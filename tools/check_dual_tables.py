@@ -13,7 +13,7 @@ from check_obstacle_recovery import phase
 # stay separate from the comparison with just the two controlled visitors.
 SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
         (4522, 'V'): 18, (4570, 'V'): 15, (4940, 'B'): 18, (5002, 'Y'): 22,
-        (5012, 'B'): 42}
+        (5012, 'B'): 42, (5040, 'C'): 46}
 
 
 def tv_losses(rows):
@@ -121,10 +121,32 @@ def verify_openings(path, rows, expected):
 
 
 # Each trial uses four 208 KiB walks at its base and four 204 KiB walks at base+2.
-HEAP_TRACES = {4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972, 4976, 4984, 4988, 5000, 5004, 5012, 5016, 5032, 5036}
+HEAP_TRACES = {
+    4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972, 4976, 4984,
+    4988, 5000, 5004, 5012, 5016, 5032, 5036, 5040, 5048, 5064, 5080, 5084, 5096,
+}
 BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
 EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
 OVERFLOW = BANK_TRACES | {4504, 4520, 4536, 4552, 4744, 4792, 4808, 4812, 4816, 4820}
+
+
+def near_gaps(rows, outer, inner, inner_clear):
+    """Return missing matrix updates per record, ignoring obstructed table pairs."""
+    missing = {}
+    for row in rows:
+        tick = row[3]
+        z = int(point(row, 5)[2]//32)
+        drawn = mask(row, 19)
+        if tick < 4200:
+            drawn |= 3 << outer
+        if tick < inner_clear:
+            drawn |= 3 << inner
+        # Each row holds four records. Table lamps sit one tile farther south.
+        for k in range(48):
+            distance = abs(z - (21 + 2*(k//4) + (k % 8 == 3)))
+            if distance <= 3 and not drawn & (1 << k):
+                missing.setdefault(k, []).append(tick)
+    return missing
 
 
 def changed_requests(rows):
@@ -162,7 +184,7 @@ def measure(root, run, bits):
                        if abs(int(point(r, 5)[2]//32)-22) <= 3 and not mask(r, 19) & 8]
             if missing != list(range(6537, 6544)):
                 raise ValueError(f'R{run} {label} return tabletop timing changed')
-    if base in (4920, 4948, 5016):
+    if base in (4920, 4948, 5016, 5064, 5084, 5096):
         if rows[6690][12].bit_count() != 32:
             raise ValueError(f'R{run} {label} incomplete final stop')
         if base == 4948 and bits == 2:
@@ -233,13 +255,32 @@ def measure(root, run, bits):
     staggered = (run-4600) % 32 >= 16 if run >= 4600 else run in (
         4120, 4122, 4392, 4394, 4520, 4522, 4552, 4554)
     end = 4620 if staggered else 4200
+    if base in (5016, 5032, 5036, 5048, 5064, 5084, 5096):
+        expected = {}
+        if bits == 2:
+            expected[10] = [4200, 4201, 4202]
+            if base in (5064, 5096):
+                # Load the table and its lamp together in the secondary pool.
+                for tick, record in ((4310, 34), (4313, 35)):
+                    r = rows[tick]
+                    added = mask(r, 10) & ~mask(rows[tick-1], 10)
+                    if added != 1 << record or not r[49] or r[60] & 2:
+                        raise ValueError(f'R{run} {label} changed pair routing at {tick}')
+            elif staggered:
+                expected[39] = list(range(4399, 4412))
+            else:
+                expected[11] = list(range(4820, 4828 if label == 'C' else 4829))
+        if near_gaps(rows[2520:], outer, inner, end) != expected:
+            raise ValueError(f'R{run} {label} changed nearby gap timing')
     snow = SNOW.get((run, label))
     if snow is not None:
         first_live = next((r[3] for r in rows if mask(r, 10) & (1 << snow)), None)
-        restored = {(4522, 'V'): 2764, (4570, 'V'): 4519}.get((run, label))
+        restored = {(4522, 'V'): 2764, (4570, 'V'): 4519, (5040, 'C'): 242}.get((run, label))
         if first_live != restored or not any(r[61] == 257+snow for r in rows):
             raise ValueError(f'{label} additional snowball mismatch')
-    if not links or max(r[63] for r in rows) != 2 + (snow is not None):
+    # R5040 C cleared its snowball before both visitors were queued.
+    concurrent_snow = snow is not None and (run, label) != (5040, 'C')
+    if not links or max(r[63] for r in rows) != 2 + concurrent_snow:
         raise ValueError(f'{label} missing links or two concurrent deferrals')
     for record, slot, clear in ((outer, 57, 4200), (inner, 13, end)):
         centre = (1392, 32*(21+2*(record//4))+16)
@@ -294,7 +335,7 @@ def audit(root, first, expected=None):
             label = ('UVYZ' if run % 4 else 'ABCD')[bits]
             snow = SNOW.get((run, label))
             if snow is not None:
-                expected_seen = 48 if (run, label) in ((4522, 'V'), (4570, 'V')) else 47
+                expected_seen = 48 if (run, label) in ((4522, 'V'), (4570, 'V'), (5040, 'C')) else 47
                 if (run, label) in ((4940, 'B'), (5012, 'B')):
                     expected_seen = 46  # The table and its child stay absent.
                 if others != {257+snow} or seen != expected_seen or None in ready:
@@ -430,3 +471,10 @@ if __name__ == '__main__':
     audit(args.root, 5016, [(22, 0, 62, 0), (20, 23, 74, 0)])
     for first in (5032, 5036):
         audit(args.root, first, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 0, 24, 0)])
+    audit(args.root, 5040, [(18, 12, 148, 0), (26, 3, 24, 0), (13, 168, 161, 0)])
+    audit(args.root, 5040, [(18, 12, 148, 0), (26, 3, 24, 0), (13, 168, 161, 0)])
+    audit(args.root, 5048, [(22, 0, 62, 0), (20, 23, 74, 0)])
+    for first in (5064, 5096):
+        audit(args.root, first, [(22, 0, 64, 0), (24, 6, 35, 0), (21, 0, 25, 0)])
+    audit(args.root, 5080, [(22, 0, 62, 0), (19, 30, 87, 0)])
+    audit(args.root, 5084, [(22, 0, 64, 0), (20, 23, 74, 0)])
