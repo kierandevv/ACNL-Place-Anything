@@ -96,7 +96,8 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Check [in-game photographs with both player animation banks](engine.md#in-game-lr-photographs-and-player-animation-banks) and 32 occupied slots over 12 room returns on Azahar.
 - [ ] Check physical camera timing, stereoscopic captures and the photo booth.
 - [x] Compare [all 26 player sound types, 11 record loops, cake and fluorescent light cues](stereo-mix.md#model-specific-music-and-record-noise). Verify sample dependencies, stage disposal and 32 ready actors over six returns on each profile.
-- [ ] Compare music note particles and short effect levels. Check the additional CPU buffer on hardware.
+- [x] Verify [short effect levels](stereo-mix.md#short-switch-levels-after-idle) on two lights and two cakes, including all four large cake off variants.
+- [ ] Compare music note particles. Check the additional CPU buffer and switch playback on hardware.
 
 ## Capacity and performance
 

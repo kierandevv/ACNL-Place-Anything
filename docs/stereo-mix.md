@@ -126,6 +126,33 @@ R584 used two indoor and two outdoor copies. Follow the 800-update switch protoc
 
 Run `python tools/compare_player_effects.py effects A584.bin B584.bin C584.bin D584.bin`. The existing sound data covered all four items. This checks native voices and duration. A mixed recording cannot by itself establish exact short-cue loudness.
 
+## Short switch levels after idle
+
+R5631–32 used isolated European Welcome amiibo 1.5 profiles on Azahar. Each profile loaded one powered item, stood facing it and tapped A at play update 400 and every 300 updates through 4300. That gives seven off/on pairs per profile. Compare house A/B/C/D to town U/V/Y/Z. R5631 uses the normal mix. R5632 passes only the six target cues through the private recording filter. The filter and diagnostic inputs are absent from the playable plugin.
+
+Use the paired light fixture with power bit 1 and just the test item. The actor origin is (272,0,304) in the house and (1360,112,912) in town. Stand 31 units south of the origin for the one-tile items and 63 for the 3×3 cake. Discard R5630 for comparison because the 31-unit test position was inside the large cake's footprint. In town the blocked cake did not restore. In the house the resident moved to the edge.
+
+| Item | Off / on cue | Initial volume off / on | Applied distance gain | Surround pan |
+|---|---|---|---:|---:|
+| Desk light 2C7E | 95F / 879 | 64/127 / 64/127 | 1 | 0.93493 |
+| Outdoor sign 2FAA | 95F / 879 | 64/127 / 64/127 | 1 | 0.93493 |
+| Birthday cake 2E61 | 874 / 873 | 34/127 / 64/127 | 1 | 0.93493 |
+| Large cake 302E | 9D5 / 9D4 | 34/127 / 74/127 | 0.97651 | 0.79376 |
+
+Read the actor's sound wrapper at +300 and the furniture object at wrapper +8. For every live update verify the first handle's actual ID, initial volume, immediate external target, pan, pitch and surround pan. Compare the target with the final object volume after attenuation. This catches a wrong live voice even if the cached cue matches. These objects use the actor's true world elevation. The TV-specific zero origin correction does not apply.
+
+Run `python tools/check_switch_levels.py local --ffmpeg PATH_TO_FFMPEG` with the private profiles and captures. Without FFmpeg the tool checks the trace, source and live sound levels, power and save recovery. In both runs the 112 sound starts occurred three updates after the corresponding taps. Across all 16 profiles, the item state changed on the sound start and returned to its original setting after the last tap.
+
+The outdoor handles sometimes remained live longer. For example, birthday cake playback on the sixth power-on lasted 25 updates in C and 28 in Y in R5632. Compare the actual recorded samples before changing the sound lifetime. Extract 32,728 Hz stereo signed 16-bit PCM. Allow 0.8 seconds of silence within a burst, require 14 bursts with approximately ten seconds between starts and require at least a second of recording after the last. FFmpeg warns about the unfinished container tails on shutdown. All eight filtered recordings had the required audio.
+
+| Item | Off frames | On frames | Off peak | On peak |
+|---|---:|---:|---:|---:|
+| 2C7E and 2FAA | 6,836 | 37,747 | 7,374 | 7,374 |
+| 2E61 | 6,077 | 27,762 | 6,156 | 9,676 |
+| 302E | 6,615 / 6,935 / 7,255 / 7,575 | 27,733 | 6,014 / 4,551 / 4,683 / 5,797 | 12,827 |
+
+The large cake off cue uses a randomized wait between notes in sequence file 629 at command offset 0xE12. Comparing by tap number alone can therefore report a false difference. Require all four lengths on both sides and compare every repeat within each variant. Each isolated waveform matched exactly in both channels from first to last nonzero sample. Keep the native timing. These results cover the four items at the tested level positions. They do not establish equal perceived loudness over town ambience or on physical speakers.
+
 ## Selector timing and stopping a song
 
 R579 stalled on the indoor music tutorial. R580 and R581 confirmed that the first visit requires two touch confirmations. R586 tested repeated song rows, changing songs while playing, Play after Stop and closing via B. The outdoor panel now stays open through selection and Stop, highlights pending touches, retains the cursor and allows Play to restart that row. A close during the wait cancels the pending selection. Outdoor controls retain the D-pad, A, R, X and Y shortcuts. Later comparisons cover [registration and the first-use guide](selector.md). The panel still uses its own layout.
