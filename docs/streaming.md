@@ -888,6 +888,25 @@ Check `python tools/check_lamp_switch.py local --run 2792` and `--run 2793 --ffm
 
 R2793 Z used a simple panel with a saved round sign facing west. Two cycles at 230/350 and 470/590 matched the floor sign's material sequence relative to contact. R2792 Z lacked the panel and is excluded. In the night recordings the indoor and outdoor floor sign and mounted sign patches first brightened at +15, dipped after +17 and +22, and darkened again after switch-off. This verifies a shared sequence. The [direct wall comparison](wall.md#round-electric-sign-on-all-four-walls) followed in R2794–96. Physical hardware checks remain open. Morning glass saturation is a separate issue.
 
+### Point light height and range
+
+R2813 kept the player at (1328,112,944) on a snowy night with the same four saved lamp and sign combinations as R2768. In private diagnostics only, vary point height above the floor and attenuation end distance. Leave the materials switched on and zero the point's diffuse and highlight contributions for the final reference interval. U has both switches off throughout. Run `python tools/check_light_spill.py local --ffmpeg PATH`. Check pose, actor states, source location, colour, actual end distance, inventory and recovery. Exclude the opening camera movement. Sample six marked frames per 80-update interval.
+
+Mean changes in red from the final reference with both models powered are below. The nearest source was the sign. The adjacent lamp remained on.
+
+| Height | End distance | Face | Lamp shade | Ground in front | Ground to side |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 100 | 8.60 | 13.57 | 0.33 | 0.19 |
+| 24 | 100 | 9.01 | 24.02 | 0.29 | 0.10 |
+| 32 | 100 | 13.55 | 38.33 | 0.37 | 0.18 |
+| 48 | 100 | 10.54 | 53.66 | 0.39 | 0.11 |
+| 64 | 100 | 12.07 | 56.73 | 0.33 | 0.04 |
+| 24 | 150 | 9.19 | 28.29 | 0.47 | 0.07 |
+| 24 | 200 | 12.67 | 30.07 | 0.55 | 0.33 |
+| 24 | 100 repeat | 9.02 | 24.09 | 0.55 | 0.08 |
+
+Ground changes stayed below one channel value. The unlit control also drifted by up to 0.60 on the ground. Increasing the end distance or raising the source brightened parts of the player and furniture without establishing useful ground spill. Keep the existing height and range. Inspect how terrain receives lighting separately. These patches do not establish behavior on other ground materials or in other weather.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.
