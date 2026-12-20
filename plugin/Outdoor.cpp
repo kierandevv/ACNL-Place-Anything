@@ -4146,10 +4146,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.extra=next;
         routing.bytes=bytes;
         routing.lateTV=lateTV;
-        // At 240 KiB keep the primary eligible longer during mixed-model
-        // replacements. This changes bank choice only after pool creation.
-        routing.switchAt128=bytes==smallFallbackBytes || carriedTV ||
-                            (lateTV && earlySwitch(occupied,models));
+        routing.switchAt128=carriedTV || (lateTV && earlySwitch(occupied,models));
         modelPoolBytes+=bytes;
     }
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||

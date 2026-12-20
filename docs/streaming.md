@@ -455,7 +455,7 @@ Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-mo
 | 512 to under 552 KiB | 376 KiB |
 | At least 552 KiB | 396 KiB |
 
-For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the [128 KiB switching threshold for 240 KiB pools](#mixed-furniture-under-stage-pressure) and the existing full-pool routing policy for other free banks except during [216 KiB recovery](#reuse-during-recovery). Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
+For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the [124,672-byte switching threshold for 240 KiB pools](#streaming-after-a-tv-programme-change) and the existing full-pool routing policy for other free banks except during [216 KiB recovery](#reuse-during-recovery). Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
 
 ### Tight stage at 32 active pieces
 
@@ -990,7 +990,7 @@ Run `python tools/check_mixed_registry.py local` on the private EUR WA Azahar re
 
 **Lighting.** A distant lamp entering or leaving the active set could cancel interpolation between nearby emitters. Keep the original slot bit during a transition and require both endpoints to remain available. The normal and pressure controls each had 98 point movements over eight units on the fully powered route. R2893 and R2894 had zero, with a maximum of 7.543 units. The paired input paths, actors, power, shade, light colour, range and sampled free blocks matched. Gaps over 96 units still snap intentionally. The alternating routes had peak jumps of 115.378 and 128 units and need separate visual checks.
 
-**Memory.** Use R2896. After creating a 240 KiB pool, the primary remains eligible down to 128 KiB instead of switching at 144 KiB. This preserves the allocation size, free-bank validation and admission margins. The minimum sampled stage opening was 150,688 bytes compared with 142,496 for R2895. R2896 recovered all 32 at every stop but still reached 21 live actors in motion. No eligible record within three rows lacked a matrix during the checked windows. The probes do not prove continuous visibility. See the [TV save tests](#mixed-tv-save-under-pressure) for the same pool during playback.
+**Memory.** R2896 kept the primary eligible down to 128 KiB instead of switching at 144 KiB. [R2910](#streaming-after-a-tv-programme-change) supersedes this threshold. This preserves the allocation size, free-bank validation and admission margins. The minimum sampled stage opening was 150,688 bytes compared with 142,496 for R2895. R2896 recovered all 32 at every stop but still reached 21 live actors in motion. No eligible record within three rows lacked a matrix during the checked windows. The probes do not prove continuous visibility. See the [TV save tests](#mixed-tv-save-under-pressure) for the same pool during playback.
 
 Across 280 crossings all 48 records appeared on every route. The reference search agreed on 2,288,380 lookups through 4,628 removals. Recovery checks covered all 28 copies. R2895 and R2897 are diagnostic alternatives only.
 
@@ -1007,6 +1007,23 @@ R2900 repeated the switch on fresh copies, moved the player aside at update 670,
 R2901 cold-booted those four saves. The nature sequence continued across 09:00 with no cut on the minute. It advanced in every recording. Both runs held 32 active actors from 60 updates before the clock boundary through 350 afterwards. B and D rose from 30 to 32 after stepping aside. All four title returns and cold boots passed the same generation, layout, inventory and journal checks as R2898.
 
 For video verification pass the FFmpeg executable as a second argument to `check_mixed_tv_save.py` with NumPy installed. The checker reads the lower-screen markers and compares the same 39 × 23 screen interior at offsets −60, −5, +5, +60 and +350. Across −5 to +5 the mean absolute channel difference was 71.35–88.23 at 08:30 and 0.13–0.22 at 09:00. These measurements confirm visible playback in the private Azahar runs. Audio, physical console headroom and additional allocations during the reduced opening need separate checks.
+
+### Streaming after a TV programme change
+
+Use `python tools/check_tv_crossings.py local --ffmpeg PATH` with NumPy and the private EUR WA captures. Start with the four 48-piece layouts above. After the first walk, reposition for the TV at update 420, switch at 560 and step aside at 670. Wait through 08:30. From 2520, walk ten alternating lengths down column 41. The comparison covers those 4,200 updates per copy. Count every active model request that encountered ModelFull, including retries. A gap is one record within three rows lacking a matrix in its current lifetime for one update.
+
+| Run | Secondary pool | Switching threshold in bytes | Minimum live | Stops at 32 | ModelFull | Gaps |
+|---|---|---|---|---|---|---|
+| 2902 | 240 KiB | 131,072 | 25 | 40/40 | 16 | 0 |
+| 2904 | 236 KiB | 131,072 | 16 | 38/40 | 48 | 86 |
+| 2908 | 236 KiB | 124,672 | 31 | 40/40 | 0 | 0 |
+| 2910 | 240 KiB | 124,672 | 31 | 40/40 | 0 | 0 |
+
+**Keep R2910.** The earlier choice could route a load to a primary opening of 121,544 bytes while the secondary held 130,224. A 28 KiB allocation then left 92,872 bytes in the primary, below the 96,000-byte admission requirement. For a 240 KiB pool use the existing replacement allowance of 96,000 + 28,672 bytes as the switching threshold. Leave the initial pool creation rule, bitmap validation, pending loads, graphics checks, model quality and other sizes unchanged. This adds no per-frame scan.
+
+R2910 recorded 152 successful admission checks per copy and 152 single-update vacancies. The powered TV stayed ready. All 48 pieces appeared and no stage refusal occurred even at a 130,208-byte opening. R2904 recovered 4 KiB of stage space but lost visible furniture in A and C. At 3988 the dark screen near the top was absent and by 3995 it was back. The optional FFmpeg check counts dark pixels in the same 20 × 14 crop at both updates. R2908 corrected that gap, but on the diagnostic jump to the TV B and D still dipped to 23 versus 24 with 240 KiB. Both 236 KiB variants stay experimental.
+
+R2912 repeats the R2896 continuous route in daylight with the new threshold. Run `python tools/check_mixed_registry.py local`. After startup, updates 100–4199 held 31–32 actors in all four copies, up from 21–32. The longest run below 32 fell from 31 updates to two. All 40 stops filled. The fully powered route kept its 7.543-unit maximum light movement. This comparison checks the daylight ceiling at 08:00–08:59 separately from the earlier night runs. The diagnostic jumps, different layouts, physical performance and save paths on the revised build need separate checks.
 
 ### Turning between lantern rows
 

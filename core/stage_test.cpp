@@ -127,8 +127,14 @@ int main() {
         route.bytes=fallbackBytes;
         assert(route.choose(31,0,modelBytes-1,fallbackBytes,false));
         assert(!route.choose(31,0,modelBytes,modelBytes-1,true));
+        route.bytes=smallFallbackBytes;
+        assert(route.choose(31,0,121544,130224,false));
+        assert(route.choose(31,0,replacementRoom-1,replacementRoom,false));
+        assert(!route.choose(31,0,replacementRoom,replacementRoom,false));
+        assert(!route.choose(31,0,replacementRoom-1,replacementRoom-1,false));
+        assert(!route.choose(31,1,121544,130224,false));
         route.switchAt128=true;
-        for (auto bytes : {smallFallbackBytes,tvFallbackBytes,tvRoomyBytes}) {
+        for (auto bytes : {tvFallbackBytes,tvRoomyBytes}) {
             route.bytes=bytes;
             assert(route.choose(31,0,128*1024-1,128*1024,false));
             assert(!route.choose(31,0,128*1024,bytes,false));

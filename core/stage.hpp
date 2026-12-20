@@ -120,7 +120,10 @@ inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,HasTV hasTV) {
     return stage>=tvRoomyBytes+target+32 ? tvRoomyBytes : tvFallbackBytes;
 }
 constexpr uint32_t switchThreshold(uint32_t bytes) {
-    return bytes==compactBytes || bytes==tvFallbackBytes ? compactSwitch : switchAt;
+    // With the 240 KiB pool a secondary gap can fit a replacement
+    // plus the next admission even when it falls just below 128 KiB.
+    return bytes==smallFallbackBytes ? replacementRoom :
+           (bytes==compactBytes || bytes==tvFallbackBytes ? compactSwitch : switchAt);
 }
 // In a crowded view, switching before the next replacement can keep
 // both heaps above the admission minimum. Check density only in that band.

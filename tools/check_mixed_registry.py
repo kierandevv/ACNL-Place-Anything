@@ -28,7 +28,7 @@ def mixed(root, bits):
 
 
 def check(root, run, bits):
-    lab = ('UVYZ' if run in (2895, 2897) else 'ABCD')[bits]
+    lab = ('UVYZ' if run in (2895, 2897, 2912) else 'ABCD')[bits]
     seed = root/('mix2891'+'UVYZ'[bits])
     verify_recovery(root, run, lab, seed, *mixed(root, bits), count=48)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
@@ -71,12 +71,17 @@ def check(root, run, bits):
                 raise ValueError(f'{path} missing nearby piece {k} at {t}')
         if bits:
             rgb = point(r, 38)
-            if abs(max(rgb)-.8) > 1e-5 or min(rgb) < 0 or point(r, 33)[1] != 136:
+            # R2912 repeated the night route in daylight.
+            hour = struct.pack('<3I', *r[45:48])[7]
+            if run == 2912 and hour != 8:
+                raise ValueError(f'{path} unexpected daylight clock at {t}')
+            ceiling = .4 if run == 2912 else .8
+            if abs(max(rgb)-ceiling) > 1e-5 or min(rgb) < 0 or point(r, 33)[1] != 136:
                 raise ValueError(f'{path} invalid light at {t}')
         if r[27] != (0 if run in (2891, 2893) else 148*1024):
             raise ValueError(f'{path} stage control at {t}')
         route.append((r[5:13], r[17:27], r[30:33], r[36:45], r[58:61]))
-    budget = {2891: 376, 2892: 240, 2893: 376, 2894: 240, 2895: 248, 2896: 240, 2897: 240}[run]
+    budget = {2891: 376, 2892: 240, 2893: 376, 2894: 240, 2895: 248, 2896: 240, 2897: 240, 2912: 240}[run]
     if (seen.bit_count() != 48 or max(counts) != 32 or removed < 100
             or min(b[0] for b in openings) < 128*1024 or not all(map(all, openings))
             or any(r[28] != budget*1024 for r in rows[120:])):
@@ -90,8 +95,10 @@ def check(root, run, bits):
           linear, round(max(steps), 3), sum(v > 8 for v in steps), tuple(map(min, zip(*openings))))
     if run in (2891, 2892) and bits == 3 and sum(v > 8 for v in steps) != 98:
         raise ValueError(f'{path} unexpected original transition count')
-    if run in (2893, 2895, 2896) and stops != [32]*10:
+    if run in (2893, 2895, 2896, 2912) and stops != [32]*10:
         raise ValueError(f'{path} failed to refill at an endpoint')
+    if run == 2912 and min(counts[30:]) < 31:
+        raise ValueError(f'{path} lost multiple active pieces after startup')
     if bits == 3 and run >= 2893 and max(steps) > 8:
         raise ValueError(f'{path} interrupted local handoff')
     return route, visits, probes, linear, removed
@@ -104,7 +111,7 @@ def main():
     print('run profile minimum min-stop full-stops removals new-slots visits probes linear peak-step over-eight free-blocks')
     for bits in range(4):
         captures = {}
-        for run in range(2891, 2898):
+        for run in (*range(2891, 2898), 2912):
             captures[run] = check(args.root, run, bits)
         for old in (2891, 2892):
             if captures[old] != captures[old+2]:
