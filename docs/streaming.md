@@ -1131,7 +1131,25 @@ R2878 matched indoor power, clip and return to standing for all 320 taps. Clip 1
 
 R2879 indoors and R2880 outdoors held A for 1–18 updates, first on the desk light and then on the lantern. R2880 A began in dialogue action 15. Use the complete R2881 A repeat. Across 144 pairs, player clips, standing timing, switch and shade states matched. The first two lengths switched on update three. Lengths 3–17 switched one update after release began in the input trace. Length 18 did not toggle either item.
 
-For updates 410–509 of R2877 and R2878, sample the lantern glass in columns 137–145 and rows 106–111 indoors and columns 127–134 and rows 60–64 outside. Mean RGB levels were 248–249 indoors and 252–253 outdoors when on. When off they were 225–247 indoors and 140–146 outdoors. The indoor camera, room illumination, nearby lamps and floor differ from the village. Isolate their contributions before changing the model. This confirms switch contrast in both scenes and leaves brightness parity open.
+For updates 410–509 of R2877 and R2878, sample the lantern glass in columns 137–145 and rows 106–111 indoors and columns 127–134 and rows 60–64 outside. Mean RGB levels were 248–249 indoors and 252–253 outdoors when on. When off they were 225–247 indoors and 140–146 outdoors. The indoor camera, room illumination, nearby lamps and floor differ from the village. See the [neighbour lighting controls](#unlit-lantern-glass) before changing the model. This confirms switch contrast in both scenes and leaves brightness parity open.
+
+### Unlit lantern glass
+
+Run `python tools/check_lantern_glass.py local --ffmpeg PATH` on the 24 private EUR WA Azahar recordings. Use the same table as the reach test, start with the lantern off and vary the exotic lamp behind it and the desk light to its right. A–D are in the main room with the ceiling off. U, V, Y and Z use the outdoor two-point trial. R2882 kept the low outdoor camera. R2883 and R2884 pressed A twice on the desk light to reset the camera and restore its initial power before measurement.
+
+Mean of all three channels on a 0–255 scale, first marked frame per update from 410 through 509. Each crop is 9 by 6 pixels. The top left is (137,106) indoors, (134,128) outdoors in R2882 and (129,37) outdoors in R2883–84. Compare changes within a row. The scenes have different light sources, materials and camera angles.
+
+| Scene | Both off | Exotic only | Desk only | Both on |
+|---|---:|---:|---:|---:|
+| R2882–83 house at night | 151.11 | 224.51 | 235.82 | 247.32 |
+| R2882 town at night, low camera | 136.06 | 136.19 | 145.90 | 145.66 |
+| R2883 town at night, play camera | 143.28 | 142.73 | 152.85 | 152.84 |
+| R2884 house in the morning | 218.22 | 240.19 | 243.80 | 244.48 |
+| R2884 town in the morning | 252.29 | 251.99 | 252.31 | 252.36 |
+
+With both neighbours off at night, the play camera and house differed by 7.83 levels. With both on they differed by 94.48. The rear lamp alone raised the indoor reading by 73.40 and changed the outdoor reading by less than one level in either camera. The house mixes illumination across the room. A local outdoor point produces a different response on this surface. The experiment does not separate surface orientation, shadow, weather and ambient colour.
+
+In all 12 pairs the lantern's target, current and submitted material values were zero in the measurement window. Switch it on at 653 and off at 853. Each five-update fade, the material counters and the player clip matched between scenes over 590 updates per pair. All 24 recovery checks passed. The morning town reading is already near saturation with no powered furniture. A fixed brightness increase would leave no useful daylight headroom. Test the same glass in shade and reverse the position of the rear lamp before adjusting the lighting model.
 
 ## Independent lamp and sign states
 
