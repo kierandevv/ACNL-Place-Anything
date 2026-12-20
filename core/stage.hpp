@@ -238,6 +238,14 @@ struct ModelRouting {
     bool balanceLast=false;
     bool tableRecovery=false;
 
+    // Capture the initial free block before any replacement. A queued
+    // obstacle changes the packing of the 208 KiB TV pool for its lifetime.
+    void configureRecovery(uint32_t primary,uint32_t opening,bool waiting) {
+        tableRecovery=primary==middleTables &&
+            (bytes==smallFallbackBytes || bytes==tvFallbackBytes ||
+             (bytes==tvRoomyBytes && waiting && opening>=replacementRoom));
+    }
+
     // Compare the last admission snapshot with the current bitmap.
     // A freed bank still has its old heap pointer until route() runs.
     template<class HeapAt>
@@ -276,7 +284,7 @@ struct ModelRouting {
             const bool mainTight=mainBytes<replacementRoom;
             const bool extraTight=extraBytes<replacementRoom;
             if ((balanceLast && mainTight && extraTight) ||
-                (tableRecovery && waiting && (mainTight || extraTight)))
+                (tableRecovery && (waiting || bytes==tvRoomyBytes) && (mainTight || extraTight)))
                 return extraBytes>mainBytes;
         }
         if (differentItem && lateTV && !recovering && occupied==31 &&

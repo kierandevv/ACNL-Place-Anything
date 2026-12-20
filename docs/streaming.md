@@ -1213,7 +1213,29 @@ This improves recovery but leaves two issues. The blocked walks had nine short m
 
 **Adjacent budgets and clear controls.** With both balls out of the lane, R3188 and R3190 reached 32 actors at all 80 stops. They held 31–32 on the walks with no refusals, nearby gaps or TV misses. The orange support and dark lamp passed the two sampled frame checks on each southbound profile. With no artificial stage pressure, R3192 used 376 KiB. The blocked table walks held at least 30. On release C temporarily dropped to 26 and had six nearby gaps. Neither phase saw a model refusal.
 
-For a 208 KiB secondary the early opening rule alone increased post-clearance gaps from 60 in R3198 to 132 in R3194. Applying both early opening and the new replacement rule in R3200 produced 172. Keep the original choice of heap for 208 KiB and limit early opening to stage space below 364,576 bytes. This is the existing cutoff for 208 KiB plus 128 KiB reserve, 20 KiB for the programme and two block headers. The queue change still applies. The 208 KiB control dipped to 17 after release and remains open. In the final repeat, R3206 matched the R3198 phases at 208 KiB and R3210 matched R3186 at 204 KiB. All 88 captures passed the recorded expectations, including the known failures.
+For a 208 KiB secondary the early opening rule alone increased post-clearance gaps from 60 in R3198 to 132 in R3194. Applying both early opening and the new replacement rule in R3200 produced 172. Keep the original choice of heap for 208 KiB and limit early opening to stage space below 364,576 bytes. This is the existing cutoff for 208 KiB plus 128 KiB reserve, 20 KiB for the programme and two block headers. The queue change still applies. The 208 KiB control dipped to 17 after release. See the [return walk fix](#desk-lamp-on-the-return-walk). In the final repeat, R3206 matched the R3198 phases at 208 KiB and R3210 matched R3186 at 204 KiB. All 88 captures passed the recorded expectations, including the known failures.
+
+### Desk lamp on the return walk
+
+**Visible failure on EUR Welcome amiibo.** R3206 U used the 784 / 208 KiB pair with a temporary snowball beside the TV. At update 5679 the largest openings were 94,744 and 93,360 bytes. Both fell short of 96,000 bytes. Occupancy dropped from 32 to 20 as the game tried to admit the next row. The distant table and lamp were missing from the upper right at 5696. The support had appeared by 5705 but the lamp was still missing. The first lamp matrix arrived at 5706. The clear route showed both at the earlier updates.
+
+**Change.** At the creation of the 208 KiB secondary, check for a 784 KiB primary, a queued obstacle and enough space in the primary for a model admission plus a 28 KiB replacement. If all three hold, preserve the larger-opening preference for the lifetime of this bank pair. The packing of the heaps outlasts the obstacle. The decision uses an existing flag and existing free space measurements. It resets when the arena is finalized. Keep the pending request lock, original allocation thresholds and existing rules for all other pool sizes.
+
+At update 96 the first opening was 133,848 bytes on U and Y, compared with 109,272 on V and Z. The change applies only to the first pair. Compare all four copies after the ball moves at update 4200. A gap is one missing nearby matrix per record per update. A TV miss counts a sample without a ready matrix for powered record 21.
+
+| Run | Change | Minimum active | Gaps | Model refusals | TV misses |
+|---|---|---:|---:|---:|---:|
+| 3206 | Previous behavior | 17 | 60 | 114 | 0 |
+| 3222 | Keep preference after any obstruction | 18 | 24 | 110 | 86 |
+| 3226 | Apply preference only outside the blocked view after an obstruction | 14 | 112 | 94 | 544 |
+| 3230 | Require replacement room at allocation | 31 | 0 | 0 | 0 |
+| 3238 | Integrated allocation rule | 31 | 0 | 0 | 0 |
+
+Run `python tools/check_lamp_return.py local --ffmpeg PATH` on the private captures. The checker compares the dark lamp silhouette in the top 29 rows at X 266–293 on U and Y. It requires the failure on both sampled R3206 frames and the lamp on both R3230 and R3238 frames. The recorded player path and pre-clearance measurements match the control in R3238. The checks also cover both heap sizes, TV power, support links, obstruction clearance and save snapshots.
+
+With both balls moved away before the first request, R3240 and R3242 held 31–32 actors during the walks, filled all 80 stops and passed the two sampled visibility checks per southbound copy. The 36-capture audit includes those eight clear controls.
+
+Do not apply this choice to the 204 KiB secondary. R3228 B and D dropped to ten pieces after clearance when trying a different opening rule and the same replacement preference. The unchanged 204 KiB behavior in R3236 matched R3210. There are still nine nearby gaps each on B and D during the obstruction. The 208 KiB walks still dip to 20 with the ball present, including four TV readiness misses each in V and Z. These remain separate from the fixed return walk.
 
 ### Turning between lantern rows
 

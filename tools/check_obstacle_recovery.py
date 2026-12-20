@@ -20,7 +20,7 @@ def phase(rows, excluded=0):
 
 
 def check(root, run, bits, ffmpeg):
-    table = run % 4 == 0 and run != 3200
+    table = run % 4 == 0 and run < 3200
     lab = ('ABCD' if run % 4 == 0 or run == 3210 else 'UVYZ')[bits]
     target = (34 if bits < 2 else 10) if table else 20
     excluded = (3 if table else 1) << target
@@ -29,7 +29,7 @@ def check(root, run, bits, ffmpeg):
     secondary, pressure = (240, 148) if table else (204, 180)
     if run == 3192:
         secondary, pressure = 376, 0
-    elif run in (3194, 3198, 3200, 3206):
+    elif run in (3194, 3198, 3200, 3206, 3222, 3226, 3230, 3238, 3242):
         secondary, pressure = 208, 176
     rows, links, walk, seen = read_tables(root, run, bits, lab, 784, secondary, pressure,
                                           secondary_at=activation)
@@ -44,7 +44,7 @@ def check(root, run, bits, ffmpeg):
             return r[3], r[5:8], r[10:13], r[17:21], r[25:27], r[51:53], r[56]
         if list(map(signature, before)) != list(map(signature, rows[:4200])):
             raise ValueError(f'R{run} {lab} does not reproduce R{previous}')
-    if run in (3188, 3190):
+    if run in (3188, 3190, 3240, 3242):
         if (walk != (31, 10, 0, 0, 0) or seen != 48 or not links
                 or any(point(r, 57)[:2] != (1808, 1040) or r[61] or r[62] for r in rows)):
             raise ValueError(f'R{run} {lab} clear route changed')

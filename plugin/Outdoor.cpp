@@ -4160,8 +4160,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.bytes=bytes;
         routing.lateTV=lateTV;
         routing.balanceLast=balanceLast;
-        routing.tableRecovery=primary==middleTables &&
-            (bytes==smallFallbackBytes || bytes==tvFallbackBytes);
+        routing.configureRecovery(primary,models,stream.visitorCount!=0);
         if (tableRouting(primary,bytes)) routing.switchKiB=tableSwitch/1024;
         else if (carriedTV || (lateTV && earlySwitch(occupied,models))) routing.switchKiB=128;
         modelPoolBytes+=bytes;
