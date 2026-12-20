@@ -81,8 +81,9 @@ def check(root, run, n, lab, directional=False, *, routing_trial=False):
         pressure = 176 if run == 2605 else 180
         if len(back) < 1260:
             raise ValueError('Missing Continue crossing')
-    # R2616 used word 14 for the new pool opening once allocated.
-    if run == 2616:
+    expanded_trial = 2692 <= run <= 2698 or run in (2702, 2703, 2704, 2705, 2711)
+    # Some private builds sample an aligned opening in word 14 after allocation.
+    if run == 2616 or expanded_trial:
         if any(r[14] != pressure*1024 for r in first[3:1260] if not r[15]):
             raise ValueError('Wrong initial allocation')
     elif any(r[14] != pressure*1024 for r in first[70:1260]):
@@ -105,7 +106,8 @@ def check(root, run, n, lab, directional=False, *, routing_trial=False):
                 raise ValueError('Late allocation or retirement mismatch')
         metrics = measure(play, n, records, directional, window)
         if routing_trial:
-            if (metrics[:2] != [3, 216] or play[3][14] != 180*1024
+            pool_kib = 204 if run == 2691 or expanded_trial else 216
+            if (metrics[:2] != [3, pool_kib] or play[3][14] != 180*1024
                     or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower()):
                 raise ValueError(f'Invalid routing trial {run} {lab}')
         elif window:

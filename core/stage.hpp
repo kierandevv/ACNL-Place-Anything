@@ -85,7 +85,8 @@ constexpr uint32_t recoveryOpening=112*1024;
 inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
     if (limit<=24 || limit>32) return 0;
     constexpr auto keep=secondaryReserve+poolAllowance;
-    if (primary==maxModels && stage<secondaryBytes+keep+(secondaryBytes-compactBytes)) {
+    if ((primary==maxModels || (limit==32 && primary==singlePoolLimit)) &&
+        stage<secondaryBytes+keep+(secondaryBytes-compactBytes)) {
         if (stage>=compactBytes+keep) return compactBytes;
         // Only use the smaller fallback on the tested 32-slot configuration.
         if (limit==32) {
@@ -96,6 +97,16 @@ inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
         return 0;
     }
     return stage>=secondaryBytes+keep ? secondaryBytes : 0;
+}
+// A TV can arrive after both heaps are live. Reserve its programme
+// space when the primary has the extra page and the stage is tight.
+constexpr bool lateTVBudget(uint32_t primary,uint32_t bytes,uint32_t stage) {
+    return primary==singlePoolLimit && bytes==tightFallbackBytes &&
+           stage<bytes+secondaryReserve+poolAllowance+nextTVBytes;
+}
+constexpr uint32_t replacementRoom=modelBytes+28*1024;
+constexpr bool earlySwitch(unsigned occupied,uint32_t models) {
+    return models<128*1024 && (occupied==31 || models<replacementRoom);
 }
 // NextTV can move into the largest opening on a programme change.
 // A saved or carried TV can be switched on later. Check only at pool creation.
@@ -114,10 +125,11 @@ constexpr uint32_t switchThreshold(uint32_t bytes) {
 // In a crowded view, switching before the next replacement can keep
 // both heaps above the admission minimum. Check density only in that band.
 template<class Crowded>
-inline bool needsExtra(uint32_t bytes,uint32_t models,Crowded crowded) {
+inline bool needsExtra(uint32_t bytes,uint32_t models,Crowded crowded,bool lastPage=false) {
     if (bytes!=fallbackBytes && bytes!=smallFallbackBytes && bytes!=tightFallbackBytes)
         return models<switchThreshold(bytes);
-    return models<modelBytes || (models<128*1024 && crowded());
+    const auto trigger=lastPage ? 132u*1024 : 128u*1024;
+    return models<modelBytes || (models<trigger && crowded());
 }
 
 // BankTable<FtrModelBank,50>::IsAllocated reads the bitmap at +0x3f4.
@@ -145,8 +157,8 @@ struct ModelRouting {
     uint32_t extra=0;
     bool secondary=false;
     bool recovering=false;
-    // A carried TV can be displayed and returned while these banks stay live.
-    bool carriedTV=false;
+    bool switchAt128=false;
+    bool lateTV=false;
     // Retain the original size after allocation reduces the stage opening.
     uint32_t bytes=secondaryBytes;
     uint8_t previous[(nativeSlots+7)/8]{};
@@ -171,7 +183,7 @@ struct ModelRouting {
         if (!occupied && mainBytes>=modelBytes) return false;
         if (mainBytes<modelBytes && extraBytes>=modelBytes) return true;
         if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
-        const auto threshold=carriedTV ? 128u*1024 : switchThreshold(bytes);
+        const auto threshold=switchAt128 ? 128u*1024 : switchThreshold(bytes);
         return preferExtra || (mainBytes<threshold && extraBytes>=threshold);
     }
 
@@ -182,6 +194,10 @@ struct ModelRouting {
     bool select(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,
                 const uint8_t* bits,HeapAt heapAt) const {
         if (pending) return secondary;
+        // Leave room for a 28 KiB model on the final replacement after
+        // a stage shortage. Do not bypass the native admission check.
+        if (recovering && lateTV && occupied==31 && mainBytes>=modelBytes &&
+            mainBytes<recoveryOpening && extraBytes>=replacementRoom) return true;
         if (recovering && (bytes==tightFallbackBytes || bytes==tvFallbackBytes || bytes==tvRoomyBytes) &&
             occupied==31 &&
             mainBytes>=recoveryOpening && extraBytes>=switchAt && mainBytes<switchAt)

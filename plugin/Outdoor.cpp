@@ -4005,6 +4005,14 @@ void finishPickup() {
 }
 
 #ifdef OUTDOOR_HARDWARE32
+bool savedTV() {
+    for (const auto& piece : layout.pieces) {
+        if (!piece.item) continue;
+        const auto param=parameters(&piece.item);
+        if (param && param[17]==41) return true;
+    }
+    return false;
+}
 // Wait for the first offline town admission. The building resource
 // managers have finished their initial reservations by this point.
 void expandModelPool(u32 mgr) {
@@ -4023,7 +4031,10 @@ void expandModelPool(u32 mgr) {
         !matches(parent+36,arena.parent)) return;
     const bool fullCluster=!poolMethod && actorLimit==32 && stream.lastTop<layoutSlots &&
         !stream.rebuild && layout.singleGroupWithTops();
-    const u32 expandedModels=expandedModelBytes(actorLimit,largestBlock(parent),!poolMethod,fullCluster);
+    const auto space=largestBlock(parent);
+    const bool sparePage=poolMethod && actorLimit==32 &&
+        space>=singlePoolLimit+structureReserve+4096 && !savedTV();
+    const u32 expandedModels=expandedModelBytes(actorLimit,space,!poolMethod || sparePage,fullCluster);
     if (!expandedModels) return;
 
     // Use the same native factory, lock and bank name. A temporary
@@ -4061,9 +4072,10 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     // Select only on creation. Stage space drops after the allocation.
     auto bytes=routing.extra ? routing.bytes :
         extraBudget(actorLimit,modelPoolBytes.load(),stage);
+    const bool lateTV=!routing.extra && lateTVBudget(modelPoolBytes.load(),bytes,stage);
     if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[]{
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
-    }))) return true;
+    },lateTV && occupied==31))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
     if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
         !matches(modelTable+8,poolMethod)) return false;
@@ -4076,25 +4088,21 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         if (!routing.valid(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),
                            bits,bank)) return false;
         bool carriedTV=false;
-        bytes=reserveTV(bytes,stage,[&]{
-            auto television=[](const u32& item) {
-                const auto param=parameters(&item);
-                return param && param[17]==41;
-            };
-            for (const auto& piece : layout.pieces)
-                if (piece.item && television(piece.item)) return true;
+        if (lateTV) bytes=tvFallbackBytes;
+        else bytes=reserveTV(bytes,stage,[&]{
+            if (savedTV()) return true;
             const auto bag=storage().bag;
             if (!bag) return false;
             for (const auto& item : bag->items) {
-                if (outdoor::placeableId(item & 0xffff) && television(item)) {
+                if (!outdoor::placeableId(item & 0xffff)) continue;
+                const auto param=parameters(&item);
+                if (param && param[17]==41) {
                     carriedTV=true;
                     return true;
                 }
             }
             return false;
         });
-        // A newly displayed TV changes bank reuse after pickup. Keep
-        // the same size and switch point at both tested pressure levels.
         if (carriedTV) bytes=tvFallbackBytes;
         u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
         const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
@@ -4112,7 +4120,8 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
                           *reinterpret_cast<u8*>(next+modeOffset));
         routing.extra=next;
         routing.bytes=bytes;
-        routing.carriedTV=carriedTV;
+        routing.lateTV=lateTV;
+        routing.switchAt128=carriedTV || (lateTV && earlySwitch(occupied,models));
         modelPoolBytes+=bytes;
     }
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||

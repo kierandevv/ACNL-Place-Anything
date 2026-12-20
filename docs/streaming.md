@@ -610,7 +610,7 @@ Removing the other cushion did not change the first contact at 3560. In R2661, R
 
 ### First TV placement from pockets
 
-At the same tight 32-slot allocation decision, check the resident's sixteen pockets if the layout contains no TV. A carried TV selects the 204 KiB pool and a 128 KiB switching threshold for that pool's lifetime. The check skips non-furniture IDs. A saved TV still takes precedence. The choice is fixed until teardown, even after pickup. No extra scan runs during ordinary walking. A TV obtained only after pool creation cannot affect this decision.
+If the primary remains at 744 KiB, check the resident's sixteen pockets at the tight 32-slot allocation decision if the layout contains no TV. A carried TV selects the 204 KiB pool and a 128 KiB switching threshold for that pool's lifetime. The check skips non-furniture IDs. A saved TV still takes precedence. The choice is fixed until teardown, even after pickup. No extra scan runs during ordinary walking. The [later allocation policy](#tv-acquired-after-pool-creation) also covers a first TV obtained after allocation when the structure heap permits an extra page.
 
 Run `python tools/check_tv_pockets.py local` with private EUR WA Azahar traces. The four towns A, D, U and Z each began with 48 saved placements. The driver inserted a desktop TV into empty slot 12 in memory at update zero. It opened pockets at 550, tapped that slot at 600 and pressed A at 655. Display moved the TV to dresser slot 159 at 673, at tile (31,28). Actor state reached 2 at 720. Two short taps from contact switched it on at 875 and off at 2605. The native programme heap moved during playback. Pickup at 2791 returned the only pocket copy to slot 1 in A and U or 2 in D and Z. The driver checked runtime ownership and the on-disk control save separately. This was an unsaved placement and pickup cycle.
 
@@ -628,6 +628,54 @@ Run `python tools/check_tv_pockets.py local` with private EUR WA Azahar traces. 
 All 24 post-pickup stops in R2678–79 matched. On each four-town route the walk from update 3010 had 12 missing matrix samples at three tiles and none closer. R2670 tried a blocked placement. R2671 kept the TV at the full registry limit in A and U. In D and Z a four-update press one unit beyond normal contact started a reach but left the TV off. R2672 onward used contact distance, accounting for the game's collision correction. See [reach distance](reach.md#reach-distance).
 
 R2680–81 left the TV in pockets for all 4,200 updates. R2680 matched all 40 stops. In R2681 A the visitor queue included record 43 at update 20. Five west stops lacked that cushion, leaving 35 of 40 matches. The queue also covers loose snowballs and cannot identify the blocker. No model refusal occurred. R2683 repeated A and matched all ten stops. Keep the original failure visible. Verify a TV acquired after allocation, longer save cycles and physical performance separately.
+
+### TV acquired after pool creation
+
+The private EUR WA driver in R2684–87 added one desktop TV to an empty pocket in memory at update 490, after the second pool opened. The earlier pocket test put it there at update zero. All other Display, power, pickup and return inputs used the same timing. This tests item availability and use without simulating a purchase, gift or storage transfer.
+
+| Trial | Temporary pressure | Secondary pool | Opening after programme change | Model refusals |
+|---|---:|---:|---:|---:|
+| 2684 | 180 KiB | 216 KiB | 122,016 | 0 |
+| 2685 | 176 KiB | 216 KiB | 126,112 | 0 |
+| 2686 | 180 KiB | 204 KiB | 134,304 | 0 |
+| 2687 | 176 KiB | 204 KiB | 138,400 | 0 |
+
+Each set contains A, D, U and Z. All sixteen trials transferred the TV at 673, switched at 875 and 2605, captured the NextTV relocation during playback and returned it to the first free pocket at 2791. R2684 U queued table 0 and R2685 A queued cushion 28. Keep their endpoint differences separate. All 24 post-pickup stops in R2686–87 matched.
+
+### Matched stage shortage with no TV
+
+Run `python tools/check_tv_recovery.py local`. These private tests used the established R2634 route with a switch, pickup, Save and Continue, then another three crossings. For an equal shortage the diagnostic driver took 52 KiB after a 216 KiB pool or 64 KiB after a 204 KiB pool, plus the same 96 KiB request. The resulting aligned openings at 401 were 89,248 bytes and 88,992 after Continue. Do not compare the model refusal counts without matching the shortage. The checker verifies no forced retirement while the opening was below 96 KiB. R2688–89 never entered the save scene because the test Start press did not reach VapeCord's controller check. They are excluded. R2690 onward used a private input adapter and verified the save-room transition, the dresser and pocket changes, and the restored records.
+
+| Trial | Change | D refusals before / after Continue | Z before / after |
+|---|---|---:|---:|
+| 2690 | 744 KiB primary, 216 KiB secondary | 6 / 12 | 0 / 9 |
+| 2691 | 204 KiB secondary with 128 KiB switch | 8 / 31 | 0 / 14 |
+| 2692 | 136 KiB switch | 8 / 31 | 20 / 9 |
+| 2693 | Prefer the larger opening across a 96,000 + 28 KiB boundary at slot 32 | 22 / 20 | 0 / 14 |
+| 2694 | 748 KiB primary with 128 KiB switch | 1 / 11 | 0 / 14 |
+| 2695 | Request 752 KiB primary, Z retained 744 KiB | 15 / 11 | 0 / 14 |
+| 2696 | 128 KiB switch only if opening the pool at 31 occupied slots | 1 / 17 | 0 / 9 |
+| 2697 | Also use 128 KiB below 120 KiB on each selection | 1 / 11 | 0 / 14 |
+| 2698 | Decide once at creation using vacancy and primary opening | 1 / 11 | 0 / 9 |
+| 2702 | Open the pool one page earlier in crowded views | 1 / 25 | 0 / 9 |
+
+R2693 D diverged from the control trajectory at 1027 after Continue, peaking at 3.4843 world units. Other matched trials compare the two complete 1,260-update crossing paths. R2699–2701 tested R2698 through actual TV Display. They retained the programme margin and matched the stops but D had one early model refusal at 147, before the TV was displayed. Run `python tools/check_tv_pockets.py local` to check these separately.
+
+R2703 limited the earlier request to 31 occupied slots. It removed the pre-placement refusal but left D with 8 refusals before saving and 11 after Continue. Z had 9 after Continue. R2704 added the final-slot recovery rule below. Failures fell to 0 before saving and 20 after Continue across four towns (11 in D and 9 in Z). Corresponding model removals fell from 25 to 19 over the two visits compared with R2690. These are failed requests, not lost items.
+
+The integrated R2705 matched those counts in A, D and Z. U queued table 0 and neither child 4 nor 5 could restore on either visit. The scripted tap missed, leaving record 4 at its original power. Both layouts, the recovery journal and the inventory matched the unswitched pickup case. Keep this fixture out of the matched comparisons. R2711 repeated U with the table accessible. All six stops passed with no model refusals and the switched state persisted.
+
+#### Allocation rule
+
+For the optional Hardware32 pool at 32 slots, a layout without a saved TV can borrow one extra page for the primary model heap when the structure opening is at least 1,163,264 bytes. Keep at least 384 KiB after allocation. If that 748 KiB primary qualifies for the 216 KiB fallback and stage space is below 372 KiB, select 204 KiB to leave room for a later programme change. The original policies still apply to smaller primary heaps. The 128 KiB target is a planning margin. Admission still requires 96 KiB of stage space and 96,000 model bytes. Do not move a live heap.
+
+- When only one slot remains in a crowded view, count the extra page in the early allocation trigger (132 KiB instead of 128 KiB).
+- Set the switch point once when creating the 204 KiB pool. Use 128 KiB when the primary opening is below 128 KiB and either 31 slots are occupied or fewer than 124,672 bytes are available. Otherwise use 136 KiB.
+- After a stage refusal and with just the final slot free, prefer the secondary when it offers at least 124,672 bytes and the primary opening is between 96,000 and 114,687 bytes. This leaves room for a 28 KiB allocation above the model minimum. Never switch with a pending actor.
+
+R2706 and R2707 repeated the first TV test after integration with 180 and 176 KiB of temporary pressure. The minimum stage opening after setup was 134,304 and 138,400 bytes respectively. There were no model refusals. R2708 repeated with the TV present from the start at 180 KiB of pressure. Across the twelve integrated trials all 36 post-pickup stops matched. These tests simulated the TV appearing in pockets and did not save the displayed TV.
+
+R2710 carried the TV through ten crossings per town without any artificially reserved stage memory. With the standard optional Hardware32 pool flag and cap 32, the four towns with saved TVs used 744 KiB primaries and the other four used 748 KiB. All eight opened a 376 KiB secondary. All 80 stops matched with zero model refusals and no missing matrices within two tiles during updates 70–4199. This does not measure physical frame delivery or rule out visible loading farther away. The private input adapter used for Continue was removed before packaging.
 
 ### Earlier fallback measurements
 

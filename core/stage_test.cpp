@@ -55,6 +55,17 @@ int main() {
     constexpr auto fallback=fallbackBytes+secondaryReserve+poolAllowance;
     constexpr auto small=smallFallbackBytes+secondaryReserve+poolAllowance;
     constexpr auto tight=tightFallbackBytes+secondaryReserve+poolAllowance;
+    assert(extraBudget(32,singlePoolLimit,tight)==tightFallbackBytes);
+    assert(!extraBudget(31,singlePoolLimit,tight));
+    assert(!lateTVBudget(maxModels,tightFallbackBytes,tight));
+    assert(!lateTVBudget(singlePoolLimit,smallFallbackBytes,small));
+    assert(lateTVBudget(singlePoolLimit,tightFallbackBytes,tight));
+    assert(!lateTVBudget(singlePoolLimit,tightFallbackBytes,tight+nextTVBytes));
+    assert(earlySwitch(31,128*1024-1) && !earlySwitch(31,128*1024));
+    assert(earlySwitch(26,replacementRoom-1) && !earlySwitch(26,replacementRoom));
+    assert(needsExtra(tightFallbackBytes,132*1024-1,[]{return true;},true));
+    assert(!needsExtra(tightFallbackBytes,132*1024,[]{return true;},true));
+    assert(!needsExtra(tightFallbackBytes,128*1024,[]{return false;},true));
     unsigned scans=0;
     auto powered=[&](){ ++scans; return true; };
     assert(reserveTV(smallFallbackBytes,small,powered)==smallFallbackBytes);
@@ -116,7 +127,7 @@ int main() {
         route.bytes=fallbackBytes;
         assert(route.choose(31,0,modelBytes-1,fallbackBytes,false));
         assert(!route.choose(31,0,modelBytes,modelBytes-1,true));
-        route.carriedTV=true;
+        route.switchAt128=true;
         for (auto bytes : {tvFallbackBytes,tvRoomyBytes}) {
             route.bytes=bytes;
             assert(route.choose(31,0,128*1024-1,128*1024,false));
@@ -124,12 +135,22 @@ int main() {
             assert(!route.choose(31,0,128*1024-1,128*1024-1,false));
             assert(!route.choose(31,1,modelBytes-1,bytes,false));
         }
-        route.carriedTV=false;
+        route.switchAt128=false;
         route.bytes=tvFallbackBytes;
         assert(!route.choose(21,0,compactSwitch,tvFallbackBytes,false));
         assert(route.choose(21,0,compactSwitch-1,tvFallbackBytes,false));
         route.bytes=tvRoomyBytes;
         assert(route.choose(21,0,compactSwitch,tvRoomyBytes,false));
+        route.bytes=tvFallbackBytes;
+        route.recovering=true;
+        route.lateTV=true;
+        assert(route.select(31,0,recoveryOpening-1,replacementRoom,bits,bank));
+        assert(!route.select(31,1,recoveryOpening-1,replacementRoom,bits,bank));
+        assert(!route.select(31,0,recoveryOpening,replacementRoom,bits,bank));
+        assert(!route.select(31,0,recoveryOpening-1,replacementRoom-1,bits,bank));
+        assert(!route.select(30,0,recoveryOpening-1,replacementRoom,bits,bank));
+        route.lateTV=false;
+        route.recovering=false;
         route.bytes=tightFallbackBytes;
         route.previous[0]=1;
         assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));
@@ -192,9 +213,10 @@ int main() {
             route.secondary=secondary;
             assert(route.route(main,nativeSlots,0,bits,bank));
             route.recovering=true;
-            route.carriedTV=true;
+            route.switchAt128=true;
+            route.lateTV=true;
             route.finalize(main,bank);
-            assert(!route.extra && !route.secondary && !route.recovering && !route.carriedTV);
+            assert(!route.extra && !route.secondary && !route.recovering && !route.switchAt128 && !route.lateTV);
             assert(banks[0]==main && banks[1]==extra);
             for (unsigned i=2;i<nativeSlots;++i) assert(!banks[i]);
             for (auto& b:banks) b=main;

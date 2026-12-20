@@ -1,0 +1,81 @@
+"""Validate no-TV Save and Continue pressure controls for the late TV trials."""
+from itertools import groupby
+from pathlib import Path
+import sys
+
+from check_continue_walk import ROW, check, check_files, compare_positions, expected, pos
+from check_snow_route import path
+
+# Model refusals and removals on the original visit, then after Continue.
+CASES = {
+    2690: {'D': (6, 6, 12, 11), 'Z': (0, 0, 9, 8)},
+    2691: {'D': (8, 7, 31, 25), 'Z': (0, 0, 14, 14)},
+    2692: {'D': (8, 7, 31, 25), 'Z': (20, 18, 9, 8)},
+    2693: {'D': (22, 19, 20, 17), 'Z': (0, 0, 14, 14)},
+    2694: {'D': (1, 1, 11, 11), 'Z': (0, 0, 14, 14)},
+    2695: {'D': (15, 13, 11, 11), 'Z': (0, 0, 14, 14)},
+    2696: {'D': (1, 1, 17, 15), 'Z': (0, 0, 9, 8)},
+    2697: {'D': (1, 1, 11, 11), 'Z': (0, 0, 14, 14)},
+    2698: {'D': (1, 1, 11, 11), 'Z': (0, 0, 9, 8)},
+    2702: {'D': (1, 1, 25, 24), 'Z': (0, 0, 9, 8)},
+    2703: {'D': (8, 7, 11, 11), 'Z': (0, 0, 9, 8)},
+    2704: {'D': (0, 0, 11, 11), 'Z': (0, 0, 9, 8)},
+    2705: {'D': (0, 0, 11, 11), 'Z': (0, 0, 9, 8)},
+    2711: {},
+}
+
+
+def verify(root, run, town):
+    mode = 'ABCDUVYZ'.index(town)
+    if (run, town) == (2705, 'U'):
+        files, inv, _, shelf = expected(root/f'open2269{town}', mode, False)
+        check_files(root/f'mount{run}{town}/post', files, inv)
+        rows = list(ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes()))
+        rooms = [(room, list(group)) for room, group in groupby(rows, key=lambda r: r[2])]
+        if len(rows) != 6000 or [room for room, _ in rooms] != [94, 99, 0, 96, 0]:
+            raise ValueError('Missing Continue transition')
+        for visit, group in enumerate((rooms[2][1], rooms[4][1])):
+            seen = 0
+            play = [r for r in group if r[3] != 0xffffffff]
+            for r in play[:1260]:
+                seen |= r[12] | r[13] << 32
+            absent = 0x31 | (visit << shelf)
+            if (len(play) < 1260 or seen ^ ((1 << 48)-1) != absent or
+                    not any(r[60] & 255 and r[62] >> 8 & 255 == 0 for r in play[:1260])):
+                raise ValueError('Expected blocked table and two children')
+        print('R2705 U blocked table, unswitched files verified separately')
+        return
+    visits = list(check(root, run, mode, town, routing_trial=True))
+    if (run, town) == (2693, 'D'):
+        def positions(v):
+            raw = path(root, v, town, 'Pa').read_bytes()
+            return [pos(r) for r in ROW.iter_unpack(raw) if r[3] < 1260]
+        delta = [max(abs(a-b) for a, b in zip(x, y))
+                 for x, y in zip(positions(2690), positions(run), strict=True)]
+        if ([i for i, d in enumerate(delta) if d] != list(range(1260+1027, 2520))
+                or max(delta) != 3.4842529296875):
+            raise ValueError('Unexpected D trajectory')
+        print('D after Continue diverged at 1027, excluded from matched paths')
+    else:
+        compare_positions(root, town, run)
+    metrics = tuple(value for visit in visits for value in visit[6:8])
+    if metrics != CASES[run].get(town, (0, 0, 0, 0)):
+        raise ValueError(f'Unexpected model pressure {run} {town} {metrics}')
+    trace = ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes())
+    play = [r for r in trace if r[3] < 1260]
+    if run >= 2694:
+        expected_kib = (752 if town == 'D' else 744) if run == 2695 else 748
+        primary = {r[60] >> 20 & 1023 for r in play if r[15]}
+        if primary != {expected_kib} or min(r[14] for r in play if r[15]) < 384*1024:
+            raise ValueError('Primary size or structure reserve mismatch')
+    floor = [r[63] for r in play if r[3] == 401]
+    if floor != [89248, 88992]:
+        raise ValueError(f'Unmatched pressure {run} {town} {floor}')
+    print(run, town, metrics)
+
+
+if __name__ == '__main__':
+    for trial in CASES:
+        towns = 'DZ' if trial in (2692, 2693, 2694, 2695, 2703) else 'ADUZ'
+        for lab in ('U' if trial == 2711 else towns):
+            verify(Path(sys.argv[1]), trial, lab)
