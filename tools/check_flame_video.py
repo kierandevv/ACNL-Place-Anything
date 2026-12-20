@@ -133,11 +133,84 @@ def check_control(root, run, lab, item, original):
     return control, profile
 
 
+def repeat_trace(root, run, lab, seed, item):
+    wall = item == 0x2dd9
+    index = 'ABCDUVYZ'.index(lab)
+    town = index >= 4
+    data, files = wall_fixture(root, 3, item) if wall else fixture(root, 0, (0x2a77, item))
+    verify_recovery(root, run, lab, root/f'four{seed}{lab}', data, files, count=2)
+    path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
+    rows = [r for r in ROW.iter_unpack(path.read_bytes()) if r[3] < 1110]
+    if [r[3] for r in rows] != list(range(1110)):
+        raise ValueError(f'{lab} incomplete repeat')
+    pos = (1360, 112, 944) if town else (368, 0, 304) if wall else (272, 0, 336)
+    for t in range(190, 1110):
+        r = rows[t]
+        contact = 230 if wall else 225
+        on = int(t >= contact and (t-contact) % 240 < 120)
+        moving = t >= 222 and (t-222) % 120 < (32 if wall else 5)
+        clip = (168 if wall else 159) if moving else 12
+        held = int(t >= 220 and (t-220) % 120 < 4)
+        if (r[:3] != (index, rows[0][1]+t, 0 if town else 3) or r[4] != held
+                or r[46] >> 24 != 22
+                or not r[20] or r[54] != item or point(r, 21) != pos
+                or r[24:27] != (on, on, 2) or r[31] != clip):
+            raise ValueError(f'{run} {lab} unexpected switch at {t}')
+    return rows
+
+
+def repeat_video(root, ffmpeg, run, lab, item):
+    import numpy as np
+
+    town = lab in 'UVYZ'
+    x, y, w, h = PATCHES[item][town]
+    start = 40 if item == 0x2dd9 else 35
+    path = root/f'azdense{lab}/turn{run}.mkv'
+    # The first outdoor activation coincides with a camera tilt to the sky.
+    bases = range(430, 911, 240)
+    wanted = [t for base in bases for t in range(base, base+200)]
+    frames = marked_frames(path, ffmpeg, wanted, skip_seconds=48 if town else 61)
+    crops = {t: f[y:y+h, x:x+w].astype('float64') for t, f in frames}
+    for base in bases:
+        values = np.stack([crops[t] for t in range(base, base+200)])
+        rise, fall = midpoints(values, start, False)
+        # A saturated highlight is a different measure from the whole patch.
+        # Sweep thresholds to avoid depending on a single encoded pixel value.
+        red = values[:, :, :, 0].max(axis=(1, 2))
+        if red[:30].max() >= 240 or red[175:].max() >= 240:
+            raise ValueError(f'{lab} bright background at {base}')
+        edges = set()
+        for level in range(240, 251):
+            up = np.flatnonzero(red[:145] >= level)
+            down = np.flatnonzero(red[145:] < level)
+            if not up.size or not down.size:
+                raise ValueError(f'{lab} missing highlight transition at {base}')
+            edges.add((int(up[0])-start, int(down[0])+25-start))
+        yield (rise, fall), edges
+
+
+def repeats(root, ffmpeg):
+    for run, labs, seed, item in ((6110, 'DZ', 2802, 0x2e5f), (6111, 'CY', 2808, 0x2dd9)):
+        a, b = [repeat_trace(root, run, lab, seed, item) for lab in labs]
+        for t in range(190, 1110):
+            if shade(a[t]) != shade(b[t]):
+                raise ValueError(f'{item:04X} material at {t}')
+        house, town = [list(repeat_video(root, ffmpeg, run, lab, item)) for lab in labs]
+        for cycle, ((left, hot_a), (right, hot_b)) in enumerate(zip(house, town), 2):
+            if abs(left[1]-right[1]) > 1 or hot_a != hot_b or len(hot_a) != 1:
+                raise ValueError(f'{item:04X} divergent fade in cycle {cycle}')
+            print(f'{item:04X} cycle {cycle}', 'room', left, 'town', right,
+                  'highlight', next(iter(hot_a)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
+    parser.add_argument('--repeats', action='store_true', help='Check the R6110–11 repeats only')
     args = parser.parse_args()
+    if args.repeats:
+        return repeats(args.root, args.ffmpeg)
     for run, items in {2802: FLOOR_EFFECTS[2802], 2803: FLOOR_EFFECTS[2803][:3],
                        2804: FLOOR_EFFECTS[2804][:2], 2807: (0x3074,), 2808: WALL}.items():
         rooms = 'B' if run == 2807 else 'ABCD'

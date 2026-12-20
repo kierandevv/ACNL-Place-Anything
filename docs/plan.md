@@ -273,7 +273,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Play a scheduled desktop TV broadcast outdoors, toggle off, enter and leave the house, verify heap recovery and pick up a playing TV.
 - [x] Watch the outdoor TV change programs without another tap at 00:57 on Friday.
 - [x] Compare two desktop TV pictures, separate switch states through a house visit and pickup while the other screen stays on.
-- [ ] Compare lighting on nearby scenery against indoor captures. Confirm audible TV sound and compare different receiver models.
+- [x] Compare [22 receiver switch sequences](receivers.md#results) and confirm [recorded TV sound](receivers.md#saved-tv-volume-in-town) on the desktop TV.
+- [ ] Compare lighting on nearby scenery against indoor captures and extend recorded programme comparisons to the remaining receivers.
 - [x] Sit on the pine chair from the front with A and by walking. Stand, pick up, check the pocket name and verify Put on Ground still drops a leaf.
 - [x] Turn the pine chair through four orientations, sit, stand, push one tile at a time and verify refusal at a cliff. Recover the chair with Y from the new location.
 - [x] Push and pull a desktop TV back to its original position, switch again and pick it up.
@@ -643,7 +644,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare the [round sign directly on all four walls](wall.md#round-electric-sign-on-all-four-walls) and measure off-centre alignment.
 - [x] Compare all 16 wall lights and all 13 [light-emitting class 61 effects](wall.md#light-emitting-effects). Correct the missing first material step on a manual switch.
 - [x] Compare [visible flame timing](wall.md#visible-flame-timing) across 13 models and 39 recordings including a room-light control.
-- [ ] Check the one-update fade differences, particularly 2E5F and 2DD9, as light spill changes. Test lamp switching on hardware.
+- [x] [Repeat 2E5F and 2DD9 after terrain lighting changes](wall.md#repeated-candle-fades-after-terrain-lighting-changes). Highlight timing matched across three stable cycles per pair. The full crop still faded one update sooner outdoors.
+- [ ] Isolate the surrounding glow with matched camera scale and exposure. Test lamp switching on hardware.
 - [x] Compare [point height and range](streaming.md#point-light-height-and-range) while holding furniture switches steady. Neither produced useful snow spill in R2813.
 - [x] Identify the missing terrain light set and [verify snow illumination](streaming.md#terrain-lighting) with an orange lamp and red sign by day and night on EUR WA Azahar.
 - [x] Smooth [nearby light transitions](streaming.md#walking-between-lights) and measure both crossings against an unlit walk on Azahar.

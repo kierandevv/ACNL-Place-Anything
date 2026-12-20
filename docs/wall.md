@@ -168,6 +168,21 @@ All 13 normal pairs reached the visible midpoint three updates after activation.
 
 Seven outdoor regions faded through the midpoint one update sooner. Removing the indoor tint reproduced the outdoor midpoint in five of those seven. Birthday candles 2E5F and rococo candlestick 2DD9 still differ from the control. The earlier exploratory comparison used wider cake crops and found nine differences. Crops containing illuminated surfaces can change the measurement. Preserve the matched controller timing while investigating spill and the two residual differences.
 
+### Repeated candle fades after terrain lighting changes
+
+R6110 D/Z (birthday candles) and R6111 C/Y (rococo candlestick) used the R2802 and R2808 saves with the Hardware32 code at cf79d82, input and video markers, and 318 building replacements. All four muted EUR Welcome amiibo 1.5 Azahar profiles reached 22:00–22:59 in game. Run `python tools/check_flame_video.py local --repeats --ffmpeg PATH` against these private captures. The original 39-recording check remains available without `--repeats`.
+
+Each profile tapped A for four updates every 120 updates starting at 220. All eight contacts per profile reached the expected switch state at +5 for the birthday candles and +10 for the wall fixture. The floor reach used clip 159 for five updates and the wall reach used 168 for 32. Each pair matched material values across updates 190–1109. The save and layout recovery checks passed. This was a load and switch test without a new save.
+
+The first outdoor activation coincided with a camera tilt towards the aurora in both towns. Keep its input and material checks, but compare pixels only for cycles 2–4. For each cycle use the previous 200-update crop method and also track when the brightest red pixel in the same patch crosses each level from 240 to 250. Both unlit baselines stayed below that range. This second measure tests bright highlights, which can occupy only a few pixels.
+
+| Model | Whole crop off, house / town | Highlight off, house / town | All activation measures |
+|---|---|---|---|
+| Birthday candles 2E5F | +3 / +2 | +2 / +2 | +3 |
+| Rococo candlestick 2DD9 | +2 / +1 | +1 / +1 | +3 |
+
+All three measured cycles agreed at every highlight threshold. The full region still fades through half strength one update earlier outside. Delaying the whole effect would put the highlight and material timing out of step. Keep the current timing and investigate the surrounding glow with matched camera scale and exposure. The captures cannot separate camera projection, compression and light spill or establish identical particle output.
+
 ## Indoor interaction baseline
 
 R1188–89 opened a dresser directly below the back wall. Discard these runs. For R1192–93 remove the dresser with Y at update 16 from X 240 Z 239 facing north, then place the wall item in the house. Use 900 updates per item, repeating the first model at the end. Display from pocket index 12 at 260 with confirmation at 380. Face the item at 520, hold A from 560 through 563, press Y at 675. For outdoor pairs place the panel first and pick it up at 795.
