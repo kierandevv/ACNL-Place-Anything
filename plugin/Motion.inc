@@ -405,6 +405,13 @@ u32 lightUpdate(u32 light) {
     }
     motion.moveTrial(reinterpret_cast<float*>(light+0xD8),lamp,*end>0.f);
 #endif
+#ifndef OUTDOOR_LIGHT_TRIAL
+    auto xyz=reinterpret_cast<float*>(light+0xD8);
+    auto cast=reinterpret_cast<float*>(light+0xA8);
+    const auto before=lampTransition.sources;
+    if (lampFade.tap)
+        lampFade.capture(before,lamp.sources,cast,xyz,lamp.x,lamp.y,lamp.z);
+#endif
     if (lamp.found) {
         float ceiling=1.f;
         if (lampClock) {
@@ -432,10 +439,9 @@ u32 lightUpdate(u32 light) {
 #ifdef OUTDOOR_LIGHT_TRIAL
     *on=lamp.found;
 #else
-    auto& motion=lampTransition;
-    if (!lampFade.apply(motion.sources,lamp.sources,reinterpret_cast<float*>(light+0xA8),*end,*on,shade))
+    lampTransition.move(xyz,lamp);
+    if (!lampFade.apply(before,lamp.sources,cast,*end,*on,shade,xyz))
         *on=lamp.found;
-    motion.move(reinterpret_cast<float*>(light+0xD8),lamp);
 #endif
     return regular;
 }

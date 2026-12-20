@@ -60,6 +60,47 @@ def lamps(root, ffmpeg):
                   f'{np.abs(old-left).max():.3f} -> {np.abs(new-left).max():.3f}')
 
 
+def shared_trace(original, revised, item):
+    for t in range(190, 1110):
+        # Previous shade submission drives the indoor brightness. In the
+        # baseline the source jumped directly to the new logical switch.
+        gain = point(revised[t-1], 56)[1]
+        for row, level in ((original[t], original[t][24]), (revised[t], gain)):
+            red = .32*(1+level)
+            other = .32 if item == 0x2faa else red
+            expected = np.array([red, other, other])
+            if (not row[8] or row[32] != 1 or point(row, 36)[0] != 100
+                    or not np.allclose(point(row, 33), (1360, 136, 912+32*level), atol=.0002, rtol=0)
+                    or not np.allclose(point(row, 38), expected)
+                    or not np.allclose(point(row, 42), expected*.25)):
+                raise ValueError(f'{item:04X} shared point at {t}, expected fraction {level}')
+
+
+def shared_lamps(root, ffmpeg):
+    for item, room, town in zip(MODELS[:3], 'ABC', 'UVY', strict=True):
+        # Wisp intercepted inputs in R6122 Y and R6125 V.
+        cases = [(6122, room), (6123 if town == 'Y' else 6122, town),
+                 (6126 if town == 'V' else 6125, town)]
+        a, b, c = [repeat_trace(root, run, lab, 6122, item) for run, lab in cases]
+        for t in range(190, 1110):
+            if (not shade(a[t]) == shade(b[t]) == shade(c[t])
+                    or any(not r[10] or r[14:17] != (1, 1, 2) for r in (a[t], b[t], c[t]))):
+                raise ValueError(f'{item:04X} switched shade or snowman state at {t}')
+        shared_trace(b, c, item)
+        curves = [ground(root, ffmpeg, run, lab) for run, lab in cases]
+        for tap, left, old, new in zip(range(465, 946, 240), *curves, strict=True):
+            error = np.abs(new-left)
+            baseline = np.abs(old-left).mean()
+            if (error.mean() >= baseline or error.max() >= .4 or abs(new[0]) > .05
+                    or abs(new[32]-1) > .05 or abs(new[-1]) > .05):
+                raise ValueError(f'{item:04X} shared brightness at {tap}: {new}')
+            if item != MODELS[0] and (max(new[:16]) > .05 or new[18] <= new[20]
+                                      or new[23] <= new[25]):
+                raise ValueError(f'{item:04X} lost fluorescent sequence at {tap}')
+            print(f'{item:04X} at {tap} shared mean error {baseline:.3f} -> '
+                  f'{error.mean():.3f}, peak {error.max():.3f}')
+
+
 def candles(root, ffmpeg):
     for run, labs, seed, item in ((6118, 'DZ', 2802, 0x2e5f), (6120, 'CY', 2808, 0x2dd9)):
         a, b = [repeat_trace(root, run, lab, seed, item) for lab in labs]
@@ -87,3 +128,4 @@ if __name__ == '__main__':
     args = parser.parse_args()
     candles(args.root, args.ffmpeg)
     lamps(args.root, args.ffmpeg)
+    shared_lamps(args.root, args.ffmpeg)

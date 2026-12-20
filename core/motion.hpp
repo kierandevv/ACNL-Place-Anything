@@ -543,13 +543,31 @@ struct LampGroups {
 
 // The room holds the old intensity on contact, then fades over five
 // updates. The village point normally sweeps its radius over ten instead.
-// Intercept only a manual transition between darkness and a single source.
+// A tap can also change the colour and pivot of an already active point.
 struct LampSwitchFade {
     uint32_t tap=0, source=0;
     unsigned step=0;
     float prior[6]{};
     uint32_t fluorescent=0;
     float submitted=0;
+    float pivot[3]{};
+    bool shared=false;
+
+    // Capture before the new palette and nearest position replace the old
+    // ones. Never sweep a point over a gap or between different heights.
+    void capture(uint32_t before,uint32_t after,const float* color,const float* xyz,
+                 float x,float y,float z) {
+        shared=false;
+        if (!before || !after || (before^after)!=tap) return;
+        const float dx=x-xyz[0], dz=z-xyz[2];
+        if (y!=xyz[1] || !(dx*dx+dz*dz<=32.f*32.f)) return;
+        shared=true;
+        for (unsigned i=0;i<3;++i) {
+            prior[i]=color[i];
+            prior[i+3]=color[i+4];
+            pivot[i]=xyz[i];
+        }
+    }
 
     // Follow the native material only while this manual startup is active.
     // The shade is submitted one update before the room floor responds.
@@ -557,9 +575,11 @@ struct LampSwitchFade {
         return fluorescent==bit && (tap ? tap : source)==bit;
     }
 
-    bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on,float shade=1.f) {
+    bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on,
+               float shade=1.f,float* xyz=nullptr) {
         if (tap) {
-            source=((!before && after==tap) || (!after && before==tap)) ? tap : 0;
+            shared=shared && xyz && before && after && (before^after)==tap;
+            source=(shared || (!before && after==tap) || (!after && before==tap)) ? tap : 0;
             tap=0;
             step=0;
             submitted=0;
@@ -568,7 +588,7 @@ struct LampSwitchFade {
                 prior[i]=color[i];
                 prior[i+3]=color[i+4];
             }
-        } else if (before!=after) source=0;
+        } else if (before!=after || (shared && !xyz)) source=0;
         if (!source) return false;
 
         float gain;
@@ -583,6 +603,23 @@ struct LampSwitchFade {
             gain=.2f*(after ? step : 5-step);
             if (step==5) source=0;
             else ++step;
+        }
+        if (shared) {
+            // A moving player can change the nearest pivot without
+            // changing the set of powered lamps during a delayed start.
+            const float dx=xyz[0]-pivot[0], dz=xyz[2]-pivot[2];
+            if (xyz[1]!=pivot[1] || !(dx*dx+dz*dz<=32.f*32.f)) {
+                source=0;
+                return false;
+            }
+            // Blend from the visible state. A switch-off keeps the other
+            // lamps lit and follows the ordinary five-step transition.
+            for (unsigned i=0;i<3;++i) {
+                color[i]=prior[i]+gain*(color[i]-prior[i]);
+                color[i+4]=prior[i+3]+gain*(color[i+4]-prior[i+3]);
+                xyz[i]=pivot[i]+gain*(xyz[i]-pivot[i]);
+            }
+            return false;
         }
         if (gain>0.f && gain<1.f) {
             for (unsigned i=0;i<3;++i) {

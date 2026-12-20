@@ -443,6 +443,52 @@ int main() {
         for (unsigned i=0;i<36;++i) assert(fade.apply(i ? 4 : 0,4,color,radius,on,0));
         assert(on && !fade.follows(4));
     }
+    {
+        LampSwitchFade fade;
+        float color[]={.32f,.32f,.32f,1,.08f,.08f,.08f};
+        float xyz[]={1360,136,912};
+        uint8_t on=1;
+        float end=100;
+        for (bool adding : {true,false}) {
+            uint32_t from=adding ? 1 : 3, to=adding ? 3 : 1;
+            fade.tap=2;
+            const float z=adding ? 944 : 912;
+            fade.capture(from,to,color,xyz,1360,136,z);
+            for (unsigned i=0;i<=5;++i) {
+                color[0]=adding ? .64f : .32f;
+                color[4]=color[0]*.25f;
+                xyz[2]=z;
+                assert(!fade.apply(i ? to : from,to,color,end,on,1,xyz));
+                const float fraction=(adding ? i : 5-i)*.2f;
+                assert(std::fabs(color[0]-.32f*(1+fraction))<.00001f);
+                assert(color[4]==color[0]*.25f && color[1]==.32f);
+                assert(std::fabs(xyz[2]-(912+32*fraction))<.0001f);
+                assert(end==100 && on);
+            }
+        }
+        // Never interpolate through empty space, onto a table, or when
+        // the set changed for another reason on the same update.
+        fade.tap=2;
+        fade.capture(1,3,color,xyz,1360,136,976);
+        assert(!fade.shared);
+        fade.capture(1,3,color,xyz,1360,160,944);
+        assert(!fade.shared);
+        fade.capture(1,7,color,xyz,1360,136,944);
+        assert(!fade.shared);
+        fade.capture(1,3,color,xyz,1360,136,944);
+        assert(fade.shared);
+        fade.fluorescent=2;
+        assert(!fade.apply(1,3,color,end,on,0,xyz));
+        assert(fade.follows(2));
+        assert(!fade.apply(3,7,color,end,on,0,xyz));
+        assert(!fade.follows(2));
+        fade.tap=2;
+        fade.capture(1,3,color,xyz,1360,136,944);
+        assert(!fade.apply(1,3,color,end,on,0,xyz));
+        xyz[2]=1008;
+        assert(!fade.apply(3,3,color,end,on,0,xyz));
+        assert(!fade.follows(2) && xyz[2]==1008);
+    }
     NearestLamp lamp;
     lamp.offer(c,player);
     lamp.offer(bad,player);

@@ -894,7 +894,23 @@ In R6119 the desk light and outdoor sign flickered on cue, but their light on th
 
 Use `python tools/check_lossless_lights.py local --ffmpeg PATH` on private EUR WA Azahar PNG captures. R6119 A/B/C are the indoor lantern, desk light and sign. U/V/Y supply the previous town behaviour and R6121 U/V/Y use the revised plugin. Use the R2789 fixtures at night, stand a full tile west and tap every 120 updates from 220 through 1060. The first two attempts only align the player in both scenes. Compare three full cycles starting at 465, 705 and 945. Check clip, shade, recovery and brightness over 32 updates from activation and seven from switch-off. Compare the indoor floor at (115,165), 36×25, with snow at (266,98), 10×14. The earlier ground crop overlaps the sign itself.
 
-The fluorescent ground response starts at +16, dips at +20 and +25 and reaches full strength at +30. The ordinary lantern still reaches full strength at +5. Normalise each patch to its own unlit and steady states. The maximum difference from indoors across the three cycles was 2.6% for the lantern, 2.3% for the desk light and 2.5% for the sign. Both fluorescent fixtures previously differed by the entire brightness change during startup. Multi-light transitions and physical hardware require separate tests.
+The fluorescent ground response starts at +16, dips at +20 and +25 and reaches full strength at +30. The ordinary lantern still reaches full strength at +5. Normalise each patch to its own unlit and steady states. The maximum difference from indoors across the three cycles was 2.6% for the lantern, 2.3% for the desk light and 2.5% for the sign. Both fluorescent fixtures previously differed by the entire brightness change during startup. The next comparison adds an already illuminated neighbour. Physical hardware needs a separate test.
+
+#### Switching beside a lit snowman lamp
+
+R6122 put the same three fixtures one tile south of a powered snowman lamp (2A77). In town the point jumped from Z 912 to 944 and its diffuse red channel from 0.32 to 0.64 on contact. The reverse jump occurred at switch-off. The snow therefore brightened before the fluorescent model started. In the house the ground followed the switched model's brightness with the same delay as the single-light test.
+
+A manual tap changing one source now blends the visible diffuse colour, highlight and position towards the new values. The existing point remains active throughout. The lantern uses five equal steps. Fluorescent startup follows the native material, including both dips. Switch-off returns to the remaining lamp over five updates. This adds 16 bytes to shared state, with no extra point, allocation or furniture scan. The blend requires equal height and at most one tile between pivots. A second change in the source set, a change in height or a pivot moving beyond that radius cancels it. The moving-pivot guard has a host test. The emulator pairs below stand still.
+
+Use the shared checks in `python tools/check_lossless_lights.py local --ffmpeg PATH`. Start with the previous fixtures and set the first power bit in both scenes. R6122 A/B/C provide the house records and U/V the original outdoor pairings. Use R6123 Y for the original sign. R6124 U/V tested the first blend. R6125 U/Y and R6126 V test the guarded version. Wisp interrupted R6122 Y and R6125 V. Both are excluded. Repeat the corresponding profile five minutes later at the same in-game hour. Use the same 39 updates and ground patches per cycle as the fluorescent comparison above.
+
+| Switched item | Original mean error | Revised mean error | Largest revised difference |
+|---|---:|---:|---:|
+| Lantern | 15.4% | 3.5% | 23.2% |
+| Desk light | 71.1–71.2% | 6.9% | 23.0% |
+| Outdoor sign | 71.1–71.2% | 6.0% | 21.4% |
+
+The measurements cover three on/off cycles per pair. The checker compares position, full light range, all diffuse and highlight channels and the snowman switch on each update. The visual numbers are fractions of the normalised local brightness change. A single moving point still produces nonlinear brightness at different distances on snow. The largest differences occur during the transition. Matching the controller does not establish identical illumination across the entire scene. Test wider layouts, different heights and moving players separately.
 
 ### Point light height and range
 
