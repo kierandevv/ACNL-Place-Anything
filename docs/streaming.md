@@ -800,7 +800,21 @@ For a screen comparison with the table surfaces exposed, remove just the eight t
 
 Run `python tools/check_tall_walk.py local --ffmpeg PATH_TO_FFMPEG` to reproduce the comparisons with private captures. Without the decoder it checks the routes, support links, inventory, power records and recovery files only. These runs start from prepared saves and do not exercise the save menu.
 
-#### Independent lamp and sign states
+#### Paired room and town lighting
+
+R2768 used eight isolated EUR Welcome amiibo 1.5 Azahar profiles. R2767 identified the floor switches for slots 55 and 65 in this room. With the ceiling off, test a lamp (2A28) and sign (2FAA) one tile apart in all four switch combinations. Repeat outside on snow. Stand one tile to the side at eight half-tile intervals. All eight inventories and both reservations per copy passed recovery checks. In each settled window the actor switches and shades matched. With both on, the outdoor point light stayed at the lamp at equal distance and moved to the sign at the next stop.
+
+Run `python tools/check_paired_lights.py local --ffmpeg PATH` with the private fixtures, traces and video. Average RGB changes from both off in fixed screen patches over seven marked frames per profile, rounded to the nearest channel value. Skip the first stop to avoid duplicate entrance markers.
+
+| Active | Indoor hat | Indoor floor | Outdoor hat | Outdoor snow |
+|---|---|---|---|---|
+| Lamp | +16,+14,0 | +41,+12,0 | 0,0,0 | 0,0,0 |
+| Sign | +16,0,0 | +41,0,0 | 0,0,+1 | 0,0,0 |
+| Both | +22,+12,−1 | +79,+12,0 | 0,0,0 | 0,0,0 |
+
+The room combines distinct tints. Morning outdoor patches showed less than one channel value of mean change. Compare changes within each camera only. These samples cannot isolate daylight saturation, material response or the contribution of a single nearest light. Repeat at night and check continuous movement before adjusting intensity or blending.
+
+## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.
 
