@@ -220,7 +220,7 @@ bool drawRecords(const Screen& screen) {
     const Color teal(28,135,138),dark(20,88,91),muted(148,161,144);
     rect(48,9,224,24,!page.canShuffle ? muted : pressed==Button::random ? touch : page.shuffle ? mint : dark);
     const Color shuffleInk=page.shuffle || pressed==Button::random ? ink : Color::White;
-    label("R",57,11,shuffleInk);
+    label("♪",57,11,shuffleInk);
     label(page.labels.shuffle.text,76,11,shuffleInk);
     rect(48,33,224,108,teal);
     for (unsigned row=0;row<outdoor::rowsPerPage;++row) {
@@ -242,7 +242,6 @@ bool drawRecords(const Screen& screen) {
             rect(287-i,152-i,1+i*2,1,page.canScrollDown ? dark : muted);
         }
     }
-    const char* keys[]={"L","","Y","B"};
     const int left[]={36,106,214,100},width[]={70,108,70,120};
     const Button buttons[]={Button::eject,Button::stop,Button::add,Button::close};
     for (unsigned i=0;i<4;++i) {
@@ -252,8 +251,8 @@ bool drawRecords(const Screen& screen) {
         const int y=i==3 ? 196 : 155;
         rect(left[i]+2,y,width[i]-4,35,disabled ? muted : down ? touch : i==3 ? dark : green);
         const Color icon=down && !disabled ? ink : Color::White;
-        if (i!=1) label(keys[i],left[i]+8,y+7,icon);
-        const int x=left[i]+width[i]/2+(i==1 ? 0 : 7);
+        if (i==3) label("B",left[i]+8,y+7,icon);
+        const int x=left[i]+width[i]/2+(i==3 ? 7 : 0);
         if (!i) {
             for (int j=0;j<9;++j) rect(x-j,y+9+j,1+2*j,1,icon);
             rect(x-9,y+21,19,3,icon);

@@ -9,7 +9,7 @@ struct PadSample {
 };
 static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
-    none, back, play, stop, add, random, up, down, previous, next, close, eject, cancel, confirm, outside, earlier, later, track, firstRow
+    none, back, play, stop, add, random, up, down, close, eject, cancel, confirm, outside, earlier, later, track, firstRow
 };
 // The selector slides before it accepts input and leaves before the
 // standing action ends. Values are Y offsets in bottom-screen pixels.
@@ -55,15 +55,10 @@ constexpr unsigned rowsPerPage=4;
 inline RecordButton recordKey(unsigned pressed) {
     using B=RecordButton;
     if (pressed&2) return B::back;
-    // A confirms prompts only. A fresh selector has no song to resume.
-    // The indoor selector ignores X. Play and Stop use the touch control.
-    if (pressed&2048) return B::add;
+    // In the song list, only B and vertical navigation use buttons.
+    // The guide and transfer prompts have their own confirmation keys.
     if (pressed&64) return B::up;
     if (pressed&128) return B::down;
-    if (pressed&32) return B::previous;
-    if (pressed&16) return B::next;
-    if (pressed&256) return B::random;
-    if (pressed&512) return B::eject;
     return B::none;
 }
 inline RecordButton recordTouch(unsigned x,unsigned y) {
@@ -271,12 +266,6 @@ struct Playlist {
         }
         if (key==B::up && cursor) --cursor;
         if (key==B::down && cursor+1<count) ++cursor;
-        if (key==B::previous) cursor=first ? (first>rowsPerPage ? first-rowsPerPage : 0) : limit();
-        if (key==B::next) {
-            cursor=first==limit() ? 0 : first+rowsPerPage;
-            if (cursor>limit()) cursor=limit();
-        }
-        if (key==B::previous || key==B::next) first=cursor;
         reveal();
         return noSong;
     }

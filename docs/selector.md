@@ -4,7 +4,7 @@ Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B u
 
 ## Language and layout
 
-The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. Letter hints show the available controller shortcuts. Use the middle touch control for Play or Stop. Add remains available with empty pockets so the game can explain why there is no disc to register.
+The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. B closes the list. Use the middle touch control for Play or Stop. Add remains available with empty pockets so the game can explain why there is no disc to register.
 
 Only the game thread looks up messages. It uses the same regional message manager as VapeCord’s item names, with a local 129-unit UTF-16 buffer. The parser accepts plain text, line breaks, title substitution, colour changes and the two agreement forms in French. It reads the gender byte in the current resident ID for that question. Unknown message controls fall back to a short English message. No game text archive is packaged. The renderer reads cached lines and widths and never follows a game string pointer. Scrolling no longer scans the pockets to colour the Add button. The registration path still checks pocket eligibility when invoked.
 
@@ -247,7 +247,7 @@ R698 started with the saved 31 pieces and full pockets. Shuffle the remaining st
 
 R699 exposed a one-update difference with four-update taps. R700 swept touch lengths on the phonograph. Indoor playback waited for release and outdoor playback used a fixed delay based on earlier five-update tests. R701 also found that dragging off a row could start it outdoors. R702 and R703 corrected both behaviors.
 
-Pressing a song row, Play, Stop or Back now highlights it. Lifting outside the original target cancels. Returning before release restores the selection. A touch that began on a blank row cannot select a song. An automatic shuffle transition cannot move the cursor during a pending touch. The physical button shortcuts keep their existing timing. See [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for the record transfer controls. Paging and Shuffle still use separate input paths.
+Pressing a song row, Play, Stop or Back now highlights it. Lifting outside the original target cancels. Returning before release restores the selection. A touch that began on a blank row cannot select a song. An automatic shuffle transition cannot move the cursor during a pending touch. B can still close the list. See [Add, Eject, Remove and Cancel](eject.md#stylus-release-and-cancellation) for the record transfer controls. Paging and Shuffle still use separate input paths.
 
 R706 opened the stereo at 280 after setting the guide bit at 261. Starting at 400, tap alternating song rows every 300 updates. Tap Stop 150 updates after each song press. Use the same duration for both touches, in order 1, 2, 3, 4, 5, 6, 10, 15, 25, 45, 70 and 110. Close at 4000 with a one-update or 45-update touch. The initial load starts 12 updates after release, later ones 18 after release and Stop begins fading six updates after release.
 
@@ -257,9 +257,9 @@ Run `python tools/compare_selector.py A B C D --touch` on the local captures. Bo
 
 ## Scrolling and shuffle
 
-The current outdoor panel shows Shuffle and four songs. Earlier captures used a five-song page with a different button layout. Tap near (160,20) to shuffle. The four song centres are near y = 46, 73, 100 and 127. Use x = 288 for the scroll track and arrows. Tap (70,170), (160,170) and (250,170) for Eject, Stop or Play, and Add. Close is at (160,212). The outdoor shortcuts remain available.
+The current outdoor panel shows Shuffle and four songs. Earlier captures used a five-song page with a different button layout. Tap near (160,20) to shuffle. The four song centres are near y = 46, 73, 100 and 127. Use x = 288 for the scroll track and arrows. Tap (70,170), (160,170) and (250,170) for Eject, Stop or Play, and Add. Close is at (160,212).
 
-The first visible row and the selected song are independent. Touching an arrow moves the view immediately, again on update 12 and then every three updates. The D-pad uses the same repeat rate and commits the highlighted song on release. With no previous selection, the first press highlights the first song. Left and Right remain outdoor shortcuts.
+The first visible row and the selected song are independent. Touching an arrow moves the view immediately, again on update 12 and then every three updates. The D-pad uses the same repeat rate and commits the highlighted song on release. With no previous selection, the first press highlights the first song. Left and Right leave the visible rows unchanged.
 
 R729 and R736 compared Down holds of 1, 9, 20 and 60 updates in profiles B, A, D and C. Start at 420 and repeat at 720. Hold Up for five updates at 1020 and tap the first visible song at 1250. The initial selections were 0, 0, 3 and 17. A direction change during playback began fading one update after release and published the next selection one update later.
 
@@ -374,7 +374,7 @@ R1367–68 found that the house ignores a Shuffle tap with one or two registered
 
 R1369 compared making a manual choice from Shuffle with 1, 2, 3, 4, 5, 6, 8 and 91 registered songs. The house fades before starting a manual track even if it is the song that Shuffle selected. Town now follows the same six-update fade before starting it. All 16 comparisons matched the playback state, shuffle flag and mechanical cue. The harness checks the actual choice against each scene's own random track.
 
-R1370 found a second Shuffle tap selected a new song in town while the house kept the existing song. R1372 kept the original song and handle through a second Shuffle tap and matched Stop in the other pair. Both controls passed on all eight library sizes. R1371 verified the previously documented controller shortcut separately. R had no playback effect in the house. It remains an outdoor convenience and now requires three registered songs too.
+R1370 found a second Shuffle tap selected a new song in town while the house kept the existing song. R1372 kept the original song and handle through a second Shuffle tap and matched Stop in the other pair. Both controls passed on all eight library sizes. R1371 verified the previously documented controller shortcut separately. R had no playback effect in the house. The extra outdoor shortcut was later removed in the [song list comparison](#song-list-controls).
 
 For these trials store the initial random choice and shuffle byte in words 10 and 11 of the replay trace, counting from zero. Set the library before opening. Tap (160,20) at 400 for five updates. At 600 tap the currently shuffled song when visible or the first row in U/V, and a different song in Y/Z. In R1372 use A/B for a second Shuffle tap and C/D for Stop at 600. Close at 760 and collect at 840. Each trial is 1,000 updates.
 
@@ -526,7 +526,25 @@ Run `python tools/check_stereo_menu.py local --ffmpeg PATH_TO_FFMPEG` with the p
 
 ### X and touchscreen Stop
 
-The outdoor selector now ignores X and centres the Play or Stop icon without an X hint. The remaining shortcuts are unchanged. R5678 AU (2A4B) and R5692 BV (2A5E) kept playing with the original handle through update 1699 after X at 1480, including after closing with B. Wisp spoke in R5678 V at 701, so the second pair was repeated without changing inputs. R5685 CY (2A95) and DZ (2ADB) still began stopping at 1491 and reached idle at 1497 using the touch control. These four pairs compare the motion parameters through 1699. The 26-model CSV retains the original pre-fix measurements. Hardware input remains to be tested.
+The outdoor selector now ignores X and centres the Play or Stop icon without an X hint. This run preceded the remaining button changes below. R5678 AU (2A4B) and R5692 BV (2A5E) kept playing with the original handle through update 1699 after X at 1480, including after closing with B. Wisp spoke in R5678 V at 701, so the second pair was repeated without changing inputs. R5685 CY (2A95) and DZ (2ADB) still began stopping at 1491 and reached idle at 1497 using the touch control. These four pairs compare the motion parameters through 1699. The 26-model CSV retains the original pre-fix measurements. Hardware input remains to be tested.
+
+### Song list controls
+
+The open song list accepts Up, Down and B. Use touch for Eject, Add, Shuffle, Play, Stop and scrolling without selection. Guide pages and confirmation dialogs still have separate A and B handling.
+
+R5699 and R5706 used the same first four models and pairs as R5657. At 220 the probe enabled seven songs and the guide bit in memory. Press A at 300, touch the first song at 430–434, press the test key for one update at 520 and press B at 740 and 890. The original outdoor L and Y shortcuts opened Eject and the empty-pocket warning. R replaced the track. Right and Left moved both cursor and first visible row from 0 to 3. None of these happened in the indoor recordings. The shortcuts and their visual hints were removed.
+
+| Repeat | AU | BV | CY | DZ |
+| --- | --- | --- | --- | --- |
+| R5713 | L | Y | R | Right |
+| R5720 | Up | Down | Left | A |
+| R5727 | Eject | Add | Shuffle | Scroll down |
+
+All eight button pairs returned to idle at 764. Only Down changed the first selection. The old source began fading at 522, the new song began loading at 528 and K.K. March played at 544 in both locations. Up was tested at the top of the list.
+
+R5727 substituted touch at 520–524 at (70,170), (250,170), (160,20) and (288,146). Eject opened the removal question. The first B cancelled it and the second returned the player to idle at 914. Add showed the missing-record warning, still open after both B presses. Shuffle began fading at 536 and started a different registered song at 559 in both scenes. The random choices differed. Scrolling moved K.K. March to the top while K.K. Chorale continued. This comparison did not confirm a transfer or register a disc.
+
+Run `python tools/check_stereo_controls.py local --ffmpeg PATH_TO_FFMPEG` on the private captures. Use R5657 rows with words 61 and 62 replaced by the outdoor panel status (visible, prompt, cursor and first row in successive bytes) and the game's inventory pointer. Word 63 stores the player action in the high half and the pad mask shifted left by one with touch in bit zero. The checker compares the indoor list region at 500 and 600 for the button trials. It skips the approach to the house because that route can repeat frame numbers. The three indoor touch outcomes for Eject, Add and Scroll were also inspected at update 600. No saves were requested. These checks cover the specified inputs on EUR WA Azahar, leaving hardware, artwork and other controller combinations open.
 
 ### Upper screen
 

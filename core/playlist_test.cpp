@@ -15,16 +15,16 @@ int main() {
     assert(!sample.pad.held && !sample.pad.pressed && !sample.pad.released && !sample.pad.stick);
     assert(sample.reader==0x12345678);
     Playlist panel;
-    assert(recordKey(1)==B::none && recordKey(1024)==B::none);
-    assert(recordKey(1024|2)==B::back && recordKey(1024|128)==B::down);
-    assert(recordKey(3)==B::back && recordKey(2048)==B::add);
+    for (unsigned mask=0;mask<4096;++mask) {
+        const auto key=mask&2 ? B::back : mask&64 ? B::up : mask&128 ? B::down : B::none;
+        assert(recordKey(mask)==key);
+    }
     assert(recordTouch(160,20)==B::random && recordTouch(160,212)==B::close);
     assert(recordTouch(288,31)==B::earlier && recordTouch(288,143)==B::later);
     assert(recordTouch(288,110)==B::track && recordTouch(160,46)==B::firstRow);
     assert(recordTouch(70,170)==B::eject && recordTouch(160,170)==B::stop);
     assert(recordTouch(250,170)==B::add && recordTouch(320,10)==B::none);
     assert(recordTouch(27,36)==B::none && recordTouch(160,194)==B::none);
-    assert(recordKey(512)==B::eject);
     using P=RecordPrompt;
     assert(promptTouch(P::removal,90,187)==B::cancel);
     assert(promptTouch(P::removal,220,187)==B::confirm);
@@ -199,10 +199,10 @@ int main() {
         }
         unsigned last=panel.start();
         assert(panel.choose(recordTouch(60,130),0,0)==(last+3<n ? last+3 : noSong));
-        panel.choose(B::next,0,0);
-        assert(panel.cursor==0);
-        panel.choose(B::previous,0,0);
-        assert(panel.start()==last);
+        panel.open(bits,0);
+        assert(panel.cursor==0 && panel.start()==0);
+        panel.seek(140);
+        assert(panel.start()==last && panel.cursor==0);
         for (unsigned i=0;i<n;++i) {
             panel.open(bits,i);
             assert(panel.cursor==i);
@@ -252,7 +252,8 @@ int main() {
     panel.open(all,0);
     panel.follow(0,90);
     assert(panel.start()==0 && panel.cursor==90);
-    panel.choose(B::previous,90,0);
+    panel.seek(140);
+    assert(panel.choose(B::firstRow,90,0)==87);
     panel.follow(90,0);
     assert(panel.cursor==87);
     panel.open(all,noSong);
