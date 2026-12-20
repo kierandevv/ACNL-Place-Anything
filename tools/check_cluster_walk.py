@@ -60,7 +60,7 @@ def check_recovery(root, run, lab):
     return verify_recovery(root, run, lab, seed, data, files)
 
 
-def verify_recovery(root, run, lab, seed, data, files):
+def verify_recovery(root, run, lab, seed, data, files, *, count=48):
     if data != (seed/'garden_plus.dat').read_bytes() or files != layout_files(seed):
         raise ValueError('Fixture mismatch')
     post = root/f'mount{run}{lab}/post'
@@ -78,7 +78,7 @@ def verify_recovery(root, run, lab, seed, data, files):
     stamp = tuple(struct.unpack_from('<I', after, i)[0] for i in (0xa0, 0x6c28))
     records = decode(files[f'{PREFIX}-0.bin'], KEY, 0)[1]
     candidate = pending_candidate(journal, KEY, stamp, inv['Player 1 dresser'], 41)
-    if (actual != layouts or len(records) != 48 or journal[:1816] != prev[:1816]
+    if (actual != layouts or len(records) != count or journal[:1816] != prev[:1816]
             or not candidate or candidate[:2] != (42, records)):
         raise ValueError('Recovery mismatch')
     return records

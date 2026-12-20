@@ -43,6 +43,10 @@ def vertical(folder, seed):
 def read(root, run, town, seed=2746):
     data, files = vertical(root/f'open2269{town}', seed)
     records = verify_recovery(root, run, town, root/f'north{seed}{town}', data, files)
+    return records, read_trace(root, run, town)
+
+
+def read_trace(root, run, town):
     mode = 'ABCDUVYZ'.index(town)
     raw = root/f'azdense{town}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = list(ROW.iter_unpack(raw.read_bytes()))
@@ -52,11 +56,11 @@ def read(root, run, town, seed=2746):
             any(r[2] or r[3] != t or r[60] >> 31 for t, r in enumerate(play)) or
             b'unmapped' in (root/f'wall{run}{town}.log').read_bytes().lower()):
         raise ValueError(f'Invalid route {run} {town}')
-    return records, play
+    return play
 
 
-def crossings(root, run, town):
-    records, play = read(root, run, town)
+def crossings(root, run, town, capture=None):
+    records, play = capture if capture is not None else read(root, run, town)
     mode = 'ABCDUVYZ'.index(town)
     seen = near = removed = 0
     north = [0]*6
@@ -128,7 +132,7 @@ def notices(root, ffmpeg):
         print(run, 'visible notices', counts)
 
 
-def horizon(root, town, before, after, run, ffmpeg):
+def horizon(root, town, before, after, run, ffmpeg, *, reference=2746, records=None):
     from check_screen_turns import marked_frames
 
     def starts(rows):
@@ -144,8 +148,9 @@ def horizon(root, town, before, after, run, ffmpeg):
 
     # Check the cost of retiring southern pieces earlier. Compare the lower
     # edge on each update where the control still has a fifth-row matrix.
-    seed = root/f'north2746{town}'
-    records = decode(layout_files(seed)[f'{PREFIX}-0.bin'], KEY, 0)[1]
+    if records is None:
+        seed = root/f'north2746{town}'
+        records = decode(layout_files(seed)[f'{PREFIX}-0.bin'], KEY, 0)[1]
     rear = set()
     for t in range(70, 4200):
         a, b = before[t], after[t]
@@ -158,11 +163,11 @@ def horizon(root, town, before, after, run, ffmpeg):
     wanted = {t+d for t in original for d in (-2, -1, 0, 1)} | rear
     lower = {}
     peak = 0
-    for test in (2746, run):
+    for test in (reference, run):
         values = {}
         for t, frame in marked_frames(root/f'azdense{town}/turn{test}.mkv', ffmpeg, wanted):
             if t in rear:
-                if test == 2746:
+                if test == reference:
                     lower[t] = frame[172:240].copy()
                 else:
                     delta = abs(frame[172:240].astype(int)-lower.pop(t))
@@ -171,7 +176,7 @@ def horizon(root, town, before, after, run, ffmpeg):
             values[t] = int(((band[:, :, 0]-band[:, :, 2] > 15) & (band[:, :, 0] > 180)).sum())
         for t in original:
             change = abs(values[t]-values[t-1])
-            if (test == 2746 and change < 120) or (test == run and change > 60):
+            if (test == reference and change < 120) or (test == run and change > 60):
                 raise ValueError(f'Unexpected horizon change {test} {town} {t} {change}')
 
     print(town, 'Lower edge samples', len(rear), 'peak changed pixels', peak)
