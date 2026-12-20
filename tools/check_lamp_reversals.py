@@ -2,13 +2,49 @@
 import argparse
 from pathlib import Path
 
-from check_table_lights import ROW, pair, point, verify_recovery
+from check_table_lights import marked_frames, ROW, pair, point, verify_recovery
+
+
+def check_tint(rows, run, bits):
+    mixed, relocated = 0, 0
+    for r in rows[200:1500]:
+        yellow = []
+        for flag, pos, rgb, end in ((32, 33, 38, 36), (51, 57, 60, 52)):
+            if not r[flag]:
+                continue
+            red, green, blue = point(r, rgb)
+            if red > blue+.001:
+                yellow.append(flag)
+                mixed += blue > .001
+                relocated += point(r, pos) != (1296, 160, 912)
+                if run != 2869 and (point(r, end)[0] != 100 or abs(red-green) > 1e-6):
+                    raise ValueError(f'Yellow light dropped at {r[3]}')
+        if len(yellow) != 1 or r[32]+r[51] != 1+bool(r[24] or r[44]):
+            raise ValueError(f'Missing source at {r[3]}')
+    expected = (8, 198, 8, 63)[bits] if run == 2869 else 0
+    if mixed != expected or relocated != expected:
+        raise ValueError(f'{run} {bits} mixed {mixed} relocated {relocated}')
+
+
+def screen(root, run, lab, ffmpeg):
+    ticks = range(410, 510)
+    notices, snow = [], []
+    for t, frame in marked_frames(root/f'azdense{lab}/turn{run}.mkv', ffmpeg, ticks):
+        notices.append(int((frame[90:230, 286:394].min(axis=2) > 220).sum()))
+        snow.append(frame[118:128, 114:147, 1].mean())
+    if (run == 2869 and min(notices) < 1000) or (run == 2871 and max(notices) > 5):
+        raise ValueError(f'{run} {lab} switch notification crop')
+    if run == 2871 and (min(snow) < 140 or max(snow) > 146):
+        raise ValueError(f'{run} {lab} unexpected snow brightness')
+    print(run, lab, 'HUD', min(notices), max(notices), 'green range', round(min(snow), 2), round(max(snow), 2))
 
 
 def check(root, run, bits):
     lab = 'ABCD'[bits]
     seed = 'UVYZ'[bits]
-    verify_recovery(root, run, lab, root/f'double2858{seed}', *pair(root, bits), count=3)
+    trio = run >= 2869
+    folder = 'trio2861' if trio else 'double2858'
+    verify_recovery(root, run, lab, root/(folder+seed), *pair(root, bits, trio), count=3+trio)
     trace = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = [r for r in ROW.iter_unpack(trace.read_bytes()) if r[3] < 1650]
     if [r[3] for r in rows] != list(range(1650)):
@@ -47,6 +83,8 @@ def check(root, run, bits):
                     resumes.append(t)
         if len(set(visible)) != len(visible):
             duplicate.append(t)
+        if trio:
+            continue
         expected = [(x, 160, 944) for x, k in ((1296, 24), (1328, 44)) if r[k]]
         if sorted(active) != expected:
             raise ValueError(f'{trace} active points at {t}')
@@ -61,11 +99,13 @@ def check(root, run, bits):
         if rows[260][30] != 15 or rows[274][30] != 6:
             raise ValueError('Unexpected dialogue window')
         expected_changes = expected_changes[4:]
+    if trio:
+        check_tint(rows, run, bits)
     if changes != expected_changes:
         raise ValueError(f'{trace} unexpected power changes {changes}')
     if duplicate != ([271] if run == 2865 and bits == 2 else []):
         raise ValueError(f'{trace} duplicate fade {duplicate}')
-    if jumps != ([879] if run == 2865 and bits == 3 else []):
+    if not trio and jumps != ([879] if run == 2865 and bits == 3 else []):
         raise ValueError(f'{trace} moved while fading {jumps}')
     clips = [(t, rows[t][31]) for t in range(201, 1650) if rows[t][31] != rows[t-1][31]]
     reaches = [event for t, _ in changes for event in ((t-1, 159), (t+5, 12))]
@@ -78,16 +118,19 @@ def check(root, run, bits):
                 or r[44] != bits >> 1):
             raise ValueError(f'{trace} lantern pickup at {t}')
     print(run, lab, 'switches', len(changes), 'resumes', len(resumes),
-          'duplicates', duplicate, 'jumps', jumps)
+          'duplicates', duplicate, 'position changes', len(jumps))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
+    parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
-    for run in (2865, 2866, 2867, 2868):
+    for run in (2865, 2866, 2867, 2868, 2869, 2871):
         for bits in ((1,) if run == 2867 else range(4)):
             check(args.root, run, bits)
+            if run >= 2869 and bits in (1, 3):
+                screen(args.root, run, 'ABCD'[bits], args.ffmpeg)
 
 
 if __name__ == '__main__':

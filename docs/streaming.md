@@ -1086,13 +1086,23 @@ All four R2864 routes retained the expected active count. For every update from 
 
 ### Rapid lamp switching
 
-Run `python tools/check_lamp_reversals.py local` against the 13 private EUR WA Azahar recordings. Use the R2859 table, lantern and desk light with all four initial power combinations. Start at update 260. Send ten two-update A presses per block at intervals of 8, 9, 10 and 11 updates, allowing 150 updates per block. First target the desk light. Repeat the four blocks alternating between the desk light and lantern. The harness sets the resident position before each press to isolate switching from walking time. Finish with Y on the lantern.
+Run `python tools/check_lamp_reversals.py local --ffmpeg PATH` against the private EUR WA Azahar recordings. The first 13 use two lamps. Use the R2859 table, lantern and desk light with all four initial power combinations. Start at update 260. Send ten two-update A presses per block at intervals of 8, 9, 10 and 11 updates, allowing 150 updates per block. First target the desk light. Repeat the four blocks alternating between the desk light and lantern. The harness sets the resident position before each press to isolate switching from walking time. Finish with Y on the lantern.
 
 R2865 C lost the desk light's assignment as soon as it switched off. At update 271 the original point still had range 10 while a second point began at range 10 at the same position. R2865 D moved a fading point between lamps at 879. Active flags alone missed both problems. Compare all positive ranges, including those on inactive points, with independent ten-unit steps per lamp.
 
 The trial retains the nearest slot bit until the native fade ends. It clears movement and listener history immediately and keeps no actor pointer. R2866 B encountered Wisp at 255 and missed the first four switches. Record that separately and repeat B in R2867. R2868 isolated the change from the single-point build. All four final routes passed 80 switches each, including 20 mid-fade restarts across C and D. No positive range jumped between lamps or appeared twice at the same pivot. Clip 159 started one update before each power change and clip 12 returned five updates after. Pickup used clip 166 at 1522, occupied pocket three at 1524 and removed the lantern actor at 1531. Recovery matched the initial files without saving the pickup.
 
 These checks measure point position, range and timing. Check visible brightness during fades and reassignment with more than two lit pieces separately.
+
+### Three lamps during rapid switches
+
+The same checker compares R2869 and R2871 using a powered yellow exotic lamp in the northwest corner of the table. All four profiles retested the 80 inputs, reach clips, lantern pickup and recovery. R2870 B spent the start of the route in action 15 and missed 13 switches. Use the complete R2871 repeat for the comparison.
+
+With three powered lamps, grouping by the previous nearest slots sometimes combined yellow and white at the nearer white lamp. Across updates 200–1499 the yellow contribution moved from its pivot for 8, 198, 8 and 63 updates respectively. The trial now checks for two distinct native colours when neither spatial split works. It groups identical colours and preserves the secondary assignment where possible. No extra light process or persistent buffer is needed. Missing tints and three or more colours retain the previous fallback.
+
+R2871 kept the yellow contribution at (1296,160,912) with range 100 throughout all four tests. In profiles B and D the lantern starts on. Across 100 frames per profile at updates 410–509, the mean green channel in a snow patch (columns 114–146, rows 118–127) ranged from 144.68–160.16 and 141.24–144.69 before the fix. Afterward the ranges were 141.28–144.69 and 141.20–144.68. The two white lamps still share one point when all three are lit. Its position can change sharply as switches alternate. Compare those transitions against indoor footage before claiming a visual match.
+
+Successful switches used to queue a stack of notices over the right of the top screen. In those same frames, the notification crop (columns 286–393, rows 90–229) had 1,164–1,198 pixels per frame with all channels above 220. R2871 had zero. All builds now keep successful switches in the diagnostic log and suppress their HUD notices. Failure feedback is unchanged. Only the emulator trial uses two light processes.
 
 ## Independent lamp and sign states
 

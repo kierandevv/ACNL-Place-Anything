@@ -927,12 +927,12 @@ void report() {
                             actionTable.load(),actionMethod.load(),actionState.load());
     File file("E:/Vapecord/PlaceAnything.log",File::RWC|File::APPEND|File::SYNC);
     file.Write(text.data(),text.size());
-    // Routine audio changes are trace-only. Queued HUD notices can
+    // Successful switches and audio changes are trace-only. Queued HUD notices can
     // outlive the selector and cover the next villager conversation.
     // One obstruction can block a whole row. Keep every diagnostic
     // above, but avoid stacking identical notices over the game.
     if (code==Stored && storedNotified.exchange(true)) return;
-    if (code!=MusicOn && code!=MusicOff && code!=Note) HUD::Notify(messages[code]);
+    if (code!=Switched && code!=MusicOn && code!=MusicOff && code!=Note) HUD::Notify(messages[code]);
 }
 
 bool profile() {

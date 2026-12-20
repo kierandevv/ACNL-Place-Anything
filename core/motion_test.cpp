@@ -581,6 +581,26 @@ int main() {
         }
     }
 
+    // Compact mixed lights retain their colour groups through switch
+    // history and actor order, including a dark piece beyond the table.
+    for (bool reverse : {false,true}) {
+        groups.count=0;
+        if (reverse) groups.add(31,east,24,true,player,orange);
+        groups.add(1,west,24,true,player,red);
+        groups.add(7,west2,24,true,player,red);
+        if (!reverse) groups.add(31,east,24,true,player,orange);
+        const uint32_t reds=westSlot|(1u<<7);
+        assert(groups.split(westSlot,eastSlot)==eastSlot);
+        assert(groups.split(eastSlot,westSlot)==reds);
+        assert(groups.split(westSlot,1u<<7)==reds);
+        assert(groups.split(eastSlot,0)==reds);
+        const float dark[]={256,112,16};
+        groups.add(5,dark,24,false,player,nullptr);
+        assert(groups.split(0,westSlot)==reds);
+        groups.add(6,west2,24,true,player,nullptr);
+        assert(!groups.byTint(0,0));
+    }
+
     NearestLamp one, two;
     assert(overlapScale(one,two,1)==1.f);
     const float white[]={1,1,1};

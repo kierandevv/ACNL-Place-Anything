@@ -444,6 +444,33 @@ struct LampGroups {
         if (tint) for (unsigned i=0;i<3;++i) e.tint[i]=tint[i];
     }
 
+    // With no useful spatial boundary, keep two distinct native tints
+    // separate. Otherwise switch order can move a coloured pool onto
+    // a white lamp. A third tint falls back to the nearest anchors.
+    uint32_t byTint(uint32_t first,uint32_t second) const {
+        const float* a=nullptr;
+        const float* b=nullptr;
+        uint32_t other=0;
+        const auto same=[](const float* x,const float* y) {
+            return x[0]==y[0] && x[1]==y[1] && x[2]==y[2];
+        };
+        for (unsigned i=0;i<count;++i) {
+            const auto& e=entries[i];
+            if (!e.on) continue;
+            if (!e.coloured) return 0;
+            if (!a) a=e.tint;
+            else if (!same(a,e.tint)) {
+                if (!b) b=e.tint;
+                else if (!same(b,e.tint)) return 0;
+                other|=1u<<e.slot;
+            }
+        }
+        if (!other) return 0;
+        const uint32_t base=powered & ~other;
+        if (second & powered) return second & other ? other : base;
+        return first & other ? base : other;
+    }
+
     // A pair fits without clustering. Keep the same process through moves
     // and removals so a surviving light never duplicates a fading source.
     uint32_t split(uint32_t first=0,uint32_t second=0) const {
@@ -496,7 +523,9 @@ struct LampGroups {
                 best=gap; span=width; result=mask;
             }
         }
-        return result ? result : independent();
+        if (result) return result;
+        const uint32_t colours=byTint(first,second);
+        return colours ? colours : independent();
     }
 };
 
