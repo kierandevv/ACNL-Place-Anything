@@ -4,7 +4,7 @@ Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B u
 
 ## Language and layout
 
-The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. Letter hints retain the controller shortcuts. Add remains available with empty pockets so the game can explain why there is no disc to register.
+The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. Letter hints show the available controller shortcuts. Use the middle touch control for Play or Stop. Add remains available with empty pockets so the game can explain why there is no disc to register.
 
 Only the game thread looks up messages. It uses the same regional message manager as VapeCord’s item names, with a local 129-unit UTF-16 buffer. The parser accepts plain text, line breaks, title substitution, colour changes and the two agreement forms in French. It reads the gender byte in the current resident ID for that question. Unknown message controls fall back to a short English message. No game text archive is packaged. The renderer reads cached lines and widths and never follows a game string pointer. Scrolling no longer scans the pockets to colour the Add button. The registration path still checks pocket eligibility when invoked.
 
@@ -520,10 +520,25 @@ R5657–63 paired one floor player per isolated EUR WA Azahar profile. Wisp inte
 
 All 26 pairs started K.K. Chorale at update 463 and retained the same playback handle per session through the move and reopening. The initial two reach updates used different action IDs (98 indoors, 196 outside). Both entered the standing action at 303 and returned to idle at 604. The five sets of motion parameters agreed where present through update 1480. This does not establish identical rendered movement or volume.
 
-X at 1480 stops playback outdoors only. In R5671, touching Stop at 1480–1484 on 2A4B and 2A5E instead gave matching results in both locations. Stopping began at 1491 and the source was idle at 1497.
+In the original sweep, X at 1480 stopped playback outdoors only. In R5671, touching Stop at 1480–1484 on 2A4B and 2A5E instead gave matching results in both locations. Stopping began at 1491 and the source was idle at 1497.
 
 Run `python tools/check_stereo_menu.py local --ffmpeg PATH_TO_FFMPEG` with the private captures to reproduce the [measurements](stereo-selector.csv). Omit the FFmpeg option for trace checks alone. Each recording supplied 180 marked frames at 1110–1289 after the camera settled. Overhead and model columns give maximum channel changes four updates apart. The overhead patch changed by at most seven indoors and zero outside. Movement counts comparisons with at least four pixels changing by more than 24 in the model patch. Background motion, including a snowball behind 2C47, can affect these counts. Review moving parts separately.
 
+### X and touchscreen Stop
+
+The outdoor selector now ignores X and centres the Play or Stop icon without an X hint. The remaining shortcuts are unchanged. R5678 AU (2A4B) and R5692 BV (2A5E) kept playing with the original handle through update 1699 after X at 1480, including after closing with B. Wisp spoke in R5678 V at 701, so the second pair was repeated without changing inputs. R5685 CY (2A95) and DZ (2ADB) still began stopping at 1491 and reached idle at 1497 using the touch control. These four pairs compare the motion parameters through 1699. The 26-model CSV retains the original pre-fix measurements. Hardware input remains to be tested.
+
 ### Upper screen
 
-The indoor selector showed a note pattern, album art and title while the outdoor selector left town visible. This is distinct from effects over a player after closing the menu. In a private R5664 experiment, invoking native menu 62 directly worked in the house but stopped town emulation after update 302 at an unresolved call (PC 01E78020, LR 005206A4). The missing dependency remains unidentified. Both save copies were unchanged. The experimental call stays out of playable builds.
+The indoor selector showed a note pattern, album art and title while the outdoor selector left town visible. This is distinct from effects over a player after closing the menu. In a private R5664 experiment, invoking native menu 62 directly worked in the house but stopped town emulation after update 302 at an unresolved call (PC 01E78020, LR 005206A4). The manager and player both depend on ModuleIndoor, which was unloaded before town entry. Both save copies were unchanged. The experimental call stays out of playable builds.
+
+### Native music menu dependencies on EUR WA 1.5
+
+R5664 Y recorded process 0x242, descriptor 0x955AE0 and return address 0x5206A4. The process creator at 0x520410 selects an eight-byte entry by process ID. The EUR WA table begins at 0x955DBC. Follow the allocation wrapper to its final jump, then compare the import word with the anonymous relocations in the matching update’s static.crs.
+
+| Process | Wrapper | Import word | ModuleIndoor text offset | CRO file offset |
+| --- | --- | --- | --- | --- |
+| 0x242 BsMenuAudioPlayerMgr | 0x7F0C04 | 0x150CC0 | 0x3CA80 | 0x3CC00 |
+| 0x243 BsMenuAudioPlayer | 0x7EF964 | 0x150B18 | 0x27808 | 0x27988 |
+
+Only the first process was reached in the failed town test. With the constructor unresolved, the stub returned 0x7B1C70. The subsequent virtual call failed. The updated module declares 0x8F000 bytes (572 KiB) on disk. The earlier 0x81000 mapping and a sampled 0x70A8 free DLL block describe different stages of loading. A file size alone cannot establish runtime headroom. Keep both constructor imports and memory lifetime in scope before considering native dispatch. Do not redirect an unresolved call or consume the model reserve.

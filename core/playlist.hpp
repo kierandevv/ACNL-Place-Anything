@@ -56,7 +56,7 @@ inline RecordButton recordKey(unsigned pressed) {
     using B=RecordButton;
     if (pressed&2) return B::back;
     // A confirms prompts only. A fresh selector has no song to resume.
-    if (pressed&1024) return B::stop;
+    // The indoor selector ignores X. Play and Stop use the touch control.
     if (pressed&2048) return B::add;
     if (pressed&64) return B::up;
     if (pressed&128) return B::down;

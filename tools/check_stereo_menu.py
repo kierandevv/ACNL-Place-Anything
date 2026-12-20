@@ -30,7 +30,7 @@ def inputs(t, touch_stop=False):
     return 2048 if t == 1480 else 0
 
 
-def verify(rows, lab, touch_stop=False):
+def verify(rows, lab, touch_stop=False, legacy_x=False):
     house = lab in 'ABCD'
     actor = (272, 0, 304) if house else (1360, 112, 912)
     handle = rows[463][12]
@@ -48,7 +48,7 @@ def verify(rows, lab, touch_stop=False):
             action = 98 if house else 196
         if r[63] >> 16 != action:
             raise ValueError(f'Unexpected player action {t} {r[63] >> 16}')
-        stop = (touch_stop or not house) and t >= 1491
+        stop = (touch_stop or (legacy_x and not house)) and t >= 1491
         phase = 0 if t < 446 or stop else 3 if t == 446 else 4 if t < 464 else 5
         state = 0 if t < 447 else 1 if t < 463 else 7
         if stop:
@@ -59,8 +59,8 @@ def verify(rows, lab, touch_stop=False):
     return rows[500][15]
 
 
-def compare(room, town, touch_stop=False):
-    for t in range(250, 1700 if touch_stop else 1481):
+def compare(room, town, legacy_x=False):
+    for t in range(250, 1481 if legacy_x else 1700):
         a, b = room[t], town[t]
         if a[15] != b[15]:
             raise ValueError(f'Parameter group {t}')
@@ -75,9 +75,10 @@ def check(root, run, i):
     pair = 'ABCD'[i]+'UVYZ'[i]
     item = ITEMS[((run-5650) % 7 * 4+i) % 26]
     data = [capture(root, run, lab, item) for lab in pair]
+    legacy_x = run < 5671
     for lab, (rows, _) in zip(pair, data):
-        verify(rows, lab, run == 5671)
-    compare(data[0][0], data[1][0], run == 5671)
+        verify(rows, lab, touch_stop=run in (5671, 5685), legacy_x=legacy_x)
+    compare(data[0][0], data[1][0], legacy_x=legacy_x)
     return data
 
 
@@ -123,6 +124,9 @@ def main():
     # A second route uses the on-screen Stop control in both locations.
     for i in (0, 1):
         check(args.root, 5671, i)
+        # After removing the outdoor-only X shortcut, compare through close.
+        check(args.root, 5692 if i else 5678, i)  # Wisp interrupted R5678 V.
+        check(args.root, 5685, i+2)
     header = 'item,run,pair,parameter group'
     if args.ffmpeg:
         header += ',room overhead,town overhead,room model,town model,room movement,town movement'

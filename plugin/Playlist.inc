@@ -242,7 +242,7 @@ bool drawRecords(const Screen& screen) {
             rect(287-i,152-i,1+i*2,1,page.canScrollDown ? dark : muted);
         }
     }
-    const char* keys[]={"L","X","Y","B"};
+    const char* keys[]={"L","","Y","B"};
     const int left[]={36,106,214,100},width[]={70,108,70,120};
     const Button buttons[]={Button::eject,Button::stop,Button::add,Button::close};
     for (unsigned i=0;i<4;++i) {
@@ -252,8 +252,8 @@ bool drawRecords(const Screen& screen) {
         const int y=i==3 ? 196 : 155;
         rect(left[i]+2,y,width[i]-4,35,disabled ? muted : down ? touch : i==3 ? dark : green);
         const Color icon=down && !disabled ? ink : Color::White;
-        label(keys[i],left[i]+8,y+7,icon);
-        const int x=left[i]+width[i]/2+7;
+        if (i!=1) label(keys[i],left[i]+8,y+7,icon);
+        const int x=left[i]+width[i]/2+(i==1 ? 0 : 7);
         if (!i) {
             for (int j=0;j<9;++j) rect(x-j,y+9+j,1+2*j,1,icon);
             rect(x-9,y+21,19,3,icon);

@@ -99,6 +99,7 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Verify [short effect levels](stereo-mix.md#short-switch-levels-after-idle) on two lights and two cakes, including all four large cake off variants.
 - [x] Compare [overhead motion on four music players](stereo-mix.md#looking-for-floating-notes) during direct playback and stop.
 - [x] Compare [normal selector playback on all 26 floor players](selector.md#normal-playback-on-26-floor-players) and check the overhead area in 52 recordings.
+- [x] Match [X and touchscreen Stop](selector.md#x-and-touchscreen-stop) on two paired players per input in EUR WA Azahar.
 - [ ] Match the upper-screen selector presentation safely. Review close-up moving parts and check the additional CPU buffer and switch playback on hardware.
 
 ## Capacity and performance
