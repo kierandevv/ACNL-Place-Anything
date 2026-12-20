@@ -235,7 +235,17 @@ int main() {
         route.secondary=false;
         route.tableRecovery=false;
         route.switchKiB=0;
+        route.bytes=tvFallbackBytes;
+        route.configureRecovery(middleTables,150232,true);
+        assert(route.preferTiedLoad(true) && !route.preferTiedLoad(false));
+        route.configureRecovery(extendedTables,150232,true);
+        assert(!route.preferTiedLoad(true));
+        route.bytes=smallFallbackBytes;
+        route.configureRecovery(middleTables,150232,true);
+        assert(!route.preferTiedLoad(true) && !route.preferTiedLoad(false));
         route.bytes=tvRoomyBytes;
+        route.configureRecovery(middleTables,150232,true);
+        assert(route.preferTiedLoad(true) && route.preferTiedLoad(false));
         route.configureRecovery(extendedTables,replacementRoom,true);
         assert(!route.tableRecovery);
         route.configureRecovery(extendedTables,replacementRoom,false);

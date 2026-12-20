@@ -4105,8 +4105,11 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     const bool balanceLast=primary==reducedModels && bytes==smallFallbackBytes;
     const bool wideEntry=earlyWideBank(primary,bytes,occupied,models,stage) &&
         stream.visitorCount==1 && !stream.singleBlockedTile();
+    // A single southbound obstruction needs the last primary allocation.
+    // Let needsExtra open the bank at its normal threshold in that case.
     const bool early=(wideEntry ||
-        earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0)) &&
+        (earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0) &&
+         !(stream.view.dz>0 && stream.singleBlockedTile()))) &&
         !stream.rebuild && stream.retained.exceeds(actorLimit);
     if (!routing.extra && (pending || !bytes || (!early && !needsExtra(bytes,models,[&]{
         // In constrained pools, start the second bank before the last
@@ -4504,7 +4507,7 @@ void restoreVillage(u32 player,bool entering) {
     const bool checkAhead=fullView && (routing.lateTV || routing.bytes==outdoor::compactBytes);
     using Tie=outdoor::Stream::Tie;
     auto tie=Tie::Ordinary;
-    if (routing.tableRecovery && routing.bytes==outdoor::tvRoomyBytes && stream.visitorCount==1 && view.dz) {
+    if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {
         if (stream.singleBlockedTile() ||
             (routing.southEntry && routing.wideRecord==stream.visitors[0].record)) tie=Tie::Plain;
         else if (routing.preferReturn(stream.visitors[0].record,view.dz))

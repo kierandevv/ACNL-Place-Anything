@@ -268,6 +268,9 @@ struct ModelRouting {
             wideRecord=record;
         }
     }
+    bool preferTiedLoad(bool singleTile) const {
+        return tableRecovery && (bytes==tvRoomyBytes || (singleTile && bytes==tvFallbackBytes));
+    }
     bool preferReturn(uint8_t record,int dz) const {
         return approachZ && record==wideRecord && dz==-approachZ;
     }

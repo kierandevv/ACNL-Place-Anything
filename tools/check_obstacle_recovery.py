@@ -51,7 +51,7 @@ def check(root, run, bits, ffmpeg, *, labels=None, budget=None, table=None, acti
             return r[3], r[5:8], r[10:13], r[17:21], r[25:27], r[51:53], r[56]
         if list(map(signature, before)) != list(map(signature, rows[:4200])):
             raise ValueError(f'R{run} {lab} does not reproduce R{previous}')
-    if run in (3188, 3190, 3240, 3242, 3268, 3270, 3324, 3326, 3344, 3346):
+    if run in (3188, 3190, 3240, 3242, 3268, 3270, 3324, 3326, 3344, 3346, 3682):
         if (walk != (31, 10, 0, 0, 0) or seen != 48 or not links
                 or any(point(r, 57)[:2] != (1808, 1040) or r[61] or r[62] for r in rows)):
             raise ValueError(f'R{run} {lab} clear route changed')
