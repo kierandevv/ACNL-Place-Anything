@@ -1,5 +1,6 @@
 """Compare dual table obstructions on the EUR WA private Azahar routes."""
 import argparse
+import struct
 from itertools import groupby
 from pathlib import Path
 
@@ -73,23 +74,75 @@ def verify_bank_route(rows):
         raise ValueError('Incomplete bank release at end of walk')
 
 
+def read_openings(path):
+    data = path.read_bytes()
+    pos = 0
+    for tick in (*range(4370, 4426), *range(5240, 5286)):
+        if pos+16 > len(data):
+            raise ValueError(f'Missing heap snapshot at {tick}')
+        t, offset, size, count = struct.unpack_from('<4I', data, pos)
+        pos += 16
+        if (t != tick or offset >= 4096 or size != 764*1024 or count >= 254
+                or pos+8*count > len(data)):
+            raise ValueError(f'Invalid heap snapshot at {tick}')
+        blocks = sorted(struct.iter_unpack('<2I', data[pos:pos+8*count]))
+        pos += 8*count
+        end = 152
+        openings = []
+        for start, length in blocks:
+            if start < end+16 or start+length > size:
+                raise ValueError(f'Invalid free block at {tick}')
+            end = start+length
+            aligned = start + (-(offset+start) % 4096)
+            openings.append((max(0, end-aligned), start, end))
+        yield tick, sorted(openings, reverse=True)
+    if pos != len(data):
+        raise ValueError('Unexpected trailing heap snapshots')
+
+
+def verify_openings(path, rows, expected):
+    for tick, blocks in read_openings(path):
+        if not blocks or blocks[0][0] != rows[tick][51]:
+            raise ValueError(f'{path} native opening mismatch at {tick}')
+        if tick in expected:
+            total = sum(end-start for _, start, end in blocks)
+            if (total, blocks[0]) != expected[tick]:
+                raise ValueError(f'{path} changed fragmentation at {tick}')
+
+
+# Each trial uses four 208 KiB walks at its base and four 204 KiB walks at base+2.
+HEAP_TRACES = {4872, 4876, 4880}
+BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
+EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
+OVERFLOW = BANK_TRACES | {4504, 4520, 4536, 4552, 4744, 4792, 4808, 4812, 4816, 4820}
+
+
 def measure(root, run, bits):
     label = ('UVYZ' if run % 4 else 'ABCD')[bits]
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
-    extra = 4 if run in (4568, 4570, 4600, 4602, 4640, 4642, 4656, 4658, 4712, 4714, 4744, 4746,
-                         4776, 4778, 4792, 4794, 4808, 4810, 4812, 4814, 4820, 4822,
-                         4840, 4842, 4844, 4846, 4852, 4854) else 0
-    if run in (4816, 4818):
-        extra = 5
+    base = run - run % 4
+    extra = 5 if base == 4816 else 4 if base in EXTRA_PAGE else 0
     rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
-    if run in (4840, 4842, 4844, 4846, 4852, 4854):
+    if base in BANK_TRACES:
         verify_bank_route(rows)
+    if base in HEAP_TRACES:
+        expected = {}
+        if run in (4872, 4874):
+            if bits == 0:
+                expected = {5269: (331220, (84696, 694328, 782336)),
+                            5270: (353760, (84696, 694328, 782336)),
+                            5271: (352444, (96272, 438736, 535864))}
+            elif bits == 2:
+                expected = {4409: (474060, (77100, 311496, 389716)),
+                            4410: (492876, (95916, 311496, 408532)),
+                            4411: (494652, (118440, 311496, 431056))}
+        verify_openings(root/f'azdense{label}/user/sdmc/Vapecord/Hp{run}.bin', rows, expected)
     if run in (4840, 4842) and bits in (0, 2):
         start, openings = ((5267, [84696]*4 + [96272]) if bits == 0 else
                            (4408, [77100, 77100, 95916, 118440]))
         if [r[51] for r in rows[start:start+len(openings)]] != openings:
             raise ValueError(f'{label} changed primary opening around TV release')
-    if run in (4744, 4746, 4808, 4810, 4816, 4818, 4820, 4822, 4840, 4842, 4852, 4854):
+    if base in (4744, 4808, 4816, 4820, 4840, 4852, 4872, 4876):
         expected = {0: [(5269, 46, 8)], 2: [(4410, 39, 12)]}
         if run in (4852, 4854):
             expected = {0: [(5270, 46, 7)], 2: [(4411, 39, 12)]}
@@ -126,9 +179,7 @@ def measure(root, run, bits):
             reason = 283  # An additional snowball pre-empted the visitor.
         if not any(r[61] == reason for r in rows[:clear]):
             raise ValueError(f'{label} missing refusal for {record}')
-    if run in (4504, 4506, 4520, 4522, 4536, 4538, 4552, 4554,
-               4744, 4746, 4792, 4794, 4808, 4810, 4812, 4814, 4816, 4818,
-               4820, 4822, 4840, 4842, 4844, 4846, 4852, 4854) and any(
+    if base in OVERFLOW and any(
             (r[56] & 255) == 53 and r[59] >= 96000 for r in rows[110:]):
         raise ValueError(f'{label} refused a request despite a free spare')
     if any(r[50] < 128*1024 or r[54] < 384*1024 or not r[59] for r in rows[110:]):
@@ -253,8 +304,9 @@ if __name__ == '__main__':
     audit(args.root, 4776, [(20, 0, 66, 0), (16, 32, 60, 24), (13, 468, 254, 758)])
     audit(args.root, 4792, [(21, 0, 66, 0), (20, 23, 74, 0)])
     matched_crossings(args.root, 4792)
-    for first in (4808, 4816, 4820, 4840):
+    for first in (4808, 4816, 4820, 4840, 4872, 4876):
         audit(args.root, first, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
     audit(args.root, 4812, [(21, 0, 66, 0), (13, 154, 72, 0), (11, 360, 128, 22)])
     audit(args.root, 4844, [(16, 26, 214, 22), (16, 38, 120, 18), (11, 370, 430, 519)])
     audit(args.root, 4852, [(21, 0, 66, 0), (15, 34, 62, 24), (21, 0, 58, 14)])
+    audit(args.root, 4880, [(23, 0, 63, 0), (21, 10, 27, 8), (18, 30, 138, 33)])

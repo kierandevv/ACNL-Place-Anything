@@ -1663,6 +1663,25 @@ R4844–46 reserved the spare strictly for overflow. Both regular openings had t
 
 R4852–54 let another eligible piece without a saved on state replace a powered TV as the removal candidate at equal distance. All four TV removals shifted one update later. A and U each regained one TV update. C and Y still lost 12 each and their minimum active counts fell from 16 to 15. The eight walks had 34 nearby gaps, 186 refused updates and 38 TV misses. Reject this tie preference. All four groups R4820–22, R4840–42, R4844–46 and R4852–54 passed the independent saved-file checks. Neither alternate policy is in gameplay builds.
 
+#### Free blocks around the TV
+
+R4872–74 added locked snapshots of the primary free list to the eight staggered walks. The diagnostic writes a separate Hp file after unlocking. Each little-endian frame has four unsigned 32-bit words for update, heap base modulo 4096, heap size and free-block count, then offset and length pairs for free payloads. The verifier checks bounds, header spacing and the native aligned opening at every sample from 4370–4425 and 5240–5285. Gameplay builds do not walk this list.
+
+| Profiles | Update | Free bytes | Largest aligned opening | Payload range producing it, end excluded |
+|---|---:|---:|---:|---|
+| C and Y | 4409 | 474,060 | 77,100 | 311496–389716 |
+| C and Y | 4410 | 492,876 | 95,916 | 311496–408532 |
+| C and Y | 4411 | 494,652 | 118,440 | 311496–431056 |
+| A and U | 5269 | 331,220 | 84,696 | 694328–782336 |
+| A and U | 5270 | 353,760 | 84,696 | 694328–782336 |
+| A and U | 5271 | 352,444 | 96,272 | 438736–535864 |
+
+On C and Y, record 20's release extended one block to 97,036 raw bytes. The required alignment consumed 1,120 bytes. The block crossed 96,000 usable bytes only after TV 21 released. On A and U, the TV release coincided with a separate 70,900-byte aligned opening at payload 438736–510492. Record 23's release extended that opening by 25,372 bytes. Update 5271 also admitted record 46. These samples establish timing and adjacency of free regions. They do not assign every allocation in those regions to an individual model.
+
+R4876–78 gave plain floor pieces priority over plain tabletop items when breaking a tie with a customized piece on the southbound approach with one visitor still waiting. The outer pair came back two updates later on A and U. All eight walks combined still had 32 nearby gaps, 184 refusals and 40 missing TV updates. Reject this tie change.
+
+R4880–82 selected the secondary pool at 26 occupied slots when it had the larger opening and could admit the model. Pending requests retained their pool and the spare still took precedence. The minimum active count improved from 16 to 18. Through the first clearance the trial reduced gaps from 32 to 10. After both tables cleared, gaps increased from zero to 30. Overall refusals rose from 184 to 228 and TV misses from 40 to 41. Reject the earlier switch. All 24 walks in this section passed the saved-file and bank checks, and all 2,448 primary snapshots matched the native opening. No gameplay package changed.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

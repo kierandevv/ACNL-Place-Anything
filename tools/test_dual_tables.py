@@ -1,6 +1,8 @@
+import struct
 import unittest
+from unittest.mock import Mock
 
-from check_dual_tables import verify_bank_route
+from check_dual_tables import read_openings, verify_bank_route
 
 
 def sample(t, live, slots, selected=1):
@@ -33,3 +35,22 @@ class BankTraceTests(unittest.TestCase):
                        sample(1, 0, {17: 1}), sample(1, 1, {38: 1})):
             with self.assertRaises(ValueError):
                 verify_bank_route([first, second])
+
+
+class HeapSnapshotTests(unittest.TestCase):
+    def test_alignment_and_order(self):
+        trace = Mock()
+        trace.read_bytes.return_value = struct.pack(
+            '<8I', 4370, 16, 764*1024, 2, 8176, 2048, 512, 4096)
+        frames = read_openings(trace)
+        self.assertEqual(next(frames), (4370, [(2048, 8176, 10224), (528, 512, 4608)]))
+        with self.assertRaisesRegex(ValueError, 'Missing heap'):
+            next(frames)
+
+    def test_invalid_block(self):
+        trace = Mock()
+        for start, length in ((4096, 256), (8192, 764*1024), (152, 120)):
+            trace.read_bytes.return_value = struct.pack(
+                '<8I', 4370, 0, 764*1024, 2, 512, 4096, start, length)
+            with self.assertRaisesRegex(ValueError, 'Invalid free block'):
+                next(read_openings(trace))
