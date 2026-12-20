@@ -156,9 +156,11 @@ constexpr bool earlyTableBank(uint32_t primary,uint32_t bytes,unsigned occupied,
 // Keep the original TV reserve boundaries and open before the next large model.
 constexpr bool earlyWideBank(uint32_t primary,uint32_t bytes,unsigned occupied,
                              uint32_t models,uint32_t stage) {
-    return primary==middleTables && bytes==tightFallbackBytes && occupied>=26 &&
-           models<176*1024 && stage>=tvRoomyOpening &&
-           stage<tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance;
+    return primary==middleTables && occupied>=26 && models<176*1024 &&
+           ((bytes==smallFallbackBytes && stage>=smallFallbackBytes+secondaryReserve+poolAllowance &&
+             stage<fallbackBytes+secondaryReserve+poolAllowance) ||
+            (bytes==tightFallbackBytes && stage>=tvRoomyOpening &&
+             stage<tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance));
 }
 constexpr uint32_t replacementRoom=modelBytes+28*1024;
 constexpr bool earlySwitch(unsigned occupied,uint32_t models) {
@@ -269,7 +271,8 @@ struct ModelRouting {
         }
     }
     bool preferTiedLoad(bool singleTile) const {
-        return tableRecovery && (bytes==tvRoomyBytes || (singleTile && bytes==tvFallbackBytes));
+        return tableRecovery && (bytes==tvRoomyBytes ||
+            bytes==(singleTile ? tvFallbackBytes : smallFallbackBytes));
     }
     bool preferReturn(uint8_t record,int dz) const {
         return approachZ && record==wideRecord && dz==-approachZ;

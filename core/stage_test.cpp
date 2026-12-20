@@ -81,6 +81,14 @@ int main() {
     assert(!earlyWideBank(middleTables,tightFallbackBytes,26,174808,fullTV));
     assert(!earlyWideBank(extendedTables,tightFallbackBytes,26,174808,tvRoomyOpening));
     assert(!earlyWideBank(middleTables,smallFallbackBytes,26,174808,tvRoomyOpening));
+    constexpr auto smallStart=smallFallbackBytes+secondaryReserve+poolAllowance;
+    constexpr auto smallEnd=fallbackBytes+secondaryReserve+poolAllowance;
+    assert(!earlyWideBank(middleTables,smallFallbackBytes,26,174808,smallStart-1));
+    assert(earlyWideBank(middleTables,smallFallbackBytes,26,174808,smallStart));
+    assert(earlyWideBank(middleTables,smallFallbackBytes,26,174808,smallEnd-1));
+    assert(!earlyWideBank(middleTables,smallFallbackBytes,26,174808,smallEnd));
+    assert(!earlyWideBank(tablePoolBytes,smallFallbackBytes,26,174808,smallStart));
+    assert(!earlyWideBank(middleTables,smallFallbackBytes,25,174808,smallStart));
     assert(earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,tvRoomyOpening,true));
     assert(earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,fullTV-1,true));
     assert(!earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,fullTV,true));
@@ -242,6 +250,8 @@ int main() {
         assert(!route.preferTiedLoad(true));
         route.bytes=smallFallbackBytes;
         route.configureRecovery(middleTables,150232,true);
+        assert(!route.preferTiedLoad(true) && route.preferTiedLoad(false));
+        route.configureRecovery(reducedModels,150232,true);
         assert(!route.preferTiedLoad(true) && !route.preferTiedLoad(false));
         route.bytes=tvRoomyBytes;
         route.configureRecovery(middleTables,150232,true);

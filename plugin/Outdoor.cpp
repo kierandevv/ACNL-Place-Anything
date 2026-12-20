@@ -4508,7 +4508,7 @@ void restoreVillage(u32 player,bool entering) {
     using Tie=outdoor::Stream::Tie;
     auto tie=Tie::Ordinary;
     if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {
-        if (stream.singleBlockedTile() ||
+        if (stream.singleBlockedTile() || routing.bytes==outdoor::smallFallbackBytes ||
             (routing.southEntry && routing.wideRecord==stream.visitors[0].record)) tie=Tie::Plain;
         else if (routing.preferReturn(stream.visitors[0].record,view.dz))
             tie=view.dz>0 ? Tie::PlainFloor : Tie::Plain;
