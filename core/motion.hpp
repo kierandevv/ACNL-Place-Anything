@@ -546,6 +546,47 @@ inline bool lampHeightMatches(float dy) {
     return dy>=-12.f && dy<=12.f;
 }
 
+// A second tap can arrive before a fluorescent lamp has emitted any
+// light. Keep the last submitted sample for each overlapping switch.
+// No actor pointers survive a scan. Retire unseen slots at its end.
+struct LampSamples {
+    uint32_t active=0, seen=0;
+    float level[32]{};
+    uint8_t age[32]{};
+    bool mixing=false;
+
+    void retire(unsigned slot) {
+        active&=~(1u<<slot);
+        if (!active) mixing=false;
+    }
+    void begin(uint32_t tap,uint32_t fluorescent) {
+        seen=0;
+        if (tap && (active&~tap)) mixing=true;
+        if (tap && (mixing || fluorescent)) {
+            const unsigned slot=__builtin_ctz(tap);
+            if (!(active&tap)) level[slot]=fluorescent ? 0.f : -1.f;
+            age[slot]=0;
+            active|=tap;
+        }
+    }
+    float sample(unsigned slot,bool lit,float current) {
+        const uint32_t bit=1u<<slot;
+        const float target=lit ? 1.f : 0.f;
+        const float previous=level[slot]<0.f ? 1.f-target : level[slot];
+        if (!(current>=0.f && current<=1.f) || ++age[slot]>36) return target;
+        // Five native fade steps can leave 2^-25 on a dark shade.
+        // Do not let that invisible remnant claim a light pivot.
+        if (current<.000001f) current=0.f;
+        if (previous!=target || current!=target) seen|=bit;
+        level[slot]=current;
+        return previous;
+    }
+    void finish() {
+        active=seen;
+        if (!active) mixing=false;
+    }
+};
+
 // The room holds the old intensity on contact, then fades over five
 // updates. The village point normally sweeps its radius over ten instead.
 // A tap can also change the colour and pivot of an already active point.

@@ -7,24 +7,21 @@ struct TrialSwitches {
     u32 tap=0, fluorescent=0;
     outdoor::LampSwitchFade fades[2]{};
     float shades[2]{};
-    u32 delayed=0;
-    unsigned wait=0;
+    outdoor::LampSamples pending;
     bool stopping[2]{};
 
     // With both points occupied, a dark fluorescent startup must not
     // move a neighbour's light. Include it on the update after the
     // first visible shade sample, bounded like the independent fade.
     void beginScan(bool busy) {
-        if (tap) {
-            delayed=busy ? fluorescent : 0;
-            wait=0;
-        } else if (!busy || (delayed && ++wait>=36)) delayed=0;
+        // A tap on another fixture must not release a waiting slot.
+        pending.begin(busy && fluorescent ? tap : 0,fluorescent);
     }
 
     bool visible(unsigned slot,bool lit,u32 actor) {
-        if (delayed!=(1u<<slot)) return lit;
-        if (!lit || *reinterpret_cast<const float*>(actor+0x770)>0.f) delayed=0;
-        return false;
+        if (!lit || !(pending.active&(1u<<slot))) return lit;
+        const float previous=pending.sample(slot,true,*reinterpret_cast<const float*>(actor+0x770));
+        return previous>0.f;
     }
 
     void route(unsigned index,u32 before,u32 after) {

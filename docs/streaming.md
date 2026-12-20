@@ -2216,6 +2216,17 @@ Two additional corrections apply only to the experimental two-point build.
 
 These tests do not establish independent illumination for more than two active sources, the response to simultaneous changes on different fixtures, or real 3DS performance.
 
+### Alternating lamps during startup
+
+R6165 Z turned the ground light on at update 231 when the second desk light was tapped. Neither shade had emitted yet. Across U, V and Z the standard path had 16, 16 and 46 updates respectively with a positive enabled radius while both previous shade samples rounded to zero at six decimals. R6171 had zero in all three. In the two-point trial R6164 B also shifted the aisle light from x=1392 to 1360 at 231. R6172 B kept x=1392 through 238.
+
+Track pending fluorescent starts by slot in the existing light scan. On overlapping taps the standard path uses the previous shade gain before combining tints. Ignore residuals below 0.000001, including the observed 2^-25 after shutdown. Keep the independent fade for an isolated tap. The trial delays each pending start separately when both points are busy. Drop absent slots and clear on retirement or scene reset. Samples expire after 36 updates without a fresh tap. The fixed tracker uses 32 floats, 32 age bytes, two masks and a flag. It retains no actor pointers.
+
+Run `python tools/check_alternating_lamps.py local` on the private EUR Welcome amiibo captures. Compare R6165 rooms A–D with R6171 Hardware32 and R6172 trial. Face east beside the south desk light and alternate with a lantern or a second desk light one tile north. Reset the player beside the target on each press. Begin at 220, restart every 140 updates and press A for two updates four times per block at intervals of 8, 10, 12, 14, 16, 20, 24 and 28 updates. Include pairs starting with the north light on or off and two aisle layouts with both targets off.
+
+- The initial Y setup failed the tile clearance check at (42,28) in R6173 Y. Retain that protection. R6173 U/V use the same two reserved lamps in the cleared aisle fixture. R6172 Z was in player action 15 on the first press and missed seven taps. R6174 Z repeated that route from idle.
+- Each build passed 256 switch edges across eight routes and 9,200 updates of heading, animation clip, both power states and both seven-word shade records. Inventory and recovery checks passed. Dense routes had 32 active in Hardware32 and 24 in the trial. These checks do not measure full scene exposure, natural walking between taps or physical hardware.
+
 ### Three lamps during rapid switches
 
 The same checker compares R2869 and R2871 using a powered yellow exotic lamp in the northwest corner of the table. All four profiles retested the 80 inputs, reach clips, lantern pickup and recovery. R2870 B spent the start of the route in action 15 and missed 13 switches. Use the complete R2871 repeat for the comparison.

@@ -3177,6 +3177,11 @@ void retire(unsigned i,u32 actor,bool pickup=false) {
     traces[i].actor.store(0);
     if (walkMotion.actor==actor) walkMotion={};
     if (switchActor==actor) { switchActor=0; shadeContact.active=false; }
+#ifndef OUTDOOR_LIGHT_TRIAL
+    lampSamples.retire(i);
+#else
+    lampFade.pending.retire(i);
+#endif
     ++walkRevision;
     if (boxOwner==i) boxOwner=~0u;
     if (stream.groundScan.slot==i) stream.groundScan.hits=0;

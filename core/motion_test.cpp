@@ -381,6 +381,37 @@ int main() {
     const float a[]={96,112,16}, b[]={144,112,16}, c[]={500,112,16};
     const float player[]={16,112,16},bad[]={NAN,0,16};
     {
+        LampSamples samples;
+        constexpr uint32_t high=1u<<31;
+        samples.begin(high,high);
+        assert(!samples.mixing && samples.sample(31,true,0.f)==0.f);
+        samples.finish();
+        samples.begin(1,1);
+        assert(samples.mixing && samples.sample(31,true,.1f)==0.f);
+        assert(samples.sample(0,true,0.f)==0.f);
+        samples.finish();
+        samples.begin(high,0);
+        assert(samples.sample(31,false,2.98e-8f)==.1f);
+        samples.finish();
+        assert(samples.active==high); // slot zero disappeared
+        samples.begin(0,0);
+        assert(samples.sample(31,false,0.f)==0.f);
+        samples.finish();
+        assert(!samples.active && !samples.mixing);
+        for (unsigned i=0;i<=36;++i) {
+            samples.begin(i ? 0 : high,high);
+            assert(samples.sample(31,true,0.f)==(i==36 ? 1.f : 0.f));
+            samples.finish();
+        }
+        assert(!samples.active);
+        samples.begin(high,high);
+        samples.begin(1,0);
+        samples.retire(31);
+        assert(samples.mixing);
+        samples.retire(0);
+        assert(!samples.active && !samples.mixing);
+    }
+    {
         LampSwitchFade fade;
         float color[]={1,.5f,0,9,.25f,.125f,0};
         uint8_t active=0;

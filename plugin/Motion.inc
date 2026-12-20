@@ -239,6 +239,7 @@ static_assert(sizeof(LampClass)==8);
 outdoor::LampTransition lampTransition;
 #ifndef OUTDOOR_LIGHT_TRIAL
 outdoor::LampSwitchFade lampFade;
+outdoor::LampSamples lampSamples;
 #endif
 LampClass lampClasses[previewSlots]{};
 const float* lampTint(unsigned n,u32 actor,const float*& palette) {
@@ -274,6 +275,9 @@ bool lightPath(u32 path) {
     // requests the optional light. Its initializer keeps the game defaults.
     lampTransition={};
     lampFade={};
+#ifndef OUTDOOR_LIGHT_TRIAL
+    lampSamples={};
+#endif
     ownLight=!existing && !reinterpret_cast<u32(*)()>(0x2F73AC)() &&
              Game::GetGameMode()==Game::OFFLINE && matches(pointInstance,0);
     // Colour lookup is optional on revisions with different code.
@@ -313,6 +317,8 @@ u32 lightUpdate(u32 light) {
 #else
     outdoor::NearestLamp lamp;
     float shade=1.f;
+    lampSamples.begin(lampFade.tap,lampFade.fluorescent);
+    const bool mixing=lampSamples.mixing;
 #endif
     if ((progress.load()&15)==15 && (entryFade ? offlineTown() : inTown())) {
 #ifdef OUTDOOR_LIGHT_TRIAL
@@ -351,8 +357,14 @@ u32 lightUpdate(u32 light) {
             if (!emits) continue;
             const bool lit=!dark && *reinterpret_cast<const u8*>(actor+0x834)==1;
 #ifndef OUTDOOR_LIGHT_TRIAL
-            if (!lit) continue;
-            if (lampFade.follows(1u<<n)) shade=*reinterpret_cast<const float*>(actor+0x770);
+            float gain=lit ? 1.f : 0.f;
+            if (lampSamples.active&(1u<<n)) {
+                const float current=*reinterpret_cast<const float*>(actor+0x770);
+                const float previous=lampSamples.sample(n,lit,current);
+                if (mixing) gain=previous;
+            }
+            if (!gain) continue;
+            if (!mixing && lampFade.follows(1u<<n)) shade=*reinterpret_cast<const float*>(actor+0x770);
 #else
             if (lit) for (unsigned j=0;j<2;++j)
                 if (lampFade.fades[j].follows(1u<<n))
@@ -375,7 +387,13 @@ u32 lightUpdate(u32 light) {
             lightPair.groups.add(n,pos,lift,visible,playerPos,visible ? lampTint(n,actor,palette) : nullptr);
 #else
             if (!lamp.listener) lamp.listener=lampTransition.listen(playerPos);
-            lamp.offer(pos,playerPos,lift,lampTint(n,actor,palette),1u<<n);
+            const float* tint=lampTint(n,actor,palette);
+            float scaled[3];
+            if (tint && gain<1.f) {
+                for (unsigned k=0;k<3;++k) scaled[k]=gain*tint[k];
+                tint=scaled;
+            }
+            lamp.offer(pos,playerPos,lift,tint,1u<<n);
 #endif
         }
 #ifdef OUTDOOR_LIGHT_TRIAL
@@ -398,6 +416,7 @@ u32 lightUpdate(u32 light) {
     auto& motion=secondary ? lightPair.transition : lampTransition;
     const auto before=motion.sources;
     if (!secondary) {
+        if (lampFade.pending.active) lampFade.pending.finish();
         if (lampFade.tap) {
             lampFade.route(0,before,primary.sources);
             lampFade.route(1,lightPair.transition.sources,lightPair.pending.sources);
@@ -416,6 +435,11 @@ u32 lightUpdate(u32 light) {
     motion.moveTrial(reinterpret_cast<float*>(light+0xD8),lamp,*end>0.f);
     constexpr bool heldPoint=false;
 #else
+    if (lampSamples.active) lampSamples.finish();
+    if (mixing) {
+        lampFade={};
+        if (!lamp.found) *end=0.f;
+    }
     auto xyz=reinterpret_cast<float*>(light+0xD8);
     auto cast=reinterpret_cast<float*>(light+0xA8);
     const auto before=lampTransition.sources;
