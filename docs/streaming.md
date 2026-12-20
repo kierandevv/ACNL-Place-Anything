@@ -1235,7 +1235,26 @@ Run `python tools/check_lamp_return.py local --ffmpeg PATH` on the private captu
 
 With both balls moved away before the first request, R3240 and R3242 held 31–32 actors during the walks, filled all 80 stops and passed the two sampled visibility checks per southbound copy. The 36-capture audit includes those eight clear controls.
 
-Do not apply this choice to the 204 KiB secondary. R3228 B and D dropped to ten pieces after clearance when trying a different opening rule and the same replacement preference. The unchanged 204 KiB behavior in R3236 matched R3210. There are still nine nearby gaps each on B and D during the obstruction. The 208 KiB walks still dip to 20 with the ball present, including four TV readiness misses each in V and Z. These remain separate from the fixed return walk.
+Do not apply this choice to the 204 KiB secondary. R3228 B and D dropped to ten pieces after clearance when trying a different opening rule and the same replacement preference. The unchanged 204 KiB behavior in R3236 matched R3210. There are still nine nearby gaps each on B and D during the obstruction. The 208 KiB walks still dip to 20 with the ball present. The [northbound repeat](#northbound-tv-continuity-with-a-blocked-tile) addresses the four TV readiness misses each in V and Z. These remain separate from the fixed return walk.
+
+### Northbound TV continuity with a blocked tile
+
+R3238 V and Z removed powered TV 21 while trying to admit record 47. At update 3164 the player was near row 39 and the TV was on row 31 outside the camera view. Neither opening (91,380 and 93,360 bytes) met the 96,000-byte check. The TV actor lost its registration and matrix for part of the swap. It returned at 3167 and was ready at 3168. In those captures the programme allocation address and saved switch state did not change. These samples do not establish an audible dropout.
+
+In the 784 KiB primary layout with an obstacle queued, open the tight secondary below 148 KiB of primary space if at least 27 slots are occupied and the retained set exceeds capacity. The 204 KiB option already used that threshold. Apply it to the 208 KiB option only while the last tile movement was northward, where the camera sees a longer approach. Southbound walks keep their previous load order. The reserve, overall model budget and power logic are unchanged.
+
+| Northbound trial | First secondary update | Missing TV updates per walk set | Lowest count during blocked walks |
+|---|---:|---:|---:|
+| R3238 previous | 96 | 4 | 23 |
+| R3246 prefer another equally distant actor | 96 | 4 | 23 |
+| R3250 defer retiring powered TV for distant requests | 96 | 3 | 23 |
+| R3254 earlier allocation with preference while blocked | 93 | 0 | 31 |
+| R3262 earlier allocation with preference retained | 93 | 0 | 31 |
+| R3266 integrated repeat | 93 | 0 | 31 |
+
+The two earlier allocation trials used an opening of 150,232 bytes instead of 109,272 bytes. The repeat retained the existing preference for the lifetime of the bank pair. Both southbound profiles kept their original opening of 133,848 bytes at update 96. Their minimum while obstructed is still 20 with 26 refusals each. All four copies held 31–32 during the six walks after clearance.
+
+The same `python tools/check_lamp_return.py local --ffmpeg PATH` command validates the TV and the return lamp together. Compare player coordinates, model counts, saved TV power, matrices, secondary timing and outdoor save snapshots. Inspect the northbound desk lamp at 3560 and the two southbound samples at 5696 and 5705. R3264 matched the previous 204 KiB approach. R3268 and R3270 held 31–32 and filled all 80 clear stops. These tests measure the scripted approaches only. Repeat with other cameras, arbitrary obstacles and hardware.
 
 ### Turning between lantern rows
 

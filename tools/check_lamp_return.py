@@ -1,4 +1,4 @@
-"""Check final-slot routing after snowball clearance on the 784 KiB table route."""
+"""Compare TV and desk lamp continuity during and after a snowball obstruction."""
 import argparse
 from pathlib import Path
 
@@ -16,6 +16,40 @@ def pixels(root, run, lab, ffmpeg, expected):
         if (expected and dark < 160) or (not expected and dark > 50):
             raise ValueError(f'{run} {lab} unexpected lamp at {t}: {dark}')
         print(run, lab, t, dark)
+
+
+def blocked_tv(root, bits, ffmpeg):
+    previous, _, _, baseline = check(root, 3238, bits, None)
+    for run in (3246, 3250, 3254, 3262, 3266):
+        rows, _, restored, phases = check(root, run, bits, None)
+        if any(r[5:8] != before[5:8] for r, before in zip(rows, previous)):
+            raise ValueError(f'R{run} {bits} route changed')
+        if run >= 3254:
+            expected = ((31, 0, 0, 0),)*3 if bits % 2 else baseline
+            if phases != expected or restored != (4202, 4280)[bits % 2]:
+                raise ValueError(f'R{run} {bits} obstructed route changed')
+            first = next(r for r in rows if r[28])
+            if (first[3], first[51]) != ((93, 150232) if bits % 2 else (96, 133848)):
+                raise ValueError(f'R{run} {bits} unexpected secondary timing')
+            if any(not (r[17] & r[19] & r[21] & r[25] & (1 << 21)) for r in rows[2520:]):
+                raise ValueError(f'R{run} {bits} TV lost power, registration or matrix')
+            if ffmpeg and run == 3266:
+                lab = 'UVYZ'[bits]
+                if bits % 2:
+                    movie = root/f'azdense{lab}/turn{run}.mkv'
+                    for t, frame in marked_frames(movie, ffmpeg, (3560,)):
+                        if (frame[:29, 266:294].max(axis=2) < 120).sum() < 160:
+                            raise ValueError(f'R{run} {lab} northbound lamp absent at {t}')
+                else:
+                    pixels(root, run, lab, ffmpeg, True)
+        elif bits % 2:
+            misses = [r[3] for r in rows[2520:] if not (r[19] & r[25] & (1 << 21))]
+            start, count = (3164, 4) if run == 3246 else (3177, 3)
+            if misses != list(range(start, start+count)):
+                raise ValueError(f'R{run} {bits} control changed')
+    _, _, _, control = check(root, 3236, bits, None)
+    if check(root, 3264, bits, None)[3] != control:
+        raise ValueError(f'204 KiB approach changed for {bits}')
 
 
 def main():
@@ -51,7 +85,8 @@ def main():
         guarded = check(args.root, 3236, bits, None)
         if control[1:] != guarded[1:]:
             raise ValueError(f'204 KiB route changed for {bits}')
-    for run in (3240, 3242):
+        blocked_tv(args.root, bits, args.ffmpeg)
+    for run in (3240, 3242, 3268, 3270):
         for bits in range(4):
             check(args.root, run, bits, args.ffmpeg)
 

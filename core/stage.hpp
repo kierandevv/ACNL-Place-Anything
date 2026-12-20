@@ -143,11 +143,14 @@ constexpr bool lateTVBudget(uint32_t primary,uint32_t bytes,uint32_t stage) {
 // programme allocations. Use the same cutoff before and after admission.
 constexpr uint32_t tvRoomyOpening=tvRoomyBytes+secondaryReserve+nextTVBytes+32;
 // An obstructed floor piece changes the order of model loads. Start
-// the tight TV fallback one request earlier in a crowded table layout.
+// 204 KiB fallback early. Extend this to 208 KiB on the northbound
+// approach where the horizon can expose an extra row.
 constexpr bool earlyTableBank(uint32_t primary,uint32_t bytes,unsigned occupied,
-                              unsigned waiting,uint32_t models,uint32_t stage) {
+                              unsigned waiting,uint32_t models,uint32_t stage,bool north=false) {
     return primary==middleTables && bytes==tightFallbackBytes && waiting &&
-           occupied>=27 && models<148*1024 && stage<tvRoomyOpening;
+           occupied>=27 && models<148*1024 &&
+           (stage<tvRoomyOpening ||
+            (north && stage<tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance));
 }
 constexpr uint32_t replacementRoom=modelBytes+28*1024;
 constexpr bool earlySwitch(unsigned occupied,uint32_t models) {

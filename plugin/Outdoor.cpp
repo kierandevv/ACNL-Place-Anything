@@ -4103,7 +4103,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
     const bool balanceLast=primary==reducedModels && bytes==smallFallbackBytes;
-    const bool early=earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage) &&
+    const bool early=earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0) &&
         !stream.rebuild && stream.retained.exceeds(actorLimit);
     if (!routing.extra && (pending || !bytes || (!early && !needsExtra(bytes,models,[&]{
         // In constrained pools, start the second bank before the last

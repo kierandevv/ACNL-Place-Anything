@@ -72,6 +72,12 @@ int main() {
     assert(!tableRouting(middleTables,compactBytes));
     assert(earlyTableBank(middleTables,tightFallbackBytes,27,1,148*1024-1,tvRoomyOpening-1));
     assert(!earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,tvRoomyOpening));
+    constexpr auto fullTV=tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance;
+    assert(earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,tvRoomyOpening,true));
+    assert(earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,fullTV-1,true));
+    assert(!earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,fullTV,true));
+    assert(!earlyTableBank(middleTables,tightFallbackBytes,27,0,tableSwitch,tvRoomyOpening,true));
+    assert(!earlyTableBank(middleTables,tightFallbackBytes,27,1,148*1024,fullTV-1,true));
     assert(!earlyTableBank(middleTables,tightFallbackBytes,27,1,148*1024,tvRoomyOpening-1));
     assert(!earlyTableBank(middleTables,tightFallbackBytes,26,1,tableSwitch,tvRoomyOpening-1));
     assert(!earlyTableBank(middleTables,tightFallbackBytes,27,0,tableSwitch,tvRoomyOpening-1));
