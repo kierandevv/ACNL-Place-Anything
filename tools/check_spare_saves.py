@@ -122,8 +122,44 @@ def check_jump(visit, run, label, bits):
         raise ValueError(f'Unexpected jump measurements R{run} {label}')
 
 
+def check_north(trace, visit, run, label):
+    for t, x, z in ((0, 1328, 1376), (390, 1328, 720), (420, 1296, 1039), (670, 1328, 1040)):
+        px, _, pz = point(visit[t], 5)
+        if abs(px-x) > 4 or abs(pz-z) > 4:
+            raise ValueError(f'Wrong northbound position at {t}')
+    result = phase(visit[110:810])
+    if any(r[61] for r in visit[:810]):
+        raise ValueError('Unexpected obstruction on northbound route')
+    # Diagnostic free-list probes count free bytes and the second
+    # largest page-aligned opening separately from the native maximum.
+    if (visit[0][30] not in (176860, 176988) or visit[0][51] != 174808
+            or visit[182][30] < visit[182][51]+visit[182][31]):
+        raise ValueError('Unexpected opening on return')
+    if run in (4328, 4330, 4344, 4346, 4360, 4362, 4364, 4366):
+        preload = [r for r in trace if r[3] == 0xffffffff and r[30] and r[57] and r[1] > 2900]
+        if (len(preload) != (226 if run in (4344, 4364) and label == 'C' else 225)
+                or preload[-1][1]+1 != visit[0][1] or preload[-1][30:32] != visit[0][30:32]
+                or any(b[12].bit_count() - a[12].bit_count() > 1
+                       for a, b in zip(preload, preload[1:]))):
+            raise ValueError('Changed preload schedule')
+        if run == 4344 and label in 'AB':
+            early = [r[30] for r in preload[90:93]]
+            if early != ([740508, 711496, 682312] if label == 'A' else [724040, 709192, 682440]):
+                raise ValueError('Changed primary layout at third actor')
+    if run in (4364, 4366) and label in 'BV' and visit[0][30] != 176988:
+        raise ValueError('Alternate primary layout missing from integrated repeat')
+    if run >= 4344:
+        order = [(r[56] >> 8) & 255 for r in visit[140:210]
+                 if r[56] and not r[56] & 255]
+        if order != [15, 14, 13, 12, 10, 11, 9, 8, 7, 6, 5, 4, 2, 3, 1, 0]:
+            raise ValueError(f'Changed far row selection {order}')
+    expected = (18, 71, 14, 6) if (run, label) == (4280, 'D') else (31, 0, 0, 0)
+    if result != expected:
+        raise ValueError(f'Unexpected crossing R{run} {label} {result}')
+
+
 def check(root, run, label, bits):
-    mode = 4 if run in (4076, 4270) else (run-3876) % 16
+    mode = 4 if run in (4076, 4270, 4364, 4366) else (run-3876) % 16
     blocked_tv = (run, label) == (4072, "C")
     house = 8 <= mode < 12
     cold = bool(run & 1)
@@ -186,6 +222,8 @@ def check(root, run, label, bits):
         taps = [r[3] & 65535 for r in visit[:810] if r[4] & 1]
         if taps != ([] if cold or index else list(range(560, 564))):
             raise ValueError(f'{path} wrong TV switch sequence')
+    if run in (4280, 4282, 4296, 4298, 4328, 4330, 4344, 4346, 4360, 4362, 4364, 4366):
+        check_north(trace, visits[1], run, label)
     if run in (3880, 3882, 4056, 4058, 4136, 4138,
                4216, 4218, 4248, 4250, 4264, 4266, 4270):
         check_jump(visits[1], run, label, bits)
@@ -280,7 +318,8 @@ def main(root):
     for run in (3876, 3878, 3877, 3879, 3880, 3882, 3881, 3883, 3884, 3886,
                 3896, 3898, 3912, 3914, 4008, 4010, 4024, 4026,
                 4056, 4058, 4072, 4074, 4136, 4138,
-                4216, 4218, 4248, 4250, 4264, 4266):
+                4216, 4218, 4248, 4250, 4264, 4266,
+                4280, 4282, 4296, 4298, 4328, 4330, 4344, 4346, 4360, 4362, 4364, 4366):
         for bits, label in enumerate('UVYZ' if run % 4 >= 2 else 'ABCD'):
             check(root, run, label, bits)
     check(root, 4042, "Y", 2)

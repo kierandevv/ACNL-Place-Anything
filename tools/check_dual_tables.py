@@ -11,7 +11,7 @@ def measure(root, run, bits):
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     rows, links, _, seen = read_tables(root, run, bits, label, 760, secondary, pressure)
     outer, inner = (34, 26) if bits < 2 else (10, 18)
-    end = 4620 if run >= 4120 else 4200
+    end = 4620 if run in (4120, 4122, 4392, 4394) else 4200
     if not links or max(r[63] for r in rows) != 2:
         raise ValueError(f'{label} missing links or two concurrent deferrals')
     for record, slot, clear in ((outer, 57, 4200), (inner, 13, end)):
@@ -22,7 +22,10 @@ def measure(root, run, bits):
                 raise ValueError(f'{label} incorrect test position at {t}')
             if t < clear and mask(r, 10) & blocked:
                 raise ValueError(f'{label} visitor overlap at {t}')
-        if not any(r[61] == 513+record for r in rows[:clear]):
+        reason = 513+record
+        if (run, label, record) == (4408, 'A', 26):
+            reason = 283  # An additional snowball pre-empted the visitor.
+        if not any(r[61] == reason for r in rows[:clear]):
             raise ValueError(f'{label} missing refusal for {record}')
     if any(r[50] < 128*1024 or r[54] < 384*1024 or not r[59] for r in rows[110:]):
         raise ValueError(f'{label} heap reserve')
@@ -60,4 +63,18 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     args = parser.parse_args()
     audit(args.root, 4104, [(20, 0, 134, 0), (16, 192, 159, 40)])
-    audit(args.root, 4120, [(20, 0, 134, 0), (17, 35, 87, 20), (15, 205, 102, 0)])
+    for first in (4120, 4392):
+        audit(args.root, first, [(20, 0, 134, 0), (17, 35, 87, 20), (15, 205, 102, 0)])
+
+    audit(args.root, 4376, [(20, 0, 151, 7), (16, 207, 191, 40)])
+    # The broader tie rule was rejected. Retain the adverse comparison.
+    for run in (4408, 4410):
+        for bits in range(4):
+            ready, others, seen, phases = measure(args.root, run, bits)
+            if run == 4408 and bits == 0:
+                if others != {283} or ready[1] is not None:
+                    raise ValueError('Expected persistent snowball on inner table')
+            elif others or seen != 48 or None in ready:
+                raise ValueError('Incomplete experimental route')
+            elif bits == 3 and phases[-1] != (13, 25, 31, 22):
+                raise ValueError('Changed D/Z clearance regression')

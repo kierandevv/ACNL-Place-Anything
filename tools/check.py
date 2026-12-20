@@ -225,6 +225,11 @@ def main():
                 inputs = [args.sound, *map(str, sorted(required))]
             subprocess.run([exe, *inputs], check=True)
             print(f'{source.stem} passed')
+            if source.stem in ('layout_test', 'stage_test'):
+                subprocess.run([*flags, '-DOUTDOOR_HARDWARE32', '-DOUTDOOR_POOL_TRIAL',
+                                '-DOUTDOOR_SPARE_TRIAL', source, '-o', exe], check=True)
+                subprocess.run([exe, *inputs], check=True)
+                print(f'{source.stem} passed with OUTDOOR_SPARE_TRIAL')
             if source.stem == 'stage_test':
                 subprocess.run([*flags, '-DOUTDOOR_HARDWARE32', '-DOUTDOOR_POOL_TRIAL',
                                 source, '-o', exe], check=True)

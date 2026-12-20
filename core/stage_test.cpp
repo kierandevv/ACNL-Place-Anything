@@ -452,6 +452,16 @@ int main() {
         route.chooseSpare(16,0,modelBytes,modelBytes,modelBytes,true,bits,bank);
         assert(route.current(primary)==primary);
         route.spare=spare;
+#ifdef OUTDOOR_SPARE_TRIAL
+        route.northReturn=true;
+        assert(!route.eastFirst(0,0,false));
+        assert(route.eastFirst(0,-1,false));
+        assert(!route.eastFirst(1,-1,false) && !route.northReturn);
+        route.northReturn=true;
+        assert(!route.eastFirst(0,1,false) && !route.northReturn);
+        route.northReturn=true;
+        assert(!route.eastFirst(0,-1,true) && !route.northReturn);
+#endif
         route.chooseSpare(16,0,modelBytes,modelBytes,modelBytes,true,bits,bank);
         assert(route.current(primary)==spare);
         route.chooseSpare(27,1,modelBytes,modelBytes,0,false,bits,bank);

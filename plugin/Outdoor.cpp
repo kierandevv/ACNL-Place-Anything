@@ -4550,6 +4550,9 @@ void restoreVillage(u32 player,bool entering) {
     const bool checkAhead=fullView && (routing.lateTV || routing.bytes==outdoor::compactBytes);
     using Tie=outdoor::Stream::Tie;
     auto tie=Tie::Ordinary;
+#ifdef OUTDOOR_SPARE_TRIAL
+    if (routing.eastFirst(view.dx,view.dz,stream.visitorCount!=0)) tie=Tie::East;
+#endif
     if (routing.spare && stream.visitorCount && view.dz) tie=Tie::Plain;
     else if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {
         if (stream.singleBlockedTile() || routing.bytes==outdoor::smallFallbackBytes ||
@@ -4627,8 +4630,10 @@ void restoreVillage(u32 player,bool entering) {
 #ifdef OUTDOOR_SPARE_TRIAL
     if (drain && routing.spare && !entering && incoming &&
         view.refillAfterJump(layout.pieces[recordIndex[victim]],
-                             __builtin_popcount(liveActors.occupied),actorLimit))
+                             __builtin_popcount(liveActors.occupied),actorLimit)) {
+        routing.northReturn=!stream.visitorCount && layout.pieces[recordIndex[victim]].z<view.z;
         drain=false;
+    }
 #endif
     if (drain) {
         retire(victim,traces[victim].actor.load());

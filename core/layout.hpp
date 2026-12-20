@@ -664,7 +664,7 @@ struct Stream {
     unsigned tied=0;
     bool moreAhead=false;
 #endif
-    enum class Tie { Ordinary, Plain, PlainFloor, PlainTop };
+    enum class Tie { Ordinary, Plain, PlainFloor, PlainTop, East };
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false,
                   const View* rear=nullptr,Tie tie=Tie::Ordinary) {
 #ifdef OUTDOOR_HARDWARE32
@@ -698,6 +698,16 @@ struct Stream {
                     count=1;
                 } else if (cost==score) {
                     ++count;
+#ifdef OUTDOOR_SPARE_TRIAL
+                    // On the first northbound crossing after a jump,
+                    // fill equally distant rows from the east. Keep the
+                    // normal order nearby and never bypass a support.
+                    if (tie==Tie::East) {
+                        if (!group && best<layoutSlots && p.x>layout.pieces[best].x &&
+                            view.range(base)>=6) best=n;
+                    }
+                    else
+#endif
                     // With an obstructed row, reserve the larger opening
                     // for a distant variant by loading an equal-ranked plain
                     // item first. Never defer the last eligible record.

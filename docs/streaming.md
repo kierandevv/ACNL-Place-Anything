@@ -1577,7 +1577,17 @@ In SpareTrial only, when the player has jumped vertically and a replacement is r
 - During updates 0–109 the 16 clear integrated runs kept at least 30 active, up from 24 in the original clear cases. Newly approached models still took time to draw. Missing nearby samples fell from 124 per clear jump to 77–103.
 - During updates 110–809 all eight southbound crossings kept at least 30 active, with seven refusals in total and no missing TV or nearby samples. Five northbound crossings stayed at 31–32. Three fell to 18 with 15 refusals and 16 missing TV updates each. The earlier R4216 D also fell to 18 despite following the same positions as B. The first difference in the sampled primary opening appeared at 183. Check why it sometimes falls from 121,560 to 105,176 bytes there before treating this as resolved.
 
-Run `python tools/check_spare_saves.py local` for the 132 private transition traces. Expected failures are checked separately. No diagnostic inputs are part of the standalone build.
+Run `python tools/check_spare_saves.py local` for the 180 private transition traces. Expected failures are checked separately. No diagnostic inputs are part of the standalone build.
+
+#### Northbound memory after a jump
+
+R4280–82 compared one to four polls between a matching retirement and the next restore attempt on the northbound walk. D still fell to 18 with 14 model refusals. R4296–98 used the original delay and all eight passed. Do not add a fixed pause. The private driver samples free blocks under the native heap lock. The plugin does not scan the free list.
+
+R4328–30 and R4344–46 added the preload interval after Save and Continue. Although the loader can issue four requests, these routes added at most one actor per sampled update. On R4344 A and B, the same primary heap and record order first produced different free lists on the third actor, record 12. At preload sample 90, A still had 740,508 free bytes and B had 724,040. At 92 B had 128 more free bytes. By the start of the walk the largest aligned opening was identical at 174,808 bytes. That measurement alone cannot predict the next replacement. These observations identify the timing of the difference, not the thread responsible.
+
+On R4280 D the second opening measured 10,368 bytes before replacing exotic lamp 36 with another copy at 4. The largest opening fell by 16,384 bytes, then to 84,696 after the next replacement. On R4282 Z the second opening had 14,592 bytes and the largest stayed at 121,560 through that lamp replacement. The later 101,080 bytes still met the unchanged 96,000-byte check. R4312–14 screened four ways to order equal-distance records. Loading from the east passed on A and U, including U with the alternate free list. A snowball on record 34 interrupted V.
+
+R4344–46 tried the easternmost eligible record first on all eight northbound jumps. R4360–62 applied this order only after the spare trial refilled a distant row north of the player. A turn south, lateral movement or a waiting visitor cancels that preference. It applies only at equal priority at least six tiles away and keeps the support requirement. Record order on the row containing the lamp changed from 4–7 to 7–4, moving the lamp behind the other three requests. All eight integrated runs kept 31–32 active during updates 110–809 with zero nearby gaps, model refusals or missing TV updates. The earlier screening run included both observed preload layouts. The integrated run saw only the more common layout. Recheck under additional pressure before expanding the trial.
 
 #### Two blocked tables
 
@@ -1591,6 +1601,10 @@ R4104–06 and R4120–22 used two controlled visitor positions at the centres o
 | Inner cleared later, 4620–6719 | 15 | 205 | 102 | 0 |
 
 The first refusals preceded either clearance. C and Y dropped to 16 after simultaneous clearance. A and U dropped to 15 when the second pair cleared later. Both schedules preserved the saved files and power checks. Treat the temporary losses as open defects. Run `python tools/check_dual_tables.py local` to compare the private recordings.
+
+R4376–78 repeated simultaneous clearance with the northbound fix. All pairs returned. D began with 31 active instead of 28 during the first approach. It then had 57 refusals during the walk instead of eight, and the inner pair returned at 4305 instead of 4302. No other case changed its phase measurements. The trace does not establish the cause of that variation. R4392–94 repeated staggered clearance with the same results as R4120–22.
+
+R4408–10 experimentally gave eastern records priority while both visitor positions were queued. D and Z fell to 13 with 22 missing TV updates each after clearance. A snowball blocked record 26 on A beyond the simulated clearance. Exclude A from the comparison. Do not extend the new rule to occupied rows.
 
 ### Turning between lantern rows
 

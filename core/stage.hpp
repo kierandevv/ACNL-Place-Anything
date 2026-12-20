@@ -268,6 +268,13 @@ struct ModelRouting {
     bool recovering=false;
     uint8_t switchKiB=0;
     bool lateTV=false;
+#ifdef OUTDOOR_SPARE_TRIAL
+    bool northReturn=false;
+    bool eastFirst(int dx,int dz,bool blocked) {
+        if (blocked || dx || dz>0) northReturn=false;
+        return spare && northReturn && dz<0;
+    }
+#endif
     // Retain the original size after allocation reduces the stage opening.
     uint32_t bytes=secondaryBytes;
     bool preferMatchingModels() const {

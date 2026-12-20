@@ -745,6 +745,19 @@ int main() {
             auto pick=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::Plain); };
             assert(rows.next(line,vacant)==0);
             assert(pick()==1 && rows.tied==3);
+#ifdef OUTDOOR_SPARE_TRIAL
+            auto east=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::East); };
+            assert(east()==2 && rows.tied==3);
+            rows.view.update(41,26,41,26);
+            assert(east()==0); // Inside six tiles keep normal priority.
+            rows.view.update(41,27,41,27);
+            line.pieces[0].z=22;
+            assert(east()==0); // Never skip a closer record.
+            line.pieces[0].z=21;
+            line.pieces[2].support=1;
+            assert(east()==1); // Missing support.
+            line.pieces[2].support=0;
+#endif
             line.pieces[3]=line.pieces[1];
             line.pieces[1].support=4;
             vacant.records.set(3);
