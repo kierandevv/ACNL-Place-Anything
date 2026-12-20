@@ -30,6 +30,30 @@ def check(root, run, bits, lab, size):
             or not any(struct.pack('<3I', *r[45:48])[7:10] == bytes((8, 30, 0))
                        for r in rows[700:2520])):
         raise ValueError(f'{path} missed switch or clock boundary')
+    if run in (2910, 2918, 2920):
+        jump = rows[420:710]
+        if any(r[15] or r[29] or mask(r, 10) != mask(r, 17) for r in jump):
+            raise ValueError(f'{path} invalid jump')
+        for r in jump:
+            z = int(point(r, 5)[2]//32)
+            for k in range(48):
+                if abs(z-21-2*(k//4)) <= 4 and not mask(r, 19) & (1 << k):
+                    raise ValueError(f'{path} missing matrix during jump at {r[3]}')
+        decisions = [r[56] for r in jump if r[56] >> 31]
+        if run == 2918:
+            # The eight unique item words repeat in the same order in every group.
+            swaps = [r[56] for r in rows if r[56] >> 31]
+            if len(swaps) != 176 or any((d >> 8 & 7) != ((d >> 16 & 255)-1) % 8 for d in swaps):
+                raise ValueError(f'{path} unexpected model replacement')
+        first = (decisions[0] >> 16 & 255)-1
+        lowest = min(r[12].bit_count() for r in jump)
+        refusals = sum((r[56] & 255) == 53 for r in jump)
+        if bits % 2:
+            expected = {2910: (0, 24, 28), 2918: (3, 31, 0), 2920: (0, 31, 0)}
+            if (first, lowest, refusals) != expected[run]:
+                raise ValueError(f'{path} unexpected jump decisions')
+        elif lowest != 31 or refusals:
+            raise ValueError(f'{path} unexpected southbound jump')
     statuses = Counter()
     gaps = Counter()
     seen = 0
@@ -65,8 +89,8 @@ def check(root, run, bits, lab, size):
     if min(openings) < (130208 if size == 240 else 134304):
         raise ValueError(f'{path} reduced stage margin')
     print(run, lab, metrics, min(openings), statuses[0])
-    if run in (2908, 2910) and (statuses[0] != 152 or counts.count(31) != 152
-                                or any(a == b == 31 for a, b in zip(counts, counts[1:]))):
+    if run in (2908, 2910, 2918, 2920) and (statuses[0] != 152 or counts.count(31) != 152
+                                            or any(a == b == 31 for a, b in zip(counts, counts[1:]))):
         raise ValueError(f'{path} unexpected replacement sequence')
     if run == 2904 and bits%2 == 0:
         if metrics != (16, 9, 43, 24) or gaps != {6: 6, 7: 7, 8: 6, 9: 7, 10: 8, 11: 9}:
@@ -80,8 +104,9 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg')
     args = parser.parse_args()
-    for index, label in enumerate('ABCD'):
-        for number, kib in ((2902, 240), (2904, 236), (2908, 236), (2910, 240)):
+    for index in range(4):
+        for number, kib in ((2902, 240), (2904, 236), (2908, 236), (2910, 240), (2918, 240), (2920, 240)):
+            label = ('UVYZ' if number == 2920 else 'ABCD')[index]
             check(args.root, number, index, label, kib)
-            if args.ffmpeg and label in 'AC':
+            if args.ffmpeg and index % 2 == 0:
                 screen(args.root, number, label, args.ffmpeg)

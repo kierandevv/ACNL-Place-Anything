@@ -4518,7 +4518,17 @@ void restoreVillage(u32 player,bool entering) {
         const auto& p=layout.pieces[recordIndex[i]];
         const auto& base=outdoor::anchor(layout,p);
         const unsigned d=view.range(base);
+#ifdef OUTDOOR_HARDWARE32
+        // For equally distant candidates prefer freeing the same model
+        // and customization. Keep the first match and all eligibility checks.
+        if (d<farthest) continue;
+        if (d==farthest && (!incoming || victim==previewSlots ||
+            routing.bytes!=outdoor::smallFallbackBytes ||
+            p.item!=layout.pieces[candidate].item ||
+            layout.pieces[recordIndex[victim]].item==p.item)) continue;
+#else
         if (d<=farthest) continue;
+#endif
         if (d<=outdoor::keepRadius && !(advance && (endRow ?
             view.trailingEnd(base,d) : view.behindCamera(base,d,extendedRow))) &&
             (!incoming || !view.replace(base,*incoming,lookAhead))) continue;
