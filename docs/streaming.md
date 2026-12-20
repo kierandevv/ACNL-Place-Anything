@@ -2051,7 +2051,22 @@ Run `python tools/check_panel_walk.py local --ffmpeg PATH` on the private EUR We
 
 Use the same five [dark-control patches](#walking-between-distant-lamps) from one update before to eleven after contact or crossing. Each of the 26 peak changes fell below 40% of its original value. These short windows cover the dark interval of the fluorescent sign. Check its later flicker separately against the room shade and the stationary RGB samples. A single point cannot reproduce both pools of light simultaneously.
 
-R6149 and R6150 moved the reset to 109 updates after the cycle start. Both completed all eight taps on each panel. At stick input 105 with 28/25/28 updates per direction, 195 of 920 position samples per panel differed after translation. At 70 with 32/29/32 updates the count was 192. Indoor travel slowed near the wall while clip, heading and material matched. R6151 repeated the 105 route with the scripted walking start shifted half a tile west to room X 320 and town X 1312. Positions matched within 0.001 unit across all 920 samples per panel. This control isolates a proximity difference. No movement adjustment was made. Keep the original route open for comparison with unmodified movement beside walls.
+R6149 and R6150 moved the reset to 109 updates after the cycle start. Both completed all eight taps on each panel. At stick input 105 with 28/25/28 updates per direction, 195 of 920 position samples per panel differed after translation. At 70 with 32/29/32 updates the count was 192. Indoor travel slowed near the wall while clip, heading and material matched. R6151 repeated the 105 route with the scripted walking start shifted half a tile west to room X 320 and town X 1312. Positions matched within 0.001 unit across all 920 samples per panel. This control isolates a proximity difference. No movement adjustment was made. The [panel row comparison](#speed-beside-a-continuous-panel-row) explains the difference.
+
+### Speed beside a continuous panel row
+
+The east room wall continued past the player while the outdoor panel ended after one tile. R6152–R6154 replayed the R6149–R6151 inputs on private EUR Welcome amiibo Azahar copies with VapeCord and an input recorder. The recorder returned before Place Anything reserved memory or installed gameplay hooks. It called the original input reader, replayed the approach and sampled the player. No furniture was spawned outdoors. All six indoor traces matched the enabled runs exactly for player position, heading, animation clip, power and shade over updates 190–1109. On the half-tile offset routes, outdoor positions also matched with and without the panel. The empty outdoor control stayed idle instead of playing the switch clip.
+
+R6155 and R6156 added simple panels 2FE3 at X 42, Z 26–28, in line with the existing support at Z 29. Keep the lamp at Z 25 and the mounted item at Z 29. Use the same approaches and stick values as R6149 and R6150. The following northward speeds at update 512 are game units per update, after the player has cleared a single panel. Both mounted items gave the same results.
+
+| Stick | Indoor wall, mod disabled | Outdoor panel row | Single panel | Open town, mod disabled |
+|---|---:|---:|---:|---:|
+| 105 | 3.2994 | 3.2994 | 3.8800 | 3.8800 |
+| 70 | 2.3204 | 2.3204 | 2.6891 | 2.6891 |
+
+Across four continuous-row walks, all 3,680 positions matched the indoor controls within 0.001 unit after translation. Heading, clips, power and material timing also matched. Keep native movement handling. Extending the slowdown beyond the panel would make the open path slower than the control.
+
+Run `python tools/check_panel_speed.py local`. The control traces carry zero memory-ready and progress fields plus recorder marker 61520000 hex. Use CDYZ for R6152 and R6153, ABUV for R6154, YZ for R6155 and UV for R6156. The earlier ABUV attempt at R6153 used the wrong approach IDs and is excluded. The checker compares control inventories and layout files with the seeds and validates the six-piece layout and recovery journal for each row test. These are emulator observations on a straight wall. They do not establish corner behavior or physical console timing.
 
 ### Two independent points on Azahar
 
