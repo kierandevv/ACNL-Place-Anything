@@ -1,8 +1,11 @@
 param([string]$Drive = 'Q',
       [ValidateSet('inside','outside')][string]$Comparison,
-      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [switch]$WallTrial, [switch]$PoolTrial, [int]$StartIndex=0)
+      [switch]$Follow, [switch]$Matched, [switch]$Review, [switch]$Motion, [switch]$SeatTrace, [switch]$Benchmark, [switch]$Hardware, [switch]$Hardware32, [switch]$CapacityTrial, [switch]$WallTrial, [switch]$PoolTrial, [switch]$LightTrial, [int]$StartIndex=0)
 $ErrorActionPreference = 'Stop'
 if ($Hardware32) { $Hardware = $true }
+if ($LightTrial -and ($Hardware -or $Benchmark -or $SeatTrace -or $Comparison -or $CapacityTrial -or $PoolTrial -or $WallTrial)) {
+    throw 'LightTrial is a separate Azahar test'
+}
 if (($WallTrial -or $PoolTrial) -and ($Hardware -or $Benchmark -or $SeatTrace -or $Comparison -or $CapacityTrial)) {
     throw 'WallTrial and PoolTrial are separate Azahar tests'
 }
@@ -51,6 +54,12 @@ try {
         $source = Get-Content "$overlay/Outdoor.cpp" -Raw
         "#define OUTDOOR_BENCHMARK 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
         $artifact = 'Benchmark.3gx'
+    }
+    if ($LightTrial) {
+        Copy-Item "$PSScriptRoot/tools/comparison/light_trial.inc" "$repo/include/light_trial.inc" -Force
+        $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
+        "#define OUTDOOR_LIGHT_TRIAL 1`n$source" | Set-Content "$repo/src/Outdoor.cpp" -Encoding utf8NoBOM
+        $artifact = 'LightTrial.3gx'
     }
     if ($WallTrial) {
         $source = Get-Content "$repo/src/Outdoor.cpp" -Raw
@@ -121,6 +130,7 @@ try {
         if ($elfText.Contains('Outdoor HW1') -ne ($Hardware -and !$Hardware32)) { throw 'Wrong hardware build' }
         if ($elfText.Contains('Outdoor density trial') -ne [bool]$CapacityTrial) { throw 'Wrong capacity build' }
         if ($elfText.Contains('Outdoor pool trial') -ne [bool]$PoolTrial) { throw 'Wrong model pool build' }
+        if ([bool]($symbols -match 'createPoints\(') -ne [bool]$LightTrial) { throw 'Wrong lighting build' }
         $hasBench = [bool]($symbols -match 'benchmark::window')
         if ($hasBench -ne [bool]$Benchmark) { throw 'Wrong benchmark build' }
         $hasSeats = [bool]($symbols -match 'seat_trace::sample')

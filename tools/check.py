@@ -47,11 +47,11 @@ def validate_seats(items, indoor, seats):
             raise ValueError(f'Untested low seat {item:04X}')
 
 
-def hooks(source, verifier):
+def hooks(source, verifier, expected=73):
     declarations = re.findall(r'(\w+)\.Initialize(?:ForMitm)?\((?:gameSite\()?(0x\w+)\)?,', source)
     names = {name for name, _ in declarations}
     sites = {int(address, 16) for _, address in declarations}
-    if len(names) != 73 or len(sites) != len(declarations) or len(sites) != len(names):
+    if len(names) != expected or len(sites) != len(declarations) or len(sites) != len(names):
         raise ValueError('Missing or duplicate outdoor hook')
     group = re.search(r'Hook\* hooks\[\]=\{([^}]+)\}', source)
     enabled = re.findall(r'&(\w+)', group[1]) if group else []
@@ -149,8 +149,13 @@ def main():
     parser.add_argument('--indoor', type=Path, help='Matching ItemIndoor.bin for seat checks')
     parser.add_argument('--vapecord', type=Path, help='Pinned VapeCord source directory')
     args = parser.parse_args()
-    sites = hooks((ROOT / 'plugin/Outdoor.cpp').read_text(), (ROOT / 'tools/verify.py').read_text())
-    print(f'{len(sites)} hooks have matching runtime and offline guards')
+    source = (ROOT / 'plugin/Outdoor.cpp').read_text()
+    verifier = (ROOT / 'tools/verify.py').read_text()
+    normal = re.sub(r'#ifdef OUTDOOR_LIGHT_TRIAL\n.*?#endif\n', '', source, flags=re.S)
+    sites = hooks(source, verifier, expected=74)
+    if sites - hooks(normal, verifier) != {0x1908FC}:
+        raise ValueError('Unexpected lighting trial hook')
+    print('73 regular hooks and one lighting trial hook have matching runtime and offline guards')
     if args.vapecord:
         check_vapecord(args.vapecord, sites)
     if args.indoor and not args.catalog:

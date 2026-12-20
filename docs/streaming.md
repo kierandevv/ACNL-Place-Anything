@@ -961,6 +961,26 @@ All 15,120 requested screen markers were present. The median emulated input inte
 
 R2825 repeated the [adjacent lamp and sign test](#walking-between-lights) after this change. Deliberate crossings still started at updates 197 and 365. Peak ground steps were 3.11 and 3.93. One point still lights the group. Verify separated groups, slopes and multiple heights independently.
 
+### Two independent points on Azahar
+
+Build with `./build.ps1 -LightTrial` to create `local/LightTrial.3gx` for a private EUR Welcome amiibo 1.5 emulator profile. This build has no test input or save fixture. It runs the experiment automatically in an eligible offline town. Keep the normal plugin backed up and restore it after testing. The standard and physical hardware builds retain one point.
+
+The game creates an optional village point at 1908FC via 529374. The trial requests one additional process from the same manager only for the mod's own light with verified terrain support and a largest stage block above 128 KiB. The threshold is experimental. The normal process path remains available if the second request returns null. The game stores the most recently created point at 94F6A4. Keep the pair only for the scene and check the current instance before accepting the first callback. The manager schedules and releases both. A successful process request alone cannot prove that every later allocation will succeed.
+
+The first point scans visual actors once and prepares the second point's contribution. The first emitter anchors one group. An emitter at least 96 world units away starts another. Subsequent emitters use the closer anchor. A powered-off model can still anchor its group to avoid changing sides on a switch. Each group uses the existing nearest-source transition and exposure rules. This depends on actor traversal order. Streaming, overlap, removal during fade and views with more than two clusters need testing before enabling it by default.
+
+Run `python tools/check_separate_lights.py local --ffmpeg PATH` against the private recordings. Use four copies with neither, left only, right only and both switches on. The measurements below subtract the dark control from the mean ground RGB over 15 marked frames at updates 300–580. Both pieces are on in the table.
+
+| Run and source placement | Left ground | Right ground |
+|---|---|---|
+| R2827 single point, orange lamp and red sign | 60.07, 14.75, −0.35 | 0.01, 0.00, 0.00 |
+| R2828 two points, same devices | 29.55, 14.03, 0.46 | 23.98, −0.01, 0.17 |
+| R2834 two points, green and magenta remakes of 2A28 | 0.45, 29.60, 0.05 | 41.21, 0.77, 40.79 |
+
+R2828 assigned devices by item in a diagnostic prototype. R2834 used the trial's position grouping with a private sampler at cap 32. Both two-point runs matched the sum of the isolated ground changes within one level per channel. R2826 used an adjacent layout. R2831 had an unmatched inventory fixture. Exclude both. A flower occupied the right lamp site in R2832 D. The repeat R2833 D also lacked the second lamp. R2834 moved both lamps from row 28 to 29, retaining columns 39 and 43, and verified both complete item words.
+
+R2829 and R2830 compared the diagnostic prototype with the single-point control over two house visits per switch combination. Both point updates resumed outside. The current point pointer cleared indoors. The largest stage block measured 547,872 bytes initially and 544,800 after each return with two points, versus 548,000 and 544,928 with one. The 128-byte difference describes one free block only. These checks compare returned source states, inventory and layout recovery. Repeat the house route with spatial grouping, measure peak allocations and test failure recovery and GPU load before hardware use.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.

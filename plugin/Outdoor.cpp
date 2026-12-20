@@ -4799,6 +4799,9 @@ void AddOutdoor(PluginMenu* menu) {
     cornerExitHook.Initialize(0x4E4D60,reinterpret_cast<u32>(&cornerExit)).SetFlags(USE_LR_TO_RETURN);
     poseHook.Initialize(0x611E84,reinterpret_cast<u32>(&loadPose)).SetFlags(USE_LR_TO_RETURN);
     lightHook.Initialize(0x1908D8,reinterpret_cast<u32>(&lightPath)).SetFlags(USE_LR_TO_RETURN);
+#ifdef OUTDOOR_LIGHT_TRIAL
+    secondPointHook.Initialize(0x1908FC,reinterpret_cast<u32>(&createPoints)).SetFlags(USE_LR_TO_RETURN);
+#endif
     lightUpdateHook.Initialize(0x2AE1E0,reinterpret_cast<u32>(&lightUpdate)).SetFlags(USE_LR_TO_RETURN);
     lightDrawHook.Initialize(0x2AE0B8,reinterpret_cast<u32>(&lightDraw)).SetFlags(USE_LR_TO_RETURN);
     musicUpdateHook.Initialize(0x693924,reinterpret_cast<u32>(&musicUpdate)).SetFlags(USE_LR_TO_RETURN);
@@ -4856,6 +4859,9 @@ void AddOutdoor(PluginMenu* menu) {
     orgelUpdateHook.Initialize(0x32D2B4,reinterpret_cast<u32>(&furnitureAudio)).SetFlags(USE_LR_TO_RETURN);
     Hook* hooks[]={&mapExitHook,&loopHook,&ftrStartHook,&ftrUpdateHook,&instStartHook,&instUpdateHook,&tvAudioHook,&stereoStartHook,&stereoUpdateHook,&orgelStartHook,&orgelUpdateHook,
                    &pushSoundHook,&pullSoundHook,&npcWalkHook,&graphicsAHook,&graphicsBHook,&workHook,&finalizerHook,&bankHook,&indoorParamsHook,&seatOffsetHook,&seatItemHook,&seatGridHook,&bedLeftHook,&bedRightHook,&bedInHook,&bedOutHook,&seatEffectHook,&frontClearHook,&leftClearHook,&rightClearHook,&cornerExitHook,&chairExitHook,&chairInitHook,&chairLoopHook,&benchLoopHook,&recordHook,&poseHook,&lightHook,&lightUpdateHook,&lightDrawHook,
+#ifdef OUTDOOR_LIGHT_TRIAL
+                   &secondPointHook,
+#endif
                    &drawPlayerHook,&drawExchangeHook,&effectHook,&clearSoundHook,&groupHook,&musicUpdateHook,&musicExitHook,&soundHook,&inputHook,&pressHook,&digHook,&toolHook,&pickupYawHook,&unloadHook,&pickupHook,&throwHook,&attachmentHook,&matrixHook,&fieldHook,&capacityHook,&loadHook,&moduleHook,&buildHook,
                    &actionHook,&labelHook,&choiceHook,&shortResetHook,&resetHook,&startSaveHook,&prepareHook,&prepareNetHook,&commitHook};
     unsigned installed=0;

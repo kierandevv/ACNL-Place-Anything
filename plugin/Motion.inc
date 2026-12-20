@@ -255,7 +255,13 @@ constexpr u32 pointInstance=0x94F6A4;
 bool paletteWord(u32 site,u32 word) {
     return matches(gameSite(site),edition.expected(site,word));
 }
+#ifdef OUTDOOR_LIGHT_TRIAL
+#include "light_trial.inc"
+#endif
 bool lightPath(u32 path) {
+#ifdef OUTDOOR_LIGHT_TRIAL
+    lightPair={};
+#endif
     const bool existing=reinterpret_cast<bool(*)(u32)>(0x569FD4)(path);
     // Preserve existing maps and custom light files. Only this one check
     // requests the optional light. Its initializer keeps the game defaults.
@@ -276,16 +282,34 @@ bool lightPath(u32 path) {
 }
 u32 lightUpdate(u32 light) {
     const auto regular=reinterpret_cast<u32(*)(u32)>(0x52110C)(light);
+#ifdef OUTDOOR_LIGHT_TRIAL
+    if (!ownLight || (!lightPair.owns(light) && !matches(pointInstance,light))) return regular;
+    const bool secondary=light==lightPair.second;
+    if (!secondary) {
+        lightPair.pending={};
+        lightPair.groups={};
+    }
+#else
     if (!ownLight || !matches(pointInstance,light)) return regular;
+#endif
     auto on=reinterpret_cast<u8*>(light+0x244);
     auto end=reinterpret_cast<float*>(light+0x240);
     // Once the native fade is complete, an empty visual set needs
     // neither a player lookup nor a scan of the furniture table.
     if (!liveActors.visual && !*on && *end==0.f) return regular;
+#ifdef OUTDOOR_LIGHT_TRIAL
+    outdoor::NearestLamp primary;
+    auto& lamp=secondary ? lightPair.pending : primary;
+#else
     outdoor::NearestLamp lamp;
+#endif
     if ((progress.load()&15)==15 && (entryFade ? offlineTown() : inTown())) {
         const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
         const u32 tv=tvTable.load();
+#ifdef OUTDOOR_LIGHT_TRIAL
+        // The first point collects both groups. Tick each material only once.
+        if (!secondary)
+#endif
         if (player && outdoor::linkedTable(tv)) for (auto bits=liveActors.visual;bits;) {
             const unsigned n=outdoor::ActiveSet::take(bits);
             using outdoor::Visual;
@@ -305,12 +329,21 @@ u32 lightUpdate(u32 light) {
             if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),
                                     *reinterpret_cast<const u32*>(actor+0x784)))
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
-            if (emits && !dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
-                const auto pos=reinterpret_cast<const float*>(actor+0x14);
+            if (!emits) continue;
+            const auto pos=reinterpret_cast<const float*>(actor+0x14);
+#ifdef OUTDOOR_LIGHT_TRIAL
+            const bool other=lightPair.second && lightPair.groups.select(pos);
+            auto& target=other ? lightPair.pending : primary;
+            auto& transition=other ? lightPair.transition : lampTransition;
+#else
+            auto& target=lamp;
+            auto& transition=lampTransition;
+#endif
+            if (!dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
                 const auto playerPos=reinterpret_cast<const float*>(player+0x14);
-                if (!lamp.listener) lamp.listener=lampTransition.listen(playerPos);
+                if (!target.listener) target.listener=transition.listen(playerPos);
                 const auto tint=lampTint(n,actor);
-                if (!requests[n].layer) lamp.offer(pos,playerPos,24.f,tint,1u<<n);
+                if (!requests[n].layer) target.offer(pos,playerPos,24.f,tint,1u<<n);
                 else {
                     // The reservation already points at the destination during
                     // movement. Follow the latest uncurved model pivot instead.
@@ -321,7 +354,7 @@ u32 lightUpdate(u32 light) {
                     if (support && support<=layoutSlots) {
                         lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
                     }
-                    lamp.offer(top,playerPos,lift,tint,1u<<n);
+                    target.offer(top,playerPos,lift,tint,1u<<n);
                 }
             }
         }
@@ -338,11 +371,20 @@ u32 lightUpdate(u32 light) {
         lamp.apply(reinterpret_cast<float*>(light+0xA8),ceiling);
     }
     *on=lamp.found;
-    lampTransition.move(reinterpret_cast<float*>(light+0xD8),lamp);
+#ifdef OUTDOOR_LIGHT_TRIAL
+    auto& motion=secondary ? lightPair.transition : lampTransition;
+#else
+    auto& motion=lampTransition;
+#endif
+    motion.move(reinterpret_cast<float*>(light+0xD8),lamp);
     return regular;
 }
 bool lightDraw(u32 mgr,u32 fragment) {
-    if (ownLight && matches(pointInstance,fragment-0x11C) &&
+    if (ownLight && (matches(pointInstance,fragment-0x11C)
+#ifdef OUTDOOR_LIGHT_TRIAL
+        || lightPair.owns(fragment-0x11C)
+#endif
+        ) &&
         !(*reinterpret_cast<const float*>(fragment-0x11C+0x240)>0)) return false;
     return reinterpret_cast<bool(*)(u32,u32)>(0x190B88)(mgr,fragment);
 }
