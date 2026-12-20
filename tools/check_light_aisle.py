@@ -41,6 +41,10 @@ def check(root, run, bits, ffmpeg):
     rows = [r for r in ROW.iter_unpack(trace.read_bytes()) if r[3] < 1320]
     if [r[3] for r in rows] != list(range(1320)):
         raise ValueError(f'{trace} incomplete walk')
+    registry = run in (2887, 2888)
+    if run == 2888:
+        control = trace.with_name('Pa2887.bin')
+        before = [r for r in ROW.iter_unpack(control.read_bytes()) if r[3] < 1320]
     ready = next(r[3] for r in rows if r[13] == 0xffffffff)
     mask = 0x55555555 * bits
     light_set = 11 if bits else 9
@@ -57,7 +61,18 @@ def check(root, run, bits, ffmpeg):
             raise ValueError(f'{trace} scene, lantern or duplicate at {t}')
         if not row[8] or row[32] != bool(bits) or row[54:56] != (light_set, light_set):
             raise ValueError(f'{trace} light at {t}')
-        expected = check_points(run, bits, row, rows[t-1], peak) if run >= 2837 else peak
+        if registry:
+            counts = tuple(row[k]-rows[t-1][k] for k in (61, 62, 63))
+            baseline = (528, mask.bit_count(), 1)
+            if counts != (baseline if run == 2887 else (32, int(bool(bits)), 1)):
+                raise ValueError(f'{trace} registry, palette and pass counts {counts} at {t}')
+            if run == 2888:
+                old = before[t]
+                if (row[5:8] != old[5:8] or row[9:15] != old[9:15] or row[30:45] != old[30:45]
+                        or row[54:57] != old[54:57] or row[58:61] != old[58:61]):
+                    raise ValueError(f'{trace} changed motion, light or memory at {t}')
+        paired = 2837 <= run <= 2843
+        expected = check_points(run, bits, row, rows[t-1], peak) if paired else peak
         if bits:
             for start, value in ((38, expected), (42, expected/4)):
                 if not all(abs(v-value) < 1e-6 for v in point(row, start)):
@@ -81,7 +96,7 @@ def check(root, run, bits, ffmpeg):
         raise ValueError(f'{trace} unexpected lateral changes {lateral}')
     if bits:
         z = [p[2] for p in origins]
-        start_x = (1264 if run >= 2839 else 1360) if bits == 1 else 1296
+        start_x = (1264 if 2839 <= run <= 2843 else 1360) if bits == 1 else 1296
         if (origins[0][0] != start_x or min(z) > 860 or max(z) < 980 or z[-1] != 880
                 or (run != 2822 and (step > 4 or any(p[0] != origins[0][0] for p in origins)))):
             raise ValueError(f'{trace} point path, peak step {step}')
@@ -108,10 +123,13 @@ def main():
     parser.add_argument('--ffmpeg', default='ffmpeg')
     parser.add_argument('--run', type=int, choices=(2822, 2823, 2824, 2837, 2839, 2841, 2842))
     parser.add_argument('--pair', action='store_true', help='check both light groups against the original route')
+    parser.add_argument('--registry', action='store_true', help='compare single-point registry and palette reads')
     args = parser.parse_args()
     print('run lab ready crossings lateral peak-step blocks median-ms max-ms nonflush-max-ms marked')
     reference = None
     runs = (2823, 2837, 2839, 2841, 2842) if args.pair else (2822, 2823, 2824)
+    if args.registry:
+        runs = (2887, 2888)
     for run in ([args.run] if args.run else runs):
         for bits in range(4):
             route = check(args.root, run, bits, args.ffmpeg)

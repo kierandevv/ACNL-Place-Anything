@@ -343,6 +343,24 @@ int main() {
     assert(emitsLight(visualType(0x2D7B,61,0x22)));
     assert(emitsLight(visualType(0x2DD9,61,0x22)));
     assert(emitsLight(visualType(0x2C7C,61,0x2E)));
+    // Validate every hint, including empty, moved and recycled slots.
+    {
+        uint32_t entries[38]{};
+        for (unsigned i=0;i<38;++i) {
+            uint8_t hint=255;
+            entries[i]=123;
+            assert(visualRegistered(entries,123,hint) && hint==i);
+            assert(visualRegistered(entries,123,hint));
+            entries[i]=456;
+            const unsigned next=(i+1)%38;
+            entries[next]=123;
+            assert(visualRegistered(entries,123,hint) && hint==next);
+            entries[next]=0;
+            assert(!visualRegistered(entries,123,hint) && hint==38);
+            assert(!visualRegistered(entries,0,hint));
+            entries[i]=0;
+        }
+    }
     assert(emitsLight(visualType(0x2FAA,1,0x1A)));
     assert(!emitsLight(visualType(0x2E77,61,0x0A)));
     assert(!emitsLight(Visual::None));

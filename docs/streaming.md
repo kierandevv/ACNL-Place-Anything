@@ -943,6 +943,20 @@ Run `python tools/check_light_transition.py local --ffmpeg PATH` on the private 
 
 These measurements cover two adjacent lights on snow. The transition is an outdoor approximation. It does not create independent pools. Reversals, source removal, empty sets, single-source movement, slot 31 and long gaps have host tests. Repeat with multiple heights, dense groups, live pickup and quick reversals on hardware.
 
+### Lighting registry cost
+
+Run `python tools/check_light_aisle.py local --registry --ffmpeg PATH` on the private EUR WA single-point captures. R2887 used a linear membership search per visual actor. R2888 tries the last confirmed slot first and searches the live 38-entry registry on a miss. The slot byte fits the existing eight-byte lamp record. A match still requires the actor's current item word, lifecycle state and expected method table before applying light. The palette pointer stays local to one pass and is fetched on demand. The host test moves, replaces and removes actors at every slot.
+
+The diagnostic builds used cumulative counters in words 61–63 for registry comparisons, palette calls and point updates. Require exactly one pass per update over 60–1319, with 32 ready lanterns and 18 crossings per recording.
+
+| Powered lanterns | Registry comparisons before / after | Palette reads before / after |
+|---|---:|---:|
+| 0 | 528 / 32 | 0 / 0 |
+| 16, either alternating layout | 528 / 32 | 16 / 1 |
+| 32 | 528 / 32 | 32 / 1 |
+
+The two builds matched on all 5,040 paired updates for resident position, yaw, action, clip, actor and power masks, light position, range, tint and light sets. All eight recordings had a marked frame for every checked update. Largest free blocks sampled every 60 updates stayed at 548,000, 67,768 and 191,176 bytes. All initial layouts and inventories recovered. Median spacing was 33.426 ms in both builds. These counts apply to steady slots. They do not establish a console frame-rate improvement. Repeat under streaming churn before extrapolating to dense transitions.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

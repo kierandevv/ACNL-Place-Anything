@@ -378,7 +378,19 @@ inline bool lampType(uint16_t id,uint8_t kind,uint8_t flags) {
     return (kind==1 && (flags&0x30) && id!=0x2A14) ||
            (family(kind)==Family::Effect && (flags&0x20));
 }
-// Cache only item metadata. Recheck the live actor before touching a model.
+// A slot is a hint only. Streaming can move or replace actors between
+// callbacks. Check the live table before dereferencing any cached actor.
+inline bool visualRegistered(const uint32_t* entries,uint32_t actor,uint8_t& slot) {
+    if (!actor) return false;
+    if (slot<38 && entries[slot]==actor) return true;
+    for (unsigned i=0;i<38;++i) if (entries[i]==actor) {
+        slot=uint8_t(i);
+        return true;
+    }
+    slot=38;
+    return false;
+}
+
 enum class Visual : uint8_t { None, Lamp, Effect, LitEffect };
 inline bool emitsLight(Visual mode) {
     return mode==Visual::Lamp || mode==Visual::LitEffect;

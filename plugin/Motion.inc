@@ -234,10 +234,11 @@ bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame)
 }
 
 bool ownLight=false, lampPalette=false, lampClock=false, terrainLight=false;
-struct LampClass { u32 item; u8 index; };
+struct LampClass { u32 item; u8 index,slot; };
+static_assert(sizeof(LampClass)==8);
 outdoor::LampTransition lampTransition;
 LampClass lampClasses[previewSlots]{};
-const float* lampTint(unsigned n,u32 actor) {
+const float* lampTint(unsigned n,u32 actor,const float*& palette) {
     if (!lampPalette) return nullptr;
     auto& state=lampClasses[n];
     const auto item=requests[n].item;
@@ -248,8 +249,8 @@ const float* lampTint(unsigned n,u32 actor) {
         state.item=item;
     }
     if (state.index>=10) return nullptr;
-    const auto table=reinterpret_cast<const float*(*)()>(0x615404)();
-    return table ? table+4+9*state.index : nullptr;
+    if (!palette) palette=reinterpret_cast<const float*(*)()>(0x615404)();
+    return palette ? palette+4+9*state.index : nullptr;
 }
 constexpr u32 pointInstance=0x94F6A4;
 bool paletteWord(u32 site,u32 word) {
@@ -319,13 +320,16 @@ u32 lightUpdate(u32 light) {
         const auto playerPos=listenerReady && player && grip.player==player &&
             !grip.upper && grip.drag.moving() ? listener : reinterpret_cast<const float*>(player+0x14);
         const u32 tv=tvTable.load();
+        // Scene-owned palette, shared only within this pass.
+        const float* palette=nullptr;
         if (player && outdoor::linkedTable(tv)) for (auto bits=liveActors.visual;bits;) {
             const unsigned n=outdoor::ActiveSet::take(bits);
             using outdoor::Visual;
             const auto mode=visuals[n];
             if (mode==Visual::None) continue;
             const auto actor=traces[n].actor.load();
-            if (!actor || !traces[n].matrices.load() || !registered(actor) ||
+            if (!actor || !traces[n].matrices.load() ||
+                !outdoor::visualRegistered(reinterpret_cast<const u32*>(table),actor,lampClasses[n].slot) ||
                 *reinterpret_cast<const u32*>(actor+0x5E4)!=requests[n].item ||
                 *reinterpret_cast<const u8*>(actor+0xE)!=1) continue;
             const auto vt=*reinterpret_cast<const u32*>(actor);
@@ -356,10 +360,10 @@ u32 lightUpdate(u32 light) {
                     lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
             }
 #ifdef OUTDOOR_LIGHT_TRIAL
-            lightPair.groups.add(n,pos,lift,lit,playerPos,lit ? lampTint(n,actor) : nullptr);
+            lightPair.groups.add(n,pos,lift,lit,playerPos,lit ? lampTint(n,actor,palette) : nullptr);
 #else
             if (!lamp.listener) lamp.listener=lampTransition.listen(playerPos);
-            lamp.offer(pos,playerPos,lift,lampTint(n,actor),1u<<n);
+            lamp.offer(pos,playerPos,lift,lampTint(n,actor,palette),1u<<n);
 #endif
         }
 #ifdef OUTDOOR_LIGHT_TRIAL
