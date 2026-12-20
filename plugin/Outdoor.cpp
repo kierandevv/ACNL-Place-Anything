@@ -4216,7 +4216,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
             !matches(spare+36,arena.parent)) return false;
         const auto opening=(pending ? routing.useSpare : customizedFloor && occupied>=16)
             ? largestBlock(spare) : 0;
-        routing.chooseSpare(occupied,pending,models,available,opening,customizedFloor);
+        routing.chooseSpare(occupied,pending,models,available,opening,customizedFloor,bits,bank);
         if (routing.useSpare) models=opening;
     }
     if (!routing.useSpare && routing.secondary) models=available;

@@ -97,7 +97,7 @@ def main(root, ffmpeg):
     totals = [measure(root, bits) for bits in range(4)]
     print('Model refusals', sum(count for count, _ in totals))
     print('Least total free', min(size for _, size in totals))
-    for base in (3832, 3836, 3840, 3844, 3848, 3852, 3856, 3868):
+    for base in (3832, 3836, 3840, 3844, 3848, 3852, 3856, 3868, 4000):
         probes = []
         for run in (base, base+2):
             for bits in range(4):
@@ -108,7 +108,7 @@ def main(root, ffmpeg):
         print('Trial', base, 'allocated', sum(ok for ok, _ in probes), 'of', len(probes),
               'minimum', min(p[0] for p in walked), 'gaps, refusals, TV misses',
               [sum(p[k] for p in walked) for k in (1, 2, 3)])
-    for run in (3860, 3862, 3872, 3874):
+    for run in (3860, 3862, 3872, 3874, 4004, 4006):
         for bits in range(4):
             clear_trial(root, run, bits)
     without = [trial(root, run, bits) for run in (3864, 3866) for bits in range(4)]

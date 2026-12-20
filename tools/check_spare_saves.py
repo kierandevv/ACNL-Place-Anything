@@ -7,6 +7,7 @@ import struct
 from check_fallback_saves import check_files, fingerprint, inventories
 from check_mixed_registry import PREFIX, ROW, mask, point, verify_recovery
 from check_mixed_tables import tables
+from check_obstacle_recovery import phase
 
 
 def check_save(root, run, label, bits):
@@ -57,21 +58,25 @@ def check_field(rows, bits, pressure, secondary, restored, *, spare=True):
     return seen
 
 
-def check_walk(visit, bits):
+def check_walk(visit, north, *, experiment=False, baseline=False):
     # Preserve the failing measurements as a baseline for a future fix.
     route = visit[:1680]
     if len(route) != 1680 or point(route[0], 5) != (1328, 112, 1040):
         raise ValueError('Incomplete walk from the saved position')
     for leg, r in enumerate(route[390::420]):
-        if abs(point(r, 5)[2] - (720 if (bits+leg) % 2 else 1376)) > 4:
+        if abs(point(r, 5)[2] - (720 if (north+leg) % 2 else 1376)) > 4:
             raise ValueError('Missed endpoint')
-    if any(r[3] != 65536+t or r[48] != 2 or r[15] or r[29] or r[61]
+    if any(r[3] != 65536+t or r[48] != 2 or r[15] or r[29]
            for t, r in enumerate(route)):
         raise ValueError('Interrupted walk or lost TV power')
+    obstacles = sorted({r[61] for r in route if r[61]})
+    result = phase(route)
+    if experiment:
+        return result, obstacles, route[-1][12].bit_count()
     missing = [t for t, r in enumerate(route) if not mask(r, 19) & mask(r, 25) & (1 << 21)]
-    result = (min(r[12].bit_count() for r in route), sum((r[56] & 255) == 53 for r in route), missing)
-    expected = (13, 26, list(range(1090, 1105))) if bits % 2 else (31, 0, [])
-    if result != expected or route[-1][12].bit_count() != 32:
+    expected = (13, 51, 26, 15) if baseline and north else (31, 0, 0, 0)
+    if (result != expected or route[-1][12].bit_count() != 32 or obstacles
+            or missing != (list(range(1090, 1105)) if baseline and north else [])):
         raise ValueError(f'Changed streaming baseline {result}')
 
 
@@ -134,8 +139,17 @@ def check(root, run, label, bits):
         taps = [r[3] & 65535 for r in visit[:810] if r[4] & 1]
         if taps != ([] if cold or index else list(range(560, 564))):
             raise ValueError(f'{path} wrong TV switch sequence')
-    if run in (3896, 3898):
-        check_walk(visits[1], bits)
+    if (run, label) == (4026, 'Y'):
+        # A person was present on entry. Leg two missed the endpoint,
+        # so verify this observation independently of the clear repeat.
+        route = visits[1][:1680]
+        if (len(route) != 1680 or route[0][61] != 521
+                or round(point(route[810], 5)[2]) != 1369
+                or phase(route) != (31, 0, 0, 0)):
+            raise ValueError('Changed interrupted return')
+    elif run in (3896, 3898, 3912, 3914, 4008, 4010, 4024, 4026, 4042):
+        reverse = run in (3912, 3914, 4024, 4026, 4042)
+        check_walk(visits[1], bool(bits % 2) ^ reverse, baseline=run < 4008)
     exits = 2 if house else 0 if cold else 1
     if trace[-1][45] != exits:
         raise ValueError(f'{path} missed teardown')
@@ -175,17 +189,45 @@ def rollback(root, run, label, bits):
     print(run, label, declined, normal, start)
 
 
+def experiment_walks(root, first):
+    # A diagnostic sweep can fail mid-walk. Report those measurements
+    # separately from the strict reference routes and the save audit.
+    for i, label in enumerate('ABCDUVYZ'):
+        run = first + 2*(i//4)
+        check_save(root, run, label, i % 4)
+        path = root/f'azdense{label}/user/sdmc/Vapecord/Pa{run}.bin'
+        trace = list(ROW.iter_unpack(path.read_bytes()))
+        rooms = [room for room, _ in groupby(trace, key=lambda r: r[2])]
+        log = (root/f'wall{run}{label}.log').read_bytes().lower()
+        if (len(trace) != 5600 or rooms != [94, 99, 0, 96, 0]
+                or b'unmapped' in log or b'exception type:' in log
+                or any(r[:2] != (4+i % 4, t) for t, r in enumerate(trace))):
+            raise ValueError(f'{path} interrupted experiment')
+        visit = [r for r in trace if r[3] >> 16 == 1]
+        if any(r[28] != (208 if i < 4 else 204)*1024 or not (r[60] & 1)
+               for r in visit[:1680]):
+            raise ValueError(f'{path} changed model pools')
+        print(run, label, *check_walk(visit, True, experiment=True))
+
+
 def main(root):
     check(root, 3899, 'Y', 2)
     for run in (3888, 3890):
         for bits, label in enumerate('UVYZ' if run % 4 else 'ABCD'):
             rollback(root, run, label, bits)
-    for run in (3876, 3878, 3877, 3879, 3880, 3882, 3881, 3883, 3884, 3886, 3896, 3898):
+    for run in (3876, 3878, 3877, 3879, 3880, 3882, 3881, 3883, 3884, 3886,
+                3896, 3898, 3912, 3914, 4008, 4010, 4024, 4026):
         for bits, label in enumerate('UVYZ' if run % 4 >= 2 else 'ABCD'):
             check(root, run, label, bits)
+    check(root, 4042, "Y", 2)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    main(parser.parse_args().root)
+    parser.add_argument('--experiment', type=int, help='First run of a north-first sweep')
+    args = parser.parse_args()
+    if args.experiment:
+        experiment_walks(args.root, args.experiment)
+    else:
+        main(args.root)

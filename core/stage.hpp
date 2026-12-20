@@ -331,14 +331,20 @@ struct ModelRouting {
         return ptr && (ptr==main || ptr==extra || ptr==spare);
     }
 
+    template<class HeapAt>
     void chooseSpare(unsigned occupied,unsigned pending,uint32_t mainBytes,
-                     uint32_t extraBytes,uint32_t freeSpare,bool customizedFloor) {
+                     uint32_t extraBytes,uint32_t freeSpare,bool customizedFloor,
+                     const uint8_t* bits,HeapAt heapAt) {
         if (!spare || pending) return;
         useSpare=customizedFloor && occupied>=16 && freeSpare>=modelBytes;
         if (occupied>=27 && mainBytes<180*1024 && extraBytes>=modelBytes)
             secondary=true;
         else if (occupied<27 && mainBytes>=modelBytes)
             secondary=false;
+        // Refill the just-released bank on a full row. Moving this
+        // request to a different heap can fragment both on the return.
+        if (occupied==31 && mainBytes>=modelBytes && extraBytes>=modelBytes)
+            secondary=reuse(bits,heapAt,secondary);
     }
 
     bool choose(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,bool preferExtra) const {

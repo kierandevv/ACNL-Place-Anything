@@ -1530,7 +1530,31 @@ The [trace checker](../tools/check_spare_saves.py) reads 57 private EUR WA Azaha
 - R3884–86 made two house round trips per case. All 24 outdoor visits kept at least 31 active pieces without a model refusal from updates 110 through 809. Across 16 house entries and 24 save exits the finalizer saw all three owners each time. Stage allocation count fell by seven and structure count by one. These counts alone cannot exclude leaks.
 - R3888–90 deliberately allocated the spare from the opposite end. All eight rejected it once, restored the largest stage opening to 367,776 or 363,680 bytes and later loaded the normal secondary. All six lamps attached.
 
-**Open failure after Save and Continue.** R3880–82 repositioned the player after returning. Seven cases dropped to 18 or 20 active pieces. R3896–98 removed the forced moves after return and walked four legs from the saved position. A, C, U and Y held at least 31 pieces without refusals. B, D, V and Z each fell to 13 on leg three with 26 model refusals across the walk. TV record 21 lost its ready matrix on updates 1090–1104 while power remained 2. All eight ended at 32. The checker records this failure for comparison. It does not establish screen visibility at that distance. Separate direction from starting lamp states in the next experiment.
+**Original failure after Save and Continue.** R3880–82 repositioned the player after returning. Seven cases dropped to 18 or 20 active pieces. R3896–98 removed the forced moves after return and walked four legs from the saved position. A, C, U and Y held at least 31 pieces without refusals. B, D, V and Z each fell to 13 on leg three with 26 model refusals across the walk. TV record 21 lost its ready matrix on updates 1090–1104 while power remained 2. All eight ended at 32. The checker records this failure for comparison. It does not establish screen visibility at that distance.
+
+R3912–14 reversed only the stick direction after saving. The failures followed the north-first route across all four power combinations and both secondary sizes. Each south-first run stayed at 31–32 pieces. On R3896 B, the largest openings at update 1059 were 88,792, 80,816 and 60,096 bytes. None met the native 96,000-byte model check. Further removals did not enlarge those openings until update 1094. Test alternate packing without lowering the admission limit.
+
+#### North-first return experiments
+
+Run `python tools/check_spare_saves.py local` for 65 reference launches and 17 integrated returns. Each failed north-first walk had 51 missing nearby piece samples in 1,680 updates, counting missing matrices within three rows. Each south-first control had zero. Use `--experiment 3928` with the private logs to report an experimental group of eight instead. Each line lists minimum active count, missing nearby samples, model refusals and updates without the ready TV matrix, then obstruction codes and final count. The experiment checks the saved files independently. Completing the report does not imply the walk passed.
+
+- R3928–30 tried switching at 120, 140, 160 and 180 KiB respectively on A–D and U, V, Y, Z. At 120 and 140 the minimum was 14 with 22 nearby misses on each route. At 160 C stayed at 31–32, but Y fell to 23 with 12 refusals. D repeated the drop to 13. Exclude Z from clear comparisons because record 13 was obstructed.
+- R3944–46 tried breaking distant ties on clear walks. Prefer a plain model, a plain floor model, a plain tabletop model or a plain model only when heading north, respectively. Only Z passed. D had 191 updates without a ready TV matrix with the same north-only preference. Keep the original ordering.
+
+R3960–62 changed the occupied count for switching pools from 27 to 24, 25, 26 or 28. The first three still fell to 13 in both sizes. At 28, D passed but Z fell to 23. In R3976–78 the last replacement at 31 occupied slots tried the larger opening, the smaller opening, the pool that just freed a bank, or the larger opening only when one was tight. Only reusing the released bank passed at both sizes. The other three fell to 18, 19 and 18 pieces respectively in the 208 KiB case.
+
+R4008–10 integrated reuse into the spare trial for all four power settings. When both ordinary pools meet the 96,000-byte check, compare the previous and current bank bitmaps. A newly free secondary bank favours the secondary. A newly free primary or spare favours the primary. Without a new vacancy keep the existing choice. A qualifying customized piece can still use the spare first. Pending actors keep their pool. R4024–26 reversed the route. Y had a person at record 8 on entry and stopped at Z 1369 on the second leg, outside the four-unit tolerance around 1376. R4042 repeated Y on a clear route. Keep the interrupted run separate.
+
+| Save and Continue, four legs per walk | Walks | Minimum active | Nearby gaps | Model refusals | TV missing updates |
+|---|---:|---:|---:|---:|---:|
+| Original north first | 8 | 13 | 408 | 208 | 120 |
+| Original south first | 8 | 31 | 0 | 0 | 0 |
+| Reuse north first | 8 | 31 | 0 | 0 | 0 |
+| Reuse south first | 8 | 31 | 0 | 0 | 0 |
+
+All 16 clear walks with reuse ended at 32. Each saved file passed the pocket, dresser, layout and TV power checks, including the interrupted run. The tests cover this particular 48-record route under forced pressure. The spare remains disabled on hardware. The earlier forced jumps need a separate retest.
+
+R4000–02 replayed the longer blocked-table controls with reuse. The table and lamp returned at the same updates as R3868–70. The six nearby gaps at clearance remained. R4004–06 repeated the clear route with 31–32 active pieces, all 80 stops at 32, no nearby gaps, no model refusals and no missing TV updates. Use `python tools/check_model_openings.py local` to check the saved traces. These are actor and matrix checks. They do not measure physical frame delivery or the TV audio mix.
 
 ### Turning between lantern rows
 
