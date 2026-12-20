@@ -307,6 +307,15 @@ struct View {
         }
         return result;
     }
+#ifdef OUTDOOR_SPARE_TRIAL
+    // A trailing camera can promote the row we just retired over the
+    // row ahead. Keep that row at player distance through the refill.
+    bool trimRear(bool narrow,bool waiting) {
+        if (!narrow || waiting || dx || dz>=0 || cz<=z) return false;
+        cz=z;
+        return true;
+    }
+#endif
     int forward(const Record& p) const {
         return dx*(int(p.x)-x)+dz*(int(p.z)-z);
     }

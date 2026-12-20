@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import Mock
 
 from check_obstacle_recovery import NEARBY
+from check_north_return import turnover
 from check_dual_tables import (changed_requests, native_opening, near_gaps, read_openings,
                                verify_bank_route, verify_tv_source, visitor_checks)
 
@@ -20,6 +21,20 @@ def sample(t, live, slots, selected=1):
 
 
 class ReplacementTests(unittest.TestCase):
+    def test_programme_change_requires_exact_source_and_timeline(self):
+        rows = [sample(t, 0, {}) for t in range(567, 573)]
+        for i, row in enumerate(rows):
+            row[8] = struct.unpack('<I', struct.pack('<f', 1008.0))[0]
+            row[9] = i % 3
+            row[31] = 1 if i < 3 else 2
+            row[62] = ((255 if i < 3 else 14) << 24) | (12 << 16) | 1
+        verify_tv_source(rows, handoff=570, programme=(255, 14))
+        for field, value in ((31, 1), (9, 3), (62, rows[2][62]), (62, 14 << 24 | 1)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                changed = [r[:] for r in rows]
+                changed[3][field] = value
+                verify_tv_source(changed, handoff=570, programme=(255, 14))
+
     def test_tv_audio_missing_duplicate_or_changed(self):
         rows = [sample(t, 0, {}) for t in range(566, 573)]
         for row in rows[1:]:
@@ -38,6 +53,15 @@ class ReplacementTests(unittest.TestCase):
             verify_tv_source(rows, [(569, 45, 1)])
         rows[6][31] = 2
         verify_tv_source(rows, [(569, 45, 1)])
+
+    def test_same_record_reload_window(self):
+        # Count a short reload across each mask word. A separate first
+        # admission and a return exactly at the cutoff are not short.
+        pair = (1 << 33) | (1 << 28)
+        rows = [sample(t, live, {}) for t, live in (
+            (10, pair), (11, 0), (12, 1), (23, pair | 1), (24, 1), (84, pair | 1))]
+        self.assertEqual(turnover(rows), (5, [(28, 11, 23), (33, 11, 23)]))
+        self.assertEqual(turnover(rows, window=12), (5, []))
 
     def test_nearby_masks(self):
         for z in range(0, 97):

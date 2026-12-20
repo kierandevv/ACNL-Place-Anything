@@ -913,6 +913,20 @@ int main() {
             assert(order.range(corridor.pieces[0])==6);
             assert(north.next(corridor,empty,false,true)==0);
             assert(north.next(corridor,empty,false,true,&order)==1);
+#ifdef OUTDOOR_SPARE_TRIAL
+            auto rear=north.view;
+            assert(!rear.trimRear(false,false) && !rear.trimRear(true,true));
+            assert(rear.cz==36 && rear.trimRear(true,false));
+            assert(rear.z==35 && rear.cz==35 && north.view.cz==36);
+            assert(north.next(corridor,empty,false,true,&rear)==1);
+            assert(!rear.trimRear(true,false));
+            rear=north.view;
+            rear.dx=1;
+            assert(!rear.trimRear(true,false));
+            rear.dx=0;
+            rear.dz=1;
+            assert(!rear.trimRear(true,false));
+#endif
             // The two northern candidates must keep their real order.
             corridor.pieces[0].x=44;
             corridor.pieces[0].z=32;

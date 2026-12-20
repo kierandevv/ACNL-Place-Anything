@@ -47,18 +47,23 @@ def visibility(root, run, lab, ffmpeg):
             raise ValueError(f'{movie} table or desk light missing at {t}')
 
 
+def check_saved_tables(root, run, lab, bits):
+    data, files = tables(root, bits)
+    layout = bytearray(files[f'{PREFIX}-0.bin'])
+    struct.pack_into('<I', layout, 8, 43)
+    layout[18+10*21] = 8
+    struct.pack_into('<I', layout, 1812, fingerprint(layout[:1812]))
+    files[f'{PREFIX}-1.bin'] = bytes(layout)
+    check_files(root/f'mount{run}{lab}/post', files, inventories(data))
+
+
 def read_tables(root, run, bits, lab, primary, secondary, pressure, *, save=False, cold=False,
                 secondary_at=100, short=False, missed_stops=()):
     seed = root/('tables2926'+'UVYZ'[bits])
-    data, files = tables(root, bits)
-    if (save or cold):
-        layout = bytearray(files[f'{PREFIX}-0.bin'])
-        struct.pack_into('<I', layout, 8, 43)
-        layout[18+10*21] = 8
-        struct.pack_into('<I', layout, 1812, fingerprint(layout[:1812]))
-        files[f'{PREFIX}-1.bin'] = bytes(layout)
-        check_files(root/f'mount{run}{lab}/post', files, inventories(data))
+    if save or cold:
+        check_saved_tables(root, run, lab, bits)
     else:
+        data, files = tables(root, bits)
         verify_recovery(root, run, lab, seed, data, files)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     raw = list(ROW.iter_unpack(path.read_bytes()))

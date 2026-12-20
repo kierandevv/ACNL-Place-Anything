@@ -4551,8 +4551,18 @@ void restoreVillage(u32 player,bool entering) {
 #ifdef OUTDOOR_HARDWARE32
     // The horizon exposes the next northern row. Only shift the replacement
     // view. Selection, collision and admission use the real player tile.
+#ifdef OUTDOOR_SPARE_TRIAL
+    auto order=stream.view.replacementView(actorLimit==32 && routing.extra &&
+                                           routing.bytes==outdoor::compactBytes);
+    // Keep the rear rank stable when the heap recovers. Only use it for
+    // retirement while a free slot is waiting for a model allocation.
+    const bool trimmed=order.trimRear(routing.allowOverflow,stream.visitorCount!=0);
+    const auto& view=trimmed && (liveActors.occupied==0xffffffffu ||
+        modelRoom.load()>=outdoor::modelBytes) ? stream.view : order;
+#else
     const auto view=stream.view.replacementView(actorLimit==32 && routing.extra &&
                                                 routing.bytes==outdoor::compactBytes);
+#endif
     // Group local restores on town entry or after a distant jump.
     // Preserve the normal order on walking approaches.
     const bool group=actorLimit>24 && !view.dx && !view.dz;
@@ -4607,7 +4617,11 @@ void restoreVillage(u32 player,bool entering) {
     constexpr auto tie=outdoor::Stream::Tie::Ordinary;
 #endif
     const unsigned candidate=stream.next(layout,liveActors,group,checkAhead,
+#ifdef OUTDOOR_SPARE_TRIAL
+        trimmed || order.z!=stream.view.z ? &order : nullptr,tie);
+#else
         view.z!=stream.view.z ? &view : nullptr,tie);
+#endif
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 

@@ -91,6 +91,8 @@ EXPECTED = {
            (3877, 0, [], 26, 9)),
     5310: ((4262, 2, [], 28, 0),
            (3877, 0, [], 26, 9)),
+    5374: ((4262, 2, [], 28, 0),
+           (3877, 0, [], 26, 9)),
 }
 
 
@@ -145,6 +147,8 @@ def audit(root, run):
             if any(a[k] != b[k] for k in fields):
                 raise ValueError(f'R{run} {label} differs from R{original} at {tick}')
         first, gaps, losses, minimum, refusals = result
+        if run == 5374:
+            verify_tv_source(rows, programme=(255,))
         if run == 5310:
             compare_masked_input(root, rows, label, 5278, bits)
         if run in (5250, 5254, 5310):

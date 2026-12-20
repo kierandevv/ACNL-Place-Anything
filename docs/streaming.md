@@ -1807,14 +1807,14 @@ R5242 A/B and R5246 U/V used the same 204 KiB secondary pool, with an additional
 
 R5250 A/B repeated R5182 with a diagnostic in `updateTelevision`. R5254 U/V used the wide-queue rule and accepted a tight primary sample for southbound tie breaking when the last nonpending poll was already southbound or the secondary opening was at least 96,000 bytes. A previous northbound sample with no fallback could otherwise change the first replacement after turning. The integrated SpareTrial caches one boolean using the existing poll. It makes no extra heap queries. It keeps ordinary order for distant southbound ties when the first three queued footprints each span more than one tile in width.
 
-Run `python tools/check_snow_returns.py 5250 5254` to compare the two pairs and a clear control (C/Y, both with 204 KiB secondary). The driver captures raw buttons before clearing, then replaces input. Word 62 stores the native TV call count in its low half and the programme number in its high half. Words 31, 6, 8 and 9 hold the last source pointer, projected Z, world Z and frame argument. Ignore latched values on updates without calls.
+Run `python tools/check_snow_returns.py 5250 5254` to compare the two pairs and a clear control (C/Y, both with 204 KiB secondary). The driver captures raw buttons before clearing, then replaces input. Word 62 stores the native TV call count in its low half and the audio channel in its high half. These probes did not record the shown programme. Words 31, 6, 8 and 9 hold the last source pointer, projected Z, world Z and frame argument. Ignore latched values on updates without calls.
 
 | Route | Earlier TV missing | Earlier sound updates missing | New TV or sound updates missing | Nearby missing item updates before → after |
 |---|---:|---:|---:|---:|
 | A → U | 19 | 21 | 0 | 145 → 2 |
 | B → V | 30 | 31 | 0 | 11 → 0 |
 
-The TV picture measure uses the ready and drawn bits. The earlier sound gaps were 5267–5277, 6086–6095 and 5689–5719 inclusive. After each gap the game used a different source from the one immediately preceding it. Both new routes kept the same source for all 6,153 polls from 567 through 6719, with one programme 12 update each. Where both versions called the sound routine, the projected Z, world Z and frame argument matched. The C/Y control had identical requests and active, drawn and ready masks with 31 model refusals after clearance, removing the five additional Y refusals. These are native audio calls. The mixed recording alone cannot attribute a sound to the TV or prove that its gain and pan matched indoors.
+The TV picture measure uses the ready and drawn bits. The earlier sound gaps were 5267–5277, 6086–6095 and 5689–5719 inclusive. After each gap the game used a different source from the one immediately preceding it. Both new routes kept the same source for all 6,153 polls from 567 through 6719, with one update on audio channel 12 each. Where both versions called the sound routine, the projected Z, world Z and frame argument matched. The C/Y control had identical requests and active, drawn and ready masks with 31 model refusals after clearance, removing the five additional Y refusals. These are native audio calls. The mixed recording alone cannot attribute a sound to the TV or prove that its gain and pan matched indoors.
 
 R5272–74 and R5288–90 used the integrated trial logic with all eight profiles on each clearance schedule. All 160 scheduled stops passed. All 16 walks saw every record, with no missing TV picture or native sound update. The simultaneous walks returned to 64 model refusals before clearance and 67 afterwards. The staggered walks had 64, 35 and 25 across their three phases. Both groups again had six nearby table misses in total per schedule, plus 15 lamp misses on simultaneous clearance only. The minimum active count after simultaneous clearance was 20, so a 32-slot cap still cannot promise 32 continuous actors. Hardware32 stayed byte-identical in both European packages.
 
@@ -1827,6 +1827,39 @@ R5304 C and R5306 Y tried changing only the replacement view during a northward 
 C released record 33 at 4811 instead of 4821. Lamp 11 drew at 4816 instead of 4826. Y first released 33 at 4815 and the lamp drew at 4823 instead of 4829. That reduced lamp misses from 15 to three and model refusals after clearance from 43 to 41 across this pair. Both still missed table 10 for three updates after clearance. No later nearby misses or TV loss appeared. On C, record 33 was admitted again at 4823. The two runs differed in its drawing mask for 44 updates. Check the screen edges and reloading cost of those extra swaps before using this camera change. It remains outside the integrated trial.
 
 The marked R5272 C and R5304 C frames at 4819 show an incoming tabletop lamp at the upper edge on the trial. The cushion and table are still visible at the lower edge in both. This spot check does not establish visibility over the whole crossing. The actor masks and picture are separate measurements.
+
+#### Avoiding a second load on the northbound turn
+
+The early retirement test used one distance to release a piece and a different distance to request it once memory recovered. The trailing camera made the southern row look closer than pieces ahead of the player. C loaded 150 models over the ten legs, up from 148. It retired record 33 at 4811 and admitted it at 4823, then retired 28 at 4849 and admitted it at 4859.
+
+The new SpareTrial rule applies only with the narrow pool, northward travel without lateral motion, no queued obstruction and a camera trailing the player. Use the player's Z instead of the trailing camera Z to rank candidates behind the player. Keep this ranking through refill. For selecting an outgoing actor, apply the same cutoff only with a vacant slot and a sampled model opening below 96,000 bytes. All eligibility and collision checks still apply. No extra heap query, per-piece history or camera movement is needed.
+
+| Route | Condition | Lamp misses | Post-clearance model refusals | Model admissions during ten legs |
+|---|---|---:|---:|---:|
+| C, 208 KiB | R5272 control | 6 | 12 | 148 |
+| C | R5304 early retirement | 0 | 11 | 150 |
+| C | R5344 stable rear rank below 28 active | 0 | 11 | 148 |
+| C | R5336 stable rear rank and cutoff below 32 active | 0 | 11 | 148 |
+| Y, 204 KiB | R5274 control | 9 | 31 | 151 |
+| Y | R5306 early retirement | 3 | 30 | 151 |
+| Y | R5346 stable rear rank below 28 active | 3 | 30 | 151 |
+| Y | R5338 stable rear rank and cutoff below 32 active | 0 | 29 | 151 |
+
+R5344/46 used private profiles A/U with the same input and Y seed as C/Y. The 28-piece threshold applied to retiring pieces only. At 4805 on Y there were exactly 28 actors and the previous cutoff delayed further retirements until 4811. With the 32-piece cutoff the lamp was admitted at 4818 and drawn at 4819. The two short reloads of 16 and 17 already present on Y at 5256–5263 remain. The checker counts a return within 60 updates of retirement as a short reload.
+
+Use `python tools/check_north_return.py local --ffmpeg <executable>` with the private captures. It checks the player route, attachment links, bank ownership, TV calls, nearby gaps and turnover. The optional picture comparison samples the lamp base at update 4825 in each marked recording. The control showed a bare tabletop on C and sky on Y. Both revised views showed the lamp. This crop checks the incoming edge only.
+
+R5312/14 left town at 2032/2084 measured updates and went through room 96 before returning. The scripted buttons did not request Start. Exclude both from walk totals. The resulting generation 43 layout and journal passed the saved TV power, inventory, resident, building and town checks. The cause of the save is unknown. Subsequent tests also removed physical bindings while the private profiles ran and restored their configurations afterwards.
+
+Across R5336–38 and the integrated R5368–70, the eight simultaneous-clearance walks each kept all 48 records in the observed set. Nearby misses fell from 21 to six. Only table 10 missed updates 4200–4202 on C and Y, with the first admission at 4202. Model refusals after clearance fell from 67 to 62, including one fewer on each of B and V. The ten-leg model admission counts on all eight profiles matched their R5272–74 controls. The integrated builds kept the 384 KiB building reserve and the same actor cap. These tests do not establish physical CPU headroom.
+
+R5384–86 repeated all eight staggered controls. The six nearby table misses, 124 model refusals and zero TV losses matched R5288–90. All 160 end stops passed across the two integrated schedules. R5374 repeated the three-obstruction winter controls with two and zero nearby misses and no TV losses. R5392–94 repeated the staggered C and Y controls.
+
+#### Distinguishing a TV handoff from a lost source
+
+The original TV probe recorded the audio channel passed to the update function. Channel 12 alone does not identify the show. R5384–86 saw one change of source in each run with one call per update, a frame reset and a 601-update cycle both before and after the change. The checker requires each recorded reset at its original tick. Those traces lack the shown programme ID, so the reason for their source changes is unresolved.
+
+R5374, R5392–94 and R5400–02 added the low byte of the shown programme to bits 24–31 in word 62. The diagnostic checked the live TV manager against the furniture manager at offset 0x4A0, and its current sound handle at 0x274 against the handle receiving the update, before sampling 0x2C. R5374 and R5392–94 reported weather (255) with a 601-update cycle. For R5400–02 the private clock target moved 25 seconds later. C changed from weather to exercise (14) at update 2806 and Y at 2679. Both source pointers changed at that exact update. The exercise animation wrapped after 2,861 updates. The audio channel stayed at 12. No call, TV matrix or readiness loss occurred. This verifies game-side continuity on these routes. Audible mix comparisons are still needed.
 
 ### Turning between lantern rows
 
