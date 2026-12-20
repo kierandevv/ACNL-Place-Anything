@@ -1016,7 +1016,7 @@ Run `python tools/check_moving_lights.py local --ffmpeg PATH` against private EU
 - R2845 and R2846 passed 32 one-tile moves and eight pickups. Each active light matched its model pivot during movement. Check the actual resident position for the four-tile intensity falloff. At 159 units a full channel measured 0.26208, returning to 0.32 inside the inner radius. This led to the [slide lighting correction](#following-the-visible-slide).
 - The player used clips 159, 162/163, 160/161 and 37. The selected remake appeared in pocket three at 1041 and its dresser reservation cleared. The actor disappeared at 1048. When lit, its attenuation end fell from 100 to zero in ten steps by 1050. The other lamp kept its original switch state and source. These are in-session transfers followed by recovery checks against the initial save. No save was requested after pickup.
 
-Check rapid switch changes, transfers from three or more lights to two and movement with a loaded support separately.
+Check rapid switch changes and transfers from three or more lights to two separately. See [the lantern and table test](#carrying-a-lit-lantern-on-a-table) for moving supports.
 
 ### Following the visible slide
 
@@ -1042,6 +1042,16 @@ Run `python tools/check_moving_lights.py local --ffmpeg PATH` with the private E
 Wisp intercepted A in R2852 C and R2853 D. Action 15 was already active before the press. The recordings show the dialogue closing. No grip or transfer occurred during the checked interval (updates 269–299). Keep these checks separate and use R2854 C and R2855 D for uninterrupted comparisons. These interruptions do not establish why the earlier R2849 C pushes failed after windup.
 
 The 12 completed routes added 48 moves and 12 pickups. Compare the player action and clip, moving lamp pivot, collision coordinate and light reference with each corresponding east–west route after subtracting the two fixture centres. The largest positional difference through update 1040 was 0.0000611 world units rounded up. The action and clip samples agreed. Peak intensity steps remained 0.003991 for the first push and 0.004777 for the last pull where the stationary source contributed. Check the exact remake in pocket three, the cleared dresser reservation and recovery against the pre-test save separately. These routes did not write a new in-game save.
+
+### Carrying a lit lantern on a table
+
+Run `python tools/check_carried_light.py local --ffmpeg PATH` on the private EUR WA Azahar recordings. R2856 used the two-point trial and R2857 used normal lighting. Each restored a ranch table (29F0) at (40,28) and a lantern (2C17) on its southwest cell. A and C had the lantern off. B and D had it on. Approach from the south, push north twice, pull back twice, then turn four times in the same direction. A and B used clip 164. C and D used 165. Release and pick up the lantern with Y.
+
+All eight routes completed, covering 32 one-tile moves, 32 quarter turns and eight tabletop pickups. Compare the resident and model paths across power states and lighting builds. Rotate the lantern's initial local offset (−16,+16) by the table yaw each update. The largest horizontal component error against the recorded model pivot was 0.0111 world units. The lantern's actor coordinates could lag that pivot by a full 32 units. On the four lit routes the point tracked the model pivot within 0.0001 units per horizontal axis. The floor, lantern actor and light heights were 112, 136 and 160. R2857 also sampled both model heights throughout motion.
+
+Check 290 marked frames per route. In the table crop (columns 120–284, rows 35–104), count pixels with all three channels at least 230. Samples during the push (320), turn (829) and after four turns (1248) contained 73–88 such pixels when lit and zero when dark. After pickup (1460) all eight samples had zero.
+
+Clip 166 started at 1402. The lantern entered pocket three at 1404, freeing its dresser reservation. The lamp shrank in state 6 through 1410. The light's end distance reached zero at 1413. The table remained. Check recovery against the original saved state, with no in-game save requested after pickup. This covers one support height and a single emitter. It does not establish multi-lamp handoffs, wall mounting or physical frame delivery.
 
 ## Independent lamp and sign states
 
