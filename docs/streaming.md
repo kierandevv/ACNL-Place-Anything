@@ -1606,6 +1606,14 @@ R4376–78 repeated simultaneous clearance with the northbound fix. All pairs re
 
 R4408–10 experimentally gave eastern records priority while both visitor positions were queued. D and Z fell to 13 with 22 missing TV updates each after clearance. A snowball blocked record 26 on A beyond the simulated clearance. Exclude A from the comparison. Do not extend the new rule to occupied rows.
 
+#### Reserving space for two blocked tables
+
+These EUR WA Azahar diagnostics are excluded from the gameplay build. The [dual-table checker](../tools/check_dual_tables.py) checks both footprints on every update, validates links, power, inventory and reserve sizes, and separates overlapping snowball observations from the controlled comparisons.
+
+- R4440–42 removed the preference for plain items when both visitor positions were queued. The eight simultaneous-clearance walks had 364 model refusals and 110 missing TV updates against 293 and 40 in R4104–06. Keep the original preference.
+- R4472–74 stopped admitting pieces beyond six tiles while two positions were queued and at least 30 pieces were active. Six comparable walks still fell to 16 with 350 refusals. Snowballs blocked records 0 and 38 throughout B and Z respectively. Reject the distance restriction.
+- R4504–06 and R4520–22 tried the spare for any pending-free request when both other pools had less than 96,000 contiguous bytes. No sampled refusal had a full opening in the spare. Exclude A from the first set because a snowball occupied record 31 and V from the second because another blocked table 18 until 2764. Seven simultaneous-clearance walks still fell to 16. With staggered clearance, A and U improved from 15 to 26 after the second clearance and had no nearby gaps in that interval. C and Y still had 54 each. Check whether delaying distant evictions during a refusal improves the worst case. Avoid claiming a general fix from the two improved routes.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

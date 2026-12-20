@@ -6,13 +6,25 @@ from check_mixed_tables import mask, point, read_tables
 from check_obstacle_recovery import phase
 
 
+# Additional natural obstructions in the winter fixture. These traces
+# stay separate from the comparison with just the two controlled visitors.
+SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
+        (4522, 'V'): 18}
+
+
 def measure(root, run, bits):
     label = ('UVYZ' if run % 4 else 'ABCD')[bits]
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     rows, links, _, seen = read_tables(root, run, bits, label, 760, secondary, pressure)
     outer, inner = (34, 26) if bits < 2 else (10, 18)
-    end = 4620 if run in (4120, 4122, 4392, 4394) else 4200
-    if not links or max(r[63] for r in rows) != 2:
+    end = 4620 if run in (4120, 4122, 4392, 4394, 4520, 4522) else 4200
+    snow = SNOW.get((run, label))
+    if snow is not None:
+        first_live = next((r[3] for r in rows if mask(r, 10) & (1 << snow)), None)
+        restored = 2764 if (run, label) == (4522, 'V') else None
+        if first_live != restored or not any(r[61] == 257+snow for r in rows):
+            raise ValueError(f'{label} additional snowball mismatch')
+    if not links or max(r[63] for r in rows) != 2 + (snow is not None):
         raise ValueError(f'{label} missing links or two concurrent deferrals')
     for record, slot, clear in ((outer, 57, 4200), (inner, 13, end)):
         centre = (1392, 32*(21+2*(record//4))+16)
@@ -27,6 +39,8 @@ def measure(root, run, bits):
             reason = 283  # An additional snowball pre-empted the visitor.
         if not any(r[61] == reason for r in rows[:clear]):
             raise ValueError(f'{label} missing refusal for {record}')
+    if run in (4504, 4506, 4520, 4522) and any((r[56] & 255) == 53 and r[59] >= 96000 for r in rows[110:]):
+        raise ValueError(f'{label} refused a request despite a free spare')
     if any(r[50] < 128*1024 or r[54] < 384*1024 or not r[59] for r in rows[110:]):
         raise ValueError(f'{label} heap reserve')
     blocked = (3 << outer) | (3 << inner)
@@ -42,19 +56,26 @@ def measure(root, run, bits):
     return ready, others, seen, phases
 
 
-def audit(root, first, expected):
+def audit(root, first, expected=None):
     # Keep failures in the reference data. Never discard a run just
     # because the two requests eventually succeeded.
     walks = []
     for run in (first, first+2):
         for bits in range(4):
             ready, others, seen, phases = measure(root, run, bits)
+            label = ('UVYZ' if run % 4 else 'ABCD')[bits]
+            snow = SNOW.get((run, label))
+            if snow is not None:
+                if others != {257+snow} or seen != (48 if snow == 18 else 47) or None in ready:
+                    raise ValueError(f'R{run} unexpected third obstruction')
+                continue
             if others or seen != 48 or None in ready:
                 raise ValueError(f'R{run} incomplete or obstructed trial')
             walks.append(phases[2:])
-    for group, reference in zip(zip(*walks), expected, strict=True):
+    for i, group in enumerate(zip(*walks, strict=True)):
         totals = (min(p[0] for p in group), *(sum(p[k] for p in group) for k in (1, 2, 3)))
-        if totals != reference:
+        print(first, len(walks), i, totals)
+        if expected is not None and totals != expected[i]:
             raise ValueError(f'R{first} changed streaming measurements {totals}')
 
 
@@ -78,3 +99,8 @@ if __name__ == '__main__':
                 raise ValueError('Incomplete experimental route')
             elif bits == 3 and phases[-1] != (13, 25, 31, 22):
                 raise ValueError('Changed D/Z clearance regression')
+
+    audit(args.root, 4440, [(16, 60, 350, 110), (25, 6, 14, 0)])
+    audit(args.root, 4472, [(17, 61, 177, 42), (16, 192, 173, 40)])
+    audit(args.root, 4504, [(20, 6, 112, 0), (16, 112, 98, 16)])
+    audit(args.root, 4520, [(21, 0, 121, 0), (17, 23, 57, 20), (18, 108, 54, 0)])
