@@ -60,12 +60,17 @@ constexpr uint32_t reducedWithPage=reducedModels+4096;
 // Dense layouts with both a saved TV and supported items. Four more
 // primary pages cover model replacements without cutting the stage reserve.
 constexpr uint32_t tablePoolBytes=maxModels+16*1024;
-// Move 32 KiB from the 240 KiB stage pool to the primary when
-// building space permits. Preserve the smaller table budget otherwise.
+// A tight stage with a TV may leave only 204 KiB in the second
+// pool. Use the intermediate step when the full 792 KiB cannot fit.
+constexpr uint32_t middleTables=tablePoolBytes+24*1024;
 constexpr uint32_t extendedTables=tablePoolBytes+32*1024;
 constexpr uint32_t tableSwitch=140*1024;
 constexpr uint32_t tableBudget(uint32_t space) {
-    return space>=extendedTables+structureReserve+4096 ? extendedTables : tablePoolBytes;
+    return space>=extendedTables+structureReserve+4096 ? extendedTables :
+           space>=middleTables+structureReserve+4096 ? middleTables : tablePoolBytes;
+}
+constexpr bool largeTablePool(uint32_t primary) {
+    return primary==middleTables || primary==extendedTables;
 }
 constexpr bool tablePoolFits(unsigned cap,uint32_t space) {
     return cap==32 && space>=tablePoolBytes+structureReserve+4096;
@@ -115,7 +120,7 @@ inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
         if (stage>=balancedBytes+keep) return balancedBytes;
         return stage>=smallFallbackBytes+keep ? smallFallbackBytes : 0;
     }
-    if ((primary==maxModels || (limit==32 && (primary==singlePoolLimit || primary==tablePoolBytes || primary==extendedTables))) &&
+    if ((primary==maxModels || (limit==32 && (primary==singlePoolLimit || primary==tablePoolBytes || largeTablePool(primary)))) &&
         stage<secondaryBytes+keep+(secondaryBytes-compactBytes)) {
         if (stage>=compactBytes+keep) return compactBytes;
         // Only use the smaller fallback on the tested 32-slot configuration.
@@ -151,7 +156,7 @@ inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,HasTV hasTV) {
 }
 constexpr bool tableRouting(uint32_t primary,uint32_t bytes) {
     return (primary==tablePoolBytes && bytes==smallFallbackBytes) ||
-           (primary==extendedTables && (bytes==smallFallbackBytes ||
+           (largeTablePool(primary) && (bytes==smallFallbackBytes ||
              bytes==tightFallbackBytes || bytes==tvRoomyBytes || bytes==tvFallbackBytes));
 }
 constexpr uint32_t switchThreshold(uint32_t bytes) {
@@ -220,6 +225,7 @@ struct ModelRouting {
         return smallPool(bytes) || switchKiB==tableSwitch/1024;
     }
     uint8_t previous[(nativeSlots+7)/8]{};
+    bool balanceLast=false;
 
     // Compare the last admission snapshot with the current bitmap.
     // A freed bank still has its old heap pointer until route() runs.
@@ -252,6 +258,13 @@ struct ModelRouting {
     bool select(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,
                 const uint8_t* bits,HeapAt heapAt,bool differentItem=false) const {
         if (pending) return secondary;
+        // At the last replacement both heaps may fit one admission but
+        // lack space for a typical replacement plus another admission.
+        // Take the larger opening to limit fragmentation in this band.
+        if (balanceLast && occupied==31 &&
+            mainBytes>=modelBytes && mainBytes<replacementRoom &&
+            extraBytes>=modelBytes && extraBytes<replacementRoom)
+            return extraBytes>mainBytes;
         if (differentItem && lateTV && !recovering && occupied==31 &&
             mainBytes>=replacementRoom && extraBytes>=modelBytes &&
             extraBytes<replacementRoom) return false;

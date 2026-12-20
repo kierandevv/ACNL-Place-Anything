@@ -1139,6 +1139,55 @@ R3030 V had a snowball on paper tiger 39 at update 108. The record never appeare
 
 Use 248 KiB only for the verified 32-slot router with a 736 or 740 KiB primary and a stage opening of at least 384 but below 532 KiB. This leaves the 128 KiB reserve and 8 KiB allowance at allocation. Keep the previous 240 KiB route from 376 to below 384 KiB and the full secondary from 532 KiB. The new pool uses the same bank switching and equal-distance preference as 240 KiB. Allow early activation with a live tabletop item and at least 27 occupied slots in the crowded band. These trials do not resolve the smaller openings, prove performance on a console or cover the 760 KiB primary under pressure.
 
+### Narrow openings during TV playback
+
+These controls repeat the 48-record comparison with pressure on both the building and stage heaps. The test holds extra native allocations throughout the walk. All four profiles in each run saw all 48 records. All reached both ends and preserved the save snapshots. The TV column counts updates during walks when the powered TV lacked a ready model matrix. It does not track the audio stream.
+
+| Run | Building opening, bytes | Stage opening, bytes | Primary / secondary KiB | Walk minimum | Full stops / 40 | Nearby gaps | TV absent | Refusals |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| 3048 | 1,152,476 | 392,352 | 736 / 240 | 10 | 34 | 392 | 42 | 230 |
+| 3050 | 1,152,476 | 388,256 | 736 / 240 | 10 | 34 | 392 | 42 | 230 |
+| 3052 | 1,177,052 | 367,776 | 760 / 208 | 14 | 28 | 220 | 84 | 486 |
+| 3054 | 1,177,052 | 363,680 | 760 / 204 | 13 | 26 | 160 | 106 | 432 |
+
+A 248 KiB secondary requires 393,216 bytes at allocation with the current allowance and reserve. Neither 736 KiB trial had that opening. At 760 KiB the TV programme also has a separate 20 KiB allowance. Keep the 96,000-byte gate for each incoming model and test both directions before changing how replacements choose a heap.
+
+### Last replacement at 736 KiB
+
+For the 736 / 240 KiB pair, allow the second pool to open in the crowded band when a tabletop piece is already live and at least 27 slots are occupied. Remember the pair when creating the pool. At 31 occupied slots with no pending actor, if **both** openings are at least 96,000 bytes and below 124,672 bytes, choose the larger opening for the incoming piece. A tie uses the primary. Outside that interval keep the normal choice, including reuse of a just-freed bank. This decision uses the existing measurements.
+
+The two changes worked together. In the screening runs, taking the larger opening alone in that band helped R3082 Y but dropped Z to 19. Activating earlier alone had already regressed R3008. With both changes, R3088 A and B held 31–32. R3096 C and D did too with a broader rule, so the full repeat used the narrower one. Keep R3086 Z separate from the 760 KiB comparisons. A snowball occupied paper tiger 31 at update 144.
+
+| Controls → revised | Stage opening | Walk minimum | Full stops | Nearby gaps | TV absent | Model refusals |
+|---|---:|---:|---:|---:|---:|---:|
+| R3048 → R3128 | 392,352 | 10 → 31 | 34 → 40 | 392 → 0 | 42 → 0 | 230 → 0 |
+| R3050 → R3130 | 388,256 | 10 → 31 | 34 → 40 | 392 → 0 | 42 → 0 | 230 → 0 |
+
+Both repeated approaches and camera jumps also held 31–32 without refusals. These tests use 48 saved records, a 32-actor limit, six desk lights on tables and four power patterns per run. They do not establish a minimum for other layouts, especially those without tabletop objects.
+
+### Intermediate building space for tables and TVs
+
+Only a 32-slot layout eligible for the larger TV and tabletop pool can use this step. With a contiguous building opening of 1,200,128 through 1,208,319 bytes, allocate a 784 KiB primary. Use the same 140 KiB switch and equal-distance model preference as 792 KiB with the small secondary pools. Keep the existing 240 KiB secondary when it fits at this step. Only 792 KiB transfers 32 KiB from that pool. The older 760 KiB route still applies below 1,200,128 bytes where eligible.
+
+The comparison held the stage loads from R3052 and R3054 fixed while changing the space available to buildings. The trials with a 780 KiB primary each filled 38 of 40 stops and dipped to 16 active pieces. In R3120 B at update 6101 the largest model openings were 92,888 and 76,976 bytes. Another page made room for the return swap in R3132. The intermediate step costs 24 KiB more than 760 KiB and retains the existing 384 KiB building reserve and page allowance. On the 784 KiB routes the measured opening went from 1,201,628 to 398,812 bytes.
+
+| Run | Primary / secondary KiB | Stage load KiB | Walk minimum | Full stops / 40 | Nearby gaps | TV absent | Refusals |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 3120 | 780 / 208 | 176 | 16 | 38 | 44 | 30 | 46 |
+| 3122 | 780 / 204 | 180 | 16 | 38 | 44 | 30 | 46 |
+| 3132 | 784 / 208 | 176 | 31 | 40 | 0 | 0 | 0 |
+| 3134 | 784 / 204, obstruction in V | 180 | 15 | 30 | 754 | 27 | 219 |
+| 3142 | 784 / 204, repeat | 180 | 31 | 40 | 0 | 0 | 0 |
+| 3136 | 784 / 240, missing supports | 148 | 20 | 29 | 3,598 | 20 | 148 |
+| 3140 | 784 / 240, repeat | 148 | 31 | 40 | 0 | 0 | 0 |
+| 3138 | 784 / 376 | 0 | 31 | 40 | 0 | 0 | 0 |
+
+In R3134 V a snowball occupied record 20 beside the TV at updates 173 and 445. Record 20 never appeared. Avoiding overlap is correct. Other nearby pieces also disappeared during that walk, with 219 model space refusals. A different loading order can change fragmentation. Reproduce with a controlled obstruction before attributing the other losses to the ball alone. Keep the original capture and check it independently of the repeat.
+
+R3136 B lacked records 34 and 35. At update 117 a snowball was visible in the support footprint. R3136 D lacked records 10 and 11. The surface looked empty at 220. No cause has been established for D. Neither capture showed an orphan lamp or changed save. The missing matrix counts include the absent supports and their children. Capture the actual clearance result for each support cell in a repeat.
+
+Run `python tools/check_table_fallbacks.py local --ffmpeg PATH` with the private captures. Check both camera turns at 5669 and 6512 in the southbound copies, all attachment links and heights, power, snapshots and memory floors. The walks do not measure console frame time.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

@@ -4102,10 +4102,11 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     const u32 primary=routing.extra ? 0 : modelPoolBytes.load();
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
+    const bool balanceLast=primary==reducedModels && bytes==smallFallbackBytes;
     if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[&]{
-        // With spare model pages, start the second bank before the last
+        // In constrained pools, start the second bank before the last
         // five slots fill if a tabletop model is already live.
-        if ((bytes==balancedBytes || (primary==reducedWithPage && bytes==smallFallbackBytes)) &&
+        if ((balanceLast || bytes==balancedBytes || (primary==reducedWithPage && bytes==smallFallbackBytes)) &&
             occupied>=27 &&
             (previews.upper & liveActors.occupied)) return true;
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
@@ -4156,6 +4157,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.extra=next;
         routing.bytes=bytes;
         routing.lateTV=lateTV;
+        routing.balanceLast=balanceLast;
         if (tableRouting(primary,bytes)) routing.switchKiB=tableSwitch/1024;
         else if (carriedTV || (lateTV && earlySwitch(occupied,models))) routing.switchKiB=128;
         modelPoolBytes+=bytes;

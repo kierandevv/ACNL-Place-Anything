@@ -21,8 +21,16 @@ BUDGETS = {
     3028: (736, 248, 148), 3030: (736, 248, 148),
     3032: (736, 244, 148), 3034: (736, 244, 148),
     3044: (736, 248, 148), 3046: (740, 248, 148),
+    3048: (736, 240, 152), 3050: (736, 240, 156),
+    3052: (760, 208, 176), 3054: (760, 204, 180),
+    3120: (780, 208, 176), 3122: (780, 204, 180),
+    3128: (736, 240, 152), 3130: (736, 240, 156),
+    3132: (784, 208, 176), 3134: (784, 204, 180),
+    3136: (784, 240, 148), 3138: (784, 376, 0),
+    3140: (784, 240, 148), 3142: (784, 204, 180),
 }
-OBSTRUCTIONS = {(2956, 'A'): 47, (2976, 'D'): 13, (2980, 'D'): 41, (3030, 'V'): 39}
+OBSTRUCTIONS = {(2956, 'A'): 47, (2976, 'D'): 13, (2980, 'D'): 41, (3030, 'V'): 39,
+                (3134, 'V'): 20}
 
 
 def phase(rows):
@@ -41,10 +49,13 @@ def check(root, run, bits, ffmpeg=None):
     primary, secondary, pressure = BUDGETS[run]
     rows, links, walk, seen = read_tables(root, run, bits, lab, primary, secondary, pressure,
                                            secondary_at=105 if (run, lab) == (2980, 'D') else 100)
+    if run >= 3048 and rows[110][44] != (primary+388)*1024 + 1500:
+        raise ValueError(f'R{run} {lab} unexpected building opening')
     if run >= 3028:
         first = next(r[3] for r in rows if r[28])
         # A different free block can become the largest after allocation.
-        if (not first or rows[first-1][50] != 396448
+        expected_stage = 396448 + (148-pressure)*1024
+        if (not first or rows[first-1][50] != expected_stage
                 or rows[first-1][50] < (secondary+136)*1024
                 or rows[first][50] < 128*1024):
             raise ValueError(f'R{run} {lab} stage allocation reserve')
@@ -62,14 +73,26 @@ def check(root, run, bits, ffmpeg=None):
     print(run, lab, before, after, opening, start, jump, walk, seen)
 
     blocked = OBSTRUCTIONS.get((run, lab))
-    if blocked is not None:
+    if run == 3136 and lab in ('B', 'D'):
+        # Missing support and child. B has a visible ball. D is unexplained.
+        parent = 34 if lab == 'B' else 10
+        if seen != 46 or any(mask(r, 10) & (3 << parent) for r in rows):
+            raise ValueError(f'R3136 {lab} expected missing pair at {parent}')
+    elif blocked is not None:
         if seen != 47 or any(mask(r, 10) & (1 << blocked) for r in rows[2520:]):
             raise ValueError(f'R{run} {lab} expected obstruction at {blocked}')
     elif seen != 48:
         raise ValueError(f'R{run} {lab} incomplete coverage')
     if run >= 3012 and primary == 792 and (start != (31, 0, 0) or jump != (31, 0, 0)):
         raise ValueError(f'R{run} {lab} approach or jump regression')
-    if run in (3044, 3046):
+    if run == 3134 and lab == 'V':
+        if start != (25, 11, 58) or jump != (31, 0, 290) or walk != (15, 0, 754, 27, 219):
+            raise ValueError('R3134 V obstruction changed')
+    elif run == 3136 and lab in ('B', 'D'):
+        expected = (20, 5, 1137, 9, 81) if lab == 'B' else (20, 4, 2461, 11, 67)
+        if walk != expected:
+            raise ValueError(f'R3136 {lab} missing support route changed')
+    elif run in (3044, 3046, 3128, 3130, 3132, 3134, 3136, 3138, 3140, 3142):
         if (start, jump) != ((31, 0, 0), (31, 0, 0)) or walk != (31, 10, 0, 0, 0):
             raise ValueError(f'R{run} {lab} constrained table route changed')
         if ffmpeg and bits % 2 == 0:
@@ -94,6 +117,14 @@ def main():
             3030: (31, 35, 577, 0, 0),
             3032: (21, 40, 16, 0, 34),
             3034: (21, 40, 16, 0, 32),
+            3048: (10, 34, 392, 42, 230),
+            3050: (10, 34, 392, 42, 230),
+            3052: (14, 28, 220, 84, 486),
+            3054: (13, 26, 160, 106, 432),
+            3120: (16, 38, 44, 30, 46),
+            3122: (16, 38, 44, 30, 46),
+            3134: (15, 30, 754, 27, 219),
+            3136: (20, 29, 3598, 20, 148),
         }.get(run, (31, 40, 0, 0, 0) if run >= 3012 else None)
         if expected and total != expected:
             raise ValueError(f'R{run} expected {expected}, got {total}')
