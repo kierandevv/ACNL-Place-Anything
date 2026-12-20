@@ -29,6 +29,8 @@ CASES = {
     2717: {'D': (0, 0, 11, 11)},
     2718: {},
     2719: {},
+    2720: {},
+    2724: {},
 }
 
 
@@ -83,6 +85,13 @@ def verify(root, run, town):
         print('D after Continue diverged at 1027, excluded from matched paths')
     else:
         compare_positions(root, town, run)
+    if run in (2720, 2724):
+        before = check(root, 2719, mode, town, True, routing_trial=True)
+        after = check(root, run, mode, town, True, routing_trial=True)
+        for old, new in zip(before, after, strict=True):
+            if (new[8] < old[8] or new[-1] > old[-1] or
+                    any(a > b for a, b in zip(new[9:15], old[9:15], strict=True))):
+                raise ValueError(f'Row coverage regressed {town} {old} -> {new}')
     if run == 2719:
         baseline = list(check(root, 2717, mode, town, routing_trial=True))
         for old, new in zip(baseline, visits, strict=True):
@@ -94,6 +103,10 @@ def verify(root, run, town):
         raise ValueError(f'Unexpected model pressure {run} {town} {metrics}')
     trace = ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes())
     play = [r for r in trace if r[3] < 1260]
+    if run == 2724 and town in 'DZ':
+        samples = [r for r in play if r[3] == 984]
+        if len(samples) != 2 or any(not r[10] & (1 << 28) for r in samples):
+            raise ValueError('Trailing cushion still missing at three tiles')
     if run >= 2694:
         expected_kib = (752 if town == 'D' else 744) if run == 2695 else 748
         primary = {r[60] >> 20 & 1023 for r in play if r[15]}
@@ -107,8 +120,51 @@ def verify(root, run, town):
     print(run, town, metrics)
 
 
+def pressure_turns(root, run, town):
+    from check_cluster_walk import check_recovery
+    from check_walk_turns import turn_metrics
+
+    mode = 'ABCDUVYZ'.index(town)
+    records = check_recovery(root, run, town)
+    rows = list(ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes()))
+    play = [r for r in rows if r[3] != 0xffffffff][:4300]
+    if (len(rows) != 6000 or len(play) != 4300 or
+            any(r[:2] != (mode, t) for t, r in enumerate(rows)) or
+            any(r[2] != 0 or r[3] != t or r[60] >> 31 for t, r in enumerate(play)) or
+            any(r[15] != 204*1024 or r[14] < 384*1024 or r[63] < 128*1024
+                for r in play[1260:]) or play[401][63] != 89248 or
+            b'unmapped' in (root/f'wall{run}{town}.log').read_bytes().lower()):
+        raise ValueError(f'Incomplete pressure turn trial {run} {town}')
+    phases = list(turn_metrics(run, mode, town, play, records))
+    full = sum(play[t][9].bit_count() == 32 for t in range(1440, 3540, 190))
+    if run == 2722:
+        # The unrestricted fifth row made rapid direction changes expensive.
+        expected = {'A': (12, 26, 0), 'U': (12, 26, 0),
+                    'D': (11, 0, 0), 'Z': (11, 0, 20)}
+        if (full, phases[2][5], phases[1][6]) != expected[town]:
+            raise ValueError(f'Unexpected rejected turn trial {town}')
+    elif (full != 12 or any(p[6] or any(p[7:10]) for p in phases[1:]) or
+          phases[2][5] or phases[3][5]):
+        raise ValueError(f'Unstable turns {phases}')
+    return [pos(r) for r in play], phases
+
+
+def compare_turns(root, town, trial):
+    control, before = pressure_turns(root, 2721, town)
+    positions, after = pressure_turns(root, trial, town)
+    if control != positions:
+        raise ValueError(f'Unmatched turn route {town}')
+    for old, new in zip(before, after, strict=True):
+        if new[4] < old[4] or any(a > b for a, b in zip(new[5:], old[5:], strict=True)):
+            raise ValueError(f'Turn coverage regression {old} -> {new}')
+    print(trial, town, 'Turn gaps at three and four tiles', before[1][-2:], after[1][-2:])
+
+
 if __name__ == '__main__':
     for trial in CASES:
         towns = 'DZ' if trial in (2692, 2693, 2694, 2695, 2703, 2712, 2713, 2718) else 'ADUZ'
         for lab in ('U' if trial == 2711 else towns):
             verify(Path(sys.argv[1]), trial, lab)
+    for lab in 'ADUZ':
+        pressure_turns(Path(sys.argv[1]), 2722, lab)
+        compare_turns(Path(sys.argv[1]), lab, 2723)

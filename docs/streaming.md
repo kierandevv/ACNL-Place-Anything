@@ -693,6 +693,29 @@ On private EUR WA Azahar copies A, D, U and Z, all 10,080 sampled positions matc
 
 The deliberate shortage still prevents some loads. At update 635 the extra allocation was released. On all eight visits every piece within one tile had a model matrix from update 648, and within two tiles from 661 through 1259. Before the shortage there were no gaps within two tiles from update 70. In D and Z on both visits, cushion 28 at (39,31) encountered a full registry at 983, entered the active set at 984 at distance three and produced its first matrix at 985. This one-update gap follows successful admission. The checker enforces the near-player deadlines. A matrix is evidence of model setup, not a measurement of screen presentation or hardware frame time.
 
+#### Approaching a crowded row
+
+The last request in a row of four pieces can take eight updates to reach the active set at full capacity. Each replacement first retires an actor, then admits a new one. The model can need one more update to produce a matrix. At walking speed the player may already have moved to the next tile.
+
+On Hardware32 with the 204 KiB late TV reserve, count ties for the best eligible rank in the existing candidate pass. Only when at least four tie, the registry is full and movement is straight, allow the next piece five tiles ahead to displace one at least six tiles behind at camera-adjusted range five or six. Recheck each poll. Ordinary four-tile, stage, held-item, occupied-seat and active-music checks still apply. No extra layout pass or additional transitions per update.
+
+R2720 tried the fifth row without the tie requirement. All straight stops passed. R2722 exposed the cost of that approach after reversing direction. A and U each removed 26 pieces during rapid reversals, D and Z each missed one full-capacity stop, and Z recorded 20 model refusals. Its positions diverged from the control. Reject that version.
+
+R2721 and R2723 used the same initial shortage followed by twelve alternating targets per town, rapid reversals every 14 updates, then rest. All 17,200 sampled positions matched across A, D, U and Z. All 48 targets held 32 actors with all twelve table and device records ready. The comparison checks the inventories and recovery files. Run `python tools/check_tv_recovery.py local` with the private recordings.
+
+| EUR WA Azahar turn interval | R2721 control | R2723 with tie requirement |
+|---|---:|---:|
+| Missing matrix samples through two tiles | 0 | 0 |
+| At three tiles | 24 | 0 |
+| At four tiles | 3,104 | 2,462 |
+| Actor removals in twelve turns per town | 676 | 676 |
+| Model refusals | 0 | 0 |
+| Removals during rapid reversals or rest | 0 | 0 |
+
+R2724 repeated the R2719 Save and Continue test with the restricted rule. Cushion 28 produced its first matrix at 983 instead of 985 on both visits to D and Z. All 24 stops and 10,080 player positions matched. There were no model refusals or additional removals. Across the eight walks there were 11 fewer missing matrix samples at three tiles, 221 fewer at four and 118 fewer at five. The forced shortage still delayed nearby models. These are emulator update counts, not physical 3DS frame measurements.
+
+
+
 
 
 R2710 carried the TV through ten crossings per town without any artificially reserved stage memory. With the standard optional Hardware32 pool flag and cap 32, the four towns with saved TVs used 744 KiB primaries and the other four used 748 KiB. All eight opened a 376 KiB secondary. All 80 stops matched with zero model refusals and no missing matrices within two tiles during updates 70–4199. This does not measure physical frame delivery or rule out visible loading farther away. The private input adapter used for Continue was removed before packaging.

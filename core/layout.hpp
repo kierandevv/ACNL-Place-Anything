@@ -287,14 +287,16 @@ struct View {
     unsigned rank(const Record& p) const {
         return range(p)*64+2*distance(x+dx,z+dz,p)+distance(cx,cz,p);
     }
-    // At full capacity the trailing camera can narrow a two-tile
-    // player advantage to one. Only bridge that gap on a straight walk.
-    bool fourAhead(const Record& next) const {
-        return (dx!=0)!=(dz!=0) && dx*(int(next.x)-x)+dz*(int(next.z)-z)==4 &&
-               range(next)==4;
+    // With the late-TV reserve, start the fifth row one crossing
+    // earlier. A full row can take eight updates to replace and draw.
+    bool rowAhead(const Record& next,bool extended=false) const {
+        if ((dx!=0)==(dz!=0)) return false;
+        const int lead=dx*(int(next.x)-x)+dz*(int(next.z)-z);
+        return (lead==4 || (extended && lead==5)) && range(next)==unsigned(lead);
     }
-    bool behindCamera(const Record& old,unsigned far) const {
-        return far==5 && dx*(x-int(old.x))+dz*(z-int(old.z))>=6;
+    bool behindCamera(const Record& old,unsigned far,bool extended=false) const {
+        return (far==5 || (extended && far==6)) &&
+               dx*(x-int(old.x))+dz*(z-int(old.z))>=6;
     }
     bool replace(const Record& old,const Record& next,bool lookAhead=false) const {
         const unsigned far=range(old);
@@ -606,7 +608,15 @@ struct Stream {
         if (priority>=7*64) return 0x08000000u+priority;
         return ((base.item&0xffffu)<<9)+priority;
     }
+#ifdef OUTDOOR_HARDWARE32
+    // Equal first choices indicate a backlog. Count them during the
+    // existing pass rather than scanning the layout again.
+    unsigned tied=0;
+#endif
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false) {
+#ifdef OUTDOOR_HARDWARE32
+        unsigned count=0;
+#endif
         unsigned best=layoutSlots, score=~0u;
         const unsigned tail=group && repeatFit ? lastFit : lastTop;
         // Iterate only eligible records. Ascending bits preserve ties.
@@ -618,18 +628,26 @@ struct Stream {
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
                 const unsigned cost=n==tail ? ~1u :
                     restoreRank(anchor(layout,p),group);
-                // With a late table, the usual final attachment can already
-                // be live. Reverse only the final sibling tie. Never override
-                // a remembered order that still has an outstanding tail.
-                if (cost<score) { best=n; score=cost; }
+                if (cost<score) {
+                    best=n;
+                    score=cost;
 #ifdef OUTDOOR_HARDWARE32
-                else if (cost==score && group && p.support && best<layoutSlots &&
-                         layout.pieces[best].support==p.support && lastTop<layoutSlots &&
-                         active.records.has(lastTop) && active.records.has(tail) &&
-                         __builtin_popcount(active.occupied)==30) best=n;
+                    count=1;
+                } else if (cost==score) {
+                    ++count;
+                    // Reverse only the final sibling tie on a late table.
+                    // An outstanding remembered tail keeps its priority.
+                    if (group && p.support && best<layoutSlots &&
+                        layout.pieces[best].support==p.support && lastTop<layoutSlots &&
+                        active.records.has(lastTop) && active.records.has(tail) &&
+                        __builtin_popcount(active.occupied)==30) best=n;
 #endif
+                }
             }
         }
+#ifdef OUTDOOR_HARDWARE32
+        tied=count;
+#endif
         if (best==layoutSlots) deferred={};
         return best;
     }

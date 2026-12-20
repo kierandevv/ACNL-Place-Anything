@@ -638,21 +638,55 @@ int main() {
             lag.update(40-sign,30,40-sign,30);
             lag.update(40,30,40-sign,30);
             assert(!lag.replace(rear,front,true));
-            assert(lag.fourAhead(front) && lag.behindCamera(rear,lag.range(rear)));
-            assert(!lag.fourAhead(rear));
+            assert(lag.rowAhead(front) && lag.behindCamera(rear,lag.range(rear)));
+            assert(!lag.rowAhead(rear));
+            front.x=40+5*sign;
+            assert(!lag.rowAhead(front) && lag.rowAhead(front,true));
+            assert(lag.behindCamera(rear,6,true) && !lag.behindCamera(rear,6));
+            front.z=36;
+            assert(!lag.rowAhead(front,true)); // Outside the approaching row.
+            front.z=30;
+            front.x=40+4*sign;
             rear.x=40-5*sign;
             assert(!lag.behindCamera(rear,5));
             lag.update(40-sign,30-sign,40-sign,30);
-            assert(!lag.fourAhead(front));
+            assert(!lag.rowAhead(front));
             lag.update(40,30,40-sign,30);
-            assert(!lag.fourAhead(front)); // Diagonal.
+            assert(!lag.rowAhead(front)); // Diagonal.
             lag.update(40,29,40,29);
             lag.update(40,30,40,29);
             front.x=rear.x=40;
             front.z=34; rear.z=24;
-            assert(lag.fourAhead(front) && lag.behindCamera(rear,lag.range(rear)));
+            assert(lag.rowAhead(front) && lag.behindCamera(rear,lag.range(rear)));
             assert(!lag.behindCamera(rear,4));
+            front.z=35;
+            assert(!lag.rowAhead(front) && lag.rowAhead(front,true));
+            assert(!lag.behindCamera(rear,4,true));
+            lag.update(41,31,40,30);
+            assert(!lag.rowAhead(front,true));
         }
+#ifdef OUTDOOR_HARDWARE32
+        {
+            Stream rows{};
+            Layout line{};
+            ActiveSet vacant{};
+            rows.view.update(45,28,45,28);
+            rows.view.update(44,28,45,28);
+            for (unsigned n=0;n<4;++n) {
+                line.pieces[n].item=0x2D42;
+                line.pieces[n].x=39;
+                line.pieces[n].z=25+2*n;
+                rows.nearby.set(n);
+            }
+            assert(rows.next(line,vacant)==0 && rows.tied==4);
+            rows.deferred.set(0);
+            assert(rows.next(line,vacant)==1 && rows.tied==3);
+            line.pieces[3].x=41;
+            assert(rows.next(line,vacant)==3 && rows.tied==1);
+            rows.nearby={};
+            assert(rows.next(line,vacant)==layoutSlots && !rows.tied);
+        }
+#endif
         View approach{};
         Record old{}, incoming{};
         old.x=34; old.z=30;

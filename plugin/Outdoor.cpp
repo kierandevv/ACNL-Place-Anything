@@ -4460,11 +4460,12 @@ void restoreVillage(u32 player,bool entering) {
     // Release children first. Keep the nearest group together when the
     // actor or memory budget fills, and avoid swapping equal-distance rows.
 #ifdef OUTDOOR_HARDWARE32
+    const bool extendedRow=routing.lateTV && stream.tied>=4;
     const bool advance=incoming && lookAhead && liveActors.occupied==0xffffffffu &&
         (routing.bytes==outdoor::tvFallbackBytes || routing.bytes==outdoor::tvRoomyBytes) &&
-        view.fourAhead(*incoming);
+        view.rowAhead(*incoming,extendedRow);
 #else
-    constexpr bool advance=false;
+    constexpr bool advance=false, extendedRow=false;
 #endif
     unsigned farthest=0, victim=previewSlots;
     u32 parents=0;
@@ -4482,7 +4483,7 @@ void restoreVillage(u32 player,bool entering) {
         const auto& base=outdoor::anchor(layout,p);
         const unsigned d=view.range(base);
         if (d<=farthest) continue;
-        if (d<=outdoor::keepRadius && !(advance && view.behindCamera(base,d)) &&
+        if (d<=outdoor::keepRadius && !(advance && view.behindCamera(base,d,extendedRow)) &&
             (!incoming || !view.replace(base,*incoming,lookAhead))) continue;
         const auto actor=traces[i].actor.load();
         if (!actor || actor==sittingActor || actor==grip.actor ||

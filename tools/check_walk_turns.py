@@ -80,6 +80,10 @@ def measure(root, run, n, lab):
     elif (len(play) < 4300 or any(r[14] != pressure*1024 or r[63] < 128*1024 for r in play[70:])
             or any(r[15] != (256 if pressure == 128 else 240)*1024 for r in play[1260:4300])):
         raise ValueError('Incomplete pressure route')
+    yield from turn_metrics(run, n, lab, play, pieces, single)
+
+
+def turn_metrics(run, n, lab, play, pieces, single=False):
     stops = full_stops = 0
     for leg in range(12):
         limit = 155 if run < 2440 else 180
