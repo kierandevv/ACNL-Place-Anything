@@ -416,6 +416,33 @@ int main() {
         assert(!fade.apply(bit,bit|1,color,end,active));
         assert(!fade.apply(bit|1,bit,color,end,active));
     }
+    {
+        LampSwitchFade fade;
+        uint8_t on=0;
+        float radius=0;
+        fade.tap=fade.fluorescent=4;
+        assert(fade.follows(4) && !fade.follows(2));
+        float last=0;
+        unsigned frame=0;
+        for (float shade : {0.f,0.f,.1f,.2f,.3f,.2f,.1f,.3f,.4f,.5f,.4f,.3f,.3f,.5f,.7f,.9f,1.f,1.f}) {
+            float color[]={1,0,0,1,.25f,0,0};
+            assert(fade.apply(frame++ ? 4 : 0,4,color,radius,on,shade));
+            assert(on==(last>0) && radius==(on ? 90.f : 0.f));
+            if (on) assert(color[0]==last && color[4]==last*.25f);
+            last=shade;
+        }
+        assert(!fade.follows(4));
+        float color[]={1,0,0,1,.25f,0,0};
+        // Switching off during the unlit delay must not flash full colour.
+        fade.tap=4;
+        assert(fade.apply(0,4,color,radius,on,0) && !on);
+        fade.tap=4;
+        assert(!fade.apply(4,0,color,radius,on,0) && !on);
+        // A stalled controller cannot leave the point disabled indefinitely.
+        fade.tap=4;
+        for (unsigned i=0;i<36;++i) assert(fade.apply(i ? 4 : 0,4,color,radius,on,0));
+        assert(on && !fade.follows(4));
+    }
     NearestLamp lamp;
     lamp.offer(c,player);
     lamp.offer(bad,player);

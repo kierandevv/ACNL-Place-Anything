@@ -187,7 +187,7 @@ All three measured cycles agreed at every highlight threshold. The full region s
 
 The light cast on the ground has a separate timing problem from the flame itself. Subtracting the unlit control from the indoor floor shows the old brightness on contact and five equal steps to the new brightness. The outdoor point instead grew or shrank by ten units per update over a radius of 100. Distant ground brightened later than nearby ground.
 
-The shared single-point path now keeps the full radius while fading diffuse and specular colour over five updates. The native update adds ten to the requested radius of 90. A successful manual tap arms the change only between darkness and one source. A different source set cancels it. Loading, pickup, transitions between multiple lamps and the experimental two-point build retain their existing paths. The state costs 36 bytes on ARM and allocates no heap memory.
+The shared single-point path now keeps the full radius while fading diffuse and specular colour over five updates. The native update adds ten to the requested radius of 90. A successful manual tap arms the change only between darkness and one source. A different source set cancels it. Loading, pickup, transitions between multiple lamps and the experimental two-point build retain their existing paths. The initial state cost 36 bytes on ARM. The fluorescent follow-up adds eight bytes and no heap allocation.
 
 Run `python tools/check_flame_video.py local --ffmpeg PATH --spill` with the private EUR WA 1.5 recordings. Compare the indoor floor at (115,165), 36×25, with outdoor ground at (245,97), 24×20. Subtract each camera's own control before normalising the change. Use R2802 D and R2808 C with their zero-palette controls, then R6110 Z and R6111 Y with R6112 Z and R6113 Y. The latter two disable only the shared outdoor point. R6114–15 started changing brightness on contact, one update early. R6116–17 retain the initial brightness through contact. All six new private profiles restored their original saves after testing.
 
@@ -199,6 +199,14 @@ Run `python tools/check_flame_video.py local --ffmpeg PATH --spill` with the pri
 Each value covers contact through +10 for both switch directions, expressed as a fraction of the local brightness change. All six revised cycles crossed half strength at +3 in both directions, matching indoors. Absolute brightness and distant surfaces remain separate questions.
 
 The full flame patches retained the earlier one-update switch-off differences. R6116 Z cycle 4 also has one bright pixel at (245,72) at update 947. Its red value reaches 248 at +2 versus 230 on the first two measured repeats. Thresholds 240–248 therefore register early, while 249–250 cross at +3. The checker reports this open difference separately. Repeat with lossless capture to distinguish rendering variation from compression. Verify additional lamp types, mixed layouts and hardware before generalising the measurements.
+
+### Lossless candle comparison
+
+R6118 D/Z and R6120 C/Y repeated the same paired switches with Matroska, PNG RGB24 at 400×480, the same markers and the revised point fade. Run `python tools/check_lossless_lights.py local --ffmpeg PATH` with the private captures. Keep the historical MPEG-4 results separate. In all three measured cycles for each model, each threshold 240–250 crossed at +2 on ignition and +2 on extinction in both scenes.
+
+The birthday candle pixel at (245,72) was RGB (255,239,214) on all three town updates 467, 707 and 947. The outdoor crop contained 14 pixels at or above red 240 on each of these updates. Re-encoding that same recording with FFmpeg using `-an -t 104 -c:v mpeg4 -b:v 8500000 -pix_fmt yuv420p` reduced those three peak values to 226, 228 and 230. This shows why the earlier encoded highlights are unsuitable for measuring the precise first bright frame. The outlier did not recur in the lossless test. The original uncompressed R6116 frames are unavailable.
+
+The birthday candles also matched across the full crop at +3 on and +2 off. The rococo candlestick still reached its full-crop off midpoint at +2 inside and +1 outside, with activation at +3 in both. This leaves a narrower visual difference to investigate, independent of the confirmed ground fade.
 
 ## Indoor interaction baseline
 

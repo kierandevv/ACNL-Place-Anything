@@ -2095,7 +2095,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
         // normal fade and never replay a fluorescent start.
         if (outdoor::emitsLight(visuals[i])) {
 #ifndef OUTDOOR_LIGHT_TRIAL
-            if (ownLight) lampFade.tap=1u<<i;
+            if (ownLight) { lampFade.tap=1u<<i; lampFade.fluorescent=0; }
 #endif
             const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
             const auto material=*reinterpret_cast<const u32*>(actor+0x784);
@@ -2106,6 +2106,9 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
                 reinterpret_cast<u32(*)(u32)>(0x6A9590)(shade);
                 const float rgba[]={1.f,1.f,1.f,*reinterpret_cast<const float*>(shade+8)};
                 reinterpret_cast<void(*)(u32,const float*,int)>(0x4F22E0)(material,rgba,3);
+#ifndef OUTDOOR_LIGHT_TRIAL
+                if (power && (param[27]&0x30)==0x10) lampFade.fluorescent=lampFade.tap;
+#endif
             }
         }
         // The house starts a stopped motor after audio but before its

@@ -138,7 +138,8 @@ def repeat_trace(root, run, lab, seed, item):
     index = 'ABCDUVYZ'.index(lab)
     town = index >= 4
     data, files = wall_fixture(root, 3, item) if wall else fixture(root, 0, (0x2a77, item))
-    verify_recovery(root, run, lab, root/f'four{seed}{lab}', data, files, count=2)
+    prefix = 'flash' if seed == 2789 else 'four'
+    verify_recovery(root, run, lab, root/f'{prefix}{seed}{lab}', data, files, count=2)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = [r for r in ROW.iter_unpack(path.read_bytes()) if r[3] < 1110]
     if [r[3] for r in rows] != list(range(1110)):
@@ -147,7 +148,8 @@ def repeat_trace(root, run, lab, seed, item):
     for t in range(190, 1110):
         r = rows[t]
         contact = 230 if wall else 225
-        on = int(t >= contact and (t-contact) % 240 < 120)
+        # A full tile away, the first two reaches align the player.
+        on = int(t >= contact + (240 if seed == 2789 else 0) and (t-contact) % 240 < 120)
         moving = t >= 222 and (t-222) % 120 < (32 if wall else 5)
         clip = (168 if wall else 159) if moving else 12
         held = int(t >= 220 and (t-220) % 120 < 4)

@@ -548,12 +548,22 @@ struct LampSwitchFade {
     uint32_t tap=0, source=0;
     unsigned step=0;
     float prior[6]{};
+    uint32_t fluorescent=0;
+    float submitted=0;
 
-    bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on) {
+    // Follow the native material only while this manual startup is active.
+    // The shade is submitted one update before the room floor responds.
+    bool follows(uint32_t bit) const {
+        return fluorescent==bit && (tap ? tap : source)==bit;
+    }
+
+    bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on,float shade=1.f) {
         if (tap) {
             source=((!before && after==tap) || (!after && before==tap)) ? tap : 0;
             tap=0;
             step=0;
+            submitted=0;
+            if (!after && !on) source=0;
             if (source && !after) for (unsigned i=0;i<3;++i) {
                 prior[i]=color[i];
                 prior[i+3]=color[i+4];
@@ -561,19 +571,28 @@ struct LampSwitchFade {
         } else if (before!=after) source=0;
         if (!source) return false;
 
-        const unsigned level=after ? step : 5-step;
-        if (step==5) source=0;
-        else ++step;
-        if (level && level<5) {
-            const float gain=.2f*level;
+        float gain;
+        if (after && fluorescent==source) {
+            gain=submitted;
+            submitted=shade>=0.f && shade<=1.f ? shade : 1.f;
+            if (gain==1.f || ++step>=36) {
+                gain=1.f;
+                source=0;
+            }
+        } else {
+            gain=.2f*(after ? step : 5-step);
+            if (step==5) source=0;
+            else ++step;
+        }
+        if (gain>0.f && gain<1.f) {
             for (unsigned i=0;i<3;++i) {
                 color[i]=gain*(after ? color[i] : prior[i]);
                 color[i+4]=gain*(after ? color[i+4] : prior[i+3]);
             }
         }
         // The native update adds ten to the radius after this callback.
-        on=level!=0;
-        end=level ? 90.f : 0.f;
+        on=gain>0.f;
+        end=on ? 90.f : 0.f;
         return true;
     }
 };

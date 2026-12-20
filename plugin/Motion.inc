@@ -313,6 +313,7 @@ u32 lightUpdate(u32 light) {
     auto& lamp=secondary ? lightPair.pending : primary;
 #else
     outdoor::NearestLamp lamp;
+    float shade=1.f;
 #endif
     if ((progress.load()&15)==15 && (entryFade ? offlineTown() : inTown())) {
 #ifdef OUTDOOR_LIGHT_TRIAL
@@ -352,6 +353,7 @@ u32 lightUpdate(u32 light) {
             const bool lit=!dark && *reinterpret_cast<const u8*>(actor+0x834)==1;
 #ifndef OUTDOOR_LIGHT_TRIAL
             if (!lit) continue;
+            if (lampFade.follows(1u<<n)) shade=*reinterpret_cast<const float*>(actor+0x770);
 #endif
             auto pos=reinterpret_cast<const float*>(actor+0x14);
             float top[3], lift=24.f;
@@ -431,7 +433,7 @@ u32 lightUpdate(u32 light) {
     *on=lamp.found;
 #else
     auto& motion=lampTransition;
-    if (!lampFade.apply(motion.sources,lamp.sources,reinterpret_cast<float*>(light+0xA8),*end,*on))
+    if (!lampFade.apply(motion.sources,lamp.sources,reinterpret_cast<float*>(light+0xA8),*end,*on,shade))
         *on=lamp.found;
     motion.move(reinterpret_cast<float*>(light+0xD8),lamp);
 #endif
