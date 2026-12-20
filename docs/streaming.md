@@ -1639,6 +1639,16 @@ The integrated SpareTrial selects 764 KiB only for initial structure openings fr
 
 C and Y each missed 12 TV updates between clearances. A and U each missed eight after the second clearance. No refusal coincided with a spare opening of at least 96,000 bytes on these 16 walks. Check the TV eviction decision at both transitions before enabling this outside SpareTrial. Standard and Hardware32 builds remain unchanged.
 
+#### Powered TV eviction on staggered clearance
+
+R4744–46 and R4808–10 reproduced the same four removals. In C and Y the request for record 39 encountered a full model pool at 4410. In A and U record 46 hit the same condition at 5269. In each case the loader explicitly retired powered desktop TV 21. Its live bit fell on that update. The checker requires both a draw and ready state before ending the missing interval.
+
+R4812–14 excluded powered TVs within eight tiles from victim selection. The missing TV count fell from 40 to 22 but nearby gaps rose from 32 to 514. C and Y dropped to 11 active pieces. Reject this policy. All eight traces retained their saved layouts.
+
+R4816–18 increased the primary heap to 765 KiB in the same 1,181,148-byte opening. The requested size still left the full 384 KiB reserve and page allowance. The 4 KiB-aligned largest-block query again reported 398,812 bytes. This query does not measure total free memory. All eight walks reproduced the 764 KiB phase results including the four exact removal and recovery intervals. Reject the extra allocation.
+
+The first TV admission was at update 34 on A with the secondary pool already open and at update 28 on C before it opened. Next compare where the game allocates the TV and the surrounding models, and which adjacent releases create usable space. Keep the 96,000-byte admission check.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

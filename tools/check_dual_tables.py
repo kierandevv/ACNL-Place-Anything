@@ -1,5 +1,6 @@
 """Compare dual table obstructions on the EUR WA private Azahar routes."""
 import argparse
+from itertools import groupby
 from pathlib import Path
 
 from check_mixed_tables import mask, point, read_tables, tables
@@ -13,15 +14,40 @@ SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
         (4522, 'V'): 18, (4570, 'V'): 15}
 
 
+def tv_losses(rows):
+    """Link a missing draw/readiness interval to an actual removal of the powered TV."""
+    tv = 1 << 21
+    losses = []
+    for absent, group in groupby(rows[2520:], lambda r: not (mask(r, 19) & mask(r, 25) & tv)):
+        if not absent:
+            continue
+        start = next(group)
+        code = start[56]
+        tick = start[3]
+        victim = ((code >> 16) & 255) - 1
+        if (code >> 30 != 3 or victim != 21 or (code & 255) != 53 or start[48] != 2
+                or not mask(rows[tick-1], 10) & tv or mask(start, 10) & tv):
+            raise ValueError(f'Unexpected TV loss at {tick}')
+        losses.append((tick, (code >> 8) & 255, 1 + sum(1 for _ in group)))
+    return losses
+
+
 def measure(root, run, bits):
     label = ('UVYZ' if run % 4 else 'ABCD')[bits]
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     extra = 4 if run in (4568, 4570, 4600, 4602, 4640, 4642, 4656, 4658, 4712, 4714, 4744, 4746,
-                         4776, 4778, 4792, 4794, 4808, 4810) else 0
+                         4776, 4778, 4792, 4794, 4808, 4810, 4812, 4814) else 0
+    if run in (4816, 4818):
+        extra = 5
     rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
+    if run in (4744, 4746, 4808, 4810, 4816, 4818):
+        expected = {0: [(5269, 46, 8)], 2: [(4410, 39, 12)]}
+        if tv_losses(rows) != expected.get(bits, []):
+            raise ValueError(f'{label} changed TV eviction or restoration')
     if run >= 4568:
         opening = 1177052 if run < 4600 else 1181148
-        reserve = opening - (760+extra)*1024
+        # The 765 KiB diagnostic reported the same largest opening as 764 KiB.
+        reserve = 398812 if extra == 5 else opening - (760+extra)*1024
         if any(r[54] != reserve or r[44] != opening for r in rows[110:]):
             raise ValueError(f'{label} structure reserve changed')
     outer, inner = (34, 26) if bits < 2 else (10, 18)
@@ -50,7 +76,7 @@ def measure(root, run, bits):
         if not any(r[61] == reason for r in rows[:clear]):
             raise ValueError(f'{label} missing refusal for {record}')
     if run in (4504, 4506, 4520, 4522, 4536, 4538, 4552, 4554,
-               4744, 4746, 4792, 4794, 4808, 4810) and any(
+               4744, 4746, 4792, 4794, 4808, 4810, 4812, 4814, 4816, 4818) and any(
             (r[56] & 255) == 53 and r[59] >= 96000 for r in rows[110:]):
         raise ValueError(f'{label} refused a request despite a free spare')
     if any(r[50] < 128*1024 or r[54] < 384*1024 or not r[59] for r in rows[110:]):
@@ -176,3 +202,5 @@ if __name__ == '__main__':
     audit(args.root, 4792, [(21, 0, 66, 0), (20, 23, 74, 0)])
     matched_crossings(args.root, 4792)
     audit(args.root, 4808, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
+    audit(args.root, 4812, [(21, 0, 66, 0), (13, 154, 72, 0), (11, 360, 128, 22)])
+    audit(args.root, 4816, [(21, 0, 66, 0), (16, 32, 60, 24), (21, 0, 58, 16)])
