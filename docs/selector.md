@@ -546,6 +546,22 @@ R5727 substituted touch at 520–524 at (70,170), (250,170), (160,20) and (288,1
 
 Run `python tools/check_stereo_controls.py local --ffmpeg PATH_TO_FFMPEG` on the private captures. Use R5657 rows with words 61 and 62 replaced by the outdoor panel status (visible, prompt, cursor and first row in successive bytes) and the game's inventory pointer. Word 63 stores the player action in the high half and the pad mask shifted left by one with touch in bit zero. The checker compares the indoor list region at 500 and 600 for the button trials. It skips the approach to the house because that route can repeat frame numbers. The three indoor touch outcomes for Eject, Add and Scroll were also inspected at update 600. No saves were requested. These checks cover the specified inputs on EUR WA Azahar, leaving hardware, artwork and other controller combinations open.
 
+### Direction changes and held input
+
+The indoor D-pad keeps its repeat schedule across a direct reversal. A held direction steps on the first poll, the twelfth and every third poll after that. With a song selected beyond either end of the visible list, both Up and Down begin at the first visible row. While browsing, the list ignores B through the release poll. B still closes the list if pressed together with the initial direction or on the poll following release.
+
+Use the seven-song setup from [song list controls](#song-list-controls). Start K.K. Chorale with the same tap, then press B at 740. All intervals below include their endpoints.
+
+| House reference | AU | BV | CY | DZ |
+| --- | --- | --- | --- | --- |
+| R5734 | Down 520–551, Up 620–651 | Down 520–538, Up 539–554 | Down 520–541, B at 539 | Scroll down 520–541, Up at 590, Down at 650 |
+| R5748 | Down 520–532, Up 533–534 | Down 520–537, Up at 538 | Down 520–541, B at 542 | Scroll down 520–541, Down at 590 |
+| R5755 | Down 520–551, scroll up 590–611, Up at 650 | Same with Down at 650 | Down 520–541, B at 520 | Down 520–541, B at 543 |
+
+R5734 B reversed between repeat ticks. The indoor highlight returned to the second, first and zeroth rows at updates 541, 544 and 547 (zero-based). It stayed on the original track after release. The previous outdoor timer restarted on reversal and selected song 1. R5748 B held Up for one poll between repeat ticks and stayed on song 4. The earlier outdoor list moved to song 3. Pressing B at 539 or 542 previously closed the outdoor list and discarded song 5. In the house it played at 565 and the list stayed open. Scrolling with a touch arrow kept playback unchanged until the next directional selection.
+
+R5762, R5776 and R5783 repeated the outdoor halves using the revised navigation. R5811 replaced R5762 Y because Wisp was speaking at the initial A press. All twelve paired routes matched on song index, playback state, handle presence, actor phase and player action from 463 through 799. Run the same `tools/check_stereo_controls.py` command as above. The arrows use (288,146) and (288,31). The paired tests used an instrumented build with an experimental load delay for rapid song changes. The held routes did not replace a pending load.
+
 ### Upper screen
 
 The indoor selector showed a note pattern, album art and title while the outdoor selector left town visible. This is distinct from effects over a player after closing the menu. In a private R5664 experiment, invoking native menu 62 directly worked in the house but stopped town emulation after update 302 at an unresolved call (PC 01E78020, LR 005206A4). The manager and player both depend on ModuleIndoor, which was unloaded before town entry. Both save copies were unchanged. The experimental call stays out of playable builds.

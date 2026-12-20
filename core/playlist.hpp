@@ -77,12 +77,17 @@ inline RecordButton recordTouch(unsigned x,unsigned y) {
 }
 // Both the arrows and D-pad advance immediately, on update 12 and
 // every third update thereafter. Never accumulate an unbounded timer.
+constexpr bool recordDirection(RecordButton key) {
+    return key==RecordButton::up || key==RecordButton::down;
+}
 struct RecordRepeat {
     RecordButton held=RecordButton::none;
     unsigned wait=0;
     bool step(RecordButton key) {
-        if (key!=held) {
-            held=key;
+        // Up and Down share a repeat timer across a direct reversal.
+        const bool changed=key!=held && !(recordDirection(key) && recordDirection(held));
+        held=key;
+        if (changed) {
             wait=11;
         } else {
             if (key==RecordButton::none || --wait) return false;
@@ -287,13 +292,17 @@ struct RecordNavigation {
             list.seek(int(y),anchor);
         } else dragging=false;
         if (step) {
-            if (key==B::up || key==B::down) {
-                if (selected || browsing) list.choose(key,noSong,0);
-                else list.reveal();
+            if (recordDirection(key)) {
+                // A touch scroll leaves the selected song unchanged. When
+                // it is out of view, the first step starts on the first visible row.
+                if ((!selected && !browsing) || list.cursor<list.start() ||
+                    list.cursor>=list.start()+rowsPerPage)
+                    list.cursor=list.start();
+                else list.choose(key,noSong,0);
                 browsing=true;
             } else list.scroll(key);
         }
-        if (browsing && key!=B::up && key!=B::down) {
+        if (browsing && !recordDirection(key)) {
             browsing=false;
             return true;
         }

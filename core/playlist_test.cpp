@@ -277,4 +277,31 @@ int main() {
     nav.update(panel,B::down,0,true);
     assert(panel.cursor==4 && panel.start()==1);
     assert(nav.update(panel,B::none,0,true));
+
+    // Reversing between repeat ticks changes the direction of the next
+    // step without taking a second initial step.
+    for (unsigned reverse : {13u,18u,19u}) {
+        RecordNavigation move;
+        panel.open(all,0);
+        for (unsigned t=0;t<35;++t) {
+            assert(!move.update(panel,t<reverse ? B::down : B::up,0,true));
+            if (t==reverse) assert(panel.cursor==(reverse==13 ? 2u : 4u));
+            if (t==14 && reverse==13) assert(panel.cursor==1);
+        }
+        assert(panel.cursor==0);
+        assert(move.update(panel,B::none,0,true));
+        assert(!move.update(panel,B::none,0,true));
+    }
+    for (B direction : {B::up,B::down}) {
+        for (unsigned selected : {0u,90u,noSong}) {
+            RecordNavigation move;
+            panel.open(all,selected);
+            panel.seek(90);
+            const unsigned first=panel.start();
+            assert(first>0 && first+rowsPerPage<90);
+            assert(!move.update(panel,direction,0,selected!=noSong));
+            assert(panel.cursor==first && panel.start()==first);
+            assert(move.update(panel,B::none,0,selected!=noSong));
+        }
+    }
 }

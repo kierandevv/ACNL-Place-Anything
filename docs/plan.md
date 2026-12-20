@@ -101,6 +101,7 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Compare [normal selector playback on all 26 floor players](selector.md#normal-playback-on-26-floor-players) and check the overhead area in 52 recordings.
 - [x] Match [X and touchscreen Stop](selector.md#x-and-touchscreen-stop) on two paired players per input in EUR WA Azahar.
 - [x] Compare [eight music list buttons and four touch actions](selector.md#song-list-controls) on EUR WA Azahar. Remove outdoor-only shortcuts and verify scrolling preserves playback.
+- [x] Match [held navigation](selector.md#direction-changes-and-held-input), direct reversals, offscreen selections and B during navigation in twelve paired EUR WA Azahar routes.
 - [ ] Match the upper-screen selector presentation safely. Review close-up moving parts and check the additional CPU buffer and switch playback on hardware.
 
 ## Capacity and performance

@@ -294,7 +294,7 @@ bool recordInput(u32 reader,u32 status) {
         Button key=prompt==Prompt::none ? outdoor::recordKey(pad->pressed) :
                                         outdoor::promptKey(prompt,pad->pressed);
         auto direction=prompt==Prompt::none ? outdoor::recordKey(pad->held&192) : Button::none;
-        if (key==Button::up || key==Button::down) key=Button::none;
+        if (outdoor::recordDirection(key)) key=Button::none;
         if (down) {
             const auto x=*reinterpret_cast<u16*>(status),y=*reinterpret_cast<u16*>(status+2);
             const auto hit=prompt==Prompt::none ? outdoor::recordTouch(x,y) : outdoor::promptTouch(prompt,x,y);
@@ -622,6 +622,8 @@ void updateRecords() {
             return;
         }
         if (input==Button::confirm || input==Button::cancel) return;
+        // A held D-pad selection owns its release poll, even if B is pressed.
+        if (input==Button::back && panel.navigation.browsing) input=Button::none;
         if (input==Button::none && !panel.transition.remaining && panel.transition.inputWait<=1 &&
             panel.transition.touch==Button::none) {
             auto& list=panel.list;

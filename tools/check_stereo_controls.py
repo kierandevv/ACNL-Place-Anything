@@ -8,7 +8,31 @@ BUTTONS = (('L', 512), ('Y', 2048), ('R', 256), ('Right', 16),
            ('Up', 64), ('Down', 128), ('Left', 32), ('A', 1))
 
 
-def route(rows, lab, button, touch=False):
+def gesture(case, i, t):
+    """Pad bits shifted left once. Bit zero is stylus contact."""
+    if case == 3 and i < 2:
+        if 590 <= t < 612:
+            return 1
+        if t == 650:
+            return 128 if i == 0 else 256
+    if case == 0 and i == 0 and 620 <= t < 652:
+        return 128
+    if case in (0, 2) and i == 3:
+        if t == 590:
+            return 128 if case == 0 else 256
+        if t == 650 and case == 0:
+            return 256
+        return int(520 <= t < 542)
+    if case == 0 and i == 1 and 539 <= t < 555:
+        return 128
+    if case == 2 and ((i == 0 and 533 <= t < 535) or (i == 1 and t == 538)):
+        return 128
+    end = {0: (552, 539, 542, 0), 2: (533, 538, 542, 0), 3: (552, 552, 542, 542)}
+    close = {(0, 2): 539, (2, 2): 542, (3, 2): 520, (3, 3): 543}
+    return 256*int(520 <= t < end[case][i]) + 4*int(t == close.get((case, i)))
+
+
+def route(rows, lab, button, touch=False, navigation=None):
     house = lab in 'ABCD'
     actor = (272, 0, 304) if house else (1360, 112, 912)
     player = (actor[0], actor[1], actor[2]+31)
@@ -17,6 +41,8 @@ def route(rows, lab, button, touch=False):
         keys = 2 if t == 300 else 4 if t in (740, 890) else 0
         if 430 <= t < 435 or touch and 520 <= t < 525:
             keys = 1
+        elif navigation and 520 <= t < 700:
+            keys = gesture(*navigation, t)
         elif t == 520:
             keys = button << 1
         if (r[1] != rows[t-1][1]+1 or r[2:5] != (3 if house else 0, t, 0) or
@@ -85,11 +111,36 @@ def check_touch(room, town, i):
         raise ValueError('Scroll changed the selection or failed to move one row')
 
 
+def check_navigation(root, case, i):
+    source = 5734+7*case
+    target = 5811 if (case, i) == (0, 2) else 5762+7*case  # Wisp interrupted R5762 Y.
+    room = capture(root, source, 'ABCD'[i], ITEMS[i])[0]
+    town = capture(root, target, 'UVYZ'[i], ITEMS[i])[0]
+    for lab, rows in (('ABCD'[i], room), ('UVYZ'[i], town)):
+        route(rows, lab, 0, navigation=(case, i))
+    # The room capture must reach the expected selection and close,
+    # even when both profiles encountered the same unrelated interruption.
+    expected = {0: (0, 0, 5, 4), 2: (1, 4, 5, 3), 3: (0, 0, 0, 5)}[case][i]
+    if room[799][14] != expected or room[799][63] >> 16 != 6 or room[799][11] != 7:
+        raise ValueError(f'R{source} pair {i} room outcome')
+    for t in range(463, 800):
+        a, b = room[t], town[t]
+        if (a[11] != b[11] or a[14] != b[14] or a[36] != b[36] or
+                a[63] != b[63] or bool(a[12]) != bool(b[12])):
+            raise ValueError(f'R{target} pair {i} playback or action at {t}')
+        if a[11] == 7 and (not a[12] or a[14] > 6):
+            raise ValueError(f'R{target} pair {i} invalid playback at {t}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg')
     args = parser.parse_args()
+    for case in (0, 2, 3):
+        for i in range(4):
+            check_navigation(args.root, case, i)
+        print(f'Navigation against R{5734+7*case} passed')
     for index, (name, button) in enumerate(BUTTONS):
         i = index % 4
         run = 5713 + 7*(index//4)
