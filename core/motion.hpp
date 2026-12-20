@@ -380,6 +380,9 @@ inline bool lampType(uint16_t id,uint8_t kind,uint8_t flags) {
 }
 // Cache only item metadata. Recheck the live actor before touching a model.
 enum class Visual : uint8_t { None, Lamp, Effect, LitEffect };
+inline bool emitsLight(Visual mode) {
+    return mode==Visual::Lamp || mode==Visual::LitEffect;
+}
 inline Visual visualType(uint16_t id,uint8_t kind,uint8_t flags) {
     const bool lit=lampType(id,kind,flags);
     if (family(kind)==Family::Effect) return lit ? Visual::LitEffect : Visual::Effect;

@@ -6,7 +6,7 @@ The [32-slot capacity trial](density.md) is for an isolated Azahar profile. The 
 
 ### Lighting trial
 
-The 20 December Hardware32 test packages with [native lamp colours](streaming.md#native-furniture-colours), [daylight exposure](streaming.md#daylight-exposure) and [switch timing](streaming.md#lamp-switch-timing) have plugin SHA-256 `0B25E3549B400D12768CB3F0C8E5029B3D84F54A28F72DFE9D899A9E8287D45C`. Physical startup and lighting on this build are unverified. Try an orange lamp beside a red sign after dark. Switch each separately, walk past both and check the colour after entering and leaving a building. Check the face in sunlight as well. Switch on the desk light and outdoor sign. Expect a brief pause and flicker. The lantern should fade up smoothly. If the optional colour checks fail the plugin retains warm lighting.
+The 20 December Hardware32 test packages with [native lamp colours](streaming.md#native-furniture-colours), [daylight exposure](streaming.md#daylight-exposure) and [switch timing](streaming.md#lamp-switch-timing) have plugin SHA-256 `2C8568561C62AC5B4ACBC502DB60169D1BC1D5217303C949EB25B3A9E389539D`. Physical startup and lighting on this build are unverified. Try an orange lamp beside a red sign after dark. Switch each separately, walk past both and check the colour after entering and leaving a building. Check the face in sunlight as well. Switch on the desk light and outdoor sign. Expect a brief pause and flicker. The lantern should fade up smoothly. Check [candle and wall light timing](wall.md#light-emitting-effects) by switching a candle and a mounted sconce twice each. If the optional colour checks fail the plugin retains warm lighting.
 
 ### Optional wall placement
 

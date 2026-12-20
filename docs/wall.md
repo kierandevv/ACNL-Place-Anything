@@ -117,6 +117,32 @@ R1186–87 varied the approach for the third wide turn. With both a TV and a map
 
 Run `python tools/compare_wall_mounts.py Item.bin A B C D U V Y Z --cold 0 1 2 3 --saves snapshots` with the actual private trace directories in place of the profile names. Snapshots contain the town and both layout slots under profile/run, including R1180 as the inventory baseline. Omit both optional arguments for the no-save probes alone.
 
+## Round electric sign on all four walls
+
+Run `python tools/check_wall_switches.py local --ffmpeg PATH` with the private EUR Welcome amiibo 1.5 Azahar captures. Select one trial with `--run`. R2794 puts 2FCB on the back, left, front and right walls in main room slots 24, 51, 93 and 58. Use the same four rotations on a simple panel at (42,29) in town. Start facing the sign and tap A for four updates at 220, 340, 460 and 580. The first back and front approaches indoors start one unit nearer the wall. Compare timing separately from the matched offset test.
+
+All four pairs used clip 168 from +2 through +33 and changed switch state at +10. The indoor and outdoor controllers matched for 600 updates per pair, including the delay and flicker. Indoor action 105 and outdoor action 196 remain distinct. For the second back-wall activation, sample the unobstructed top of the sign. Indoor brightness rose from 99 to 121 at +15 and reached 213 before switch-off. Outdoor brightness rose from 78 to 99 and reached 206. Both showed the two dips and returned to their starting levels. The visible timing matches for this view. The scene brightness differs.
+
+R2795 began with the resident 10 units from the panel footprint on the front and right approaches. Floor restoration requires 15 units of clearance. The sign was absent for the first tap. Moving away at update 300 restored the sign by 302 and all three later switches worked. Keep this as a clearance check. R2796 starts clear until both pieces load. Offset the resident at 180, 300, 420 and 540 by (−10,6), (10,−6), (−6,10) and (6,−10), exchanging axes for side walls. Collision can shorten the inward offset. All 16 matched off-centre approaches finished centring by contact. The largest difference in either horizontal coordinate during the 34-update reach was 0.00055 world units.
+
+### Light-emitting effects
+
+The sconce 2D7B and rococo candlestick 2DD9 switched on time in R2799 but their shade animations started one update late. Each differed for five samples on each of four switches. Both are class 61 effects. The outdoor point light already recognised lit effects, while the first material step only ran for ordinary lamps. Use the same emission check in both places. Keep non-light effects, saved-state restoration and automatic changes outside the manual correction. This change adds no hooks, actor scans or allocations.
+
+R2797–2800 repeated R2796's four off-centre approaches on each of the 16 wall lights in `check_wall_lights.LIGHTS` order, one wall direction per model. R2798 V and R2800 Z entered dialogue (action 15). Use the complete indoor/outdoor pairs from R2801 B/V for golden wall torch 2AFC and R2796 D/Z for round sign 2FCB. Use R2801 C/Y and D/Z for the corrected sconce and candlestick. The checker reports both the catalogue run and the actual capture used. R2801 also repeats the round sign on the back wall.
+
+The 16 matched pairs covered 64 switches. All reached clip 168, switched after ten updates and matched the indoor shade controller during the 600-update window. Maximum alignment error was under 0.0006 world units per axis. For each front-facing pair in R2797–2800 the sampled material brightened at update 470 and returned to its unlit level after switch-off. This video check covers the regal wall lamp, sweets lamp, small spotlight and red-tasseled lantern. Other directions use controller traces.
+
+For floor coverage run `python tools/check_lamp_switch.py local --run 2802`, then 2803 and 2804. Face east at (241,336) indoors and (1329,944) outdoors. Tap at the same four times. All 12 pairs matched clip 159, switch contact at +5 and the material animation. The set includes all ten remaining class 61 light emitters, with two repeat controls.
+
+| Run | Models |
+|---|---|
+| 2802 | 2C7C, 2CA0, 2D06, 2E5F |
+| 2803 | 2AF9, 2AFA, 2E61, 3074 |
+| 2804 | 2E5E, 30B4, 2C7C, 2CA0 |
+
+These tests check inventory and layout recovery after each isolated run. They do not measure individual flame particles, ground illumination, audio mixing or physical frame delivery.
+
 ## Indoor interaction baseline
 
 R1188–89 opened a dresser directly below the back wall. Discard these runs. For R1192–93 remove the dresser with Y at update 16 from X 240 Z 239 facing north, then place the wall item in the house. Use 900 updates per item, repeating the first model at the end. Display from pocket index 12 at 260 with confirmation at 380. Face the item at 520, hold A from 560 through 563, press Y at 675. For outdoor pairs place the panel first and pick it up at 795.

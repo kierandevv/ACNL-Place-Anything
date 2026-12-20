@@ -11,6 +11,13 @@ from check_tall_walk import seal
 MODELS = (0x2c17, 0x2c7e, 0x2faa, 0x2fcb)
 
 
+FLOOR_EFFECTS = {
+    2802: (0x2c7c, 0x2ca0, 0x2d06, 0x2e5f),
+    2803: (0x2af9, 0x2afa, 0x2e61, 0x3074),
+    2804: (0x2e5e, 0x30b4, 0x2c7c, 0x2ca0),
+}
+
+
 def panel(root):
     data, files = fixture(root, 0, (0x2fe3, 0x2fcb))
     for slot in (0, 1):
@@ -24,9 +31,10 @@ def panel(root):
 
 def read(root, run, lab):
     index = 'ABCDUVYZ'.index(lab)
-    model = MODELS[index % 4]
-    wall = lab == 'Z'
-    seed = 'panel2791' if wall else 'flash2789'
+    effect = run in FLOOR_EFFECTS
+    model = FLOOR_EFFECTS.get(run, MODELS)[index % 4]
+    wall = lab == 'Z' and not effect
+    seed = f'four{run}' if effect else 'panel2791' if wall else 'flash2789'
     data, files = panel(root) if wall else fixture(root, 0, (0x2a77, model))
     verify_recovery(root, run, lab, root/f'{seed}{lab}', data, files, count=2)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
@@ -43,7 +51,14 @@ def read(root, run, lab):
             raise ValueError(f'{lab} model or switch at {t}')
         if r[24] != rows[t-1][24]:
             edges.append(t)
-    if edges != ([230, 350, 470, 590] if wall else [465, 585]):
+        if effect:
+            clip = 159 if 222 <= t < 587 and (t-222)%120 < 5 else 12
+            if r[31] != clip:
+                raise ValueError(f'{lab} {model:04x} clip {r[31]} at {t}')
+    expected = [230, 350, 470, 590] if wall else [465, 585]
+    if effect:
+        expected = [225, 345, 465, 585]
+    if edges != expected:
         raise ValueError(f'{lab} unexpected switch times {edges}')
     return rows
 
@@ -74,17 +89,20 @@ def check_video(root, ffmpeg):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    parser.add_argument('--run', type=int, choices=(2792, 2793), default=2792)
+    parser.add_argument('--run', type=int, choices=(2792, 2793, *FLOOR_EFFECTS), default=2792)
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
-    rows = {lab: read(args.root, args.run, lab) for lab in 'ABCUVY'}
-    for a, b in zip('ABC', 'UVY'):
+    effect = args.run in FLOOR_EFFECTS
+    profiles = 'ABCDUVYZ' if effect else 'ABCUVY'
+    rows = {lab: read(args.root, args.run, lab) for lab in profiles}
+    mid = len(profiles)//2
+    for a, b in zip(profiles[:mid], profiles[mid:]):
         for t in range(180, 800):
             left, right = rows[a][t], rows[b][t]
             if left[31] != right[31] or shade(left) != shade(right):
                 raise ValueError(f'{a}/{b} mismatch at {t}')
         print(a, b, 'matched reach and shade')
-    if args.run == 2792:
+    if effect or args.run == 2792:
         return
     rows['Z'] = read(args.root, args.run, 'Z')
     for t in (230, 470):

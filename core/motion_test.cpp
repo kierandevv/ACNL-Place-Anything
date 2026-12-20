@@ -339,6 +339,13 @@ int main() {
     }
     assert(restoringDark(true,1) && !restoringDark(false,1));
     assert(!restoringDark(true,0) && !restoringDark(true,2));
+    assert(emitsLight(visualType(0x2AFC,61,0x22)));
+    assert(emitsLight(visualType(0x2D7B,61,0x22)));
+    assert(emitsLight(visualType(0x2DD9,61,0x22)));
+    assert(emitsLight(visualType(0x2C7C,61,0x2E)));
+    assert(emitsLight(visualType(0x2FAA,1,0x1A)));
+    assert(!emitsLight(visualType(0x2E77,61,0x0A)));
+    assert(!emitsLight(Visual::None));
     assert(visualType(0x2C7C,61,0x2E)==Visual::LitEffect);
     assert(visualType(0x2E77,61,0x0A)==Visual::Effect);
     assert(visualType(0x2C7E,1,0x16)==Visual::Lamp);

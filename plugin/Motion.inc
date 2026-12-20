@@ -292,7 +292,7 @@ u32 lightUpdate(u32 light) {
                 *reinterpret_cast<const u8*>(actor+0xE)!=1) continue;
             const auto vt=*reinterpret_cast<const u32*>(actor);
             if (vt!=tv-0x2ACD4+(mode==Visual::Lamp ? 0x2B764 : outdoor::effectTable)) continue;
-            const bool emits=mode!=Visual::Effect;
+            const bool emits=outdoor::emitsLight(mode);
             // The village skips the shade transition at 0x5700DC. Keep
             // the native material tick and never invoke the room manager.
             const bool dark=outdoor::restoringDark(pendingPower[n]!=0,layout.pieces[recordIndex[n]].power);

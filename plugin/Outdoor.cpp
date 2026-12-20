@@ -2083,7 +2083,7 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
         // Village taps arrive after the material tick. Supply only the
         // missing first step. Restores and automatic changes keep their
         // normal fade and never replay a fluorescent start.
-        if (visuals[i]==outdoor::Visual::Lamp) {
+        if (outdoor::emitsLight(visuals[i])) {
             const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
             const auto material=*reinterpret_cast<const u32*>(actor+0x784);
             const auto shade=actor+0x768;
