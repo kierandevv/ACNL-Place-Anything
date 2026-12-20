@@ -659,7 +659,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare [near-wall speed with Place Anything disabled](streaming.md#speed-beside-a-continuous-panel-row). Continuous panels match the indoor wall. A single panel returns to open-town speed after its edge.
 - [x] Check [rapid fluorescent restarts](streaming.md#rapid-fluorescent-restarts) with both point assignments and two dense layouts. Match interrupted material state and prevent premature trial light movement.
 - [x] Check alternating taps during startup in isolated pairs and occupied light groups on EUR Welcome amiibo in Azahar. See [alternating lamps](streaming.md#alternating-lamps-during-startup) for the R6171–R6174 results.
-- [ ] Verify lighting on hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
+- [x] Correct [short light radius after overlapping taps](streaming.md#alternating-lamps-during-startup). R6176 removed all 105 recorded short-radius updates.
+- [x] Isolate the [rococo candlestick midpoint difference](wall.md#rococo-candlestick-and-wall-lighting) using the same room camera with and without cast light, 3× lossless capture and an outdoor panel sweep.
+- [ ] Verify lighting on hardware. Compare individual flame coverage with matching projection and ambient exposure. The side views have different backgrounds.
 - [x] Compare [point height and range](streaming.md#point-light-height-and-range) while holding furniture switches steady. Neither produced useful snow spill in R2813.
 - [x] Identify the missing terrain light set and [verify snow illumination](streaming.md#terrain-lighting) with an orange lamp and red sign by day and night on EUR WA Azahar.
 - [x] Smooth [nearby light transitions](streaming.md#walking-between-lights) and measure both crossings against an unlit walk on Azahar.

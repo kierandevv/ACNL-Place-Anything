@@ -438,7 +438,9 @@ u32 lightUpdate(u32 light) {
     if (lampSamples.active) lampSamples.finish();
     if (mixing) {
         lampFade={};
-        if (!lamp.found) *end=0.f;
+        // Gain already carries the shade fade. As for an isolated tap,
+        // allow for the game's +10 radius step after this callback.
+        *end=lamp.found ? 90.f : 0.f;
     }
     auto xyz=reinterpret_cast<float*>(light+0xD8);
     auto cast=reinterpret_cast<float*>(light+0xA8);

@@ -133,13 +133,14 @@ def check_control(root, run, lab, item, original):
     return control, profile
 
 
-def repeat_trace(root, run, lab, seed, item):
+def repeat_trace(root, run, lab, seed, item, *, profile=None):
     wall = item == 0x2dd9
-    index = 'ABCDUVYZ'.index(lab)
+    profile = profile or lab
+    index = 'ABCDUVYZ'.index(profile)
     town = index >= 4
     data, files = wall_fixture(root, 3, item) if wall else fixture(root, int(seed == 6122), (0x2a77, item))
     prefix = {2789: 'flash', 6122: 'multi'}.get(seed, 'four')
-    verify_recovery(root, run, lab, root/f'{prefix}{seed}{lab}', data, files, count=2)
+    verify_recovery(root, run, lab, root/f'{prefix}{seed}{profile}', data, files, count=2)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = [r for r in ROW.iter_unpack(path.read_bytes()) if r[3] < 1110]
     if [r[3] for r in rows] != list(range(1110)):

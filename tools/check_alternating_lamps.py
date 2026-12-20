@@ -45,8 +45,9 @@ def read(root, run, lab, indoor=False):
         # The original pair failed tile clearance. Use a cleared aisle.
         data, files = sparse(root)
         seed = root/'sparse6173'
-        lab = 'U' if run == 6171 else 'V'
-        run = 6173
+        if run in (6171, 6172):
+            lab = 'U' if run == 6171 else 'V'
+            run = 6173
     else:
         data, files = fixture(root, int(index < 2), (north, 0x2c7e))
         seed = root/('alt6163' + lab)
@@ -83,9 +84,25 @@ def dark_leaks(rows, trial):
     return errors
 
 
+def short_ranges(rows, room):
+    errors = []
+    for t in range(190, 1340):
+        row = rows[t]
+        gain = sum(round(point(room[t-1], k)[0], 6) for k in (57, 12))
+        if row[32] != int(gain > 0):
+            raise ValueError(f'Unexpected light state at {t}')
+        if point(row, 36)[0] != (100 if gain else 0):
+            errors.append(t)
+        if gain:
+            for k, factor in ((38, .32), (42, .08)):
+                if not all(abs(value-factor*gain) <= 1e-5 for value in point(row, k)):
+                    raise ValueError(f'Unexpected light colour at {t}')
+    return errors
+
+
 def check(root):
     rooms = {lab: read(root, 6165, lab, True) for lab in 'ABCD'}
-    for run in (6171, 6172):
+    for run in (6171, 6172, 6176):
         trial = run == 6172
         for lab, ref in zip('ABCDUVYZ', 'CDCDABCD'):
             rows = read(root, run, lab)
@@ -104,7 +121,13 @@ def check(root):
                 leaks = dark_leaks(rows, trial)
                 if leaks:
                     raise ValueError(f'{run} {lab} light while dark at {leaks[:5]}')
-            print('Trial' if trial else 'Hardware32', lab, count, 'active, 32 switches and 1150 updates matched')
+                if not trial:
+                    errors = short_ranges(rows, rooms[ref])
+                    expected = dict(U=6, V=6, Y=45, Z=48)[lab] if run == 6171 else 0
+                    if len(errors) != expected:
+                        raise ValueError(f'{run} {lab} radius differences at {errors[:5]}')
+                    print(run, lab, 'short radius updates', len(errors))
+            print(run, lab, count, 'active, 32 switches and 1150 updates matched')
 
 
 if __name__ == '__main__':

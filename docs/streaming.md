@@ -2227,6 +2227,10 @@ Run `python tools/check_alternating_lamps.py local` on the private EUR Welcome a
 - The initial Y setup failed the tile clearance check at (42,28) in R6173 Y. Retain that protection. R6173 U/V use the same two reserved lamps in the cleared aisle fixture. R6172 Z was in player action 15 on the first press and missed seven taps. R6174 Z repeated that route from idle.
 - Each build passed 256 switch edges across eight routes and 9,200 updates of heading, animation clip, both power states and both seven-word shade records. Inventory and recovery checks passed. Dense routes had 32 active in Hardware32 and 24 in the trial. These checks do not measure full scene exposure, natural walking between taps or physical hardware.
 
+R6176 corrected a second fade after overlapping taps. When a group went dark and lit again the engine grew the point radius from 10 to 100 while the shade was already controlling brightness. The shortest fluorescent pulses could end before the ground received light. Set the radius to 90 before the native increment for a lit mixed group, just as for a single tap. Leave the unlit radius at zero. No extra state or scan is required.
+
+The same checker now verifies both RGB triplets against the two prior indoor shade samples and checks enabled state and radius on every paired update. R6171 U/V/Z and R6173 U had 6, 6, 48 and 45 short-radius updates. R6176 had zero across the four pairs (4,600 updates). All eight routes passed the state and recovery checks again, including the four 32-actor layouts. These are point parameters, not measured brightness at every ground pixel.
+
 ### Three lamps during rapid switches
 
 The same checker compares R2869 and R2871 using a powered yellow exotic lamp in the northwest corner of the table. All four profiles retested the 80 inputs, reach clips, lantern pickup and recovery. R2870 B spent the start of the route in action 15 and missed 13 switches. Use the complete R2871 repeat for the comparison.

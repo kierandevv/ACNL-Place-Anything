@@ -208,6 +208,24 @@ The birthday candle pixel at (245,72) was RGB (255,239,214) on all three town up
 
 The birthday candles also matched across the full crop at +3 on and +2 off. The rococo candlestick still reached its full-crop off midpoint at +2 inside and +1 outside, with activation at +3 in both. This leaves a narrower visual difference to investigate, independent of the confirmed ground fade.
 
+### Rococo candlestick and wall lighting
+
+R6175 used the R2808 C/Y pair in private EUR Welcome amiibo 1.5 Azahar profiles with Hardware32, 318 building replacements and 3× lossless RGB recording (1200×1440). A repeated C with the R2812 zeroed lamp palette in its private Environment folder. The control changes cast light without changing camera or object. Run `python tools/check_candlestick.py local --ffmpeg PATH` to verify the input and shade traces, save recovery, control and marked frames. All three followed the R6120 indoor shade for 920 updates, including eight switches.
+
+For switch-offs at 590, 830 and 1070, project RGB onto the change from unlit to lit within each view. Use the 22 samples from −30 through −9 and the 20 from +10 through +29 for calibration. Scale the original crop coordinates by the render factor. Measure red in the outermost native column on each side for the background. The following ranges cover all three cycles.
+
+| Recording | Signal at +1 | Background red change | First update below half | First update below red 240 |
+|---|---:|---:|---:|---:|
+| R6120 C room | 67.0% | 81.70 | +2 | +2 |
+| R6120 Y panel | 36.2–36.3% | 0 | +1 | +2 |
+| R6175 C room | 66.0% | 80.72 | +2 | +2 |
+| R6175 A same room without cast light | 44.7% | 0 | +1 | +2 |
+| R6175 Y panel | 44.5% | 0–0.02 | +1 | +2 |
+
+Removing the indoor light alone reproduced the earlier midpoint. Keep the native switch and flame timing. At update 492 the indoor camera sees the back wall through the flames. The outdoor camera sees distant snow there. The panel itself is edge-on farther right. The room and town have different projections and ambient exposure even at the same render factor. The fraction of bright pixels remaining at +1 relative to each lit baseline was 15% for C, 2% for A and 26.1–26.5% for Y at 3×. The threshold and midpoint checks do not prove identical flame geometry.
+
+R6177 B checked this distinction at native resolution. Use the Y fixture and start three sweeps at 490, 730 and 970. Hold X offsets 0, −4, −8, −12, −16, −24, −32 and +12 from (1357,148,944) for six updates each. Repeat with mask 15 after mask 11. Average offsets 2–4 per step. The two strips of distant snow at X 211 and 219, Y 43–58 stayed fixed. The panel edge at (236,75), 2×20, varied by 34.17–34.18 red levels and nearby snow at (266,98), 10×14, varied by 27.95. Both masks gave the same result in these patches. The offset and mask changes were private diagnostics only. Moving the light or delaying the flame to match a different background would change lighting on visible surfaces.
+
 ## Indoor interaction baseline
 
 R1188–89 opened a dresser directly below the back wall. Discard these runs. For R1192–93 remove the dresser with Y at update 16 from X 240 Z 239 facing north, then place the wall item in the house. Use 900 updates per item, repeating the first model at the end. Display from pocket index 12 at 260 with confirmation at 380. Face the item at 520, hold A from 560 through 563, press Y at 675. For outdoor pairs place the panel first and pick it up at 795.
