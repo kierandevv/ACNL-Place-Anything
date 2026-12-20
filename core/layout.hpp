@@ -657,14 +657,15 @@ struct Stream {
     unsigned tied=0;
     bool moreAhead=false;
 #endif
+    enum class Tie { Ordinary, Plain, PlainFloor };
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false,
-                  const View* rear=nullptr,bool preferPlain=false) {
+                  const View* rear=nullptr,Tie tie=Tie::Ordinary) {
 #ifdef OUTDOOR_HARDWARE32
         unsigned count=0;
         bool beyond=false;
 #else
         (void)checkAhead;
-        (void)preferPlain;
+        (void)tie;
 #endif
         unsigned best=layoutSlots, score=~0u;
         const unsigned tail=group && repeatFit ? lastFit : lastTop;
@@ -693,7 +694,10 @@ struct Stream {
                     // With an obstructed row, reserve the larger opening
                     // for a distant variant by loading an equal-ranked plain
                     // item first. Never defer the last eligible record.
-                    if (preferPlain && !group && !(p.item>>16) && best<layoutSlots &&
+                    // On a southbound return a child can otherwise consume
+                    // the only opening left for the incoming floor model.
+                    if (tie!=Tie::Ordinary && !group && !(p.item>>16) && best<layoutSlots &&
+                        (tie!=Tie::PlainFloor || !p.support) &&
                         (layout.pieces[best].item>>16) && view.range(base)>=6)
                         best=n;
                     // Reverse only the final sibling tie on a late table.

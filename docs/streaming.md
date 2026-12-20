@@ -1284,13 +1284,44 @@ Instead, when walking north or south in the tested 784 / 208 KiB configuration w
 
 R3304 and R3306 tested northward motion only. The first missed five admissions in the opposite control. The second interrupted TV readiness on D. R3308 used both directions but started at eight tiles. That case failed 25 requests at the camera jump. R3310 used both directions from six tiles. Both profiles held 31–32 across the approach, jump and walks. In R3322 the result repeated across all four power patterns. R3320 retained the earlier 204 KiB behavior, including nine gaps each in B and D while blocked.
 
-**Multi-tile exception.** R3330 applied the preference when a snowball covered a table. One profile improved, but the row with support 10 on Y recorded 68 gaps after clearance, up from 12 in R3328 C. The table and its child occupy two actor slots and have a different load order. Disable this preference if a queued footprint spans multiple tiles or there is more than one waiting record. This does not fix the drops on the original multi-tile route. R3328 A reached 12 after clearance. D had 349 TV misses while blocked and 367 after release. Keep the blocked support, its attachment and the surrounding pieces in the next comparison.
+**Multi-tile exception.** R3330 applied the preference when a snowball covered a table. One profile improved, but the row with support 10 on Y recorded 68 gaps after clearance, up from 12 in R3328 C. The table and its child occupy two actor slots and have a different load order. R3334 limited this preference to one single-tile obstruction. The [later wide-table comparison](#a-table-obstructed-after-the-second-heap-opens) tests a separate rule for the return walk. R3328 A reached 12 after clearance. D had 349 TV misses while blocked and 367 after release. Include the blocked support, its attachment and the surrounding pieces in the comparison.
 
 R3334 repeated the single-tile test with the footprint check enabled. Both southbound runs improved from a minimum of 20 active pieces and 26 model refusals each to a minimum of 31 and zero refusals. All four power patterns kept 31–32 active pieces through four blocked and six clear walks each. No nearby model matrices were missing except for the deliberately obstructed item. TV readiness held and the lamp passed the marked frame checks. Those samples cannot establish continuous visibility or audible playback.
 
 R3338 matched R3328 on the wide tables, including the existing failures. The supports returned at updates 4359, 4205, 4204 and 4397. The unobstructed controls R3344 and R3346 completed 80 walks across the two budgets with at least 31 active pieces. All eight isolated save copies were restored unchanged.
 
 Run `python tools/check_southbound.py local --ffmpeg PATH` on the private Azahar captures to repeat the 80 recording comparisons, including rejected trials. Run `python tools/check_lamp_return.py local --ffmpeg PATH` for the previous TV and lamp controls. These results apply to EUR Welcome amiibo in Azahar. Test the same routes on hardware before raising limits.
+
+### A table obstructed after the second heap opens
+
+R3328 used the same 784 / 208 KiB pools for all four approaches. B and C found the snowball at update 7. A and D opened the second pool at 91 and 93 but found the obstacle only at 149 and 169. This left the latter pair using ordinary bank selection even with a table and child waiting.
+
+R3352 selected the larger free block on tight final swaps once the wide obstruction appeared. R3354 enabled that choice from creation instead. Both had the same phase totals on all four routes. B and C were unchanged. On A the minimum after clearance improved from 12 to 20 and nearby matrix gaps fell from 55 to 9. D lost TV readiness on 14 blocked updates and seven later updates, down from 349 and 367. However, its blocked minimum fell from 18 to 17, nearby gaps rose from 12 to 41 and its support and lamp returned at 4400 instead of 4397. Reject both changes in isolation.
+
+R3356 applied the equal-rank preference northbound and R3358 southbound after detecting any wide obstruction. Both interrupted the TV on B. In R3360 the 784 / 208 KiB pair remembers the approach to the first wide obstruction only if it opened without a queue and with room for a replacement. Prefer a plain model in a distant tie on the opposite approach to that same record. Keep the existing single-tile rule. No extra layout scan or change to model data, reserve or admission size is required.
+
+| R3360 route | Blocked minimum | Nearby gaps | Model refusals | TV misses | Clear minimum | Nearby gaps | Model refusals | TV misses | Pair ready |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | 24 | 0 | 11 | 0 | 31 | 0 | 0 | 0 | 4363 |
+| B | 19 | 16 | 34 | 0 | 20 | 31 | 27 | 0 | 4205 |
+| C | 26 | 0 | 15 | 0 | 20 | 12 | 25 | 0 | 4204 |
+| D | 19 | 6 | 14 | 12 | 20 | 15 | 33 | 0 | 4396 |
+
+A regained the table and lamp four updates later than R3328 with the player still over five tiles from its anchor. D regained them one update earlier. B and C matched R3328. The four R3362 single-tile controls matched R3334. On D, TV record 21 lost readiness from 3999 through 4010. The recording shows its picture at 3997, an empty space at 4005 and a partially visible set at 4014. The pressure eviction at 3999 followed the removal of record 20. The largest openings were 84,696 and 93,464 bytes. Neither met the 96,000-byte admission requirement.
+
+**Keeping a powered TV resident.** R3364 and R3366 protected a powered TV within the retention radius while an obstruction was queued and fewer than 24 or 30 pieces were active. Both repeated R3360. The queue emptied at 3984 when the player walked out of range. R3368 and R3370 kept that protection after the queue emptied. Both saved the TV but dropped to 16 actors and delayed the table and lamp until 4406. The R3368 recording showed the cost. At 4005 the purple lamp at the lower left disappeared. At 4014 the orange table at the top right disappeared. Neither protection is enabled.
+
+**Remembering the return.** R3372 discarded the approach once the queue emptied. R3374 did that on northbound approaches only. R3372 also changed A’s loading order from 3945 without changing the phase totals. Both gave D a blocked minimum of 17 with 13 nearby gaps, 17 refusals and 14 TV misses. Keep the first approach with its record until the model heaps are detached. It can only affect selection while that same wide piece is the sole queued obstruction.
+
+**Floor models and attachments at equal rank.** In R3360 D the desk lamp on record 43 loaded before the customised lamp on 40. At 3971 the primary opening fell from 109,272 to 84,696 bytes. In R3376 only a plain floor model could break the tie on a southbound return past the obstructed table. An attachment can still load first when closer or when it is the only eligible record. R3378 let only attachments break that tie. D fell back to 41 nearby gaps while blocked and 21 TV misses over the ten walks. Use the floor rule. Leave the northbound and single-tile preferences alone.
+
+In R3376 D the minimum was 30 with the support and its child blocked and 31 after clearance. All ten walks had zero nearby gaps outside the obstruction, zero model refusals and zero missed TV samples. Both pieces were ready at 4389. The recording showed the TV and purple lamp at 4005 and the orange table at 4014. The desk lamp was present at 4366 and 4379. These checks sample the rendered picture. They do not verify uninterrupted sound.
+
+The integrated R3380 D route matched R3376. Against R3328 D the minimum rose from 18 to 30 while blocked and from 16 to 31 after clearance. TV misses fell from 716 to zero over the ten walks. A still had 11 model refusals while blocked but none after clearance. The R3382 single-tile control uses the same build. These tests use isolated EUR Welcome amiibo 1.5 Azahar profiles with the 32-piece override. They do not establish capacity on a physical 3DS.
+
+**Remaining visible gaps.** On B the desk lamp on record 11 appeared between 3560 and 3576. On C the lamp on record 3 appeared between 6540 and 6549. Both tables were already in view. These cases found the obstacle during entry and need separate work. The comparison script checks those failures against R3360 and compares the integrated motion, live sets, matrices and heap openings with the earlier runs.
+
+Run `python tools/check_wide_recovery.py local --ffmpeg PATH` with the private captures. Check activation, first queued update, identical player coordinates, obstruction retries, saved inventory, support links and TV state. A missing matrix does not by itself prove a visible gap.
 
 ### Turning between lantern rows
 

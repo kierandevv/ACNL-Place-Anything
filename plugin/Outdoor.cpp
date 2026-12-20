@@ -4390,6 +4390,10 @@ Event restoreOne(unsigned n,outdoor::Storage inventory,u32 player,bool probe=fal
         // a mount or tabletop item uses its validated support's collision.
         if (!actorsClear(bounds)) {
             stream.waitForVisitor(n,bounds);
+#ifdef OUTDOOR_HARDWARE32
+            if (stream.visitorCount==1 && stream.visitors[0].record==n && !stream.singleBlockedTile())
+                routing.blockedWide(n,stream.view.dz);
+#endif
             return Waiting;
         }
         const acnl_outdoor::Map field{96,80,clearCell,reinterpret_cast<void*>(Game::GetCurrentMap())};
@@ -4494,13 +4498,19 @@ void restoreVillage(u32 player,bool entering) {
 #ifdef OUTDOOR_HARDWARE32
     const bool fullView=lookAhead && liveActors.occupied==0xffffffffu;
     const bool checkAhead=fullView && (routing.lateTV || routing.bytes==outdoor::compactBytes);
-    const bool preferPlain=routing.tableRecovery && routing.bytes==outdoor::tvRoomyBytes &&
-        stream.singleBlockedTile() && view.dz;
+    using Tie=outdoor::Stream::Tie;
+    auto tie=Tie::Ordinary;
+    if (routing.tableRecovery && routing.bytes==outdoor::tvRoomyBytes && stream.visitorCount==1 && view.dz) {
+        if (stream.singleBlockedTile()) tie=Tie::Plain;
+        else if (routing.preferReturn(stream.visitors[0].record,view.dz))
+            tie=view.dz>0 ? Tie::PlainFloor : Tie::Plain;
+    }
 #else
-    constexpr bool checkAhead=false, preferPlain=false;
+    constexpr bool checkAhead=false;
+    constexpr auto tie=outdoor::Stream::Tie::Ordinary;
 #endif
     const unsigned candidate=stream.next(layout,liveActors,group,checkAhead,
-        view.z!=stream.view.z ? &view : nullptr,preferPlain);
+        view.z!=stream.view.z ? &view : nullptr,tie);
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 

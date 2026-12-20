@@ -240,10 +240,30 @@ struct ModelRouting {
     uint8_t previous[(nativeSlots+7)/8]{};
     bool balanceLast=false;
     bool tableRecovery=false;
+    bool watchWide=false;
+    int8_t approachZ=0;
+    uint8_t wideRecord=0;
+
+    // A newly blocked support changes the load order even if both banks
+    // already exist. Remember only the first approach for this pool pair.
+    void blockedWide(uint8_t record,int dz) {
+        if (!watchWide) return;
+        watchWide=false;
+        if (!dz) return;
+        tableRecovery=true;
+        wideRecord=record;
+        approachZ=dz;
+    }
+    bool preferReturn(uint8_t record,int dz) const {
+        return approachZ && record==wideRecord && dz==-approachZ;
+    }
 
     // Capture the initial free block before any replacement. A queued
     // obstacle changes the packing of the 208 KiB TV pool for its lifetime.
     void configureRecovery(uint32_t primary,uint32_t opening,bool waiting) {
+        approachZ=0;
+        watchWide=primary==middleTables && bytes==tvRoomyBytes && !waiting &&
+                  opening>=replacementRoom;
         tableRecovery=primary==middleTables &&
             (bytes==smallFallbackBytes || bytes==tvFallbackBytes ||
              (bytes==tvRoomyBytes && waiting && opening>=replacementRoom));

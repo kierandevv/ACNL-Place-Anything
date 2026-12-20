@@ -19,8 +19,9 @@ def phase(rows, excluded=0):
     return min(r[12].bit_count() for r in rows), gaps, refusals, missing_tv
 
 
-def check(root, run, bits, ffmpeg, *, labels=None, budget=None):
-    table = (run % 4 == 0 and run < 3200) or run in (3328, 3330, 3338)
+def check(root, run, bits, ffmpeg, *, labels=None, budget=None, table=None):
+    if table is None:
+        table = (run % 4 == 0 and run < 3200) or run in (3328, 3330, 3338)
     if labels is None:
         labels = 'ABCD' if run % 4 == 0 or run in (3210, 3254) else 'UVYZ'
     lab = labels[bits]

@@ -725,9 +725,21 @@ int main() {
                 line.pieces[i].z=21;
                 rows.nearby.set(i);
             }
-            auto pick=[&](){ return rows.next(line,vacant,false,false,nullptr,true); };
+            auto pick=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::Plain); };
             assert(rows.next(line,vacant)==0);
             assert(pick()==1 && rows.tied==3);
+            line.pieces[3]=line.pieces[1];
+            line.pieces[1].support=4;
+            vacant.records.set(3);
+            auto floorPick=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::PlainFloor); };
+            assert(pick()==1 && floorPick()==2);
+            rows.dormant.set(2);
+            assert(floorPick()==0);
+            rows.dormant.set(0);
+            assert(floorPick()==1); // A lone attachment is still eligible.
+            rows.dormant={};
+            vacant.records.clear(3);
+            line.pieces[1].support=0;
             rows.deferred.set(1);
             assert(pick()==2);
             rows.dormant.set(2);
