@@ -47,7 +47,8 @@ def visibility(root, run, lab, ffmpeg):
             raise ValueError(f'{movie} table or desk light missing at {t}')
 
 
-def read_tables(root, run, bits, lab, primary, secondary, pressure, *, save=False, cold=False, secondary_at=100, short=False):
+def read_tables(root, run, bits, lab, primary, secondary, pressure, *, save=False, cold=False,
+                secondary_at=100, short=False, missed_stops=()):
     seed = root/('tables2926'+'UVYZ'[bits])
     data, files = tables(root, bits)
     if (save or cold):
@@ -107,8 +108,9 @@ def read_tables(root, run, bits, lab, primary, secondary, pressure, *, save=Fals
         seen |= drawn & ready
         x, _, z = point(r, 5)
         south = (bits+(t-2520)//420)%2 == 0
-        if int(x//32) != 41 or (t%420 == 390 and not (z >= 1366 if south else z <= 730)):
-            raise ValueError(f'{path} interrupted walk at {t}')
+        missed = t%420 == 390 and not (z >= 1366 if south else z <= 730)
+        if int(x//32) != 41 or missed != (t in missed_stops):
+            raise ValueError(f'{path} unexpected walk position at {t}')
         if not ready & drawn & (1 << 21):
             tv_absent += 1
         if ready & (1 << 21) and not on & (1 << 21):

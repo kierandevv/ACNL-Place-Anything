@@ -1444,6 +1444,32 @@ At the door the original 536 KiB pool stayed in place. Moving to (1328,720) or (
 
 On this executable the calls at 0x614A40, 0x614A64, 0x614A88 and 0x614ABC query 0x986BE0, 0x9870A8, 0x986F10 and 0x986D78 in that order. The call at 0x6F7A5C supplies two shape pointers. A logged return address alone cannot identify which object was invalid. R3800–06 sampled the second list from input 1500 onwards. All four entries stayed 44 bytes apart with mask 0x200, shape at entry +16 and shape type 2. These are input-time observations. They do not rule out an in-frame fault. Keep R3774 open and retain single-update logging for future reproductions. No production collision patch follows from these observations.
 
+### Blocked tables and wandering villagers at 760 KiB
+
+Run `python tools/check_table_visitors.py local --ffmpeg PATH_TO_FFMPEG`. The private driver adds a single position to the normal villager clearance check through update 4199. It covers the table at record 34 or 10 and prevents the lamp above it from loading. Remove the position at 4200. All 32 trials kept both records out while blocked. The test does not create a walking actor. The first 16 trials also left real villagers free to cross the lane. Snowballs remained under game control throughout.
+
+**Natural encounters.** R3808 A and R3810 V opened dialogue after the player pushed Butch and Queenie respectively. Use the recordings at 4320 and 5400. Retain missed stops separately, including seven on A where the player did not return to the table. The checker requires the exact missed endpoints for interrupted routes. Ordinary routes still require all stops. R3810 U also had a snowball on record 32. On four real villager deferrals the nearest sampled position moved outside the 15.5-unit margin before the furniture registered. The nearest actor can change, so this measures the position observed, not individual paths.
+
+| Trial and record | Deferred | First observed clear | Registered | Ready |
+|---|---:|---:|---:|---:|
+| U 13 | 3059 | 3069 | 3118 | 3119 |
+| Y 44 | 5248 | 5269 | 5273 | 5274 |
+| Y 45 | 5249 | 5269 | 5275 | 5276 |
+| Z 41 | 3137 | 3314 | 3316 | 3317 |
+
+**Visible loss.** In R3808 B at 5667 the primary and secondary openings measured 94,120 and 72,880 bytes. A series of model refusals retired the powered TV. Its ready matrix was absent from 5667 through 5694. Check the dark bezel in the upper screen crop X 142–180, Y 0–32 at 5664, 5670 and 5682. It vanishes in the latter two samples and remains visible in all three on R3788 B. A change to the TV programme can change the picture colours.
+
+**Controlled walks.** R3820–26 moved nearby NPCs out of the lane after update 4. Every route reached all ten endpoints, saw all 48 records and registered no other obstruction. Count gaps within three rows, excluding the intentionally blocked pair through 4199. A gap is a missing model matrix for one record on one update. The TV column counts updates without a ready TV matrix.
+
+| Trial | Secondary KiB | Minimum active | Nearby gaps | Refusals | TV absent |
+|---|---:|---:|---:|---:|---:|
+| R3820 current | 208 | 11 | 602 | 662 | 138 |
+| R3822 current | 204 | 8 | 684 | 710 | 155 |
+| R3824 reserve two slots | 208 | 12 | 341 | 322 | 42 |
+| R3826 reserve two slots | 204 | 11 | 606 | 488 | 88 |
+
+Neither experiment is enabled. R3816–18 tried earlier allocation, a preference for plain items on distant ties and balancing the final slot. On B this cleared the approach but still left 49 refusals after clearance. R3824–26 counted the waiting pair against the limit while queued. This reduced refusals but left visible-range gaps after the queue emptied. Investigate the sequence of pressure removals after the first failed request, including the initial 93,172 and 81,072 byte openings on R3810 U at 3101. Keep the clear controls and the native 96,000-byte admission minimum.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
