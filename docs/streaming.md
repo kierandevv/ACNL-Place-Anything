@@ -1033,7 +1033,15 @@ Use `python tools/check_moving_lights.py local --ffmpeg PATH` for the original c
 
 The end levels remain 0.26208 and 0.32. These measurements describe the game's light parameters. The stationary lamp can be off camera during the slide. They do not measure the same percentage change in screen brightness.
 
-R2849 C rejected both eastward pushes. The cause is unknown. The remaining scripted pulls left the lamp two tiles away from its expected position. Treat this run separately. Check both cancelled windups for stationary light, unchanged lamp position and intact reservation. Use the completed R2850 C repeat for motion and pickup. Across the corrected lighting runs the test covers 12 completed routes, 48 one-tile moves and 12 pickups. These checks use private copies with the normal single-point or trial two-point path instrumented for input and recording. Physical timing and movement on other axes remain open.
+R2849 C rejected both eastward pushes. The cause is unknown. The remaining scripted pulls left the lamp two tiles away from its expected position. Treat this run separately. Check both cancelled windups for stationary light, unchanged lamp position and intact reservation. Use the completed R2850 C repeat for motion and pickup. Across the corrected lighting runs the test covers 12 completed routes, 48 one-tile moves and 12 pickups. These checks use private copies with the normal single-point or trial two-point path instrumented for input and recording. Physical timing remains open.
+
+### North and south floor slides
+
+Run `python tools/check_moving_lights.py local --ffmpeg PATH` with the private EUR WA recordings. Turn the east–west fixture through a quarter turn and place the same remakes at X 1296, Z 880 and 1008. Approach from 31 units outside the moving piece. R2851 pushes the southern lamp north, R2852 pushes the northern lamp south. R2853 uses the normal single-point path with both approach directions across the four switch combinations. Each route includes two pushes, two pulls and pickup.
+
+Wisp intercepted A in R2852 C and R2853 D. Action 15 was already active before the press. The recordings show the dialogue closing. No grip or transfer occurred during the checked interval (updates 269–299). Keep these checks separate and use R2854 C and R2855 D for uninterrupted comparisons. These interruptions do not establish why the earlier R2849 C pushes failed after windup.
+
+The 12 completed routes added 48 moves and 12 pickups. Compare the player action and clip, moving lamp pivot, collision coordinate and light reference with each corresponding east–west route after subtracting the two fixture centres. The largest positional difference through update 1040 was 0.0000611 world units rounded up. The action and clip samples agreed. Peak intensity steps remained 0.003991 for the first push and 0.004777 for the last pull where the stationary source contributed. Check the exact remake in pocket three, the cleared dresser reservation and recovery against the pre-test save separately. These routes did not write a new in-game save.
 
 ## Independent lamp and sign states
 

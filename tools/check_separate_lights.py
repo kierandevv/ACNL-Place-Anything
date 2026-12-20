@@ -9,14 +9,14 @@ from check_paired_lights import ITEMS, PREFIX, fixture, seal
 TWINS = (0x04012a28, 0x08022a28)
 
 
-def separated(root, bits, twins):
+def separated(root, bits, twins, *, north=False):
     data, files = fixture(root, bits, TWINS if twins else ITEMS)
     for slot in (0, 1):
         name = f'{PREFIX}-{slot}.bin'
         layout = bytearray(files[name])
         for k in range(2):
             start = 12+10*(46+k)+4
-            layout[start:start+2] = bytes((39+4*k, 29 if twins else 28))
+            layout[start:start+2] = bytes((40, 27+4*k) if north else (39+4*k, 29 if twins else 28))
         files[name] = layout
     return seal(data, files)
 
