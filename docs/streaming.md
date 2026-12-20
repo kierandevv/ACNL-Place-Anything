@@ -1037,6 +1037,22 @@ R2920 instead favoured a larger secondary opening when both heaps were below the
 
 All eight revised saves retained the 48 records with the TV switched on, passed the journal and inventory checks and restored playback without a switch input. In R2924 V and Y the largest stage opening fell from 150,688 to 130,208 bytes at 08:30 when NextTV moved. The other six first exposed NextTV at 568. All eight showed the scheduled picture change. Cold recordings add a sample 350 updates before 09:00. Require two changes above 30 mean absolute channel levels with at least one at or after the central sample interval. The nature programme can repeat a forest shot or change frames across 09:00. Requiring exactly one specific pair to differ incorrectly rejected R2917 Y, which changed three other times. This checks visible playback only. Check other footprints, occupied seats, supports, custom items, audio and real hardware separately.
 
+### Ranch tables and customized lamps in a dense layout
+
+Run `python tools/check_mixed_tables.py local --ffmpeg PATH` against private EUR WA Azahar captures. Start with the mixed route and 148 KiB pressure reservation. On every fourth row put a customized green lamp at X 39, a cushion at 40 and a ranch table at 42–43 with a desk light at its southeast corner. Alternate the complete lamp item words 04012A28 and 08022A28. The other row in each group keeps the exotic lamp, TV, snowman lamp and paper tiger. Across the six groups this gives 48 saved pieces. The driver moves villagers clear and walks along column 41.
+
+| Run | Policy | Minimum during walks | Full stops | Missing nearby matrices | ModelFull decisions |
+|---|---|---|---|---|---|
+| 2928 | First eligible at equal distance | 14 | 22/40 | 634 | 647 |
+| 2926 | Prefer matching item words | 30 | 40/40 | 0 | 2 |
+| 2930 | Match and favour the larger secondary opening below the replacement allowance | 24 | 40/40 | 0 | 50 |
+
+Count one missing matrix per record per update within three rows, using each desk light’s actual tile. Check updates 2520–6719 for the ten walks. The stop at update 390 in each length checks active counts. A full stop alone cannot establish visibility. At updates 5669 and 6512 in A and C the top right of the picture included the distant table and lamp. The same crop was empty in U and Y on R2928. The checker measures orange and dark pixels in the crop and checks the full item word, ready state, switch and shade flags separately.
+
+Keep R2926. At 3938 in B and D the two largest model openings were 90,664 and 81,072 bytes. Another actor retired, leaving 30 active. The next two updates restored 31 and then 32. The separate jump to the TV at 420 dipped to 24 in A and C, with all 32 back before switch input at 560. R2930 improved that jump to 26 but stayed at 27 after stepping aside in A and C until the player resumed walking. Neither diagnostic alternative ships.
+
+**Persistence.** R2932 used Save and Quit in four copies. R2933 cold-booted each save and repeated the walks with no A input. Both generations, recovery journals, inventory bytes and all 48 placements passed. The new layout changed only the TV power, generation and fingerprint. All 16,800 paired walk samples matched R2926 for player position, active records, matrix and readiness masks, power, shades, desk light heights, support indices and admission decisions. All 40 cold stops reached 32. The same one-update dips to 30 occurred in V and Z. Across R2926, R2932 and R2933 no live desk light lacked its table. All 258,920 ready desk light samples linked to the expected native table slot and had height 136. The tests use one support type, one attachment per table and two lamp remakes.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
