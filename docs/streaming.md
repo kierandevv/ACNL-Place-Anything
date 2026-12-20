@@ -812,7 +812,23 @@ Run `python tools/check_paired_lights.py local --ffmpeg PATH` with the private f
 | Sign | +16,0,0 | +41,0,0 | 0,0,+1 | 0,0,0 |
 | Both | +22,+12,−1 | +79,+12,0 | 0,0,0 | 0,0,0 |
 
-The room combines distinct tints. Morning outdoor patches showed less than one channel value of mean change. Compare changes within each camera only. These samples cannot isolate daylight saturation, material response or the contribution of a single nearest light. Repeat at night and check continuous movement before adjusting intensity or blending.
+The room combines distinct tints. Morning outdoor patches showed less than one channel value of mean change. Compare changes within each camera only. These samples cannot isolate daylight saturation, material response or the contribution of a single nearest light. The hat patch is fixed on screen and can include sky when the camera shifts.
+
+### Night and moving light comparisons
+
+Add `--run 2769` for the same eight profiles at 10:32 PM. With both sources on the indoor floor changed by (+162.54, +23.36, −0.20) and snow by (−0.05, 0.00, +0.02). Indoor red rose by 81.36 for the lamp alone and 81.63 for the sign alone. The difference persists after dark.
+
+R2770 walked out the front door during the longer indoor leg. Exclude that run. For `--run 2771` start one tile west and one north of the lamp. Apply stick Y −94 at updates 180–208 and +94 at 340–368. All four power combinations in each scene matched their unlit control for position, yaw, action and animation ID from update 50 through 799. Both reservations and inventories passed recovery in all eight copies in each accepted run. The outdoor light selected the sign at update 197 and returned to the lamp at 365, exactly when crossing the midpoint in each direction.
+
+Mean RGB changes from both off over 48 marked frames (185–208 and 345–368) in the resident strip x 170–213, y 30–199 include surrounding scenery and camera motion.
+
+| Active | Room | Town |
+|---|---|---|
+| Lamp | +72.36, +30.52, −0.08 | +0.72, +0.43, +0.29 |
+| Sign | +72.40, +0.14, −0.19 | +1.43, +1.03, +0.54 |
+| Both | +137.96, +30.61, +0.15 | +1.06, +0.70, +0.41 |
+
+The outdoor source handoff works. A single warm point cannot reproduce the distinct summed indoor tints. The crops measure scene response, not a calibration target for outdoor intensity. Check the game's per-model lighting parameters and material response before changing the light. Preserve the daylight face highlights and the town's own lights.
 
 ## Independent lamp and sign states
 
