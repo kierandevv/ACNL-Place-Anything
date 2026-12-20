@@ -900,7 +900,7 @@ The fluorescent ground response starts at +16, dips at +20 and +25 and reaches f
 
 R6122 put the same three fixtures one tile south of a powered snowman lamp (2A77). In town the point jumped from Z 912 to 944 and its diffuse red channel from 0.32 to 0.64 on contact. The reverse jump occurred at switch-off. The snow therefore brightened before the fluorescent model started. In the house the ground followed the switched model's brightness with the same delay as the single-light test.
 
-A manual tap changing one source now blends the visible diffuse colour, highlight and position towards the new values. The existing point remains active throughout. The lantern uses five equal steps. Fluorescent startup follows the native material, including both dips. Switch-off returns to the remaining lamp over five updates. This adds 16 bytes to shared state, with no extra point, allocation or furniture scan. The blend requires equal height and at most one tile between pivots. A second change in the source set, a change in height or a pivot moving beyond that radius cancels it. The moving-pivot guard has a host test. The emulator pairs below stand still.
+A manual tap changing one source now blends the visible diffuse colour, highlight and position towards the new values. The existing point remains active throughout. The lantern uses five equal steps. Fluorescent startup follows the native material, including both dips. Switch-off returns to the remaining lamp over five updates. This adds 16 bytes to shared state, with no extra point, allocation or furniture scan. The initial blend required equal height and at most one tile between pivots. The [wider comparison](#switching-across-wider-gaps-and-wall-panels) extends that limit. A second change in the source set or a pivot moving beyond the allowed distance or height cancels it. The moving-pivot guard has a host test. The emulator pairs below stand still.
 
 Use the shared checks in `python tools/check_lossless_lights.py local --ffmpeg PATH`. Start with the previous fixtures and set the first power bit in both scenes. R6122 A/B/C provide the house records and U/V the original outdoor pairings. Use R6123 Y for the original sign. R6124 U/V tested the first blend. R6125 U/Y and R6126 V test the guarded version. Wisp interrupted R6122 Y and R6125 V. Both are excluded. Repeat the corresponding profile five minutes later at the same in-game hour. Use the same 39 updates and ground patches per cycle as the fluorescent comparison above.
 
@@ -926,6 +926,23 @@ Run `python tools/check_walk_switch.py local` on the private EUR WA 1.5 traces. 
 | Southbound returns at +51, +58 and +65 | 2.67 | 2.67 |
 
 Both models produced the same results in game units. All twelve crossings followed the expected twelve-step path from their current pivot, including zero travel when already at the snowman. After translating room coordinates, player positions matched within 0.001 game unit, with matching headings, player clips and shade controller values. Diffuse and highlight channels stayed identical to the earlier outdoor trace. The comparison measures the light position and controller, without a claim about identical brightness across the moving camera or physical frame delivery.
+
+#### Switching across wider gaps and wall panels
+
+R6129 compared four more paired layouts on EUR Welcome amiibo 1.5. The snowman stayed lit while the player switched the other piece eight times. The old outdoor pivot jumped immediately, even during the fluorescent delay. On the wall, the point moved from (1360,136,912) to (1357,148,944). The previous equal-height check excluded both the candlestick and round sign.
+
+R6130 allowed a three-dimensional separation up to 96 game units and a height change up to 12. Both pivots then fall within the native 100-unit range. Moving the single point between the lamps produced a bright patch between the floor fixtures. R6131 reduces that transient intensity using horizontal separation. For horizontal distance D in tiles above one and transition fraction u, divide the interpolated colour and highlight by `1 + u(1-u)(D²-1)`. This preserves both endpoints and hue. It adds no allocation or actor scan. The calculation runs only while a manual handoff controls the pivot. A wider separation or larger height change retains the previous immediate switch.
+
+Use `python tools/check_spaced_lights.py local --ffmpeg PATH`. The checker reconstructs the four seeds with `spaced`, checks post-run recovery and verifies both powered states, player clip, material progression, light radius, position and colour. Use R6129 A–D for house references and R6129–31 U/V/Y/Z for the outdoor comparison. Compare three settled on/off cycles per item at five 12×12 patches in the same outdoor camera. The table shows the largest single-update change in mean red, and the largest increase above the brighter steady endpoint. Units are channel levels out of 255.
+
+| Switched piece | Jump before → revised | Excess in first blend → revised |
+|---|---:|---:|
+| Lantern, three tiles | 76.0 → 61.5 | 45.4 → 4.5 |
+| Desk light, two tiles | 75.4 → 46.2 | 21.0 → 0.9 |
+| Rococo candlestick on panel | 63.8 → 18.1 | 5.5 → 5.2 |
+| Round electric sign on panel | 62.5 → 17.5 | 6.4 → 5.5 |
+
+The model timing matched indoors. These are MPEG-4 patch averages and cannot establish exact pixel parity. The three-tile case still changes sharply near the lantern. One shared point cannot keep independent pools at both endpoints. Repeat with a moving player across the new distances, larger gaps and physical hardware.
 
 ### Point light height and range
 

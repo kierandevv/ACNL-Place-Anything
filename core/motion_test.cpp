@@ -466,10 +466,18 @@ int main() {
                 assert(end==100 && on);
             }
         }
-        // Never interpolate through empty space, onto a table, or when
-        // the set changed for another reason on the same update.
+        // A lamp within range can occupy a panel or the next tile.
+        // Reject distant, invalid and unrelated pivots.
         fade.tap=2;
         fade.capture(1,3,color,xyz,1360,136,976);
+        assert(fade.shared);
+        fade.capture(1,3,color,xyz,1357,148,944);
+        assert(fade.shared);
+        fade.capture(1,3,color,xyz,1360,136,1009);
+        assert(!fade.shared);
+        fade.capture(1,3,color,xyz,1360,137,1008);
+        assert(!fade.shared);
+        fade.capture(1,3,color,xyz,1360,136,NAN);
         assert(!fade.shared);
         fade.capture(1,3,color,xyz,1360,160,944);
         assert(!fade.shared);
@@ -485,9 +493,9 @@ int main() {
         fade.tap=2;
         fade.capture(1,3,color,xyz,1360,136,944);
         assert(!fade.apply(1,3,color,end,on,0,xyz));
-        xyz[2]=1008;
+        xyz[2]=1009;
         assert(!fade.apply(3,3,color,end,on,0,xyz));
-        assert(!fade.follows(2) && xyz[2]==1008);
+        assert(!fade.follows(2) && xyz[2]==1009);
 
         // A resident passes the midpoint while the second bulb starts.
         // Keep the twelve-step walk independent of the changing gain.
@@ -514,6 +522,27 @@ int main() {
             assert(!fade.apply(3,3,color,end,on,.2f,xyz,crossed));
             assert(std::fabs(xyz[2]-(921.6f-.8f*j))<.001f);
             assert(std::fabs(color[0]-.384f)<.0001f);
+        }
+    }
+    {
+        // Three tiles apart, hold each endpoint and attenuate the sweep.
+        LampSwitchFade fade;
+        float color[]={.32f,.32f,.32f,1,.08f,.08f,.08f};
+        float xyz[]={1360,136,848};
+        float end=100;
+        uint8_t on=1;
+        fade.tap=2;
+        fade.capture(1,3,color,xyz,1360,136,944);
+        for (unsigned i=0;i<=5;++i) {
+            color[0]=.64f;
+            color[4]=.16f;
+            xyz[2]=944;
+            assert(!fade.apply(i ? 3 : 1,3,color,end,on,1,xyz));
+            const float u=.2f*i;
+            const float expected=.32f*(1+u)/(1+8*u*(1-u));
+            assert(std::fabs(color[0]-expected)<.00001f);
+            assert(color[4]==color[0]*.25f);
+            assert(std::fabs(xyz[2]-(848+96*u))<.0001f);
         }
     }
     NearestLamp lamp;

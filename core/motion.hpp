@@ -553,14 +553,19 @@ struct LampSwitchFade {
     float pivot[3]{};
     bool shared=false, followPivot=false;
 
-    // Capture before the new palette and nearest position replace the old
-    // ones. Never sweep a point over a gap or between different heights.
+    // The point has a 100-unit range. Use the walking handoff limit and
+    // allow the 12-unit height difference between a panel and a floor lamp.
+    bool overlaps(const float* xyz,float x,float y,float z) const {
+        const float dx=x-xyz[0], dy=y-xyz[1], dz=z-xyz[2];
+        return dy>=-12.f && dy<=12.f && dx*dx+dy*dy+dz*dz<=96.f*96.f;
+    }
+
+    // Capture before the new palette and nearest position replace the old ones.
     void capture(uint32_t before,uint32_t after,const float* color,const float* xyz,
                  float x,float y,float z) {
         shared=false;
         if (!before || !after || (before^after)!=tap) return;
-        const float dx=x-xyz[0], dz=z-xyz[2];
-        if (y!=xyz[1] || !(dx*dx+dz*dz<=32.f*32.f)) return;
+        if (!overlaps(xyz,x,y,z)) return;
         shared=followPivot=true;
         for (unsigned i=0;i<3;++i) {
             prior[i]=color[i];
@@ -607,8 +612,7 @@ struct LampSwitchFade {
         if (shared) {
             // A moving player can change the nearest pivot without
             // changing the set of powered lamps during a delayed start.
-            const float dx=xyz[0]-pivot[0], dz=xyz[2]-pivot[2];
-            if (xyz[1]!=pivot[1] || !(dx*dx+dz*dz<=32.f*32.f)) {
+            if (!overlaps(pivot,xyz[0],xyz[1],xyz[2])) {
                 source=0;
                 return false;
             }
@@ -616,11 +620,21 @@ struct LampSwitchFade {
             // the last visible position. Applying the flicker gain again
             // would pull the pivot back to the original lamp every update.
             if (crossed) followPivot=false;
+            // A point passing between separated lamps can light terrain
+            // that is dim at both endpoints. Reduce its intensity only
+            // during travel outside the adjacent tile, preserving hue.
+            float scale=1.f;
+            if (followPivot && gain>0.f && gain<1.f) {
+                const float dx=xyz[0]-pivot[0], dz=xyz[2]-pivot[2];
+                const float span=dx*dx+dz*dz;
+                if (span>32.f*32.f)
+                    scale=1.f/(1.f+gain*(1.f-gain)*(span/(32.f*32.f)-1.f));
+            }
             // Blend from the visible state. A switch-off keeps the other
             // lamps lit and follows the ordinary five-step transition.
             for (unsigned i=0;i<3;++i) {
-                color[i]=prior[i]+gain*(color[i]-prior[i]);
-                color[i+4]=prior[i+3]+gain*(color[i+4]-prior[i+3]);
+                color[i]=scale*(prior[i]+gain*(color[i]-prior[i]));
+                color[i+4]=scale*(prior[i+3]+gain*(color[i+4]-prior[i+3]));
                 if (followPivot) xyz[i]=pivot[i]+gain*(xyz[i]-pivot[i]);
             }
             return false;
