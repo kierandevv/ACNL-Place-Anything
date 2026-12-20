@@ -967,7 +967,7 @@ Build with `./build.ps1 -LightTrial` to create `local/LightTrial.3gx` for a priv
 
 The game creates an optional village point at 1908FC via 529374. The trial requests one additional process from the same manager only for the mod's own light with verified terrain support and a largest stage block above 128 KiB. The threshold is experimental. The normal process path remains available if the second request returns null. The game stores the most recently created point at 94F6A4. Keep the pair only for the scene and check the current instance before accepting the first callback. The manager schedules and releases both. A successful process request alone cannot prove that every later allocation will succeed.
 
-The first point scans visual actors once and prepares both groups. The trial stores up to 32 entries in a fixed buffer, including positions, tabletop lifts and copied tints. It retains no actor pointers there. Consider horizontal axes spanning at least 96 units. Split across the wider central gap, preferring the longer axis on ties. Switched-off emitters still contribute to the boundary. Each group selects its nearest lit piece. Nearby groups [share exposure](#dense-two-point-lighting). Check how moving or removing the outermost piece and streaming new groups affect the boundary.
+The first point scans visual actors once and prepares both groups. The trial stores up to 32 entries in a fixed buffer, including positions, tabletop lifts and copied tints. It retains no actor pointers there. A [pair of emitters](#moving-and-collecting-two-lamps) keeps independent points. For larger groups consider horizontal axes spanning at least 96 units. Split across the wider central gap, preferring the longer axis on ties. Switched-off emitters still contribute to the boundary. Each group selects its nearest lit piece. Nearby groups [share exposure](#dense-two-point-lighting). Check how moving or removing the outermost piece and streaming new groups affect the boundary.
 
 Run `python tools/check_separate_lights.py local --ffmpeg PATH` against the private recordings. Use four copies with neither, left only, right only and both switches on. The measurements below subtract the dark control from the mean ground RGB over 15 marked frames at updates 300–580. Both pieces are on in the table.
 
@@ -1005,6 +1005,18 @@ R2841 and R2842 added shared exposure. If a combined colour channel exceeds the 
 The patch covers x 153–219 and y 120–139 on 16 even updates from 150 through 180. This only measures near-white pixels in this view. Bright daylight and saturated individual channels still need review.
 
 Across the single-point reference and four trial sets, all 20 accepted walks matched player position, facing, action and clip. All 25,200 requested markers appeared. The median interval was 33.426 ms. The maximum was 81.142 ms after a diagnostic write in R2841 C. Other updates peaked at 33.545 ms. All accepted two-point walks had stable largest-block samples of 547,872, 67,768 and 191,176 bytes in the stage, network and model heaps. This measures emulator input intervals and recorded markers. Check actual GPU load and longer sessions before enabling hardware support.
+
+### Moving and collecting two lamps
+
+In the Azahar trial, a pair now keeps one point per emitter even when the pieces move together. Prefer the previous nearest slots to avoid transferring a surviving lamp to the point that is fading after pickup. For a new pair use X, then Z, then slot order. Only larger groups need the central gap test. The regular single-point build is unchanged.
+
+Run `python tools/check_moving_lights.py local --ffmpeg PATH` against private EUR WA captures. Load green and magenta 2A28 remakes at X 1264 and 1392, both at Z 944, in all four switch combinations. Hold A from update 270, push twice towards the other lamp, pull twice, release at 950 and press Y at 1040. R2844 and R2845 move the right lamp. R2846 moves the left lamp.
+
+- R2844 lost the second point for 200 updates (490–689) when the right lamp was powered. At two tiles of separation the previous grouping combined both colours at the moving lamp. In the both-on capture at update 580, green below the stationary lamp measured 79.29 and below the moving lamp 109.71. R2845 measured 112.60 and 75.73 respectively in the same patches.
+- R2845 and R2846 passed 32 one-tile moves and eight pickups. Each active light matched its model pivot during movement. Check the actual resident position for the four-tile intensity falloff. At 159 units a full channel measured 0.26208, returning to 0.32 inside the inner radius. This intensity can change in one update when the player's world position advances at the end of a slide.
+- The player used clips 159, 162/163, 160/161 and 37. The selected remake appeared in pocket three at 1041 and its dresser reservation cleared. The actor disappeared at 1048. When lit, its attenuation end fell from 100 to zero in ten steps by 1050. The other lamp kept its original switch state and source. These are in-session transfers followed by recovery checks against the initial save. No save was requested after pickup.
+
+Check rapid switch changes, transfers from three or more lights to two and movement with a loaded support separately.
 
 ## Independent lamp and sign states
 

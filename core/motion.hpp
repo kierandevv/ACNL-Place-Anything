@@ -441,9 +441,24 @@ struct LampGroups {
         if (tint) for (unsigned i=0;i<3;++i) e.tint[i]=tint[i];
     }
 
-    // Return the slots on the high side. Prefer the longer axis on a tie.
-    uint32_t split() const {
-        if (count<2) return 0;
+    // A pair fits without clustering. Keep the same process through moves
+    // and removals so a surviving light never duplicates a fading source.
+    uint32_t split(uint32_t first=0,uint32_t second=0) const {
+        if (!count) return 0;
+        if (count==1) return second & (1u<<entries[0].slot);
+        if (count==2) {
+            const auto& a=entries[0];
+            const auto& b=entries[1];
+            const uint32_t x=1u<<a.slot, y=1u<<b.slot;
+            if (second&x) return x;
+            if (second&y) return y;
+            if (first&x) return y;
+            if (first&y) return x;
+            if (a.pos[0]!=b.pos[0]) return a.pos[0]>b.pos[0] ? x : y;
+            if (a.pos[2]!=b.pos[2]) return a.pos[2]>b.pos[2] ? x : y;
+            return x>y ? x : y;
+        }
+        // For larger groups prefer the longer axis on a tie.
         float best=-1, span=0;
         uint32_t result=0;
         for (unsigned k=0;k<2;++k) {

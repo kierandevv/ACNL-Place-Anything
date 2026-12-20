@@ -362,7 +362,8 @@ u32 lightUpdate(u32 light) {
 #ifdef OUTDOOR_LIGHT_TRIAL
         if (player && lightPair.groups.count) {
             const auto pos=reinterpret_cast<const float*>(player+0x14);
-            const u32 mask=lightPair.second ? lightPair.groups.split() : 0;
+            const u32 mask=lightPair.second ?
+                lightPair.groups.split(lampTransition.nearest,lightPair.transition.nearest) : 0;
             for (unsigned i=0;i<lightPair.groups.count;++i) {
                 const auto& e=lightPair.groups.entries[i];
                 if (!e.on) continue;

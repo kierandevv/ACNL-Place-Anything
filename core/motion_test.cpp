@@ -512,7 +512,22 @@ int main() {
     LampGroups groups{};
     groups.add(1,west,24,true,player,red);
     groups.add(31,east,24,false,player,nullptr);
-    assert(groups.count==2 && !groups.split());
+    const uint32_t eastSlot=1u<<31, westSlot=1u<<1;
+    assert(groups.count==2 && groups.split()==eastSlot);
+    assert(groups.split(eastSlot,westSlot)==westSlot);
+    assert(groups.split(eastSlot,0)==westSlot);
+    assert(groups.split(0,westSlot)==westSlot);
+    LampGroups moving{};
+    for (int i=-128;i<=128;++i) {
+        moving.count=0;
+        const float pivot[]={96.f+i,112,48};
+        moving.add(31,pivot,24,true,player,orange);
+        assert(moving.split(westSlot,eastSlot)==eastSlot);
+        assert(moving.split(eastSlot,westSlot)==0);
+        moving.add(1,west,24,true,player,red);
+        assert(moving.split(westSlot,eastSlot)==eastSlot);
+        assert(moving.split(eastSlot,westSlot)==westSlot);
+    }
     const float distantRow[]={96,112,112};
     groups.add(32,distantRow,24,true,player,red);
     groups.add(3,bad,24,true,player,red);
