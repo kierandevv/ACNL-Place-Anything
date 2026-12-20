@@ -1010,6 +1010,8 @@ bool profile() {
         guard(0x768D84,0xE5D00004) && guard(0x4E4EB4,0xEBFFF27D) &&
         guard(0x572550,0xE92D47F0) && guard(0x5725D4,0xEBFDF2A6) &&
         guard(0x57014C,0xEB04E49B) && guard(0x6A93C0,0xE52D4004) &&
+        guard(0x5701E8,0xEB04E4E8) && guard(0x6A9590,0xE92D4010) &&
+        guard(0x57021C,0xEBFE082F) && guard(0x4F22E0,0xE92D4070) &&
         guard(0x2AE1E0,0xEB09CBC9) &&
         guard(0x2AE0B8,0xEBFB8AB2) &&
         guard(0x6E49C8,0xE92D41F0) &&
@@ -2078,6 +2080,21 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
     if (changed && trigger && outdoor::reactsToTrigger(itemId))
         reactToTrigger(actor);
     if (changed && !trigger) {
+        // Village taps arrive after the material tick. Supply only the
+        // missing first step. Restores and automatic changes keep their
+        // normal fade and never replay a fluorescent start.
+        if (visuals[i]==outdoor::Visual::Lamp) {
+            const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
+            const auto material=*reinterpret_cast<const u32*>(actor+0x784);
+            const auto shade=actor+0x768;
+            if (outdoor::shadeReady(power,*reinterpret_cast<const u16*>(actor+0x764),material) &&
+                reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(
+                    shade,power,1,(param[27]&0x30)==0x10)) {
+                reinterpret_cast<u32(*)(u32)>(0x6A9590)(shade);
+                const float rgba[]={1.f,1.f,1.f,*reinterpret_cast<const float*>(shade+8)};
+                reinterpret_cast<void(*)(u32,const float*,int)>(0x4F22E0)(material,rgba,3);
+            }
+        }
         // The house starts a stopped motor after audio but before its
         // model advances. Supply just that first step here. Moving the
         // entire switch earlier also advances its loop and coast-down.
