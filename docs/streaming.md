@@ -1698,7 +1698,7 @@ R4940–42 used the southern tie rule below 27 occupied slots, the normal second
 
 #### Keeping the TV drawn during clearance
 
-In the 764 KiB SpareTrial, a stationary grouped restore below 27 active pieces now compares base item IDs for equally ranked candidates on the same southern row beyond six tiles. Tabletop children use the table's ID and still require their support. On a full northbound walk with no queued visitors, a last sampled model opening below 100 KiB favours a plain item over a customized item at equal rank from six tiles out. The existing northbound jump rule takes precedence. The earlier snapshot affects ordering only. Admission still checks current space. Neither change scans the heap or adds a per-frame allocation.
+In the first 764 KiB ordering trial, a stationary grouped restore below 27 active pieces now compares base item IDs for equally ranked candidates on the same southern row beyond six tiles. Tabletop children use the table's ID and still require their support. On a full northbound walk with no queued visitors, a last sampled model opening below 100 KiB favours a plain item over a customized item at equal rank from six tiles out. The existing northbound jump rule takes precedence. The earlier snapshot affects ordering only. Admission still checks current space. Neither change scans the heap or adds a per-frame allocation.
 
 R4948–50 tested this combination on staggered clearance. R4920–22 used the same diagnostic binary on simultaneous clearance. The numbers are totals over eight walks per schedule, excluding the two deliberately blocked pairs while blocked. A TV miss is a sample without both a draw and ready state for powered TV 21. It does not measure sound continuity or visible pixels.
 
@@ -1712,6 +1712,27 @@ R4948–50 tested this combination on staggered clearance. R4920–22 used the s
 All 16 walks reached 32 active pieces at the final stop. In C and Y the seven extra missing samples shifted from tabletop item 3 to item 11, now at 5659–5665 three rows away. The staggered change therefore remains experimental. Repeat with other TVs, seats and moving villagers before widening its scope. Standard and Hardware32 builds keep their previous policy.
 
 R4972–74 preferred the easternmost model instead of a plain piece in that tight northbound case. After the second clearance, the eight walks had 290 nearby gaps and 59 missing TV updates. Reject this alternative.
+
+#### Keeping the same request after retirement
+
+R4948–50 used the plain-item preference only when all 32 slots were full. On C at 5641, record 9 won the tie. The loader removed record 41, leaving 31 occupied slots. At 5642 the preference switched off and record 8 took its place in the queue. The primary opening fell from 98,448 to 73,872 bytes. The seven missing samples for lamp 11 followed at 5659–5665. Across the eight staggered walks the requested index changed 12 times between a full-registry retirement and the next poll. R4920–22 had 20 changes on simultaneous clearance.
+
+R4976–78 kept the same preference with 31 slots occupied. None of the eight staggered walks changed the requested index on those consecutive polls. Refused updates fell from 180 to 162 and nearby gaps from 46 to 42. TV 21 stayed ready and drawn. On C and Y, lamp 11 returned on time but lamp 3 missed five samples at 6537–6541. On C the primary opening was 94,352 bytes when record 1 loaded through the secondary at 6520. The opening saved for ordering then described the secondary, even though the primary remained short.
+
+R4984–86 repeated the 31-slot preference with simultaneous clearance. The 20 request changes fell to zero, with the same 23 nearby gaps and 136 refusals. However, R4976 C and R4978 Y both finished at 30 active pieces, so this policy alone is insufficient.
+
+R5000–02 remembered a primary opening below 96,000 bytes while the secondary pool was selected. A snowball blocked record 22 on Y. R5006 repeated Y without that obstruction. All seven clear walks and the Y retry avoided nearby misses after the second clearance. C and Y both finished with only 27 pieces, including the final observation at 6719. Reject the rule. R4988–90 checked the same policy in the simultaneous case on seven profiles while Y ran the separate staggered retry.
+
+R5012–14 tried staying in the secondary pool after a secondary admission when 31 slots were occupied, the primary had less than 100 KiB available and the secondary still offered 112 KiB. R5012 B had another snowball at 42, blocking that table and child 43. Exclude B. On Y the first change from R4978 occurred on the southbound replacement at 5202. Record 35 went into the secondary instead of the primary. Y later fell to 14 active and missed 34 TV updates. Reject the bidirectional policy.
+
+R5032–34 kept the secondary preference only for northbound requests without the customized floor flag. It requires a previous secondary selection, 31 occupied slots, no pending allocation, less than 100 KiB on the primary and at least 112 KiB on the secondary. Spare selection still has priority. The rule runs in the 764 KiB SpareTrial only. On C and Y the two admissions of record 7 at 5667 and 6508 used the secondary pool. The primary opening remained 98,448 bytes. This kept the next table and lamp from waiting for a release.
+
+| Schedule | Runs | Minimum active | Nearby gaps | Refused updates | TV misses |
+|---|---|---:|---:|---:|---:|
+| Together | R5016–18 | 20 | 23 | 136 | 0 |
+| Staggered | R5032–34 | 16 | 32 | 146 | 0 |
+
+R5036–38 repeated the staggered walk with the integrated SpareTrial changes and matched all three phase totals. All eight staggered walks in each run reached 32 active pieces at each of the last five stops. The remaining 32 nearby gaps occurred between clearances. The seven extra samples each on C and Y after clearance are gone. The simultaneous walks retained the previous gap count and all ended at 32. Neither schedule changed the requested index between a full retirement and the next sampled request on consecutive walking updates. These diagnostic tests check model presence and saved files. They do not establish console performance or uninterrupted audio.
 
 ### Turning between lantern rows
 

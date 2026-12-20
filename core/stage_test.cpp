@@ -471,7 +471,28 @@ int main() {
 #ifdef OUTDOOR_SPARE_TRIAL
         constexpr auto shortByOne=modelBytes-1;
         assert(!route.wantsSpare(20,0,shortByOne,shortByOne,false));
+        assert(!route.plainReturn(32,shortByOne));
         route.allowOverflow=true;
+        assert(!route.plainReturn(30,shortByOne));
+        assert(route.plainReturn(31,100*1024-1));
+        assert(route.plainReturn(32,100*1024-1));
+        assert(!route.plainReturn(32,100*1024));
+        {
+            auto test=route;
+            assert(!test.keepSecondary(31,0,98448,126128,-1,false));
+            test.secondary=true;
+            assert(test.keepSecondary(31,0,98448,126128,-1,false));
+            assert(test.keepSecondary(31,0,100*1024-1,recoveryOpening,-1,false));
+            assert(!test.keepSecondary(31,0,100*1024,recoveryOpening,-1,false));
+            assert(!test.keepSecondary(31,0,98448,recoveryOpening-1,-1,false));
+            assert(!test.keepSecondary(30,0,98448,126128,-1,false));
+            assert(!test.keepSecondary(31,1,98448,126128,-1,false));
+            assert(!test.keepSecondary(31,0,98448,126128,0,false));
+            assert(!test.keepSecondary(31,0,98448,126128,1,false));
+            assert(!test.keepSecondary(31,0,98448,126128,-1,true));
+            test.allowOverflow=false;
+            assert(!test.keepSecondary(31,0,98448,126128,-1,false));
+        }
         assert(!route.wantsSpare(20,0,modelBytes,shortByOne,false));
         assert(!route.wantsSpare(20,0,shortByOne,modelBytes,false));
         assert(!route.wantsSpare(20,1,shortByOne,shortByOne,false));

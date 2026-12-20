@@ -2,7 +2,7 @@ import struct
 import unittest
 from unittest.mock import Mock
 
-from check_dual_tables import native_opening, read_openings, verify_bank_route
+from check_dual_tables import changed_requests, native_opening, read_openings, verify_bank_route
 
 
 def sample(t, live, slots, selected=1):
@@ -15,6 +15,17 @@ def sample(t, live, slots, selected=1):
     row[49] = int(selected == 2)
     row[60] = 3 if selected == 3 else 1
     return row
+
+
+class ReplacementTests(unittest.TestCase):
+    def test_changed_full_request(self):
+        rows = [[0]*64 for _ in range(2525)]
+        rows[2520][56] = 0xc02a0908
+        rows[2521][56] = 0x40290800
+        rows[2522][56] = 0xc0290935  # Model pressure, not a full registry.
+        rows[2523][56] = 0xc0290808
+        rows[2524][56] = 0x40290800
+        self.assertEqual(changed_requests(rows), [(2520, 9, 8)])
 
 
 class BankTraceTests(unittest.TestCase):

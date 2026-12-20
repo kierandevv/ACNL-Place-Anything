@@ -4216,6 +4216,10 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||
         !matches(routing.extra+36,arena.parent)) return false;
     const auto available=largestBlock(routing.extra);
+#ifdef OUTDOOR_SPARE_TRIAL
+    const bool keepSecondary=routing.keepSecondary(occupied,pending,models,available,
+                                                   stream.view.dz,customizedFloor);
+#endif
     routing.secondary=(early && available>=modelBytes) ||
         routing.select(occupied,pending,models,available,bits,bank,differentItem,stream.visitorCount!=0);
     if (routing.spare) {
@@ -4229,6 +4233,9 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
 #endif
             ? largestBlock(spare) : 0;
         routing.chooseSpare(occupied,pending,models,available,opening,customizedFloor,bits,bank);
+#ifdef OUTDOOR_SPARE_TRIAL
+        if (keepSecondary) routing.secondary=true;
+#endif
         if (routing.useSpare) models=opening;
     }
     if (!routing.useSpare && routing.secondary) models=available;
@@ -4565,8 +4572,9 @@ void restoreVillage(u32 player,bool entering) {
 #ifdef OUTDOOR_SPARE_TRIAL
     // On a northbound replacement, avoid spending a tight opening
     // on a customized model before an equally ranked plain piece.
-    if (routing.allowOverflow && view.dz<0 && !stream.visitorCount && fullView &&
-        modelRoom.load()<100*1024) tie=Tie::Plain;
+    if (lookAhead && view.dz<0 && !stream.visitorCount &&
+        routing.plainReturn(__builtin_popcount(liveActors.occupied),modelRoom.load()))
+        tie=Tie::Plain;
     if (routing.eastFirst(view.dx,view.dz,stream.visitorCount!=0)) tie=Tie::East;
     // Before the regular secondary switch. The byte counter includes
     // the other heaps after creation, so use the stored profile then.

@@ -12,7 +12,8 @@ from check_obstacle_recovery import phase
 # Additional natural obstructions in the winter fixture. These traces
 # stay separate from the comparison with just the two controlled visitors.
 SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
-        (4522, 'V'): 18, (4570, 'V'): 15, (4940, 'B'): 18}
+        (4522, 'V'): 18, (4570, 'V'): 15, (4940, 'B'): 18, (5002, 'Y'): 22,
+        (5012, 'B'): 42}
 
 
 def tv_losses(rows):
@@ -120,10 +121,24 @@ def verify_openings(path, rows, expected):
 
 
 # Each trial uses four 208 KiB walks at its base and four 204 KiB walks at base+2.
-HEAP_TRACES = {4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972}
+HEAP_TRACES = {4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972, 4976, 4984, 4988, 5000, 5004, 5012, 5016, 5032, 5036}
 BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
 EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
 OVERFLOW = BANK_TRACES | {4504, 4520, 4536, 4552, 4744, 4792, 4808, 4812, 4816, 4820}
+
+
+def changed_requests(rows):
+    """Compare the requested record before and after freeing a full slot."""
+    changes = []
+    for i in range(2520, len(rows)-1):
+        before, after = rows[i][56], rows[i+1][56]
+        # High bits mark a pressure retirement. Status 8 is a full registry.
+        if before >> 30 != 3 or before & 255 != 8 or not after:
+            continue
+        old, new = (before >> 8) & 255, (after >> 8) & 255
+        if old != new:
+            changes.append((i, old, new))
+    return changes
 
 
 def measure(root, run, bits):
@@ -147,7 +162,7 @@ def measure(root, run, bits):
                        if abs(int(point(r, 5)[2]//32)-22) <= 3 and not mask(r, 19) & 8]
             if missing != list(range(6537, 6544)):
                 raise ValueError(f'R{run} {label} return tabletop timing changed')
-    if base in (4920, 4948):
+    if base in (4920, 4948, 5016):
         if rows[6690][12].bit_count() != 32:
             raise ValueError(f'R{run} {label} incomplete final stop')
         if base == 4948 and bits == 2:
@@ -155,6 +170,34 @@ def measure(root, run, bits):
                        if abs(int(point(r, 5)[2]//32)-26) <= 3 and not mask(r, 19) & (1 << 11)]
             if missing != list(range(5659, 5666)):
                 raise ValueError(f'R{run} {label} tabletop delay changed')
+    if base in (4920, 4948):
+        changes = changed_requests(rows)
+        totals = (6, 3, 1, 0) if base == 4920 else (0, 4, 2, 0)
+        if len(changes) != totals[bits]:
+            raise ValueError(f'R{run} {label} unexpected request changes')
+        if base == 4948 and bits == 2 and changes != [(4839, 1, 0), (5641, 9, 8)]:
+            raise ValueError(f'R{run} {label} changed northbound replacement')
+    if base in (4976, 4984, 5016):
+        if changed_requests(rows):
+            raise ValueError(f'R{run} {label} changed a full replacement request')
+        if base == 4976 and bits == 2:
+            missing = [r[3] for r in rows[4620:]
+                       if abs(int(point(r, 5)[2]//32)-22) <= 3 and not mask(r, 19) & 8]
+            if missing != list(range(6537, 6542)):
+                raise ValueError(f'R{run} {label} final lamp timing changed')
+    if (run, label) in ((4976, 'C'), (4978, 'Y'), (5000, 'C'), (5006, 'Y')):
+        expected_count = 30 if base == 4976 else 27
+        if any(rows[t][12].bit_count() != expected_count for t in (6690, 6719)):
+            raise ValueError(f'R{run} {label} changed end-of-walk regression')
+    if base in (5032, 5036):
+        if changed_requests(rows) or any(rows[t][12].bit_count() != 32 for t in range(5010, 6720, 420)):
+            raise ValueError(f'R{run} {label} replacement or stop changed')
+        if bits == 2:
+            for tick in (5667, 6508):
+                r = rows[tick]
+                if ((r[56] & 65535) != 7 << 8 or not r[49] or r[60] & 2
+                        or (mask(r, 10) & ~mask(rows[tick-1], 10)) != 1 << 7):
+                    raise ValueError(f'R{run} {label} lamp routing at {tick}')
     if base in BANK_TRACES:
         verify_bank_route(rows)
     if base in HEAP_TRACES:
@@ -244,12 +287,15 @@ def audit(root, first, expected=None):
                         or sum(int(point(r, 5)[0]//32) != 41 for r in walk) != 418):
                     raise ValueError('Changed interrupted walk')
                 continue
+            if (run, bits) == (4990, 2):
+                # Y was running the separate R5006 staggered retry.
+                continue
             ready, others, seen, phases = measure(root, run, bits)
             label = ('UVYZ' if run % 4 else 'ABCD')[bits]
             snow = SNOW.get((run, label))
             if snow is not None:
                 expected_seen = 48 if (run, label) in ((4522, 'V'), (4570, 'V')) else 47
-                if (run, label) == (4940, 'B'):
+                if (run, label) in ((4940, 'B'), (5012, 'B')):
                     expected_seen = 46  # The table and its child stay absent.
                 if others != {257+snow} or seen != expected_seen or None in ready:
                     raise ValueError(f'R{run} unexpected third obstruction')
@@ -372,3 +418,15 @@ if __name__ == '__main__':
     audit(args.root, 4948, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 14, 58, 0)])
     audit(args.root, 4920, [(22, 0, 62, 0), (20, 23, 74, 0)])
     audit(args.root, 4972, [(22, 0, 62, 0), (16, 32, 60, 0), (14, 290, 255, 59)])
+    audit(args.root, 4976, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 10, 40, 0)])
+    audit(args.root, 4984, [(22, 0, 62, 0), (20, 23, 74, 0)])
+    audit(args.root, 4988, [(22, 0, 62, 0), (21, 11, 38, 0)])
+    audit(args.root, 5000, [(22, 0, 62, 0), (16, 16, 41, 0), (20, 0, 46, 0)])
+    ready, others, seen, phases = measure(args.root, 5006, 2)
+    if others or seen != 48 or None in ready or phases[2:] != [
+            (28, 0, 0, 0), (16, 16, 19, 0), (26, 0, 22, 0)]:
+        raise ValueError('R5006 retry changed')
+    audit(args.root, 5012, [(22, 0, 49, 0), (16, 32, 49, 0), (14, 68, 56, 34)])
+    audit(args.root, 5016, [(22, 0, 62, 0), (20, 23, 74, 0)])
+    for first in (5032, 5036):
+        audit(args.root, first, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 0, 24, 0)])

@@ -287,6 +287,21 @@ struct ModelRouting {
     bool northReturn=false;
     bool allowOverflow=false;
 
+    // A full-slot retirement and its next poll should break ties alike.
+    static constexpr uint32_t tightOpening=100*1024;
+    bool plainReturn(unsigned occupied,uint32_t lastOpening) const {
+        return allowOverflow && occupied>=31 && lastOpening<tightOpening;
+    }
+
+    // Keep consecutive northbound requests in the secondary pool when
+    // a small allocation could split the last usable primary opening.
+    bool keepSecondary(unsigned occupied,unsigned pending,uint32_t primary,
+                       uint32_t available,int dz,bool customizedFloor) const {
+        return allowOverflow && secondary && !pending && occupied==31 &&
+               primary<tightOpening && available>=recoveryOpening &&
+               dz<0 && !customizedFloor;
+    }
+
     // The 764 KiB trial can spend the spare on a plain piece when
     // neither regular pool can take a model. Pin pending admissions.
     bool wantsSpare(unsigned occupied,unsigned pending,uint32_t mainBytes,
