@@ -110,7 +110,7 @@ R5610–14 cover [the floor TV catalogue](tv-weather.csv) with eight isolated EU
 
 R5614 Y encountered Wisp immediately after the player moved into position. A dialogue box remained open, the player entered action 15 and the source volume fell to 0.12956. Keep the normal dialogue mix intact. Exclude that pair and use the fresh R5619 C/Y run with the same inputs for 304D. The separate 2EA2 comparison uses channel 13 both indoors and outdoors. All other models use channel 12. The checks enforce both the update argument and the sound object's channel.
 
-All 20 models passed across 35,042 aligned news updates and 57,676 weather updates. The four voice checks passed in each of 40 recordings. All 20 outdoor music comparisons picked the song selected by the game. This covers one forecast, the first three report cycles and level ground on the European Welcome amiibo emulator profile. Other forecasts, the later randomized song change and physical playback remain unverified.
+All 20 models passed across 35,042 aligned news updates and 57,676 weather updates. The four voice checks passed in each of 40 recordings. All 20 outdoor music comparisons picked the song selected by the game. This covers one forecast, the first three report cycles and level ground on the European Welcome amiibo emulator profile. The [extended forecast test](#extended-forecast-music) covers the later song changes on three models.
 
 ### How to reproduce the checks
 
@@ -126,6 +126,24 @@ Forecast 3 uses the fine-to-cloudy animation. Schedule entry 255 uses sound grou
 The two-profile repeat placed the first phrase about two seconds earlier relative to the game ticks than the eight-profile runs. The first search missed it. Use the same window for all recordings. Extract 63 seconds starting six seconds after the switch tick divided by 30. Search within 2.5 seconds of each expected phrase time plus 3.25 seconds in that excerpt. For the voice check, decode the first sample of each of the four phrases from the verified local archive. Look for these at frames 15 and 195 of the first report and 15 and 225 of the second. Compare the same samples against four windows without speech in the third cycle. The table gives the minimum correlation across the four phrases and the maximum control score separately. Require each phrase to reach 0.20 and beat its own control by at least 0.10. Require the four timing offsets to span no more than 0.45 seconds.
 
 For music, use the third cycle with no presenter. Align on the first voice, then compare seven one-second excerpts with the three indoor song references from R5610 A, C and D. The final three columns give median correlations for song IDs 0, 1 and 2 respectively. Require the selected song to score at least 0.20 and beat both alternatives by at least 0.05.
+
+## Extended forecast music
+
+R5624 uses the R5614 fixtures A/U, B/V and D/Z. Start at 05:43:20 UTC on 20 December 2026. Capture 16,000 updates per profile including startup. Use the previous comparison from play index 200 through the last available update, checking continuous ticks, stationary player, power, programme source, volume, projected position and screen texture. Check both recovery files and the pending record against the original fixture. No game save was requested during playback.
+
+The forecast runs from frame 0 through 600 inclusive. It advances the report on frame 599, two updates before returning to zero. The report repeats after three cycles. The song must change after seven cycles and cannot repeat immediately. Require the two changes at indices 4,205 and 8,412 relative to weather frame zero. Starting the two counters together again after a song change would play the wrong report.
+
+Run `python tools/check_tv_forecast_music.py local --ffmpeg PATH_TO_FFMPEG --archive PATH_TO_GARDENSOUND_BCSAR`. Without the audio arguments this checks only the state and recovery traces. Compare each outdoor recording with indoor R5610 A/C/D. Compare each indoor recording with outdoor R5610 V/U and R5611 V. The initial room-to-room comparison incorrectly identified the third D track as song 2. A strong shared sound near seconds 18–21 outweighed earlier matches. Use opposite locations and a consistent offset to reduce false matches.
+
+Align the first two tracks using the first voice of their respective reports. For the third track the presenter is silent, so use the first phrase of the following report. Compare ten one-second excerpts starting at seconds 14–23 of each reference excerpt. For each candidate, sum only correlations within two samples of a common lag and divide by ten. Require a score of at least 0.20 and a lead of at least 0.05 over both alternatives. Require the voice correlation to reach 0.20.
+
+| Model | Aligned news updates | Aligned weather updates | Indoor song IDs | Outdoor song IDs |
+|---|---:|---:|---|---|
+| 2EA2 | 1,795 | 11,923 | 2 → 1 → 0 | 1 → 2 → 1 |
+| 2F28 | 1,752 | 11,947 | 1 → 2 → 1 | 2 → 1 → 0 |
+| 3064 | 1,811 | 11,989 | 0 → 2 → 0 | 0 → 1 → 2 |
+
+The selected songs won all 18 comparisons. The lowest winning score was 0.263 and the highest alternative was 0.120. All six recordings kept the expected report phase through both music changes. These checks identify the resulting songs and verify source updates through each change. They cannot rule out a sub-frame interruption at the speaker. Other forecast animations and physical playback remain open.
 
 ## The programme and the switch have separate sound sources
 

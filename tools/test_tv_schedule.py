@@ -6,7 +6,7 @@ except ImportError:
     np = None
 else:
     from check_tv_schedule import check_pair
-    from check_tv_weather import forecast
+    from check_tv_weather import forecast, song_changes
 
 
 def trace():
@@ -69,3 +69,22 @@ class Schedule(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     forecast(rows)
                 rows[200+tick][field] ^= mask
+
+    def test_music_and_report_advance_independently(self):
+        rows = []
+        for frame in range(9000):
+            r = [0]*46
+            r[10] = frame % 601
+            report = ((frame+2)//601) % 3
+            song = 0 if frame < 4205 else 2 if frame < 8412 else 1
+            day = ((frame+2) % 4207)//601
+            r[44:46] = [(report << 24) | (song << 16) | (day << 8), 3]
+            rows.append(r)
+        self.assertEqual(song_changes(rows), [(0, 0), (4205, 2), (8412, 1)])
+        for frame, mask in [(4204, 2 << 16), (4205, 2 << 16), (4205, 1 << 24),
+                            (4206, 1 << 8), (8412, 3 << 16), (8412, 2 << 16)]:
+            with self.subTest(frame=frame, mask=mask):
+                rows[frame][44] ^= mask
+                with self.assertRaises(ValueError):
+                    song_changes(rows)
+                rows[frame][44] ^= mask

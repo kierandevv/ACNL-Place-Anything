@@ -6,8 +6,8 @@ from pathlib import Path
 from check_saved_tv import audio, capture, compare, point
 
 
-def sequence(rows, expected, screen, channel):
-    segments = [(p, list(g)) for p, g in groupby(rows[200:5100], lambda r: r[11] >> 8)]
+def sequence(rows, expected, screen, channel, end):
+    segments = [(p, list(g)) for p, g in groupby(rows[200:end], lambda r: r[11] >> 8)]
     if tuple(p for p, _ in segments) != expected:
         raise ValueError('Unexpected schedule')
     previous = None
@@ -40,10 +40,10 @@ def sequence(rows, expected, screen, channel):
     return segments
 
 
-def check_pair(room, town, expected, screen, *, channel=12):
+def check_pair(room, town, expected, screen, *, channel=12, end=5100):
     counts = {}
-    for (programme, a), (_, u) in zip(sequence(room, expected, screen, channel),
-                                     sequence(town, expected, screen, channel)):
+    for (programme, a), (_, u) in zip(sequence(room, expected, screen, channel, end),
+                                     sequence(town, expected, screen, channel, end)):
         if programme == expected[0]:
             # Initial playback began at different times. Align by native frame.
             start = max(a[0][10], u[0][10])

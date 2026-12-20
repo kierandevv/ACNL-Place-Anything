@@ -20,15 +20,27 @@ def forecast(rows):
     weather = [r for r in rows[200:5100] if r[11] >> 8 == 255]
     if len(weather) < 1803:
         raise ValueError('Short weather cycle')
-    song = weather[0][44] >> 16 & 255
-    if song > 2:
-        raise ValueError('Invalid weather song')
+    songs = song_changes(weather)
+    return weather[0][1]/30, songs[0][1]
+
+
+def song_changes(weather):
+    # The report follows a three-cycle pattern independently of the music.
+    # Both counters advance at frame 599, two updates before frame zero.
+    songs = []
     for i, r in enumerate(weather):
-        day = (i+2)//601  # report advances on frame 599, then frame 600, then zero
-        if (r[45] != 3 or r[44] != (day % 3 << 24 | song << 16 | day << 8)
-                or r[10] != i % 601):
+        cycles = (i+2)//601
+        song = r[44] >> 16 & 255
+        if (r[45] != 3 or song > 2 or r[10] != i % 601 or
+                r[44] != (cycles % 3 << 24 | song << 16 | cycles % 7 << 8)):
             raise ValueError(f'Weather state at {i}')
-    return weather[0][1]/30, song
+        if not songs or songs[-1][1] != song:
+            if i and i != len(songs)*7*601-2:
+                raise ValueError(f'Unexpected song change at {i}')
+            songs.append((i, song))
+        if len(songs) != cycles//7+1:
+            raise ValueError(f'Missed song change at {i}')
+    return songs
 
 
 def voices(data):

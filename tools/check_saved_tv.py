@@ -11,11 +11,13 @@ from compare_pcm import RATE
 from compare_receiver_audio import match
 
 
-def capture(root, run, lab, side=0, *, model=None, centre=0):
+def capture(root, run, lab, side=0, *, model=None, centre=0, extended=False):
     on = model is not None or lab in 'AU'
     town = lab in 'UVYZ'
     seed = fixture(root, int(on), (model or 0x2f28, 0x2ba3))
     base = run if model is not None else 5600
+    if extended:
+        base = 5614  # R5624 reuses the last catalogue batch.
     verify_recovery(root, run, lab, root/f'mix{base}{lab}', *seed, count=2)
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     rows = list(ROW.iter_unpack(path.read_bytes()))
@@ -23,14 +25,17 @@ def capture(root, run, lab, side=0, *, model=None, centre=0):
     # A delayed house entry can shorten the second broadcast. Require the
     # complete capture and check each available sample in the comparison.
     end = min(5100, len(play)) if model is not None else 5100
-    if len(rows) != 7000 or len(play) < end or end < 4000 or any(
+    if extended:
+        end = len(play)
+    if len(rows) != (16000 if extended else 7000) or len(play) < end or end < 4000 or any(
             r[:2] != ('ABCDUVYZ'.index(lab), t) for t, r in enumerate(rows)):
         raise ValueError(f'Incomplete R{run} {lab}')
     actor = (1360, 112, 912) if town else (272, 0, 304)
     source = (actor[0]+centre, *actor[1:])
     for t in range(200, end):
         r = play[t]
-        if (r[2:5] != (0 if town else 3, t, 0) or r[31:33] != (6, 1)
+        if (r[1] != play[t-1][1]+1 or r[2:5] != (0 if town else 3, t, 0)
+                or r[31:33] != (6, 1)
                 or point(r, 33) != actor or r[36:38] != (int(on), 2)
                 or point(r, 5) != (actor[0]+side, actor[1], actor[2]+31)):
             raise ValueError(f'Unexpected test position or TV state {lab} {t}')
