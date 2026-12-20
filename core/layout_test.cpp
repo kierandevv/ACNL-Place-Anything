@@ -732,7 +732,20 @@ int main() {
             line.pieces[1].support=4;
             vacant.records.set(3);
             auto floorPick=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::PlainFloor); };
-            assert(pick()==1 && floorPick()==2);
+            auto topPick=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::PlainTop); };
+            assert(pick()==1 && floorPick()==2 && topPick()==1);
+            line.pieces[0].item=0x2D42;
+            assert(pick()==0 && topPick()==1);
+            line.pieces[3].z=20;
+            assert(topPick()==0); // An attachment cannot jump a nearer floor piece.
+            line.pieces[3].z=21;
+            vacant.records.clear(3);
+            assert(topPick()==0); // The parent must already be live.
+            vacant.records.set(3);
+            line.pieces[1].item=0x04012A28;
+            assert(topPick()==0); // A custom attachment does not win a plain tie.
+            line.pieces[1].item=0x2D42;
+            line.pieces[0].item=0x04012A28;
             rows.dormant.set(2);
             assert(floorPick()==0);
             rows.dormant.set(0);

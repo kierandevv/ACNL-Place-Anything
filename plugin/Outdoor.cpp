@@ -4509,6 +4509,8 @@ void restoreVillage(u32 player,bool entering) {
             (routing.southEntry && routing.wideRecord==stream.visitors[0].record)) tie=Tie::Plain;
         else if (routing.preferReturn(stream.visitors[0].record,view.dz))
             tie=view.dz>0 ? Tie::PlainFloor : Tie::Plain;
+        else if (routing.approachZ>0 && view.dz>0 && routing.wideRecord==stream.visitors[0].record)
+            tie=Tie::PlainTop;
     }
 #else
     constexpr bool checkAhead=false;
