@@ -1,6 +1,22 @@
 // Private EUR WA Azahar experiment. The engine creates, schedules and
 // tears down both processes. Never allocate one per piece of furniture.
 Hook secondPointHook;
+// The first callback scans both groups. Route the manual event only
+// after grouping, so switching one point cannot restart its neighbour.
+struct TrialSwitches {
+    u32 tap=0, fluorescent=0;
+    outdoor::LampSwitchFade fades[2]{};
+    float shades[2]{};
+
+    void route(unsigned index,u32 before,u32 after) {
+        if (tap && ((!before && after==tap) || (!after && before==tap))) {
+            fades[index].tap=tap;
+            fades[index].fluorescent=fluorescent;
+            shades[index]=0.f;
+        }
+    }
+} lampFade;
+
 struct LightPair {
     u32 first=0, second=0;
     outdoor::LampTransition transition;

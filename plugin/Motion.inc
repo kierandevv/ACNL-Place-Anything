@@ -273,9 +273,7 @@ bool lightPath(u32 path) {
     // Preserve existing maps and custom light files. Only this one check
     // requests the optional light. Its initializer keeps the game defaults.
     lampTransition={};
-#ifndef OUTDOOR_LIGHT_TRIAL
     lampFade={};
-#endif
     ownLight=!existing && !reinterpret_cast<u32(*)()>(0x2F73AC)() &&
              Game::GetGameMode()==Game::OFFLINE && matches(pointInstance,0);
     // Colour lookup is optional on revisions with different code.
@@ -354,6 +352,10 @@ u32 lightUpdate(u32 light) {
 #ifndef OUTDOOR_LIGHT_TRIAL
             if (!lit) continue;
             if (lampFade.follows(1u<<n)) shade=*reinterpret_cast<const float*>(actor+0x770);
+#else
+            if (lit) for (unsigned j=0;j<2;++j)
+                if (lampFade.fades[j].follows(1u<<n))
+                    lampFade.shades[j]=*reinterpret_cast<const float*>(actor+0x770);
 #endif
             auto pos=reinterpret_cast<const float*>(actor+0x14);
             float top[3], lift=24.f;
@@ -392,7 +394,13 @@ u32 lightUpdate(u32 light) {
     } else *end=0;
 #ifdef OUTDOOR_LIGHT_TRIAL
     auto& motion=secondary ? lightPair.transition : lampTransition;
+    const auto before=motion.sources;
     if (!secondary) {
+        if (lampFade.tap) {
+            lampFade.route(0,before,primary.sources);
+            lampFade.route(1,lightPair.transition.sources,lightPair.pending.sources);
+            lampFade.tap=0;
+        }
         // Both intensities depend on overlap. Ease the stationary point
         // too when a switch changes the other group during a handoff.
         auto& steps=lightPair.exposureSteps;
@@ -438,7 +446,9 @@ u32 lightUpdate(u32 light) {
 #endif
     }
 #ifdef OUTDOOR_LIGHT_TRIAL
-    *on=lamp.found;
+    auto cast=reinterpret_cast<float*>(light+0xA8);
+    if (!lampFade.fades[secondary].apply(before,lamp.sources,cast,*end,*on,lampFade.shades[secondary]))
+        *on=lamp.found;
 #else
     lampTransition.move(xyz,lamp);
     if (!lampFade.apply(before,lamp.sources,cast,*end,*on,shade,xyz,crossed))

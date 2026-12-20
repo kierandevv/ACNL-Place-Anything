@@ -1993,6 +1993,23 @@ All 15,120 requested screen markers were present. The median emulated input inte
 
 R2825 repeated the [adjacent lamp and sign test](#walking-between-lights) after this change. Deliberate crossings still started at updates 197 and 365. Peak ground steps were 3.11 and 3.93. One point still lights the group. Verify separated groups, slopes and multiple heights independently.
 
+### Independent light switches
+
+R6136–R6139 compared a stationary powered snowman lamp with a lantern or desk light in EUR Welcome amiibo on Azahar. R6136 supplied the standard town and short indoor references. For four tiles use R6138 indoors. Moving both pieces south one tile cleared the north wall. Each layout had four on/off cycles at 120-update intervals. Run `python tools/check_independent_switches.py local --ffmpeg PATH` with the private recordings to verify actor positions, player clips, shade states, light timing, inventories and journal recovery.
+
+R6137 still used a ten-update radius sweep on each point. The desk light illuminated the ground 16 updates early on every start. R6139 routes a manual switch after grouping, only when one point goes from empty to that single source or back. Two fixed fade states reuse the same material scan. The lantern takes five steps and the fluorescent point follows the preceding shade sample, including its dark interval and flicker. The snowman kept its position, range and RGB throughout all 32 switches. All 3,680 checked town updates matched the indoor timing in R6139.
+
+Largest adjacent change in mean red over a 12 × 12 snow patch at (226, 134), using the last three cycles to exclude initial camera motion, in 8-bit units:
+
+| Switched piece | Tiles | Standard R6136 | Earlier trial R6137 | Revised trial R6139 |
+|---|---:|---:|---:|---:|
+| Lantern | 3 | 61.55 | 9.97 | 9.08 |
+| Desk light | 2 | 46.15 | 9.62 | 8.66 |
+| Lantern | 4 | 76.03 | 9.68 | 9.06 |
+| Desk light | 4 | 75.79 | 10.28 | 9.08 |
+
+The trial divides the light budget. Its steady patch change was about 38 units versus 76 with one point. Smaller jumps alone cannot establish an exposure match. The revised desk light stayed within one unit of dark during startup in both layouts. Standard hardware builds still have the single-point jump beyond 96 units. Recheck the opposite point order, fast reversals, dense groups and real hardware before considering a change of default.
+
 ### Two independent points on Azahar
 
 Build with `./build.ps1 -LightTrial` to create `local/LightTrial.3gx` for a private EUR Welcome amiibo 1.5 emulator profile. This build has no test input or save fixture. It runs the experiment automatically in an eligible offline town. Keep the normal plugin backed up and restore it after testing. The standard and physical hardware builds retain one point.
