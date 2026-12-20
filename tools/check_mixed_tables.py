@@ -48,10 +48,16 @@ def visibility(root, run, lab, ffmpeg):
 
 
 def check(root, run, bits, ffmpeg):
-    lab = ('UVYZ' if run in (2928, 2932, 2933) else 'ABCD')[bits]
+    lab = ('UVYZ' if run in (2928, 2932, 2933, 2936, 2940, 2944, 2948, 2952) else 'ABCD')[bits]
+    save = run in (2932, 2954)
+    cold = run in (2933, 2955)
+    primary = {2934: 748, 2936: 748, 2938: 748, 2940: 744, 2942: 752,
+               2944: 756, 2948: 764}.get(run, 760)
+    secondary = {2936: 236, 2952: 376}.get(run, 240)
+    pressure = 0 if run == 2952 else 148
     seed = root/('tables2926'+'UVYZ'[bits])
     data, files = tables(root, bits)
-    if run in (2932, 2933):
+    if (save or cold):
         layout = bytearray(files[f'{PREFIX}-0.bin'])
         struct.pack_into('<I', layout, 8, 43)
         layout[18+10*21] = 8
@@ -63,14 +69,14 @@ def check(root, run, bits, ffmpeg):
     path = root/f'azdense{lab}/user/sdmc/Vapecord/Pa{run}.bin'
     raw = list(ROW.iter_unpack(path.read_bytes()))
     route = [room for room, _ in groupby(raw, key=lambda r: r[2])]
-    if route != ([94, 99, 0, 96, 94] if run == 2932 else [94, 99, 0]):
+    if route != ([94, 99, 0, 96, 94] if save else [94, 99, 0]):
         raise ValueError(f'{path} wrong save route {route}')
-    end = 3101 if run == 2932 else 6720
+    end = 3101 if save else 6720
     rows = [r for r in raw if r[3] < end]
     if ([r[3] for r in rows] != list(range(end))
             or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower()):
         raise ValueError(f'{path} incomplete or invalid trace')
-    if run == 2933 and any(r[4] & 1 for r in rows):
+    if cold and any(r[4] & 1 for r in rows):
         raise ValueError(f'{path} unexpected switch input')
     expected = bits*0x555555555555
     seen, links, gaps, tv_absent = 0, 0, 0, 0
@@ -78,8 +84,10 @@ def check(root, run, bits, ffmpeg):
         r = rows[t]
         live, actors, drawn, on, shade, ready = [mask(r, k) for k in (10, 17, 19, 21, 23, 25)]
         if (r[15] or r[29] or live != actors or live.bit_count() != r[12].bit_count()
-                or (ready | drawn) & ~live or live >> 48 or r[27:29] != (148*1024, 240*1024)):
+                or (ready | drawn) & ~live or live >> 48 or r[27:29] != (pressure*1024, secondary*1024)):
             raise ValueError(f'{path} actor, full item word or memory mismatch at {t}')
+        if run >= 2934 and r[53] != primary*1024:
+            raise ValueError(f'{path} wrong primary size at {t}')
         lamps = ready & 0x595959595959
         if lamps & ((on ^ expected) | (shade ^ expected)):
             raise ValueError(f'{path} power or shade at {t}')
@@ -95,12 +103,12 @@ def check(root, run, bits, ffmpeg):
                     or (packed & 65535) != parent-1 or point(r, 38+i)[0] != 136):
                 raise ValueError(f'{path} wrong link or height at {t}, table {i}')
             links += 1
-        if r[48] != (2 if run == 2933 or t >= 565 else 0):
+        if r[48] != (2 if cold or t >= 565 else 0):
             raise ValueError(f'{path} incorrect saved power at {t}')
-        if run in (2932, 2933) and 710 <= t < 2520:
+        if (save or cold) and 710 <= t < 2520:
             if live.bit_count() != 32 or not ready & on & drawn & (1 << 21):
                 raise ValueError(f'{path} missing powered TV or actor at {t}')
-        if t < 2520 or run == 2932:
+        if t < 2520 or save:
             continue
         seen |= drawn & ready
         x, _, z = point(r, 5)
@@ -115,12 +123,31 @@ def check(root, run, bits, ffmpeg):
             row = 21+2*(k//4)+(k%8 == 3)
             if abs(int(z//32)-row) <= 3 and not drawn & (1 << k):
                 gaps += 1
-    if run == 2932:
+    if run >= 2934:
+        phases = [min(r[12].bit_count() for r in rows[i:j])
+                  for i, j in ((110, 420), (420, 710), (710, 2520))]
+        if run in (2934, 2936):
+            expected_phases = [24 if bits%2 else 21, 31, 32]
+        elif run == 2938:
+            expected_phases = [24 if bits%2 else 31, 31, 32]
+        elif run == 2940:
+            expected_phases = [22, 31, 32] if bits%2 else [31, 24, 32]
+        else:
+            expected_phases = [31, 31, 32]
+        if run == 2954 and lab == 'D':
+            # Record 16 stayed absent in the snowball capture. It must still be on disk.
+            expected_phases = [30, 31, 32]
+            if any(mask(r, 10) & (1 << 16) or (r[56] & 255) == 53 for r in rows[110:]):
+                raise ValueError(f'{path} unexpected blocked-site trace')
+        if phases != expected_phases:
+            raise ValueError(f'{path} approach, jump and stop: {phases}')
+    if save:
         print(run, lab, 'saved', links)
         return
     walk = rows[2520:]
-    if run == 2933:
-        original = root/f"azdense{'ABCD'[bits]}/user/sdmc/Vapecord/Pa2926.bin"
+    if cold:
+        base = 2926 if run == 2933 else 2950
+        original = root/f"azdense{'ABCD'[bits]}/user/sdmc/Vapecord/Pa{base}.bin"
         baseline = (r for r in ROW.iter_unpack(original.read_bytes()) if 2520 <= r[3] < 6720)
         for a, b in zip(baseline, walk, strict=True):
             if (a[3] != b[3] or a[5:8] != b[5:8] or a[10:12] != b[10:12]
@@ -129,8 +156,20 @@ def check(root, run, bits, ffmpeg):
     counts = [r[12].bit_count() for r in walk]
     metrics = (min(counts), counts[390::420].count(32), gaps, tv_absent,
                sum((r[56] & 255) == 53 for r in walk))
-    # The two rejected policies are negative controls, including their observed gaps.
-    if run == 2928:
+    # The rejected policies are negative controls, including their observed gaps.
+    if run >= 2934:
+        expected_walk = (31, 10, 0, 0, 0)
+        if bits%2:
+            expected_walk = {
+                2934: (30, 10, 0, 0, 1),
+                2936: (20, 10, 21, 0, 24),
+                2938: (30, 10, 0, 0, 1),
+                2942: (25, 10, 0, 0, 12),
+                2944: (25, 10, 0, 0, 6),
+            }.get(run, expected_walk)
+        elif run == 2938:
+            expected_walk = (21, 10, 3, 0, 12)
+    elif run == 2928:
         expected_walk = ((14, 5, 127, 16, 181), (14, 6, 187, 401, 141),
                          (14, 5, 133, 15, 184), (14, 6, 187, 401, 141))[bits]
     elif run == 2930:
@@ -140,7 +179,7 @@ def check(root, run, bits, ffmpeg):
     print(run, lab, links, metrics, min(r[12].bit_count() for r in rows[420:710]))
     if seen.bit_count() != 48 or metrics != expected_walk:
         raise ValueError(f'{path} unexpected walk results')
-    if ffmpeg and run in (2926, 2928) and bits%2 == 0:
+    if ffmpeg and run in (2926, 2928, 2950, 2955) and bits%2 == 0:
         visibility(root, run, lab, ffmpeg)
 
 
@@ -150,5 +189,5 @@ if __name__ == '__main__':
     parser.add_argument('--ffmpeg')
     args = parser.parse_args()
     for index in range(4):
-        for trial in (2926, 2928, 2930, 2932, 2933):
+        for trial in (2926, 2928, 2930, 2932, 2933, 2934, 2936, 2938, 2940, 2942, 2944, 2946, 2948, 2950, 2952, 2954, 2955):
             check(args.root, trial, index, args.ffmpeg)

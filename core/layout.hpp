@@ -33,6 +33,18 @@ struct Layout {
         return count==32 && tops;
     }
 
+    // Count the complete saved layout once, before the first model allocation.
+    bool streamedTops() const {
+        unsigned count=0;
+        bool tops=false;
+        for (const auto& p:pieces) if (p.item) {
+            ++count;
+            if (p.support) tops=true;
+            if (count>32 && tops) return true;
+        }
+        return false;
+    }
+
     using ShapeOf=unsigned (*)(const uint32_t*);
     bool upperBounds(unsigned n,ShapeOf shape,acnl_outdoor::Placement& out) const {
         const auto& p=pieces[n];

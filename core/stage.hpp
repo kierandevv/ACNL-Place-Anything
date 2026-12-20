@@ -55,6 +55,13 @@ constexpr uint32_t minModels=640*1024, maxModels=744*1024;
 // At 32 actors a single extra aligned page can keep the last request
 // above the 96,000-byte admission threshold. Keep both reserves intact.
 constexpr uint32_t singlePoolLimit=maxModels+4096;
+// Dense layouts with both a saved TV and supported items. Four more
+// primary pages cover model replacements without cutting the stage reserve.
+constexpr uint32_t tablePoolBytes=maxModels+16*1024;
+constexpr uint32_t tableSwitch=140*1024;
+constexpr bool tablePoolFits(unsigned cap,uint32_t space) {
+    return cap==32 && space>=tablePoolBytes+structureReserve+4096;
+}
 // A delayed table can need four more pages when both attachments are
 // last. Reserve them only if the full structure margin is still available.
 constexpr uint32_t roomySinglePool=singlePoolLimit+16*1024;
@@ -85,7 +92,7 @@ constexpr uint32_t recoveryOpening=112*1024;
 inline uint32_t extraBudget(unsigned limit,uint32_t primary,uint32_t stage) {
     if (limit<=24 || limit>32) return 0;
     constexpr auto keep=secondaryReserve+poolAllowance;
-    if ((primary==maxModels || (limit==32 && primary==singlePoolLimit)) &&
+    if ((primary==maxModels || (limit==32 && (primary==singlePoolLimit || primary==tablePoolBytes))) &&
         stage<secondaryBytes+keep+(secondaryBytes-compactBytes)) {
         if (stage>=compactBytes+keep) return compactBytes;
         // Only use the smaller fallback on the tested 32-slot configuration.
@@ -128,10 +135,11 @@ constexpr uint32_t switchThreshold(uint32_t bytes) {
 // In a crowded view, switching before the next replacement can keep
 // both heaps above the admission minimum. Check density only in that band.
 template<class Crowded>
-inline bool needsExtra(uint32_t bytes,uint32_t models,Crowded crowded,bool lastPage=false) {
+inline bool needsExtra(uint32_t bytes,uint32_t models,Crowded crowded,bool lastPage=false,bool tablePool=false) {
     if (bytes!=fallbackBytes && bytes!=smallFallbackBytes && bytes!=tightFallbackBytes)
         return models<switchThreshold(bytes);
-    const auto trigger=lastPage ? 132u*1024 : 128u*1024;
+    const auto trigger=tablePool && bytes==smallFallbackBytes ? tableSwitch :
+                       (lastPage ? 132u*1024 : 128u*1024);
     return models<modelBytes || (models<trigger && crowded());
 }
 
@@ -176,7 +184,7 @@ struct ModelRouting {
     uint32_t extra=0;
     bool secondary=false;
     bool recovering=false;
-    bool switchAt128=false;
+    uint8_t switchKiB=0;
     bool lateTV=false;
     // Retain the original size after allocation reduces the stage opening.
     uint32_t bytes=secondaryBytes;
@@ -202,7 +210,7 @@ struct ModelRouting {
         if (!occupied && mainBytes>=modelBytes) return false;
         if (mainBytes<modelBytes && extraBytes>=modelBytes) return true;
         if (extraBytes<modelBytes && mainBytes>=modelBytes) return false;
-        const auto threshold=switchAt128 ? 128u*1024 : switchThreshold(bytes);
+        const auto threshold=switchKiB ? switchKiB*1024u : switchThreshold(bytes);
         return preferExtra || (mainBytes<threshold && extraBytes>=threshold);
     }
 

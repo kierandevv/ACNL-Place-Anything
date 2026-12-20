@@ -1053,6 +1053,32 @@ Keep R2926. At 3938 in B and D the two largest model openings were 90,664 and 81
 
 **Persistence.** R2932 used Save and Quit in four copies. R2933 cold-booted each save and repeated the walks with no A input. Both generations, recovery journals, inventory bytes and all 48 placements passed. The new layout changed only the TV power, generation and fingerprint. All 16,800 paired walk samples matched R2926 for player position, active records, matrix and readiness masks, power, shades, desk light heights, support indices and admission decisions. All 40 cold stops reached 32. The same one-update dips to 30 occurred in V and Z. Across R2926, R2932 and R2933 no live desk light lacked its table. All 258,920 ready desk light samples linked to the expected native table slot and had height 136. The tests use one support type, one attachment per table and two lamp remakes.
 
+### Model space for streamed tables and TVs
+
+Run `python tools/check_mixed_tables.py local --ffmpeg PATH` on the private EUR Welcome amiibo recordings. Repeat the ranch table route above. The first approach covers updates 110–419, the jump and step aside cover 420–709, and the ten walks cover 2520–6719. The minimum is the lowest active count across all four profiles in that phase. The last column counts missing model matrices within three rows during the ten walks. Every trial in this table filled all 40 stops.
+
+| Run | Primary / secondary KiB | First approach | Jump | Walks | Missing nearby matrices |
+|---|---|---|---|---|---|
+| 2926 | 744 / 240 | 24 | 24 | 30 | 0 |
+| 2934 | 748 / 240 | 21 | 31 | 30 | 0 |
+| 2936 | 748 / 236 | 21 | 31 | 20 | 42 |
+| 2938 | 748 / 240, switch at 128 KiB | 24 | 31 | 21 | 6 |
+| 2940 | 744 / 240, allocate earlier with a tabletop item | 22 | 24 | 31 | 0 |
+| 2942 | 752 / 240, switch at 132 KiB | 31 | 31 | 25 | 0 |
+| 2944 | 756 / 240, switch at 136 KiB | 31 | 31 | 25 | 0 |
+| 2946 | 760 / 240, switch at 140 KiB | 31 | 31 | 31 | 0 |
+| 2948 | 764 / 240, switch at 144 KiB | 31 | 31 | 31 | 0 |
+| 2950 | Conditional 760 / 240 | 31 | 31 | 31 | 0 |
+| 2952 | Conditional 760 / 376, no artificial pressure | 31 | 31 | 31 | 0 |
+
+**Hardware32 only.** At 32 slots with verified optional pool routing, more than 32 saved pieces, at least one attachment and a saved TV, allow a 760 KiB primary when the structure heap has at least 1,175,552 contiguous bytes. Keep the 4 KiB allowance and check the actual 384 KiB reserve after allocation. Decide once before loading any models. For this primary paired with a 240 KiB secondary, use 140 KiB for the crowded-view creation trigger and bank switch. Keep the 96,000-byte model admission floor and the 96 KiB stage check. All other pool sizes keep their prior switching thresholds.
+
+The extra 16 KiB over R2926 avoids repeatedly retiring models while waiting for a contiguous opening. In R2944 V at 6101 the largest blocks were 92,872 and 93,360 bytes, both too small. In R2950 all four profiles held 31–32 during movement and the jump, without any ModelFull decision. R2948 used another page with no improvement on this route. The daytime TV allocation can still reduce the stage opening to 130,208 bytes. Test smaller secondary pools, more varied table heights, multiple attachments, occupied seats and physical frame delivery separately.
+
+**Save and Quit.** R2954 retained all 48 placements and inventory words in four saves. In D, update 179 shows a snowball on the tile for lamp 16 at (39,29). The approach minimum was 30. The lamp stayed out of the live set, with no ModelFull event during the checked approach and save. The trace did not record the specific collision refusal. The saved lamp word remained intact. R2955 D shows the lamp back on that tile at 179 after restarting. Use the two frames to distinguish this observation from a model heap failure.
+
+All four R2955 cold starts kept TV power with no switch input. The 16,800 walk updates matched R2950 for player positions, live records, readiness, matrix masks, power, shade, support links, attachment heights and admission decisions. The checker verified 105,558 ready desk light samples on cold restart. The ten walks reached 32 at all 40 stops with no nearby matrix gaps. These captures cover one repeated layout. Other furniture combinations still need verification.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

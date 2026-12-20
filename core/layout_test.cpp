@@ -182,11 +182,16 @@ int main() {
             active.add(i,i,false);
         }
         assert(!cluster.singleGroupWithTops());
+        cluster.pieces[179]=cluster.pieces[31];
+        assert(!cluster.streamedTops());
+        cluster.pieces[179]={};
         cluster.pieces[0].item=cluster.pieces[3].item=0x29F0;
         cluster.pieces[1].support=cluster.pieces[2].support=1;
         cluster.pieces[4].support=4;
         assert(cluster.singleGroupWithTops());
+        assert(!cluster.streamedTops());
         cluster.pieces[179]=cluster.pieces[31];
+        assert(cluster.streamedTops());
         assert(!cluster.singleGroupWithTops());
         cluster.pieces[31]={};
         assert(cluster.singleGroupWithTops());

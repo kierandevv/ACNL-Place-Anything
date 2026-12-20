@@ -4057,9 +4057,13 @@ void expandModelPool(u32 mgr) {
     const bool fullCluster=!poolMethod && actorLimit==32 && stream.lastTop<layoutSlots &&
         !stream.rebuild && layout.singleGroupWithTops();
     const auto space=largestBlock(parent);
-    const bool sparePage=poolMethod && actorLimit==32 &&
-        space>=singlePoolLimit+structureReserve+4096 && !savedTV();
-    const u32 expandedModels=expandedModelBytes(actorLimit,space,!poolMethod || sparePage,fullCluster);
+    const bool canGrow=poolMethod && actorLimit==32 &&
+        space>=singlePoolLimit+structureReserve+4096;
+    const bool tv=canGrow && savedTV();
+    // As with the single-pool path, never resize after admitting a model.
+    const bool tables=tv && tablePoolFits(actorLimit,space) && layout.streamedTops();
+    const u32 expandedModels=tables ? tablePoolBytes :
+        expandedModelBytes(actorLimit,space,!poolMethod || (canGrow && !tv),fullCluster);
     if (!expandedModels) return;
 
     // Use the same native factory, lock and bank name. A temporary
@@ -4095,12 +4099,12 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     using namespace outdoor;
     if (!poolMethod || !arena.structureParent) return true;
     // Select only on creation. Stage space drops after the allocation.
-    auto bytes=routing.extra ? routing.bytes :
-        extraBudget(actorLimit,modelPoolBytes.load(),stage);
-    const bool lateTV=!routing.extra && lateTVBudget(modelPoolBytes.load(),bytes,stage);
+    const u32 primary=routing.extra ? 0 : modelPoolBytes.load();
+    auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
+    const bool lateTV=lateTVBudget(primary,bytes,stage);
     if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[]{
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
-    },lateTV && occupied==31))) return true;
+    },lateTV && occupied==31,primary==tablePoolBytes))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
     if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
         !matches(modelTable+8,poolMethod)) return false;
@@ -4146,7 +4150,8 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.extra=next;
         routing.bytes=bytes;
         routing.lateTV=lateTV;
-        routing.switchAt128=carriedTV || (lateTV && earlySwitch(occupied,models));
+        if (primary==tablePoolBytes && bytes==smallFallbackBytes) routing.switchKiB=tableSwitch/1024;
+        else if (carriedTV || (lateTV && earlySwitch(occupied,models))) routing.switchKiB=128;
         modelPoolBytes+=bytes;
     }
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||
