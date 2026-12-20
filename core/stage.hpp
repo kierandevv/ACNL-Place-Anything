@@ -196,8 +196,12 @@ struct ModelRouting {
         if (pending) return secondary;
         // Leave room for a 28 KiB model on the final replacement after
         // a stage shortage. Do not bypass the native admission check.
-        if (recovering && lateTV && occupied==31 && mainBytes>=modelBytes &&
-            mainBytes<recoveryOpening && extraBytes>=replacementRoom) return true;
+        if (recovering && lateTV && occupied==31) {
+            if (mainBytes>=modelBytes && mainBytes<recoveryOpening &&
+                extraBytes>=replacementRoom) return true;
+            if (extraBytes>=modelBytes && extraBytes<recoveryOpening &&
+                mainBytes>=replacementRoom) return false;
+        }
         if (recovering && (bytes==tightFallbackBytes || bytes==tvFallbackBytes || bytes==tvRoomyBytes) &&
             occupied==31 &&
             mainBytes>=recoveryOpening && extraBytes>=switchAt && mainBytes<switchAt)

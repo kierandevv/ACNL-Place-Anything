@@ -10,11 +10,11 @@ from check_cluster_walk import (KEY, PREFIX, ROW, check_buildings, check_town, d
 from check_stream_order import devices_match
 
 
-def expected(source, n, switched):
+def expected(source, n, switched, *, pickup=None):
     files = layout_files(source)
     current = files[f'{PREFIX}-0.bin']
     gen, records = decode(current, KEY, 0)
-    shelf = 32 if n % 2 else 39
+    shelf = (32 if n % 2 else 39) if pickup is None else pickup
     pocket = 2 if n % 4 >= 2 else 1
     if gen != 42 or len(records) != 48 or records[shelf][0] != 0x2d42:
         raise ValueError('Unexpected starting layout')

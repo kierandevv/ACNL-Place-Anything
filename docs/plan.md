@@ -606,7 +606,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Verify [pickup, both save paths and checksum recovery under stage pressure](streaming.md#saving-with-the-fallback-active). Compare all 47 remaining pieces, eight tabletop devices and all residents' inventory bytes on cold restart.
 - [x] Prevent pressure removals during [stage shortages](streaming.md#stage-pressure-after-loading). Check full and partial registries, return to normal walking, Save and Continue and cold reloads on EUR WA Azahar.
 - [x] Compare [pool selection during recovery](streaming.md#reuse-during-recovery) with the R2614 route. R2634 reduced post-Continue model removals from 15 to 11 on D, with 48/48 matched stops overall.
-- [ ] Resolve remaining model refusals on D and Z. Check three-tile gaps on the D return crossing and real 3DS stage query time and frame delivery.
+- [x] [Preserve the smaller opening](streaming.md#preserving-the-smaller-opening-after-continue) on the Hardware32 recovery route. Z fell from nine model refusals to zero, with all 24 stops matched across four layouts.
+- [ ] Resolve remaining model refusals on D. Check three-tile gaps on the D return crossing and real 3DS stage query time and frame delivery.
 - [x] Add a [216 KiB optional fallback](streaming.md#tight-stage-at-32-active-pieces) for cap 32 with a 744 KiB primary pool. Check 96 turn stops, 80 straight stops, 48 Save and Continue crossings and 24 cold crossings on EUR WA Azahar. Physical tests remain open.
 - [x] Reproduce [model pressure on the Continue walk](streaming.md#walking-after-save-and-continue). Verify earlier fallback allocation for crowded views and a 240 KiB option under increased pressure across 96 stops.
 - [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.

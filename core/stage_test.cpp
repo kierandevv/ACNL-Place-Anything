@@ -149,8 +149,16 @@ int main() {
         assert(!route.select(31,0,recoveryOpening,replacementRoom,bits,bank));
         assert(!route.select(31,0,recoveryOpening-1,replacementRoom-1,bits,bank));
         assert(!route.select(30,0,recoveryOpening-1,replacementRoom,bits,bank));
-        route.lateTV=false;
+        route.secondary=true;
+        assert(!route.select(31,0,replacementRoom,recoveryOpening-1,bits,bank));
+        assert(route.select(31,0,replacementRoom,recoveryOpening,bits,bank));
+        assert(route.select(31,0,replacementRoom-1,recoveryOpening-1,bits,bank));
+        assert(route.select(31,1,replacementRoom,recoveryOpening-1,bits,bank));
+        assert(route.select(30,0,replacementRoom,recoveryOpening-1,bits,bank));
         route.recovering=false;
+        assert(route.select(31,0,replacementRoom,recoveryOpening-1,bits,bank));
+        route.lateTV=false;
+        route.secondary=false;
         route.bytes=tightFallbackBytes;
         route.previous[0]=1;
         assert(route.select(31,0,recoveryOpening,switchAt,bits,bank));

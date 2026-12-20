@@ -22,11 +22,35 @@ CASES = {
     2704: {'D': (0, 0, 11, 11), 'Z': (0, 0, 9, 8)},
     2705: {'D': (0, 0, 11, 11), 'Z': (0, 0, 9, 8)},
     2711: {},
+    2712: {'D': (0, 0, 11, 11), 'Z': (0, 0, 9, 8)},
+    2713: {'D': (0, 0, 14, 13)},
+    2714: {'D': (0, 0, 11, 11)},
+    2716: {},
+    2717: {'D': (0, 0, 11, 11)},
+    2718: {},
 }
 
 
 def verify(root, run, town):
     mode = 'ABCDUVYZ'.index(town)
+    if (run, town) in ((2714, 'Z'), (2716, 'D')):
+        files, inv, _, _ = expected(root/f'open2269{town}', mode, True,
+                                    pickup=33 if run == 2716 else None)
+        check_files(root/f'mount{run}{town}/post', files, inv)
+        trace = list(ROW.iter_unpack(path(root, run, town, 'Pa').read_bytes()))
+        if (len(trace) != 6000 or [room for room, _ in groupby(trace, key=lambda r: r[2])]
+                != [94, 99, 0, 96, 0] or b'unmapped' in (root/f'wall{run}{town}.log').read_bytes().lower()):
+            raise ValueError('Disturbed visit incomplete')
+        play = [r for r in trace if r[3] != 0xffffffff]
+        if run == 2716:
+            if (not play[169][60] & 255 or play[169][62] >> 8 & 255 != 32
+                    or any(r[8] & 1 for r in play)
+                    or not play[1810][8] & 2 or play[1811][8] & 2):
+                raise ValueError('Expected blocked cushion and adjacent pickup')
+        elif pos(play[3]) != (1604.162109375, 911.92529296875) or play[3][15]:
+            raise ValueError('Expected early displacement before allocation')
+        print(run, town, 'Disturbed visit excluded, inventory and journal matched')
+        return
     if (run, town) == (2705, 'U'):
         files, inv, _, shelf = expected(root/f'open2269{town}', mode, False)
         check_files(root/f'mount{run}{town}/post', files, inv)
@@ -66,7 +90,9 @@ def verify(root, run, town):
     if run >= 2694:
         expected_kib = (752 if town == 'D' else 744) if run == 2695 else 748
         primary = {r[60] >> 20 & 1023 for r in play if r[15]}
-        if primary != {expected_kib} or min(r[14] for r in play if r[15]) < 384*1024:
+        # R2712–16 and R2718 sampled the secondary opening in place of structure space.
+        structure = run != 2718 and not 2712 <= run <= 2716
+        if primary != {expected_kib} or (structure and min(r[14] for r in play if r[15]) < 384*1024):
             raise ValueError('Primary size or structure reserve mismatch')
     floor = [r[63] for r in play if r[3] == 401]
     if floor != [89248, 88992]:
@@ -76,6 +102,6 @@ def verify(root, run, town):
 
 if __name__ == '__main__':
     for trial in CASES:
-        towns = 'DZ' if trial in (2692, 2693, 2694, 2695, 2703) else 'ADUZ'
+        towns = 'DZ' if trial in (2692, 2693, 2694, 2695, 2703, 2712, 2713, 2718) else 'ADUZ'
         for lab in ('U' if trial == 2711 else towns):
             verify(Path(sys.argv[1]), trial, lab)

@@ -81,7 +81,7 @@ def check(root, run, n, lab, directional=False, *, routing_trial=False):
         pressure = 176 if run == 2605 else 180
         if len(back) < 1260:
             raise ValueError('Missing Continue crossing')
-    expanded_trial = 2692 <= run <= 2698 or run in (2702, 2703, 2704, 2705, 2711)
+    expanded_trial = 2692 <= run <= 2698 or run in (2702, 2703, 2704, 2705, 2711, 2712, 2713, 2714, 2716, 2717, 2718)
     # Some private builds sample an aligned opening in word 14 after allocation.
     if run == 2616 or expanded_trial:
         if any(r[14] != pressure*1024 for r in first[3:1260] if not r[15]):

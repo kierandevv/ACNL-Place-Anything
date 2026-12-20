@@ -671,9 +671,20 @@ For the optional Hardware32 pool at 32 slots, a layout without a saved TV can bo
 
 - When only one slot remains in a crowded view, count the extra page in the early allocation trigger (132 KiB instead of 128 KiB).
 - Set the switch point once when creating the 204 KiB pool. Use 128 KiB when the primary opening is below 128 KiB and either 31 slots are occupied or fewer than 124,672 bytes are available. Otherwise use 136 KiB.
-- After a stage refusal and with just the final slot free, prefer the secondary when it offers at least 124,672 bytes and the primary opening is between 96,000 and 114,687 bytes. This leaves room for a 28 KiB allocation above the model minimum. Never switch with a pending actor.
+- After a stage refusal and with just the final slot free, prefer either heap offering at least 124,672 bytes when the other opening is between 96,000 and 114,687 bytes. This leaves room for a 28 KiB allocation above the model minimum. Never switch with a pending actor.
 
 R2706 and R2707 repeated the first TV test after integration with 180 and 176 KiB of temporary pressure. The minimum stage opening after setup was 134,304 and 138,400 bytes respectively. There were no model refusals. R2708 repeated with the TV present from the start at 180 KiB of pressure. Across the twelve integrated trials all 36 post-pickup stops matched. These tests simulated the TV appearing in pockets and did not save the displayed TV.
+
+#### Preserving the smaller opening after Continue
+
+R2712 sampled both model heaps. On Z after Save and Continue, record 15 used 28 KiB at update 667, reducing the secondary opening from 105,392 to 76,720 bytes while the primary had 138,436 available. At update 996 neither heap could admit record 17. Routing the earlier request to the primary preserved room for another actor. Applying this preference before a shortage and up to 124,672 bytes increased D refusals from 11 to 14 in R2713.
+
+R2717 restricts the change to recovery and the smaller range above. It reuses existing measurements. Across four EUR WA Azahar layouts with 48 pieces and 180 KiB temporary pressure, all 24 stops matched and inventory and journal checks passed. Before saving there were no model refusals. After Continue, Z fell from nine refusals and eight removals to zero of each. D retained 11 of each. A and U had none. Passing a stop does not rule out gaps while walking.
+
+Run `python tools/check_tv_recovery.py local` against private captures. R2712 through R2716 recorded secondary space instead of structure space. R2717 includes the structure reserve check. Exclude two disturbed routes from comparisons. R2714 Z moved before allocation and R2716 D picked up adjacent cushion 33 while 32 was waiting. The checker verifies their saved outcomes separately.
+
+Experimental R2718 also preferred the primary before the shortage when replacing a different item with the last slot free, the primary had at least 124,672 bytes and the secondary had 96,000 to 124,671. Same-item swaps kept normal routing. All 12 D and Z stops passed with no model refusals or pressure removals. This probe sampled secondary space instead of structure space. Before adopting it, bind the outgoing item to its replacement across cancelled or delayed requests and repeat all four layouts with structure checks.
+
 
 R2710 carried the TV through ten crossings per town without any artificially reserved stage memory. With the standard optional Hardware32 pool flag and cap 32, the four towns with saved TVs used 744 KiB primaries and the other four used 748 KiB. All eight opened a 376 KiB secondary. All 80 stops matched with zero model refusals and no missing matrices within two tiles during updates 70–4199. This does not measure physical frame delivery or rule out visible loading farther away. The private input adapter used for Continue was removed before packaging.
 
