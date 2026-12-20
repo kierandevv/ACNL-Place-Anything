@@ -551,7 +551,7 @@ struct LampSwitchFade {
     uint32_t fluorescent=0;
     float submitted=0;
     float pivot[3]{};
-    bool shared=false;
+    bool shared=false, followPivot=false;
 
     // Capture before the new palette and nearest position replace the old
     // ones. Never sweep a point over a gap or between different heights.
@@ -561,7 +561,7 @@ struct LampSwitchFade {
         if (!before || !after || (before^after)!=tap) return;
         const float dx=x-xyz[0], dz=z-xyz[2];
         if (y!=xyz[1] || !(dx*dx+dz*dz<=32.f*32.f)) return;
-        shared=true;
+        shared=followPivot=true;
         for (unsigned i=0;i<3;++i) {
             prior[i]=color[i];
             prior[i+3]=color[i+4];
@@ -576,7 +576,7 @@ struct LampSwitchFade {
     }
 
     bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on,
-               float shade=1.f,float* xyz=nullptr) {
+               float shade=1.f,float* xyz=nullptr,bool crossed=false) {
         if (tap) {
             shared=shared && xyz && before && after && (before^after)==tap;
             source=(shared || (!before && after==tap) || (!after && before==tap)) ? tap : 0;
@@ -612,12 +612,16 @@ struct LampSwitchFade {
                 source=0;
                 return false;
             }
+            // After a walking handoff starts, move() already advances from
+            // the last visible position. Applying the flicker gain again
+            // would pull the pivot back to the original lamp every update.
+            if (crossed) followPivot=false;
             // Blend from the visible state. A switch-off keeps the other
             // lamps lit and follows the ordinary five-step transition.
             for (unsigned i=0;i<3;++i) {
                 color[i]=prior[i]+gain*(color[i]-prior[i]);
                 color[i+4]=prior[i+3]+gain*(color[i+4]-prior[i+3]);
-                xyz[i]=pivot[i]+gain*(xyz[i]-pivot[i]);
+                if (followPivot) xyz[i]=pivot[i]+gain*(xyz[i]-pivot[i]);
             }
             return false;
         }

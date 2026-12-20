@@ -910,7 +910,22 @@ Use the shared checks in `python tools/check_lossless_lights.py local --ffmpeg P
 | Desk light | 71.1–71.2% | 6.9% | 23.0% |
 | Outdoor sign | 71.1–71.2% | 6.0% | 21.4% |
 
-The measurements cover three on/off cycles per pair. The checker compares position, full light range, all diffuse and highlight channels and the snowman switch on each update. The visual numbers are fractions of the normalised local brightness change. A single moving point still produces nonlinear brightness at different distances on snow. The largest differences occur during the transition. Matching the controller does not establish identical illumination across the entire scene. Test wider layouts, different heights and moving players separately.
+The measurements cover three on/off cycles per pair. The checker compares position, full light range, all diffuse and highlight channels and the snowman switch on each update. The visual numbers are fractions of the normalised local brightness change. A single moving point still produces nonlinear brightness at different distances on snow. The largest differences occur during the transition. Matching the controller does not establish identical illumination across the entire scene. Wider layouts and different heights need separate comparisons. The next test covers movement.
+
+#### Walking during fluorescent startup
+
+With both lamps powered, the nearest light changes as the resident crosses the midpoint. The walking code spreads this change over twelve updates. During a fluorescent startup, the switch code then scaled the already moving position by the flickering brightness a second time. This pulled the light back towards the snowman. Once the nearest lamp changes with the same set of powered sources, the walking code now owns position for the rest of that transition. The bulb still controls the colour. The extra flag fits beside the existing shared flag.
+
+Run `python tools/check_walk_switch.py local` on the private EUR WA 1.5 traces. Use the R6122 paired layouts, with the snowman powered and the desk light or outdoor sign initially off. R6127 B/C supply the indoor references, V/Y the previous outdoor behaviour. R6128 V/Y repeat the outdoor route with the fix. Walk north at full stick for 25 updates starting 3, 10 and 17 updates after contacts 465, 705 and 945 respectively. Reverse for 25 updates. At +98 the probe resets the approach for the next tap. Each measurement ends before that reset. All six private profiles passed layout and inventory recovery.
+
+| Crossing after activation | Earlier first step | Revised first step |
+|---|---:|---:|
+| +12, before the first flash | 0 | 0 |
+| +19, during the first dip | 7.84 | 0.80 |
+| +26, during the second dip | 6.96 | 0.80 |
+| Southbound returns at +51, +58 and +65 | 2.67 | 2.67 |
+
+Both models produced the same results in game units. All twelve crossings followed the expected twelve-step path from their current pivot, including zero travel when already at the snowman. After translating room coordinates, player positions matched within 0.001 game unit, with matching headings, player clips and shade controller values. Diffuse and highlight channels stayed identical to the earlier outdoor trace. The comparison measures the light position and controller, without a claim about identical brightness across the moving camera or physical frame delivery.
 
 ### Point light height and range
 

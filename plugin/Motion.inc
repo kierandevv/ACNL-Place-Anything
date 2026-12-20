@@ -409,6 +409,7 @@ u32 lightUpdate(u32 light) {
     auto xyz=reinterpret_cast<float*>(light+0xD8);
     auto cast=reinterpret_cast<float*>(light+0xA8);
     const auto before=lampTransition.sources;
+    const bool crossed=before==lamp.sources && lampTransition.nearest!=lamp.nearest;
     if (lampFade.tap)
         lampFade.capture(before,lamp.sources,cast,xyz,lamp.x,lamp.y,lamp.z);
 #endif
@@ -440,7 +441,7 @@ u32 lightUpdate(u32 light) {
     *on=lamp.found;
 #else
     lampTransition.move(xyz,lamp);
-    if (!lampFade.apply(before,lamp.sources,cast,*end,*on,shade,xyz))
+    if (!lampFade.apply(before,lamp.sources,cast,*end,*on,shade,xyz,crossed))
         *on=lamp.found;
 #endif
     return regular;

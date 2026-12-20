@@ -488,6 +488,33 @@ int main() {
         xyz[2]=1008;
         assert(!fade.apply(3,3,color,end,on,0,xyz));
         assert(!fade.follows(2) && xyz[2]==1008);
+
+        // A resident passes the midpoint while the second bulb starts.
+        // Keep the twelve-step walk independent of the changing gain.
+        xyz[2]=912;
+        fade.tap=2;
+        fade.capture(1,3,color,xyz,1360,136,944);
+        assert(!fade.apply(1,3,color,end,on,.3f,xyz));
+        color[0]=.64f;
+        xyz[2]=944;
+        assert(!fade.apply(3,3,color,end,on,.2f,xyz));
+        assert(std::fabs(xyz[2]-921.6f)<.001f);
+        LampTransition moving;
+        moving.sources=3;
+        moving.nearest=2;
+        NearestLamp next;
+        next.found=true;
+        next.x=1360; next.y=136; next.z=912;
+        next.sources=3;
+        next.nearest=1;
+        for (unsigned j=1;j<=12;++j) {
+            const bool crossed=moving.nearest!=next.nearest;
+            moving.move(xyz,next);
+            color[0]=.64f;
+            assert(!fade.apply(3,3,color,end,on,.2f,xyz,crossed));
+            assert(std::fabs(xyz[2]-(921.6f-.8f*j))<.001f);
+            assert(std::fabs(color[0]-.384f)<.0001f);
+        }
     }
     NearestLamp lamp;
     lamp.offer(c,player);
