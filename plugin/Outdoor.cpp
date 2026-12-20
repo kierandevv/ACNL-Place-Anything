@@ -4446,7 +4446,8 @@ void restoreVillage(u32 player,bool entering) {
     // or a table may finish initializing before control returns.
     const bool retryEntry=entering && stream.deferred.any();
 #ifdef OUTDOOR_HARDWARE32
-    const bool checkAhead=lookAhead && routing.lateTV && liveActors.occupied==0xffffffffu;
+    const bool fullView=lookAhead && liveActors.occupied==0xffffffffu;
+    const bool checkAhead=fullView && (routing.lateTV || routing.bytes==outdoor::compactBytes);
 #else
     constexpr bool checkAhead=false;
 #endif
@@ -4466,8 +4467,8 @@ void restoreVillage(u32 player,bool entering) {
     // actor or memory budget fills, and avoid swapping equal-distance rows.
 #ifdef OUTDOOR_HARDWARE32
     const bool extendedRow=checkAhead && (stream.tied>=4 || stream.moreAhead);
-    const bool advance=incoming && lookAhead && liveActors.occupied==0xffffffffu &&
-        (routing.bytes==outdoor::tvFallbackBytes || routing.bytes==outdoor::tvRoomyBytes) &&
+    const bool advance=incoming && fullView &&
+        (checkAhead || routing.bytes==outdoor::tvFallbackBytes || routing.bytes==outdoor::tvRoomyBytes) &&
         view.rowAhead(*incoming,checkAhead);
     const bool endRow=advance && !extendedRow && view.forward(*incoming)==5;
 #else
