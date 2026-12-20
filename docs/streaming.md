@@ -755,6 +755,18 @@ For the pixel comparison, record muted OpenGL video at 400×480 using Azahar's v
 
 On westbound approaches in A and U, record 12 received a matrix eight or nine updates earlier. In the control the green base appeared abruptly. At update 1345 in U the count jumped from zero to 217. With the change, counts over updates 1341–1346 were 0, 32, 76, 132, 210 and 274. This measures the fan entering the image. Other pieces, directions, weather and physical frame delivery still need separate checks. The marker and scripted input are absent from the packaged builds.
 
+#### Eastbound cushion entry and rapid reversals
+
+The same OpenGL recordings show two cream cushions (records 36 and 44) entering at the right edge. In the upper screen's final 24 columns, count pixels with red above 180 and red minus blue above 15, using rows 84–104 and 143–171 respectively. Compare the original first matrix update and the preceding four updates in each build. On the U approach at 1522 the upper band went from zero to 340 matching pixels in the control. The revised sequence was 219, 317, 397, 398 and 341. The lower cushion appeared two updates later in the control. Its count jumped from zero to 518 while the revised sequence reached 515 after passing through 57, 205 and 364.
+
+Across 30 eastbound passes (eight each in A and U, seven each in D and Z), both cushions received matrices seven to ten updates earlier. Both bands showed gradual entry and converged within 20 pixels of the control at its first draw. The checker uses identical player positions and timing markers for each pair. These observations apply to these two rows and this camera angle.
+
+The earlier endpoint checks sampled stops. The checker now also follows table groups continuously from update 70 through 4299. Whenever a table anchor is within four tiles, require a matrix and the 30-update readiness flag for the table and both children, shared parent links for the pair, distinct links across groups and the expected power byte for each device. In the eight matched towns 26,448 updates per build had at least one nearby table. All passed. These are actor checks, separate from the pixel tests above.
+
+The rapid input interval ends at 4099 and the rest interval begins at 4150. Include the intervening 50 updates when tracking swaps. From 3540 through 4299 in A, C, U and Y, records 39 and 47 replaced 13 and 18 at 3572 and 3600. Each gained a matrix within two updates and kept it through the end. B, D, V and Z had no swaps. Both builds showed the same replacements.
+
+R2740 delayed a full registry's immediate crossing poll by one update if the player had entered the next tile by less than a quarter of a world unit. On A and U the same swaps occurred at 4104 and 4106, during deceleration. The count of four-tile gaps during rapid input rose from three to 38 per town. Reject the delay. D and Z retained their zero swaps. The packaged loader still polls on crossing. Run the screen checker above to reproduce both comparisons.
+
 ### Earlier fallback measurements
 
 The [walking tests](fallback-walk.csv) use the R2302 corridor and the exact endpoint checks below. The private EUR WA driver enabled the optional method at cap 32. R2352–54 forced smaller allocations in an otherwise normal stage. R2352 waited for the primary to fall below 96,000 bytes and borrowed 192 KiB. It recorded 133 model refusals. R2353 used 256 KiB at the same threshold and had no refusals. R2354 reserved 256 KiB below 128 KiB and reduced two-tile gaps from 44 to zero. The later [Continue comparison](#walking-after-save-and-continue) tests when to use that earlier threshold.

@@ -612,7 +612,9 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] [Check for more furniture beyond the fifth row](streaming.md#looking-beyond-the-fifth-row). R2727 reduced four-tile gaps on turns from 2,462 to 1,348 without extra removals or gaps behind the player.
 - [x] [Check short end rows](streaming.md#short-final-rows-with-a-trailing-camera). R2731 reduced the four-tile waits from 1,348 to 1,156 across 48 turn targets. Five-tile rear coverage held.
 - [x] [Verify the fan entering the screen on the 376 KiB pool](streaming.md#screen-checks-on-the-376-kib-pool) in A and U. Check all eight towns and compare 96 turn targets.
-- [ ] Check eastbound entry, other visible models and the rapid reversal removals. Measure real 3DS stage query time and frame delivery.
+- [x] Check [eastbound cushion entry and rapid reversals](streaming.md#eastbound-cushion-entry-and-rapid-reversals). Compare two cushions over 30 recorded passes. Count replacements through deceleration and reject the one-update delay.
+- [x] Check nearby tables and their two devices over 26,448 updates per build, including power and parent links between turn targets.
+- [ ] Check larger silhouettes, tabletop devices and vertical approaches on screen. Measure real 3DS stage query time and frame delivery.
 - [x] Add a [216 KiB optional fallback](streaming.md#tight-stage-at-32-active-pieces) for cap 32 with a 744 KiB primary pool. Check 96 turn stops, 80 straight stops, 48 Save and Continue crossings and 24 cold crossings on EUR WA Azahar. Physical tests remain open.
 - [x] Reproduce [model pressure on the Continue walk](streaming.md#walking-after-save-and-continue). Verify earlier fallback allocation for crowded views and a 240 KiB option under increased pressure across 96 stops.
 - [x] Compare [adjacent crossings, reversals and artificial jumps](streaming.md#repeated-turns) at cap 32 with extra memory. Verify all 96 stops on the final turn route and check for continuing removals at rest.
