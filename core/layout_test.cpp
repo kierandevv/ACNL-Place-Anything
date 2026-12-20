@@ -788,6 +788,18 @@ int main() {
                 blocked.nearby.set(1);
                 blocked.waitForVisitor(1,{1,40,21,1,1,0});
                 assert(!blocked.eastByVisitor(line,approach));
+                blocked.visitors[0].width=blocked.visitors[1].width=2;
+                assert(!blocked.wideQueue(approach));
+                blocked.nearby.set(2);
+                blocked.waitForVisitor(2,{1,42,25,1,1,0});
+                assert(!blocked.wideQueue(approach));
+                blocked.visitors[2].width=2;
+                assert(blocked.wideQueue(approach));
+                blocked.nearby.set(3);
+                blocked.waitForVisitor(3,{1,42,29,1,1,0});
+                assert(blocked.wideQueue(approach));
+                approach.dz=-1;
+                assert(!blocked.wideQueue(approach));
             }
             auto east=[&](){ return rows.next(line,vacant,false,false,nullptr,Stream::Tie::East); };
             assert(east()==2 && rows.tied==3);

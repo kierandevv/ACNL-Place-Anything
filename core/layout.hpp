@@ -501,6 +501,13 @@ struct Stream {
     uint8_t visitorCount=0, visitorIndex=0, visitorDelay=0;
 
 #ifdef OUTDOOR_SPARE_TRIAL
+    // Avoid reordering a distant row while the first three queued
+    // footprints are wide. A fourth entry can arrive after the tie.
+    bool wideQueue(const View& current) const {
+        return current.dz>0 && visitorCount>=3 && visitors[0].width>1 &&
+               visitors[1].width>1 && visitors[2].width>1;
+    }
+
     // Fill the eastern end of distant rows first while passing a
     // single nearby obstruction. Nearby candidates keep their rank.
     bool eastByVisitor(const Layout& layout,const View& current) const {

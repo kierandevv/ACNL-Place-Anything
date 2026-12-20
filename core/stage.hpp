@@ -286,6 +286,7 @@ struct ModelRouting {
 #ifdef OUTDOOR_SPARE_TRIAL
     bool northReturn=false;
     bool allowOverflow=false;
+    bool southRoom=false;
 
     // A full-slot retirement and its next poll should break ties alike.
     static constexpr uint32_t tightOpening=100*1024;
@@ -293,10 +294,15 @@ struct ModelRouting {
         return allowOverflow && occupied>=31 && lastOpening<tightOpening;
     }
 
-    // The next allocation can consume a page of alignment padding.
-    // Only a primary sample should influence the southbound order.
+    // A tight primary sample from a different direction can reorder the
+    // first replacement after a turn. Only reuse it with a fallback bank.
+    void sampleApproach(unsigned pending,int dz,uint32_t available) {
+        if (!pending) southRoom=dz>0 || available>=modelBytes;
+    }
+    // Leave a page for alignment when ranking distant candidates.
     bool plainApproach(uint32_t lastOpening) const {
-        return allowOverflow && !secondary && !useSpare && lastOpening<modelBytes+4096;
+        return allowOverflow && southRoom && !secondary && !useSpare &&
+               lastOpening<modelBytes+4096;
     }
 
     // Keep consecutive northbound requests in the secondary pool when

@@ -4234,6 +4234,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
             ? largestBlock(spare) : 0;
         routing.chooseSpare(occupied,pending,models,available,opening,customizedFloor,bits,bank);
 #ifdef OUTDOOR_SPARE_TRIAL
+        routing.sampleApproach(pending,stream.view.dz,available);
         if (keepSecondary) routing.secondary=true;
 #endif
         if (routing.useSpare) models=opening;
@@ -4587,7 +4588,10 @@ void restoreVillage(u32 player,bool entering) {
     if (routing.spare && stream.visitorCount && view.dz) {
         tie=Tie::Plain;
 #ifdef OUTDOOR_SPARE_TRIAL
-        if (routing.allowOverflow && stream.eastByVisitor(layout,view)) tie=Tie::East;
+        if (routing.allowOverflow) {
+            if (stream.eastByVisitor(layout,view)) tie=Tie::East;
+            else if (stream.wideQueue(view)) tie=Tie::Ordinary;
+        }
 #endif
     }
     else if (stream.visitorCount==1 && view.dz && routing.preferTiedLoad(stream.singleBlockedTile())) {

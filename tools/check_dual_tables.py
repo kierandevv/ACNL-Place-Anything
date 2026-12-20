@@ -40,6 +40,40 @@ def tv_losses(rows):
     return losses
 
 
+def compare_masked_input(root, rows, label, earlier, bits):
+    """Keep runs with raw input separate and compare to a clean replay."""
+    secondary, pressure = (208, 176) if label == 'C' else (204, 180)
+    control = read_tables(root, earlier, bits, label, 764, secondary, pressure)[0]
+    intervals = {'U': ((594, 606), (637, 648)), 'V': ((590, 602), (633, 644)),
+                 'C': ((369, 380), (412, 423)), 'Y': ((479, 490), (521, 532))}
+    for tick, (a, b) in enumerate(zip(rows, control, strict=True)):
+        expected = 256 if any(lo <= tick <= hi for lo, hi in intervals[label]) else 0
+        if (a[16] or b[16] != expected or a[:16] != b[:16] or a[17:] != b[17:]):
+            raise ValueError(f'R{earlier} {label} masked input comparison at {tick}')
+
+
+def verify_tv_source(rows, losses=()):
+    """One native TV audio call per poll after the switch, except known losses."""
+    # In these winter probes, word 62 packs the programme and call count.
+    # The other fields latch the last call, so only inspect them on a call.
+    missing = {t for start, _, length in losses
+               for t in range(start+1, start+length+2)}
+    resumed = {start+length+2 for start, _, length in losses}
+    source = None
+    for r in rows:
+        t = r[3]
+        calls = r[62] & 65535
+        if calls != int(t >= 567 and t not in missing):
+            raise ValueError(f'TV update count {calls} at {t}')
+        if not calls:
+            continue
+        if r[62] >> 16 != 12 or not r[31] or point(r, 8)[0] != 1008.0:
+            raise ValueError(f'Unexpected TV programme or position at {t}')
+        if source is not None and (source != r[31]) != (t in resumed):
+            raise ValueError(f'TV source continuity at {t}')
+        source = r[31]
+
+
 def model_bank(row, slot):
     # Two bits per native allocator slot. Zero means absent, 1/2/3 primary/secondary/spare.
     return (row[45 + slot//16] >> (2*(slot % 16))) & 3
@@ -130,7 +164,7 @@ def verify_openings(path, rows, expected):
 HEAP_TRACES = {
     4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972, 4976, 4984,
     4988, 5000, 5004, 5012, 5016, 5032, 5036, 5040, 5048, 5064, 5080, 5084, 5096,
-    5112, 5116, 5120, 5124, 5132, 5144, 5148, 5152,
+    5112, 5116, 5120, 5124, 5132, 5144, 5148, 5152, 5216, 5224, 5228, 5272, 5288, 5304,
 }
 BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
 EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
@@ -183,14 +217,22 @@ def measure(root, run, bits):
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     base = run - run % 4
     extra = 5 if base == 4816 else 4 if base in EXTRA_PAGE else 0
-    rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
+    interrupted = base == 5224 and label in 'CDVY'
+    rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure,
+                                      missed_stops=(6690,) if interrupted else ())
+    if interrupted:
+        stopped = {'C': 1378, 'D': 720, 'V': 1334, 'Y': 833}
+        if any(round(point(r, 5)[2]) != stopped[label] for r in rows[6690:]):
+            raise ValueError(f'R{run} {label} changed interruption')
     if base in (5112, 5116):
         counts = ((1320, 1145, 1121, 1217)*2 if base == 5112 else
                   (4170, 1651, 1692, 1871, 1850, 1651, 1692, 1871))
         if visitor_checks(rows) != counts['ABCDUVYZ'.index(label)]:
             raise ValueError(f'R{run} {label} visitor check count changed')
+    # R5112 through R5226 recorded the cleared word. R5228 captures
+    # it before the test driver replaces inputs.
     if base in HEAP_TRACES and base >= 4908 and any(r[16] for r in rows):
-        raise ValueError(f'R{run} {label} unexpected button input before test commands')
+        raise ValueError(f'R{run} {label} unexpected button word')
     if base in (4940, 4944) and bits in (0, 2):
         # With the southern tie change the TV arrives after its neighbors.
         early = [i for i in range(1, 60)
@@ -208,7 +250,16 @@ def measure(root, run, bits):
                    (5150, 'V'): [(5688, 46, 30)]}
     if (run, label) in snow_losses and tv_losses(rows) != snow_losses[run, label]:
         raise ValueError(f'R{run} {label} changed TV interruption with snowball')
-    if base in (5124, 5148) and bits == 2:
+    if base in (5272, 5288, 5304):
+        verify_tv_source(rows)
+    if base == 5304:
+        compare_masked_input(root, rows, label, run-24, bits)
+        gaps = {10: [4200, 4201, 4202]}
+        if label == 'Y':
+            gaps[11] = [4820, 4821, 4822]
+        if near_gaps(rows[2520:], 10, 18, 4200) != gaps:
+            raise ValueError(f'R{run} {label} camera trial timing')
+    if base in (5124, 5148, 5216, 5272) and bits == 2:
         delay = 6 if label == 'C' else 9
         expected = {10: [4200, 4201, 4202], 11: list(range(4820, 4820+delay))}
         if near_gaps(rows[2520:], 10, 18, 4200) != expected:
@@ -357,6 +408,11 @@ def audit(root, first, expected=None):
     walks = []
     for run in (first, first+2):
         for bits in range(4):
+            label = ('UVYZ' if run % 4 else 'ABCD')[bits]
+            if first == 5304 and bits != 2:
+                continue  # Northbound camera experiment on C and Y only.
+            if first == 5228 and label not in 'CDVY':
+                continue  # Only the four interrupted walks were repeated.
             if (run, bits) == (4552, 2):
                 # Exclude C from the totals. The player missed the first
                 # stop and left column 41 for part of the return.
@@ -370,7 +426,6 @@ def audit(root, first, expected=None):
                 # Y was running the separate R5006 staggered retry.
                 continue
             ready, others, seen, phases = measure(root, run, bits)
-            label = ('UVYZ' if run % 4 else 'ABCD')[bits]
             snow = SNOW.get((run, label))
             if (run, label) == (5122, 'U'):
                 if others != {515} or seen != 48 or None in ready:
@@ -389,6 +444,8 @@ def audit(root, first, expected=None):
                 continue
             if others or seen != 48 or None in ready:
                 raise ValueError(f'R{run} incomplete or obstructed trial')
+            if first == 5224 and label in 'CDVY':
+                continue  # Last stop missed. Validate above but exclude from totals.
             walks.append(phases[2:])
     for i, group in enumerate(zip(*walks, strict=True)):
         totals = (min(p[0] for p in group), *(sum(p[k] for p in group) for k in (1, 2, 3)))
@@ -535,3 +592,9 @@ if __name__ == '__main__':
     ready, others, seen, phases = measure(args.root, 5154, 1)
     if others or seen != 48 or None in ready or phases[2:] != [(26, 0, 14, 0), (24, 0, 12, 0)]:
         raise ValueError('R5154 retry changed')
+    audit(args.root, 5216, [(22, 0, 64, 0), (20, 21, 72, 0)])
+    audit(args.root, 5224, [(22, 0, 42, 0), (24, 0, 11, 0), (30, 0, 0, 0)])
+    audit(args.root, 5228, [(23, 0, 22, 0), (24, 6, 24, 0), (21, 0, 25, 0)])
+    audit(args.root, 5272, [(22, 0, 64, 0), (20, 21, 67, 0)])
+    audit(args.root, 5288, [(22, 0, 64, 0), (24, 6, 35, 0), (21, 0, 25, 0)])
+    audit(args.root, 5304, [(28, 0, 0, 0), (20, 9, 41, 0)])

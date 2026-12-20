@@ -1793,6 +1793,41 @@ R5210 kept the three-obstruction rule but removed the secondary check after clea
 
 R5214 kept the R5190 secondary check. At a poll without a pending request, remember whether the secondary opening was at least 96,000 bytes. Require that flag for the southbound plain-first rule after clearance. During southbound travel with three or more obstructions, keep ordinary order only when each of the first three queued footprints spans more than one tile in width. This kept the earlier U decision and avoided applying it to V. Both TVs stayed drawn and ready. From tick 4200 U had a minimum of 28 active pieces with zero model refusals and V had 26 with nine refusals. Both ended at 32. This is a private candidate. Repeat with the full set of simultaneous and staggered walks, a fourth obstruction and moving actors before changing the distributed loader. Hardware32 is unchanged.
 
+#### Wider winter controls
+
+R5216–18 repeated the R5214 ordering with two simultaneous clearances, four lamp power patterns and the 204 and 208 KiB secondary pools. The same table missed three updates each on C and Y. Their lamps missed six and nine updates respectively. All eight walks saw all 48 records with no TV loss. Model refusals after clearance rose from 67 to 72 across the walks. The extra five were on Y. At tick 4380 Y had just admitted record 39 while walking south. Its secondary opening was 93,360 bytes. On the interrupted V winter walk the first different request at 4731 followed a northbound load at 4426. This suggested checking the direction of the previous memory sample.
+
+R5224–26 staggered the two clearances. C, D, V and Y missed the last stop. In the C and D recordings at 282 seconds the game is asking what to do. The driver did not request Start. It cleared the button word before logging it and then overwrote the raw copy with the visitor count, so a zero in word 16 cannot rule out external input. The private VapeCord callback still accepted Start independently. The cause of the interruptions remains unverified. Keep all four interrupted traces in the checker and exclude their totals.
+
+R5228–30 repeated just those four profiles with the private Start callback restricted to scripted commands and word 16 sampled before replacement. All four retries reached all ten stops. With the four uninterrupted walks this yielded six nearby gaps, 124 total model refusals and no missing TV updates, matching R5132–34. The normal VapeCord controls are unchanged.
+
+R5242 A/B and R5246 U/V used the same 204 KiB secondary pool, with an additional point at (1360, 1328) covering table 42 until 4320. The four slots of the visitor queue were occupied together. Relative to the three-obstruction walks the player positions first differed at 3018 and 3438. Across the matched pairs, input and X/Z coordinates agreed for all 6,720 samples. Both orders restored table 42 and lamp 43 at 4396/4398 on the first route and 4324/4326 on the second. Nearby misses were two and six, with zero TV loss and zero and 24 post-clearance model refusals respectively. Both ended at 32 active. This checks one fourth location and release schedule only.
+
+#### TV sound during winter returns
+
+R5250 A/B repeated R5182 with a diagnostic in `updateTelevision`. R5254 U/V used the wide-queue rule and accepted a tight primary sample for southbound tie breaking when the last nonpending poll was already southbound or the secondary opening was at least 96,000 bytes. A previous northbound sample with no fallback could otherwise change the first replacement after turning. The integrated SpareTrial caches one boolean using the existing poll. It makes no extra heap queries. It keeps ordinary order for distant southbound ties when the first three queued footprints each span more than one tile in width.
+
+Run `python tools/check_snow_returns.py 5250 5254` to compare the two pairs and a clear control (C/Y, both with 204 KiB secondary). The driver captures raw buttons before clearing, then replaces input. Word 62 stores the native TV call count in its low half and the programme number in its high half. Words 31, 6, 8 and 9 hold the last source pointer, projected Z, world Z and frame argument. Ignore latched values on updates without calls.
+
+| Route | Earlier TV missing | Earlier sound updates missing | New TV or sound updates missing | Nearby missing item updates before → after |
+|---|---:|---:|---:|---:|
+| A → U | 19 | 21 | 0 | 145 → 2 |
+| B → V | 30 | 31 | 0 | 11 → 0 |
+
+The TV picture measure uses the ready and drawn bits. The earlier sound gaps were 5267–5277, 6086–6095 and 5689–5719 inclusive. After each gap the game used a different source from the one immediately preceding it. Both new routes kept the same source for all 6,153 polls from 567 through 6719, with one programme 12 update each. Where both versions called the sound routine, the projected Z, world Z and frame argument matched. The C/Y control had identical requests and active, drawn and ready masks with 31 model refusals after clearance, removing the five additional Y refusals. These are native audio calls. The mixed recording alone cannot attribute a sound to the TV or prove that its gain and pan matched indoors.
+
+R5272–74 and R5288–90 used the integrated trial logic with all eight profiles on each clearance schedule. All 160 scheduled stops passed. All 16 walks saw every record, with no missing TV picture or native sound update. The simultaneous walks returned to 64 model refusals before clearance and 67 afterwards. The staggered walks had 64, 35 and 25 across their three phases. Both groups again had six nearby table misses in total per schedule, plus 15 lamp misses on simultaneous clearance only. The minimum active count after simultaneous clearance was 20, so a 32-slot cap still cannot promise 32 continuous actors. Hardware32 stayed byte-identical in both European packages.
+
+#### Northbound camera and the returning lamp
+
+R5278 and R5280–82 recorded two bursts of 0x100 in the raw button word before the diagnostic replaced input. R5310 and R5304–06 repeated the walks with no raw buttons. The checkers verify the exact earlier intervals and require the other 63 words to match across all 6,720 updates on each route. R5310 reproduced the two integrated winter results with the original source continuously updated, two nearby table misses on U and no nearby misses on V.
+
+R5304 C and R5306 Y tried changing only the replacement view during a northward walk. While the 764 KiB trial had no queued obstruction, fewer than 28 active actors and less than 96,000 bytes in the selected bank, the diagnostic limited the trailing camera Z to player Z for ranking outgoing pieces. The actual game camera remained unchanged. The control was R5272 C and R5274 Y.
+
+C released record 33 at 4811 instead of 4821. Lamp 11 drew at 4816 instead of 4826. Y first released 33 at 4815 and the lamp drew at 4823 instead of 4829. That reduced lamp misses from 15 to three and model refusals after clearance from 43 to 41 across this pair. Both still missed table 10 for three updates after clearance. No later nearby misses or TV loss appeared. On C, record 33 was admitted again at 4823. The two runs differed in its drawing mask for 44 updates. Check the screen edges and reloading cost of those extra swaps before using this camera change. It remains outside the integrated trial.
+
+The marked R5272 C and R5304 C frames at 4819 show an incoming tabletop lamp at the upper edge on the trial. The cushion and table are still visible at the lower edge in both. This spot check does not establish visibility over the whole crossing. The actor masks and picture are separate measurements.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

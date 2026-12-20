@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import Mock
 
 from check_obstacle_recovery import NEARBY
-from check_dual_tables import changed_requests, native_opening, near_gaps, read_openings, verify_bank_route, visitor_checks
+from check_dual_tables import (changed_requests, native_opening, near_gaps, read_openings,
+                               verify_bank_route, verify_tv_source, visitor_checks)
 
 
 def sample(t, live, slots, selected=1):
@@ -19,6 +20,25 @@ def sample(t, live, slots, selected=1):
 
 
 class ReplacementTests(unittest.TestCase):
+    def test_tv_audio_missing_duplicate_or_changed(self):
+        rows = [sample(t, 0, {}) for t in range(566, 573)]
+        for row in rows[1:]:
+            row[8] = struct.unpack('<I', struct.pack('<f', 1008.0))[0]
+            row[31] = 1
+            row[62] = (12 << 16) | 1
+        verify_tv_source(rows)
+        for index, value in ((8, 0), (31, 0), (31, 2), (62, 0), (62, 12 << 16 | 2), (62, 1)):
+            with self.subTest(index=index, value=value), self.assertRaises(ValueError):
+                bad = [row[:] for row in rows]
+                bad[3][index] = value
+                verify_tv_source(bad)
+        # A one-poll picture loss at 569 missed audio at 570 and 571.
+        rows[4][62] = rows[5][62] = 12 << 16
+        with self.assertRaises(ValueError):
+            verify_tv_source(rows, [(569, 45, 1)])
+        rows[6][31] = 2
+        verify_tv_source(rows, [(569, 45, 1)])
+
     def test_nearby_masks(self):
         for z in range(0, 97):
             expected = set()

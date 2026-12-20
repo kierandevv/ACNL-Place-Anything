@@ -475,6 +475,16 @@ int main() {
         {
             auto approach=route;
             approach.allowOverflow=true;
+            assert(!approach.plainApproach(modelBytes));
+            approach.sampleApproach(0,-1,shortByOne);
+            assert(!approach.plainApproach(modelBytes));
+            approach.sampleApproach(0,1,shortByOne);
+            assert(approach.plainApproach(modelBytes));
+            approach.sampleApproach(1,-1,shortByOne);
+            assert(approach.plainApproach(modelBytes));
+            approach.sampleApproach(0,0,shortByOne);
+            assert(!approach.plainApproach(modelBytes));
+            approach.sampleApproach(0,-1,modelBytes);
             assert(approach.plainApproach(modelBytes+4095));
             assert(!approach.plainApproach(modelBytes+4096));
             approach.secondary=true;
