@@ -443,6 +443,7 @@ u32 lightUpdate(u32 light) {
     lampTransition.move(xyz,lamp);
     if (!lampFade.apply(before,lamp.sources,cast,*end,*on,shade,xyz,crossed))
         *on=lamp.found;
+    lampFade.finishWalk(cast,lampTransition.remaining);
 #endif
     return regular;
 }

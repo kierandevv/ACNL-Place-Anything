@@ -942,7 +942,17 @@ Use `python tools/check_spaced_lights.py local --ffmpeg PATH`. The checker recon
 | Rococo candlestick on panel | 63.8 → 18.1 | 5.5 → 5.2 |
 | Round electric sign on panel | 62.5 → 17.5 | 6.4 → 5.5 |
 
-The model timing matched indoors. These are MPEG-4 patch averages and cannot establish exact pixel parity. The three-tile case still changes sharply near the lantern. One shared point cannot keep independent pools at both endpoints. Repeat with a moving player across the new distances, larger gaps and physical hardware.
+The model timing matched indoors. These are MPEG-4 patch averages and cannot establish exact pixel parity. The three-tile case still changes sharply near the lantern. One shared point cannot keep independent pools at both endpoints. Larger gaps and physical hardware still require checks.
+
+#### Walking through a wide light transition
+
+R6132 exposed a brightness step when the resident crossed the midpoint of the desk light and the snowman lamp during startup. The switch had reduced the intensity between the fixtures. The walk took over the position correctly, but immediately discarded that reduction. R6134 retains the remaining fraction in one float and restores intensity linearly over the twelve walking steps. The bulb may finish starting before those steps end. A new tap or change of powered sources clears the old fraction.
+
+Run `python tools/check_spaced_walk.py local --ffmpeg PATH` on the R6129 fixtures in private EUR Welcome amiibo 1.5 profiles. R6132 supplies the original routes. R6133 disables drawing only for the outdoor furniture light. R6134 repeats the long walk with the fix. Apply full stick north for 25 updates, then south for 25. For floor items, begin 3, 10 and 17 updates after taps reach the switch at 465, 705 and 945. For the panels, begin 26, 30 and 34 updates after contacts at 470, 710 and 950. Reset the approach at updates 563, 803 and 1043.
+
+On the long indoor wall routes the player reached Z 239 and stopped at the edge of the room. The outdoor walk continued, with two extra running updates per reversal. R6135 repeated the two wall pairs with 12 updates per direction to stay clear of the edge. Both short wall pairs and both long floor pairs matched player position within 0.001 game unit after translation, heading, clip and material progression. The long outdoor wall routes remain in the lighting checks. The post-run layout and inventory checks passed for the compared profiles.
+
+Compare the mean red channel of a 20×20 patch at (243,115) in the desk light footage, subtracting the matched dark walk on each update. The first step at 728 fell from 17.36 to 3.58 levels and at 975 from 12.73 to 4.50. All outdoor pivot samples remained unchanged. The only diffuse and highlight changes were the two recovery intervals on the desk light. These are measurements at the two affected crossings, not a whole-scene brightness comparison.
 
 ### Point light height and range
 

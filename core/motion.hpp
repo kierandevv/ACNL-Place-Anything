@@ -552,6 +552,24 @@ struct LampSwitchFade {
     float submitted=0;
     float pivot[3]{};
     bool shared=false, followPivot=false;
+    float loss=0;
+
+    // A walk can take over partway through a dimmed switch. Restore the
+    // remaining intensity over exactly the remaining position steps, even
+    // if the fluorescent material reaches full strength before the pivot.
+    void finishWalk(float* color,unsigned remaining) {
+        if (followPivot || !loss) return;
+        if (!remaining) {
+            loss=0;
+            return;
+        }
+        loss*=float(remaining)/float(remaining+1);
+        const float scale=1.f-loss;
+        for (unsigned i=0;i<3;++i) {
+            color[i]*=scale;
+            color[i+4]*=scale;
+        }
+    }
 
     // The point has a 100-unit range. Use the walking handoff limit and
     // allow the 12-unit height difference between a panel and a floor lamp.
@@ -582,6 +600,7 @@ struct LampSwitchFade {
 
     bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on,
                float shade=1.f,float* xyz=nullptr,bool crossed=false) {
+        if (tap || before!=after) loss=0;
         if (tap) {
             shared=shared && xyz && before && after && (before^after)==tap;
             source=(shared || (!before && after==tap) || (!after && before==tap)) ? tap : 0;
@@ -630,6 +649,7 @@ struct LampSwitchFade {
                 if (span>32.f*32.f)
                     scale=1.f/(1.f+gain*(1.f-gain)*(span/(32.f*32.f)-1.f));
             }
+            if (followPivot) loss=1.f-scale;
             // Blend from the visible state. A switch-off keeps the other
             // lamps lit and follows the ordinary five-step transition.
             for (unsigned i=0;i<3;++i) {

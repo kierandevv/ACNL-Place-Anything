@@ -545,6 +545,33 @@ int main() {
             assert(std::fabs(xyz[2]-(848+96*u))<.0001f);
         }
     }
+    {
+        // Crossing two tiles apart at 40% startup must not discard the
+        // switch attenuation. The material finishes before the walk.
+        LampSwitchFade fade;
+        float color[]={.32f,.32f,.32f,1,.08f,.08f,.08f};
+        float xyz[]={1360,136,880};
+        float end=100;
+        uint8_t on=1;
+        fade.tap=fade.fluorescent=2;
+        fade.capture(1,3,color,xyz,1360,136,944);
+        assert(!fade.apply(1,3,color,end,on,.4f,xyz));
+        color[0]=.64f; color[4]=.16f; xyz[2]=944;
+        assert(!fade.apply(3,3,color,end,on,.5f,xyz));
+        fade.finishWalk(color,0);
+        const float initial=1-1/1.72f;
+        assert(std::fabs(fade.loss-initial)<.00001f);
+        for (int remaining=11;remaining>=0;--remaining) {
+            color[0]=.64f; color[4]=.16f;
+            xyz[2]=880+25.6f*remaining/12;
+            assert(!fade.apply(3,3,color,end,on,1,xyz,remaining==11));
+            fade.finishWalk(color,remaining);
+            const float target=remaining==11 ? .48f : .64f;
+            assert(std::fabs(color[0]-target*(1-initial*remaining/12))<.00001f);
+            assert(color[4]==color[0]*.25f && color[3]==1);
+        }
+        assert(!fade.loss);
+    }
     NearestLamp lamp;
     lamp.offer(c,player);
     lamp.offer(bad,player);

@@ -651,7 +651,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Blend [switches beside a lit snowman lamp](streaming.md#switching-beside-a-lit-snowman-lamp) across three adjacent pairs and nine lossless on/off comparisons.
 - [x] Fix the [jump when walking through a fluorescent startup](streaming.md#walking-during-fluorescent-startup) and check 12 crossings on the desk light and outdoor sign.
 - [x] Test [two wider floor layouts and two wall-to-floor pairs](streaming.md#switching-across-wider-gaps-and-wall-panels). Reduce the bright patch between separated lamps and preserve the native shade timing.
-- [ ] Check moving players at wider separations, residual sharp changes near the three-tile lantern, gaps over 96 units and physical hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
+- [x] Check [walking during wider switches](streaming.md#walking-through-a-wide-light-transition) with matched indoor routes and a dark control. Correct two abrupt brightness changes during the desk light startup.
+- [ ] Check residual sharp changes near the three-tile lantern, gaps over 96 units and physical hardware. Isolate the remaining rococo candlestick crop difference with matched camera scale and exposure.
 - [x] Compare [point height and range](streaming.md#point-light-height-and-range) while holding furniture switches steady. Neither produced useful snow spill in R2813.
 - [x] Identify the missing terrain light set and [verify snow illumination](streaming.md#terrain-lighting) with an orange lamp and red sign by day and night on EUR WA Azahar.
 - [x] Smooth [nearby light transitions](streaming.md#walking-between-lights) and measure both crossings against an unlit walk on Azahar.
