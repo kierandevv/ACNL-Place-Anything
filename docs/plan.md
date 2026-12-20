@@ -175,6 +175,7 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] [Check natural villager waits](panel-density.md#villager-scans-during-restoration) and skip duplicate scans on supported items. One sustained obstruction reproduced the missing pair, which recovered on return.
 - [x] [Save with a blocked panel and lamp](panel-density.md#saving-with-an-occupied-panel-tile) after a separate lamp pickup. Check four unsaved controls, four Save and Quit snapshots, cold starts and distance returns.
 - [x] Check [Save and Continue with a controlled villager obstruction](panel-density.md#save-and-continue-with-a-villager-on-the-panel-tile) on Azahar. Verify the hidden pair after the villager moves and after restarting.
+- [x] Repeat [eight instrumented panel cold starts and 40 distance returns](panel-density.md#per-piece-cold-starts-after-the-selector-audio-changes) with the revised audio banks and 318 building files per profile.
 - [ ] Trace any clear-tile recurrence of the [intermittent missing panel and lamp](panel-density.md#intermittent-incomplete-opening) at initial load. All 18 house exits and six subsequent cold starts loaded all 32.
 - [ ] Confirm the optional model bitmap method and stage headroom on physical European cartridges, both device types and custom building layouts. Keep this option off by default.
 - [ ] Check physical timing, unrelated towns, other model sets and live building changes before changing standard limits.
