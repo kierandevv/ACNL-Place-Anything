@@ -1766,6 +1766,33 @@ The seven clear simultaneous walks had 21 nearby gaps. On C the lamp delay fell 
 
 R5148–50 repeated the simultaneous test with the integrated code. This time U passed, but a snowball on V blocked record 17 until 3877. All 48 records appeared on that walk, but at 5688 the loader retired TV 21 for record 46. The TV missed 30 updates. R5154 repeated V separately without the snowball and reproduced its two control phases without TV losses. Both sets of seven unobstructed walks had the same 21 nearby gaps. Their respective clean retries added no gaps. These comparisons do not isolate the effect of the ordering change on snowball recovery. Keep both interrupted walks in the checker and keep the new rule out of Hardware32.
 
+#### Replaying the winter interruptions
+
+Two isolated EUR Welcome amiibo 1.5 Azahar profiles ran ten legs each through the same 48 records. The diagnostic passes a fixed point through the snowball footprint check. U uses game coordinates (1360, 816) through tick 4260 and V uses (1296, 944) through tick 3875. Both visitor points clear at 4200. Native obstruction checks remain enabled. This reproduces the blocked footprints without moving a snowball or simulating its physics.
+
+Run `python tools/check_snow_returns.py` with the private traces in `local`. The checker verifies the saves, heap snapshots, bank assignments, visitor positions, snowball exclusion and player route. Across 6,720 updates per walk R5182 matched the original R5126 U and R5150 V in active, drawn and ready masks, requests, primary and secondary openings and obstruction codes. U restored the table at 4262 and V restored record 17 at 3877. All 48 records appeared and 32 were active at the last stop.
+
+| Trial | U nearby gaps | U TV misses | V nearby gaps | V TV misses |
+|---|---:|---:|---:|---:|
+| R5178 previous order | 123 | 29 | 0 | 0 |
+| R5182 plain first under pressure | 145 | 19 | 11 | 30 |
+| R5186 secondary or spare | 145 | 19 | 0 | 0 |
+| R5190 three obstructions and secondary check | 2 | 0 | 28 | 0 |
+| R5210 three obstructions alone | 2 | 0 | 28 | 0 |
+| R5214 three wide footprints and secondary check | 2 | 0 | 0 | 0 |
+
+Nearby gaps count missing record updates within three rows from tick 2520, excluding deliberately blocked records while obstructed. The TV measure counts updates without both drawing and readiness. These counts overlap. They do not measure audio or wall time.
+
+U lost TV 21 at tick 5266 for ten updates in both trials. Its second loss changed from 19 updates at 6107 to nine at 6085. V lost the TV for 30 updates at 5688 only with the new order. Reverting the ordering alone leaves U unresolved.
+
+R5186 allowed plain-first after the queue cleared only when the last secondary opening could admit a model or the last spare selection was a plain piece. V kept the TV and had zero nearby gaps, while U repeated R5182. On V the first changed request came at 4731 and the first changed active mask at 4775.
+
+R5190 required the secondary opening alone for plain-first after clearance. It also kept ordinary order for southbound ties while at least three footprints were blocked. On U the first changed request was at tick 161. The primary opening differed by 20,480 bytes at tick 190. From 4200 onwards U went from 162 model refusals to zero and the minimum active count rose from 13 to 28. The two remaining nearby misses were the returning table. On V the TV stayed present, but model refusals rose from 29 to 66 and nearby gaps from 11 to 28. Do not promote this combination.
+
+R5210 kept the three-obstruction rule but removed the secondary check after clearance. All active and drawing masks matched R5190. Only three V request codes differed, starting at 6492. This isolates the V setback to the earlier ordering decision on these routes.
+
+R5214 kept the R5190 secondary check. At a poll without a pending request, remember whether the secondary opening was at least 96,000 bytes. Require that flag for the southbound plain-first rule after clearance. During southbound travel with three or more obstructions, keep ordinary order only when each of the first three queued footprints spans more than one tile in width. This kept the earlier U decision and avoided applying it to V. Both TVs stayed drawn and ready. From tick 4200 U had a minimum of 28 active pieces with zero model refusals and V had 26 with nine refusals. Both ended at 32. This is a private candidate. Repeat with the full set of simultaneous and staggered walks, a fourth obstruction and moving actors before changing the distributed loader. Hardware32 is unchanged.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
