@@ -990,9 +990,23 @@ Run `python tools/check_mixed_registry.py local` on the private EUR WA Azahar re
 
 **Lighting.** A distant lamp entering or leaving the active set could cancel interpolation between nearby emitters. Keep the original slot bit during a transition and require both endpoints to remain available. The normal and pressure controls each had 98 point movements over eight units on the fully powered route. R2893 and R2894 had zero, with a maximum of 7.543 units. The paired input paths, actors, power, shade, light colour, range and sampled free blocks matched. Gaps over 96 units still snap intentionally. The alternating routes had peak jumps of 115.378 and 128 units and need separate visual checks.
 
-**Memory.** Use R2896. After creating a 240 KiB pool, the primary remains eligible down to 128 KiB instead of switching at 144 KiB. This preserves the allocation size, free-bank validation and admission margins. The minimum sampled stage opening was 150,688 bytes compared with 142,496 for R2895. R2896 recovered all 32 at every stop but still reached 21 live actors in motion. No eligible record within three rows lacked a matrix during the checked windows. The probes do not prove continuous visibility. Repeat with real TV programme changes and saves before extrapolating to other layouts.
+**Memory.** Use R2896. After creating a 240 KiB pool, the primary remains eligible down to 128 KiB instead of switching at 144 KiB. This preserves the allocation size, free-bank validation and admission margins. The minimum sampled stage opening was 150,688 bytes compared with 142,496 for R2895. R2896 recovered all 32 at every stop but still reached 21 live actors in motion. No eligible record within three rows lacked a matrix during the checked windows. The probes do not prove continuous visibility. See the [TV save tests](#mixed-tv-save-under-pressure) for the same pool during playback.
 
 Across 280 crossings all 48 records appeared on every route. The reference search agreed on 2,288,380 lookups through 4,628 removals. Recovery checks covered all 28 copies. R2895 and R2897 are diagnostic alternatives only.
+
+### Mixed TV save under pressure
+
+Run `python tools/check_mixed_tv_save.py local` with the four private R2898 and R2899 EUR WA Azahar profiles. Repeat R2896 with 48 saved pieces, the 148 KiB reservation and 240 KiB pool. In R2898 face the desktop TV at (40,31), press A at update 560 and use Save and Continue. Start R2899 from each resulting save without another switch input.
+
+All four changed to power state two at update 565. Generation 43 retained all 48 placements with only that TV changed. The recovery journal, town and building checks and all residents’ pocket and dresser comparisons passed after both runs. The TV remained active, ready and powered with a matrix in updates 700–1999 before and after Continue and 700–3100 after cold boot. A and C held 32 active pieces throughout those windows. B and D held 27 initially, 32 after Continue and 27 on cold boot. The 32-slot setting does not guarantee 32 loaded pieces.
+
+The cold runs crossed 08:35 without a detected programme allocation change. Power restoration alone cannot confirm a picture, sound or programme transition.
+
+R2900 repeated the switch on fresh copies, moved the player aside at update 670, then used Save and Quit. At 08:30 all four pictures changed to a landscape within five updates either side of the minute. A and D exposed a new 20 KiB NextTV allocation on that update. The largest free stage block dropped from 150,688 to 130,208 bytes, 864 bytes below the planning target but above the 96 KiB admission floor. B and C already showed NextTV at 568. B had 130,208 bytes free in its largest block and C had 189,748 at the transition.
+
+R2901 cold-booted those four saves. The nature sequence continued across 09:00 with no cut on the minute. It advanced in every recording. Both runs held 32 active actors from 60 updates before the clock boundary through 350 afterwards. B and D rose from 30 to 32 after stepping aside. All four title returns and cold boots passed the same generation, layout, inventory and journal checks as R2898.
+
+For video verification pass the FFmpeg executable as a second argument to `check_mixed_tv_save.py` with NumPy installed. The checker reads the lower-screen markers and compares the same 39 × 23 screen interior at offsets −60, −5, +5, +60 and +350. Across −5 to +5 the mean absolute channel difference was 71.35–88.23 at 08:30 and 0.13–0.22 at 09:00. These measurements confirm visible playback in the private Azahar runs. Audio, physical console headroom and additional allocations during the reduced opening need separate checks.
 
 ### Turning between lantern rows
 
@@ -1441,11 +1455,3 @@ Five routes visited the same 13 locations. Four showed all 180 placements ready.
 The [checkpoint data](streaming.csv) count an actor as ready in state 2 after 30 model updates. During the R251 stick-input test between two groups, all saved anchors within five tiles horizontally and four vertically of the player had at least one matrix at each of 13 checkpoints. This rectangle is a diagnostic approximation. It cannot prove frame-by-frame absence of visible pop-in. Extremely dense groups can leave individual pieces waiting for an actor or sufficient contiguous memory.
 
 Real hardware, other editions and other regions still need separate verification. The 180-piece test used light furniture and controlled movement. Do not assume every combination of 180 pieces can render together or that emulator timings predict physical frame delivery.
-
-### Mixed TV save under pressure
-
-Run `python tools/check_mixed_tv_save.py local` with the four private R2898 and R2899 EUR WA Azahar profiles. Repeat R2896 with 48 saved pieces, the 148 KiB reservation and 240 KiB pool. In R2898 face the desktop TV at (40,31), press A at update 560 and use Save and Continue. Start R2899 from each resulting save without another switch input.
-
-All four changed to power state two at update 565. Generation 43 retained all 48 placements with only that TV changed. The recovery journal, town and building checks and all residents’ pocket and dresser comparisons passed after both runs. The TV remained active, ready and powered with a matrix in updates 700–1999 before and after Continue and 700–3100 after cold boot. A and C held 32 active pieces throughout those windows. B and D held 27 initially, 32 after Continue and 27 on cold boot. The 32-slot setting does not guarantee 32 loaded pieces.
-
-The cold runs crossed 08:35 without a detected programme allocation change. Power restoration alone cannot confirm a picture, sound or programme transition. Repeat at a verified broadcast boundary with an unobstructed screen. These tests used private emulator copies only.
