@@ -491,4 +491,53 @@ int main() {
     edgeLamp.offer(beyond,pos,24,red,2);
     assert(edgeLamp.sources==1 && edgeLamp.found && edgeLamp.x==384);
     assert(edgeLamp.rgb[0]>0 && edgeLamp.rgb[0]<.01f);
+
+    // Traversal order and switch states must not decide which side of
+    // a lantern aisle receives the second point.
+    const float centre[]={1328,112,944};
+    const float columns[]={1264,1296,1360,1392};
+    for (unsigned reverseOrder=0;reverseOrder<2;++reverseOrder) {
+        for (unsigned switches=0;switches<4;++switches) {
+            LampGroups groups{};
+            for (unsigned i=0;i<32;++i) {
+                const unsigned k=reverseOrder ? 31-i : i;
+                const float loc[]={columns[k%4],112,816+32.f*(k/4)};
+                groups.add(k,loc,24,switches&(1u<<(k%2)),centre,orange);
+            }
+            assert(groups.count==32 && groups.split()==0xccccccccu);
+            groups.add(0,centre,24,true,centre,red);
+            assert(groups.count==32);
+        }
+    }
+    LampGroups groups{};
+    groups.add(1,west,24,true,player,red);
+    groups.add(31,east,24,false,player,nullptr);
+    assert(groups.count==2 && !groups.split());
+    const float distantRow[]={96,112,112};
+    groups.add(32,distantRow,24,true,player,red);
+    groups.add(3,bad,24,true,player,red);
+    groups.add(4,far,24,true,player,red);
+    assert(groups.count==2);
+    groups.add(7,distantRow,24,false,player,nullptr);
+    assert(groups.split()==(1u<<7));
+    assert(groups.entries[0].tint[0]==red[0] && !groups.entries[2].coloured);
+
+    NearestLamp one, two;
+    assert(overlapScale(one,two,1)==1.f);
+    const float white[]={1,1,1};
+    one.offer(west,west,24,white);
+    assert(overlapScale(one,two,1)==1.f);
+    two.offer(east,west,24,white);
+    NearestLamp attenuated;
+    attenuated.offer(east,player,24,white);
+    assert(overlapScale(one,attenuated,1)>overlapScale(one,two,1));
+    assert(std::abs(overlapScale(one,two,1)-.7048f)<1e-6f);
+    assert(std::abs(overlapScale(two,one,.5f)-.7048f)<1e-6f);
+    two.x=one.x+100;
+    assert(overlapScale(one,two,1)==1.f);
+    two.x=one.x;
+    assert(overlapScale(one,two,1)==.5f);
+    one.rgb[0]=one.rgb[2]=0;
+    two.rgb[1]=0;
+    assert(overlapScale(one,two,1)==1.f);
 }

@@ -967,7 +967,7 @@ Build with `./build.ps1 -LightTrial` to create `local/LightTrial.3gx` for a priv
 
 The game creates an optional village point at 1908FC via 529374. The trial requests one additional process from the same manager only for the mod's own light with verified terrain support and a largest stage block above 128 KiB. The threshold is experimental. The normal process path remains available if the second request returns null. The game stores the most recently created point at 94F6A4. Keep the pair only for the scene and check the current instance before accepting the first callback. The manager schedules and releases both. A successful process request alone cannot prove that every later allocation will succeed.
 
-The first point scans visual actors once and prepares the second point's contribution. The first emitter anchors one group. An emitter at least 96 world units away starts another. Subsequent emitters use the closer anchor. A powered-off model can still anchor its group to avoid changing sides on a switch. Each group uses the existing nearest-source transition and exposure rules. This depends on actor traversal order. Streaming, overlap, removal during fade and views with more than two clusters need testing before enabling it by default.
+The first point scans visual actors once and prepares both groups. The trial stores up to 32 entries in a fixed buffer, including positions, tabletop lifts and copied tints. It retains no actor pointers there. Consider horizontal axes spanning at least 96 units. Split across the wider central gap, preferring the longer axis on ties. Switched-off emitters still contribute to the boundary. Each group selects its nearest lit piece. Nearby groups [share exposure](#dense-two-point-lighting). Check how moving or removing the outermost piece and streaming new groups affect the boundary.
 
 Run `python tools/check_separate_lights.py local --ffmpeg PATH` against the private recordings. Use four copies with neither, left only, right only and both switches on. The measurements below subtract the dark control from the mean ground RGB over 15 marked frames at updates 300–580. Both pieces are on in the table.
 
@@ -979,7 +979,32 @@ Run `python tools/check_separate_lights.py local --ffmpeg PATH` against the priv
 
 R2828 assigned devices by item in a diagnostic prototype. R2834 used the trial's position grouping with a private sampler at cap 32. Both two-point runs matched the sum of the isolated ground changes within one level per channel. R2826 used an adjacent layout. R2831 had an unmatched inventory fixture. Exclude both. A flower occupied the right lamp site in R2832 D. The repeat R2833 D also lacked the second lamp. R2834 moved both lamps from row 28 to 29, retaining columns 39 and 43, and verified both complete item words.
 
-R2829 and R2830 compared the diagnostic prototype with the single-point control over two house visits per switch combination. Both point updates resumed outside. The current point pointer cleared indoors. The largest stage block measured 547,872 bytes initially and 544,800 after each return with two points, versus 548,000 and 544,928 with one. The 128-byte difference describes one free block only. These checks compare returned source states, inventory and layout recovery. Repeat the house route with spatial grouping, measure peak allocations and test failure recovery and GPU load before hardware use.
+R2829 and R2830 compared the diagnostic prototype with the single-point control over two house visits per switch combination. Both point updates resumed outside. The current point pointer cleared indoors. The largest stage block measured 547,872 bytes initially and 544,800 after each return with two points, versus 548,000 and 544,928 with one. The 128-byte difference describes one free block only. These checks compare returned source states, inventory and layout recovery. See the follow-up [house and fallback tests](#two-point-recovery-through-house-visits).
+
+### Two-point recovery through house visits
+
+Run `python tools/check_light_returns.py local --ffmpeg PATH` against the private paired green and magenta remakes on EUR WA Azahar. Each run has four saved switch combinations, three house visits and four outdoor observations per profile. Check 70 settled outdoor updates each time, the two full item words, power and material state, process count, point position and colour, inventory and layout recovery. Check that both point counters stop and the current instance clears during 136 indoor samples per visit. Compare ten marked frames per outdoor window, excluding dialogue. Wisp covered the snow in R2836 A. Reject that run and require the idle action and clip in the checker.
+
+- R2835 used the original spatial grouping with both processes available on every load. Both colours returned separately after all 12 house visits.
+- R2838 and R2840 used the original and revised spatial grouping respectively. Begin with both processes available. On the first return substitute exactly 128 KiB for the largest-block check. On the next return simulate the second creation returning null. Allow both on the last return. The trial used one point for both failure cases and recovered separate colours on the last return in every profile. These probes simulate decisions, without exhausting the emulator heap or failing a later graphics resource allocation.
+- At creation the actual largest block was 8,123,700 bytes on the first visit and 7,091,508 on returns. At rest the two-point profiles had 547,872 bytes initially and 544,800 on returns. Both fallback cases had 544,928 on return. The early threshold cannot predict the final stage margin.
+
+### Dense two-point lighting
+
+Run `python tools/check_light_aisle.py local --ffmpeg PATH --pair` with the private [lantern aisle](#turning-between-lantern-rows). R2837 selected anchors in actor order. Alternating columns in B left the second group dark, while the mirrored C pattern activated both. R2839 split the layout across the aisle. Both alternating patterns now have two points 96 units apart. With all lamps on, the points remain 64 units apart. The two points follow the same depth through all 18 crossings per walk.
+
+R2841 and R2842 added shared exposure. If a combined colour channel exceeds the existing ceiling, reduce both sources proportionally as their positions approach. Keep the existing colour balance and leave points at least 100 units apart unchanged. At 64 units with two bright white groups, each night peak changes from 0.8 to 0.56384. This is a tuning choice. R2842 D had a snowball at site 21 (40,30) and only 31 ready models. Use R2843 D for the full daylight comparison.
+
+| Fully lit aisle | Fraction of centre patch with at least two RGB channels at 250 or higher |
+|---|---:|
+| Night, single point R2823 | 0% |
+| Night, two points before sharing R2839 | 1.241% |
+| Night, two points after sharing R2841 | 0% |
+| Morning, two points after sharing R2843 | 1.227% |
+
+The patch covers x 153–219 and y 120–139 on 16 even updates from 150 through 180. This only measures near-white pixels in this view. Bright daylight and saturated individual channels still need review.
+
+Across the single-point reference and four trial sets, all 20 accepted walks matched player position, facing, action and clip. All 25,200 requested markers appeared. The median interval was 33.426 ms. The maximum was 81.142 ms after a diagnostic write in R2841 C. Other updates peaked at 33.545 ms. All accepted two-point walks had stable largest-block samples of 547,872, 67,768 and 191,176 bytes in the stage, network and model heaps. This measures emulator input intervals and recorded markers. Check actual GPU load and longer sessions before enabling hardware support.
 
 ## Independent lamp and sign states
 

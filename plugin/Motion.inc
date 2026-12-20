@@ -260,7 +260,10 @@ bool paletteWord(u32 site,u32 word) {
 #endif
 bool lightPath(u32 path) {
 #ifdef OUTDOOR_LIGHT_TRIAL
-    lightPair={};
+    lightPair.first=lightPair.second=0;
+    lightPair.transition={};
+    lightPair.pending={};
+    lightPair.groups.count=0;
 #endif
     const bool existing=reinterpret_cast<bool(*)(u32)>(0x569FD4)(path);
     // Preserve existing maps and custom light files. Only this one check
@@ -287,7 +290,8 @@ u32 lightUpdate(u32 light) {
     const bool secondary=light==lightPair.second;
     if (!secondary) {
         lightPair.pending={};
-        lightPair.groups={};
+        lightPair.groups.count=0;
+        lightPair.exposure=1.f;
     }
 #else
     if (!ownLight || !matches(pointInstance,light)) return regular;
@@ -304,12 +308,13 @@ u32 lightUpdate(u32 light) {
     outdoor::NearestLamp lamp;
 #endif
     if ((progress.load()&15)==15 && (entryFade ? offlineTown() : inTown())) {
-        const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
-        const u32 tv=tvTable.load();
 #ifdef OUTDOOR_LIGHT_TRIAL
-        // The first point collects both groups. Tick each material only once.
-        if (!secondary)
+        // Only the first callback visits actors and ticks materials.
+        const u32 player=secondary ? 0 : reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
+#else
+        const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
 #endif
+        const u32 tv=tvTable.load();
         if (player && outdoor::linkedTable(tv)) for (auto bits=liveActors.visual;bits;) {
             const unsigned n=outdoor::ActiveSet::take(bits);
             using outdoor::Visual;
@@ -330,34 +335,45 @@ u32 lightUpdate(u32 light) {
                                     *reinterpret_cast<const u32*>(actor+0x784)))
                 reinterpret_cast<bool(*)(u32,int,int,int)>(0x6A93C0)(actor+0x768,power,1,0);
             if (!emits) continue;
-            const auto pos=reinterpret_cast<const float*>(actor+0x14);
-#ifdef OUTDOOR_LIGHT_TRIAL
-            const bool other=lightPair.second && lightPair.groups.select(pos);
-            auto& target=other ? lightPair.pending : primary;
-            auto& transition=other ? lightPair.transition : lampTransition;
-#else
-            auto& target=lamp;
-            auto& transition=lampTransition;
+            const bool lit=!dark && *reinterpret_cast<const u8*>(actor+0x834)==1;
+#ifndef OUTDOOR_LIGHT_TRIAL
+            if (!lit) continue;
 #endif
-            if (!dark && *reinterpret_cast<const u8*>(actor+0x834)==1) {
-                const auto playerPos=reinterpret_cast<const float*>(player+0x14);
-                if (!target.listener) target.listener=transition.listen(playerPos);
-                const auto tint=lampTint(n,actor);
-                if (!requests[n].layer) target.offer(pos,playerPos,24.f,tint,1u<<n);
-                else {
-                    // The reservation already points at the destination during
-                    // movement. Follow the latest uncurved model pivot instead.
-                    const float top[]={traces[n].x.load(std::memory_order_relaxed)*.01f,pos[1],
-                                       traces[n].z.load(std::memory_order_relaxed)*.01f};
-                    float lift=24.f;
-                    const auto support=layout.pieces[recordIndex[n]].support;
-                    if (support && support<=layoutSlots) {
-                        lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
-                    }
-                    target.offer(top,playerPos,lift,tint,1u<<n);
-                }
+            const auto playerPos=reinterpret_cast<const float*>(player+0x14);
+            auto pos=reinterpret_cast<const float*>(actor+0x14);
+            float top[3], lift=24.f;
+            if (requests[n].layer) {
+                // Follow the uncurved pivot while the saved anchor is already moving.
+                top[0]=traces[n].x.load(std::memory_order_relaxed)*.01f;
+                top[1]=pos[1];
+                top[2]=traces[n].z.load(std::memory_order_relaxed)*.01f;
+                pos=top;
+                const auto support=layout.pieces[recordIndex[n]].support;
+                if (support && support<=layoutSlots)
+                    lift=outdoor::supportLift(u16(layout.pieces[support-1].item));
+            }
+#ifdef OUTDOOR_LIGHT_TRIAL
+            lightPair.groups.add(n,pos,lift,lit,playerPos,lit ? lampTint(n,actor) : nullptr);
+#else
+            if (!lamp.listener) lamp.listener=lampTransition.listen(playerPos);
+            lamp.offer(pos,playerPos,lift,lampTint(n,actor),1u<<n);
+#endif
+        }
+#ifdef OUTDOOR_LIGHT_TRIAL
+        if (player && lightPair.groups.count) {
+            const auto pos=reinterpret_cast<const float*>(player+0x14);
+            const u32 mask=lightPair.second ? lightPair.groups.split() : 0;
+            for (unsigned i=0;i<lightPair.groups.count;++i) {
+                const auto& e=lightPair.groups.entries[i];
+                if (!e.on) continue;
+                const u32 bit=1u<<e.slot;
+                auto& target=(mask&bit) ? lightPair.pending : primary;
+                auto& transition=(mask&bit) ? lightPair.transition : lampTransition;
+                if (!target.listener) target.listener=transition.listen(pos);
+                target.offer(e.pos,pos,e.lift,e.coloured ? e.tint : nullptr,bit);
             }
         }
+#endif
     } else *end=0;
     if (lamp.found) {
         float ceiling=1.f;
@@ -368,7 +384,16 @@ u32 lightUpdate(u32 light) {
         // Include the terrain set on our point only. Preserve player and
         // furniture lighting and retain the same mask during fade-out.
         if (terrainLight) *reinterpret_cast<u8*>(light+0xA6)|=2;
-        lamp.apply(reinterpret_cast<float*>(light+0xA8),ceiling);
+        auto color=reinterpret_cast<float*>(light+0xA8);
+        lamp.apply(color,ceiling);
+#ifdef OUTDOOR_LIGHT_TRIAL
+        if (!secondary && lightPair.pending.found)
+            lightPair.exposure=outdoor::overlapScale(primary,lightPair.pending,ceiling);
+        if (lightPair.exposure<1.f) for (unsigned i=0;i<3;++i) {
+            color[i]*=lightPair.exposure;
+            color[i+4]*=lightPair.exposure;
+        }
+#endif
     }
     *on=lamp.found;
 #ifdef OUTDOOR_LIGHT_TRIAL

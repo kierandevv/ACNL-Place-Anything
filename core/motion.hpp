@@ -413,6 +413,61 @@ inline float lampCeiling(unsigned hour,unsigned minute) {
     if (t>960) return .5f+(t-960)*(0.5f/180.f);
     return .5f;
 }
+// Partition by the widest clear band through the middle of the layout.
+// Include switched-off models so toggling a lamp cannot move the boundary.
+// Keep only the current scan's positions and slot IDs, never game pointers.
+struct LampGroups {
+    struct Entry {
+        float pos[3], lift;
+        uint32_t slot;
+        bool on, coloured;
+        float tint[3];
+    } entries[32];
+    unsigned count=0;
+    float low[2]{}, high[2]{};
+
+    void add(unsigned slot,const float* pos,float lift,bool on,const float* player,const float* tint) {
+        const float dx=pos[0]-player[0], dz=pos[2]-player[2];
+        if (count>=32 || slot>=32 || !(dx*dx+dz*dz<256.f*256.f) ||
+            !(pos[1]>=0 && pos[1]<=248)) return;
+        for (unsigned k=0;k<2;++k) {
+            const float v=pos[2*k];
+            if (!count || v<low[k]) low[k]=v;
+            if (!count || v>high[k]) high[k]=v;
+        }
+        auto& e=entries[count++];
+        for (unsigned i=0;i<3;++i) e.pos[i]=pos[i];
+        e.lift=lift; e.slot=slot; e.on=on; e.coloured=tint!=nullptr;
+        if (tint) for (unsigned i=0;i<3;++i) e.tint[i]=tint[i];
+    }
+
+    // Return the slots on the high side. Prefer the longer axis on a tie.
+    uint32_t split() const {
+        if (count<2) return 0;
+        float best=-1, span=0;
+        uint32_t result=0;
+        for (unsigned k=0;k<2;++k) {
+            const float width=high[k]-low[k];
+            if (width<96.f) continue;
+            const float mid=(low[k]+high[k])*.5f;
+            float left=low[k], right=high[k];
+            uint32_t mask=0;
+            for (unsigned i=0;i<count;++i) {
+                const float v=entries[i].pos[2*k];
+                if (v>mid) {
+                    mask|=1u<<entries[i].slot;
+                    if (v<right) right=v;
+                } else if (v>left) left=v;
+            }
+            const float gap=right-left;
+            if (gap>best || (gap==best && width>span)) {
+                best=gap; span=width; result=mask;
+            }
+        }
+        return result;
+    }
+};
+
 struct NearestLamp {
     float x=0,y=0,z=0;
     float distance=256.f*256.f;
@@ -464,6 +519,25 @@ struct NearestLamp {
         }
     }
 };
+
+// Share exposure only where the two points can illuminate the same
+// material. Use the native 100-unit end distance and preserve each hue.
+inline float overlapScale(const NearestLamp& a,const NearestLamp& b,float ceiling) {
+    if (!a.found || !b.found) return 1.f;
+    const float dx=a.x-b.x, dy=a.y-b.y, dz=a.z-b.z;
+    const float d=dx*dx+dy*dy+dz*dz;
+    if (!(d<10000.f)) return 1.f;
+    float first[8], second[8];
+    a.apply(first,ceiling);
+    b.apply(second,ceiling);
+    float peak=0.f;
+    for (unsigned i=0;i<3;++i) {
+        const float sum=first[i]+second[i];
+        if (sum>peak) peak=sum;
+    }
+    const float limit=.8f*ceiling;
+    return peak<=limit ? 1.f : 1.f-(1.f-limit/peak)*(1.f-d*.0001f);
+}
 
 // Only interpolate a change of nearest emitter within an unchanged group.
 // Read the last applied point directly so a reversal starts where it left off.
