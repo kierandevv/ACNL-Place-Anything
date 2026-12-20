@@ -471,6 +471,18 @@ int main() {
 #ifdef OUTDOOR_SPARE_TRIAL
         constexpr auto shortByOne=modelBytes-1;
         assert(!route.wantsSpare(20,0,shortByOne,shortByOne,false));
+        assert(!route.plainApproach(modelBytes));
+        {
+            auto approach=route;
+            approach.allowOverflow=true;
+            assert(approach.plainApproach(modelBytes+4095));
+            assert(!approach.plainApproach(modelBytes+4096));
+            approach.secondary=true;
+            assert(!approach.plainApproach(modelBytes));
+            approach.secondary=false;
+            approach.useSpare=true;
+            assert(!approach.plainApproach(modelBytes));
+        }
         assert(!route.plainReturn(32,shortByOne));
         route.allowOverflow=true;
         assert(!route.plainReturn(30,shortByOne));

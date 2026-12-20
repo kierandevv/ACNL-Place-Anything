@@ -2,7 +2,8 @@ import struct
 import unittest
 from unittest.mock import Mock
 
-from check_dual_tables import changed_requests, native_opening, near_gaps, read_openings, verify_bank_route
+from check_obstacle_recovery import NEARBY
+from check_dual_tables import changed_requests, native_opening, near_gaps, read_openings, verify_bank_route, visitor_checks
 
 
 def sample(t, live, slots, selected=1):
@@ -18,6 +19,25 @@ def sample(t, live, slots, selected=1):
 
 
 class ReplacementTests(unittest.TestCase):
+    def test_nearby_masks(self):
+        for z in range(0, 97):
+            expected = set()
+            for group in range(6):
+                for column, offset in enumerate((0, 0, 0, 1, 2, 2, 2, 2)):
+                    if abs(21 + 4*group + offset - z) <= 3:
+                        expected.add(group*8 + column)
+            self.assertEqual(NEARBY.get(z, 0), sum(1 << k for k in expected))
+
+    def test_visitor_poll_budget(self):
+        rows = [[0]*64 for _ in range(4)]
+        for i, count in enumerate((8, 9, 9, 10)):
+            rows[i][31] = count
+        self.assertEqual(visitor_checks(rows), 2)
+        for bad in (8, 11):
+            rows[-1][31] = bad
+            with self.assertRaises(ValueError):
+                visitor_checks(rows)
+
     def test_clearance_and_child_row(self):
         rows = []
         for tick, z in ((4199, 23), (4200, 22), (4201, 23), (4620, 27)):

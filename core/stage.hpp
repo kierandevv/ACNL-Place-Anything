@@ -293,6 +293,12 @@ struct ModelRouting {
         return allowOverflow && occupied>=31 && lastOpening<tightOpening;
     }
 
+    // The next allocation can consume a page of alignment padding.
+    // Only a primary sample should influence the southbound order.
+    bool plainApproach(uint32_t lastOpening) const {
+        return allowOverflow && !secondary && !useSpare && lastOpening<modelBytes+4096;
+    }
+
     // Keep consecutive northbound requests in the secondary pool when
     // a small allocation could split the last usable primary opening.
     bool keepSecondary(unsigned occupied,unsigned pending,uint32_t primary,

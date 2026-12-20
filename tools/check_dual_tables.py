@@ -13,7 +13,13 @@ from check_obstacle_recovery import phase
 # stay separate from the comparison with just the two controlled visitors.
 SNOW = {(4472, 'B'): 0, (4474, 'Z'): 38, (4504, 'A'): 31,
         (4522, 'V'): 18, (4570, 'V'): 15, (4940, 'B'): 18, (5002, 'Y'): 22,
-        (5012, 'B'): 42, (5040, 'C'): 46}
+        (5012, 'B'): 42, (5126, 'U'): 10, (5150, 'V'): 17, (5040, 'C'): 46}
+
+
+SNOW_RETURN = {
+    (4522, 'V'): 2764, (4570, 'V'): 4519, (5040, 'C'): 242,
+    (5126, 'U'): 4262, (5150, 'V'): 3877,
+}
 
 
 def tv_losses(rows):
@@ -124,6 +130,7 @@ def verify_openings(path, rows, expected):
 HEAP_TRACES = {
     4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972, 4976, 4984,
     4988, 5000, 5004, 5012, 5016, 5032, 5036, 5040, 5048, 5064, 5080, 5084, 5096,
+    5112, 5116, 5120, 5124, 5132, 5144, 5148, 5152,
 }
 BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
 EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
@@ -163,12 +170,25 @@ def changed_requests(rows):
     return changes
 
 
+def visitor_checks(rows):
+    # The counter tracks queued footprint checks, not every actor query.
+    for previous, current in zip(rows, rows[1:]):
+        if current[31] - previous[31] not in (0, 1):
+            raise ValueError(f'Unexpected visitor check count at {current[3]}')
+    return rows[-1][31] - rows[0][31]
+
+
 def measure(root, run, bits):
     label = ('UVYZ' if run % 4 else 'ABCD')[bits]
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     base = run - run % 4
     extra = 5 if base == 4816 else 4 if base in EXTRA_PAGE else 0
     rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure)
+    if base in (5112, 5116):
+        counts = ((1320, 1145, 1121, 1217)*2 if base == 5112 else
+                  (4170, 1651, 1692, 1871, 1850, 1651, 1692, 1871))
+        if visitor_checks(rows) != counts['ABCDUVYZ'.index(label)]:
+            raise ValueError(f'R{run} {label} visitor check count changed')
     if base in HEAP_TRACES and base >= 4908 and any(r[16] for r in rows):
         raise ValueError(f'R{run} {label} unexpected button input before test commands')
     if base in (4940, 4944) and bits in (0, 2):
@@ -184,6 +204,15 @@ def measure(root, run, bits):
                        if abs(int(point(r, 5)[2]//32)-22) <= 3 and not mask(r, 19) & 8]
             if missing != list(range(6537, 6544)):
                 raise ValueError(f'R{run} {label} return tabletop timing changed')
+    snow_losses = {(5126, 'U'): [(5266, 45, 10), (6085, 37, 9)],
+                   (5150, 'V'): [(5688, 46, 30)]}
+    if (run, label) in snow_losses and tv_losses(rows) != snow_losses[run, label]:
+        raise ValueError(f'R{run} {label} changed TV interruption with snowball')
+    if base in (5124, 5148) and bits == 2:
+        delay = 6 if label == 'C' else 9
+        expected = {10: [4200, 4201, 4202], 11: list(range(4820, 4820+delay))}
+        if near_gaps(rows[2520:], 10, 18, 4200) != expected:
+            raise ValueError(f'R{run} {label} changed southbound lamp timing')
     if base in (4920, 4948, 5016, 5064, 5084, 5096):
         if rows[6690][12].bit_count() != 32:
             raise ValueError(f'R{run} {label} incomplete final stop')
@@ -255,7 +284,8 @@ def measure(root, run, bits):
     staggered = (run-4600) % 32 >= 16 if run >= 4600 else run in (
         4120, 4122, 4392, 4394, 4520, 4522, 4552, 4554)
     end = 4620 if staggered else 4200
-    if base in (5016, 5032, 5036, 5048, 5064, 5084, 5096):
+    if (base in (5016, 5032, 5036, 5048, 5064, 5084, 5096, 5112, 5116)
+            and (run, label) != (5116, 'A')):
         expected = {}
         if bits == 2:
             expected[10] = [4200, 4201, 4202]
@@ -275,11 +305,19 @@ def measure(root, run, bits):
     snow = SNOW.get((run, label))
     if snow is not None:
         first_live = next((r[3] for r in rows if mask(r, 10) & (1 << snow)), None)
-        restored = {(4522, 'V'): 2764, (4570, 'V'): 4519, (5040, 'C'): 242}.get((run, label))
+        restored = SNOW_RETURN.get((run, label))
         if first_live != restored or not any(r[61] == 257+snow for r in rows):
             raise ValueError(f'{label} additional snowball mismatch')
+    if (run, label) == (5122, 'U'):
+        if ([r[3] for r in rows if r[61] == 515] != [5]
+                or next((r[3] for r in rows if mask(r, 10) & 4), None) != 8):
+            raise ValueError('Changed early visitor at record 2')
     # R5040 C cleared its snowball before both visitors were queued.
-    concurrent_snow = snow is not None and (run, label) != (5040, 'C')
+    concurrent_snow = int(snow is not None and (run, label) != (5040, 'C'))
+    if (run, label) == (5116, 'A'):
+        concurrent_snow = 2
+        if any(mask(r, 10) & ((1 << 7) | (3 << 42)) for r in rows):
+            raise ValueError('Unexpected actor on an obstructed footprint')
     if not links or max(r[63] for r in rows) != 2 + concurrent_snow:
         raise ValueError(f'{label} missing links or two concurrent deferrals')
     for record, slot, clear in ((outer, 57, 4200), (inner, 13, end)):
@@ -334,8 +372,16 @@ def audit(root, first, expected=None):
             ready, others, seen, phases = measure(root, run, bits)
             label = ('UVYZ' if run % 4 else 'ABCD')[bits]
             snow = SNOW.get((run, label))
+            if (run, label) == (5122, 'U'):
+                if others != {515} or seen != 48 or None in ready:
+                    raise ValueError('Changed early visitor recovery')
+                continue
+            if (run, label) == (5116, 'A'):
+                if others != {264, 299} or seen != 45 or None in ready:
+                    raise ValueError('Changed double snowball case')
+                continue
             if snow is not None:
-                expected_seen = 48 if (run, label) in ((4522, 'V'), (4570, 'V'), (5040, 'C')) else 47
+                expected_seen = 48 if (run, label) in SNOW_RETURN else 47
                 if (run, label) in ((4940, 'B'), (5012, 'B')):
                     expected_seen = 46  # The table and its child stay absent.
                 if others != {257+snow} or seen != expected_seen or None in ready:
@@ -472,9 +518,20 @@ if __name__ == '__main__':
     for first in (5032, 5036):
         audit(args.root, first, [(22, 0, 62, 0), (16, 32, 60, 0), (20, 0, 24, 0)])
     audit(args.root, 5040, [(18, 12, 148, 0), (26, 3, 24, 0), (13, 168, 161, 0)])
-    audit(args.root, 5040, [(18, 12, 148, 0), (26, 3, 24, 0), (13, 168, 161, 0)])
     audit(args.root, 5048, [(22, 0, 62, 0), (20, 23, 74, 0)])
     for first in (5064, 5096):
         audit(args.root, first, [(22, 0, 64, 0), (24, 6, 35, 0), (21, 0, 25, 0)])
     audit(args.root, 5080, [(22, 0, 62, 0), (19, 30, 87, 0)])
     audit(args.root, 5084, [(22, 0, 64, 0), (20, 23, 74, 0)])
+    audit(args.root, 5112, [(22, 0, 64, 0), (20, 23, 74, 0)])
+    audit(args.root, 5116, [(22, 0, 54, 0), (20, 23, 74, 0)])
+    audit(args.root, 5120, [(22, 0, 54, 0), (19, 38, 147, 348)])
+    audit(args.root, 5124, [(22, 0, 54, 0), (20, 21, 67, 0)])
+    audit(args.root, 5132, [(22, 0, 64, 0), (24, 6, 35, 0), (21, 0, 25, 0)])
+    ready, others, seen, phases = measure(args.root, 5146, 0)
+    if others or seen != 48 or None in ready or phases[2:] != [(22, 0, 10, 0), (30, 0, 0, 0)]:
+        raise ValueError('R5146 retry changed')
+    audit(args.root, 5148, [(22, 0, 50, 0), (20, 21, 55, 0)])
+    ready, others, seen, phases = measure(args.root, 5154, 1)
+    if others or seen != 48 or None in ready or phases[2:] != [(26, 0, 14, 0), (24, 0, 12, 0)]:
+        raise ValueError('R5154 retry changed')

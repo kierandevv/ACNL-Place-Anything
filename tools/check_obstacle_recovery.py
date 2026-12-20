@@ -6,14 +6,20 @@ from check_mixed_tables import mask, point, read_tables, visibility
 from check_mixed_registry import ROW
 
 
+# These routes all use the same 48 positions. A lamp on a table is
+# one tile south of its support. Count missing draws with one mask per row.
+NEARBY = {
+    z: sum(1 << k for k in range(48) if abs(z-21-2*(k//4)-(k%8 == 3)) <= 3)
+    for z in range(18, 48)
+}
+
+
 def phase(rows, excluded=0):
     gaps = refusals = missing_tv = 0
     for r in rows:
         drawn = mask(r, 19)
         z = int(point(r, 5)[2]//32)
-        for k in range(48):
-            if abs(z-21-2*(k//4)-(k%8 == 3)) <= 3 and not (drawn | excluded) & (1 << k):
-                gaps += 1
+        gaps += (NEARBY.get(z, 0) & ~(drawn | excluded)).bit_count()
         refusals += (r[56] & 255) == 53
         missing_tv += not (drawn & mask(r, 25) & (1 << 21))
     return min(r[12].bit_count() for r in rows), gaps, refusals, missing_tv

@@ -4575,6 +4575,8 @@ void restoreVillage(u32 player,bool entering) {
     if (lookAhead && view.dz<0 && !stream.visitorCount &&
         routing.plainReturn(__builtin_popcount(liveActors.occupied),modelRoom.load()))
         tie=Tie::Plain;
+    if (view.dz>0 && !stream.visitorCount && routing.plainApproach(modelRoom.load()))
+        tie=Tie::Plain;
     if (routing.eastFirst(view.dx,view.dz,stream.visitorCount!=0)) tie=Tie::East;
     // Before the regular secondary switch. The byte counter includes
     // the other heaps after creation, so use the stored profile then.

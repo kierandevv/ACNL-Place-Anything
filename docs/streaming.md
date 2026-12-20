@@ -1748,6 +1748,24 @@ R5064–66 used the eastern tie break in the 764 KiB trial only on a southbound 
 
 R5084–86 used the integrated SpareTrial code with simultaneous clearance. It retained 23 nearby gaps at the same updates and a minimum of 20 active pieces. No TV misses occurred. B and V each gained one refused update before clearance. Across all eight walks that raised refusals from 136 to 138. The first admission-code difference on B was at 3927. The extra refusals did not increase nearby gaps. R5096–98 repeated staggered clearance with the integrated code. All three phase totals and the six missing samples matched R5064–66. All 16 integrated walks ended at 32 active pieces and preserved the saved files. Both schedules still need physical measurements.
 
+#### Visitor check cost
+
+R5112–14 kept the three-update visitor check and R5116–18 checked the next queued footprint immediately when it was within three tiles of the player or camera. Both used simultaneous clearance. Word 31 of these private traces counts calls from the queue to the obstruction check. It does not count all actor queries or measure CPU time. Both versions checked at most one queued footprint per update.
+
+Exclude A from the paired comparison. In R5116 snowballs also blocked records 7 and 42, keeping 7, 42 and 43 absent. Across the other seven pairs the faster policy raised checks from 8,286 to 12,278 over 6,720 updates per walk. C and Y each went from 1,121 to 1,692 checks. The queue released the farther table first at 4201, then requested table 10 at 4202, the same update as the control. Table 10 still missed three samples each. All 17 later lamp misses also occurred at the same updates. Keep the existing cadence.
+
+R5120–22 tried an eastern tie break when walking south with no queued visitor and a previously selected primary opening below 100,096 bytes, one page above the model minimum. U had a separate actor obstruction on record 2 at update 5 and restored it at 8. Exclude U. C showed eight missing TV updates early in the return but accumulated 348 by the end. Across seven walks the gap count rose to 38. Reject this rule.
+
+#### Southbound ordering under primary pressure
+
+R5124–26 tried a plain item first at equal rank instead of the easternmost record. The 764 KiB SpareTrial uses this rule only while moving south with no queued visitor, when the previous selection was primary and the sampled opening was below 100,096 bytes. This includes one alignment page above the 96,000-byte admission minimum. The order only affects candidates six or more tiles away. Active, pending and obstructed records retain all their existing checks.
+
+On U a snowball blocked table 10 until update 4262. This run had 19 missing TV samples after the controlled clearance, including a drop to 13 active pieces in that interval. Keep that condition open. Exclude it from the matched comparison. R5146 repeated U separately without a snowball, reproduced the original two phase totals and kept the TV active. The difference alone does not establish which allocation caused the interruption.
+
+The seven clear simultaneous walks had 21 nearby gaps. On C the lamp delay fell from eight to six samples. On Y it stayed at nine. Table 10 still took three samples on each. R5132–34 used staggered clearance with all eight profiles and retained six nearby gaps, 124 refused updates and zero TV misses.
+
+R5148–50 repeated the simultaneous test with the integrated code. This time U passed, but a snowball on V blocked record 17 until 3877. All 48 records appeared on that walk, but at 5688 the loader retired TV 21 for record 46. The TV missed 30 updates. R5154 repeated V separately without the snowball and reproduced its two control phases without TV losses. Both sets of seven unobstructed walks had the same 21 nearby gaps. Their respective clean retries added no gaps. These comparisons do not isolate the effect of the ordering change on snowball recovery. Keep both interrupted walks in the checker and keep the new rule out of Hardware32.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.
