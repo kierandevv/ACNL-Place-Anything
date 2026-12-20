@@ -393,5 +393,24 @@ int main() {
     mix.apply(colors);
     assert(std::abs(colors[0]-.8f)<1e-6f && colors[4]<=.200001f);
     assert(std::abs(colors[1]/colors[0]-mix.rgb[1]/mix.rgb[0])<1e-6f);
+    assert(lampCeiling(24,0)==1 && lampCeiling(12,60)==1);
+    assert(lampCeiling(5,0)==1 && lampCeiling(19,0)==1);
+    assert(lampCeiling(8,0)==.5f && lampCeiling(16,0)==.5f);
+    for (unsigned t=0;t<1440;++t) {
+        const auto current=lampCeiling(t/60,t%60);
+        const auto next=lampCeiling((t+1)/60%24,(t+1)%60);
+        assert(current>=.5f && current<=1 && std::abs(current-next)<.003f);
+        if (t<480) assert(next<=current);
+        else if (t>=960) assert(next>=current);
+        else assert(next==current);
+    }
+    NearestLamp day;
+    day.offer(a,player,24,orange);
+    day.apply(colors,lampCeiling(12,0));
+    assert(std::abs(colors[0]-.32f)<1e-6f);
+    day.offer(b,player,24,red);
+    day.apply(colors,lampCeiling(12,0));
+    assert(std::abs(colors[0]-.4f)<1e-6f && std::abs(colors[1]-.1f)<1e-6f);
+    day.apply(colors,lampCeiling(17,30));
+    assert(std::abs(colors[0]-.6f)<1e-6f);
 }
-

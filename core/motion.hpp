@@ -400,6 +400,16 @@ inline bool restoringDark(bool pending,unsigned saved) {
 inline bool shadeReady(uint8_t power,uint16_t flags,uint32_t material) {
     return power<=3 && (flags&0x200) && material;
 }
+// Town clock minutes. Preserve the colour ratios of mixed lights and
+// the original night peak. Ramp through dawn and dusk without a hard cut.
+inline float lampCeiling(unsigned hour,unsigned minute) {
+    if (hour>=24 || minute>=60) return 1.f;
+    const unsigned t=60*hour+minute;
+    if (t<=300 || t>=1140) return 1.f;
+    if (t<480) return 1.f-(t-300)*(0.5f/180.f);
+    if (t>960) return .5f+(t-960)*(0.5f/180.f);
+    return .5f;
+}
 struct NearestLamp {
     float x=0,y=0,z=0;
     float distance=256.f*256.f;
@@ -421,7 +431,7 @@ struct NearestLamp {
         x=pos[0]; y=pos[1]+lift; z=pos[2];
         found=true;
     }
-    void apply(float* color) const {
+    void apply(float* color,float ceiling=1.f) const {
         float peak=rgb[0];
         if (rgb[1]>peak) peak=rgb[1];
         if (rgb[2]>peak) peak=rgb[2];
@@ -432,7 +442,7 @@ struct NearestLamp {
         }
         // Preserve hue when the room sum exceeds one. Reserve headroom
         // for sunlight and the highlight on the same point light.
-        const float scale=peak>1.f ? .8f/peak : .8f;
+        const float scale=peak>ceiling ? .8f*ceiling/peak : .8f;
         for (unsigned i=0;i<3;++i) {
             color[i]=scale*rgb[i];
             color[i+4]=.25f*color[i];

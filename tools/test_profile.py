@@ -48,7 +48,7 @@ class ProfileTests(unittest.TestCase):
         source += ''.join(p.read_text() for p in files)
         palette = {int(a, 16): int(b, 16) for a, b in
                    re.findall(r'paletteWord\((0x\w+),(0x\w+)\)', source)}
-        self.assertEqual(palette, verify.PALETTE_WORDS)
+        self.assertEqual(palette, {**verify.PALETTE_WORDS, **verify.CLOCK_WORDS})
         guards.update(palette)
         for addr in re.findall(r'gameSite\((0x\w+)\)', source):
             self.assertIn(int(addr, 16), guards, addr)
@@ -93,6 +93,10 @@ class ProfileTests(unittest.TestCase):
             for k, v in verify.PALETTE_WORDS.items():
                 put(*verify.translate(k, v, audio, stats))
             self.assertIn('native lamp palette', verify.verify(data, original=True))
+            self.assertNotIn('daylight ceiling', verify.verify(data, original=True))
+            for k, v in verify.CLOCK_WORDS.items():
+                put(k, v)
+            self.assertIn('daylight ceiling', verify.verify(data, original=True))
             put(0x58CEFC, 0xEB049E25)
             with self.assertRaisesRegex(ValueError, '0x58cefc'):
                 verify.verify(data, original=True)

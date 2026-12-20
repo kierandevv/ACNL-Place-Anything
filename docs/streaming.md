@@ -842,6 +842,25 @@ Run the paired checker with `--run 2773` (night), `2774` (morning), `2775` (nigh
 
 Morning R2774 and R2776 used the same walking inputs. With both on, two 28 by 14 face patches at updates 191 and 197 contained 378 red samples at or above 250 versus 358 previously, and three near-white pixels versus one. With both off those counts were 352 versus 356 and two versus three. Source tint can increase red saturation. Check more sun angles, white clusters and remakes before settling exposure. Compression and separate runs limit pixel precision. No physical illumination or frame pacing result yet.
 
+### Daylight exposure
+
+For R2777 use snowman lamp 2A77 and lantern 2C17 in the same room and town positions. Each contributed (0.4, 0.4, 0.4) indoors. Together they reached (0.8, 0.8, 0.8). Wisp started dialogue in R2777 U and R2778 Y. The paired checker uses the completed R2778 U walk as the unlit reference for R2777 and excludes both interrupted walks. The earlier outdoor pair reached 0.64 per diffuse channel in sunshine.
+
+Read the town hour and minute at AD56B0 +7 and +8 only after validating the date accessor at 2FB41C and its literal. If the signatures or time are invalid retain the previous exposure. The ceiling on the normalized sum falls from 1 to 0.5 between 05:00 and 08:00, holds through 16:00 and rises to 1 by 19:00. These are tuning choices. The same scale applies to all channels and the highlight. No extra scene object or per-lamp clock query. Cloud cover, seasons and indoor ambient lighting are separate concerns.
+
+Use `tools/check_paired_lights.py` with the private recordings and `--run` as below. Tests used EUR Welcome amiibo 1.5 in Azahar.
+
+| Run | Observation |
+|---|---|
+| 2779 | At 08:32 one white source stayed at 0.32. Two reached 0.40. The two moving face samples still had eight near-white pixels with both on, identical to R2777. |
+| 2781 | At 17:32 the pair reached 0.604. |
+| 2780 | At 22:32 the pair reached 0.64. |
+| 2782 | Alternate old, capped, capped, old over four 50-update windows within each stationary pose. Sample updates 30–44 in each window at the two unobstructed side stops. Exclude the initial camera swing and the stop behind the snowman. |
+
+For R2782 count pixels with all channels at least 250 in two 28 by 14 face patches, 60 frames and 23,520 pixels per setting per profile. With both on the count fell from 159 to 122. With neither on it rose from 50 to 80. The single-source controls changed from 131 to 116 and 114 to 132. Red alone reached 250 in 12,902 versus 12,822 samples with both on. Idle motion and video compression affect these small differences. This verifies the ceiling and suggests a modest reduction in white clipping in this pose. It does not establish a consistent visual improvement across all angles.
+
+All accepted captures passed inventory and layout recovery. The host suite checks all 1,440 minutes, invalid input, unchanged single-source output and mixed-colour ratios. Check larger groups, different weather, remakes and physical frame delivery separately.
+
 ## Independent lamp and sign states
 
 Run `python tools/check_light_walk.py local --ffmpeg PATH_TO_FFMPEG` with the same private A and D layouts. R2759 has both the lamp and the sign on. R2763 switches only the lamp off, R2764 only the sign, and R2765 both. The copies differ in saved switch flags and checksums. The checker reconstructs the expected files from the original layouts. All four conditions matched the same 4,200 player positions, active sets and matrix masks in each town. Both devices had a matrix at the closest sample to Z 1360 on all ten legs per condition.

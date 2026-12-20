@@ -233,7 +233,7 @@ bool drawerClip(u32 player,u16 id,bool waiting,bool closing,unsigned reachFrame)
     return ok;
 }
 
-bool ownLight=false, lampPalette=false;
+bool ownLight=false, lampPalette=false, lampClock=false;
 struct LampClass { u32 item; u8 index; };
 LampClass lampClasses[previewSlots]{};
 const float* lampTint(unsigned n,u32 actor) {
@@ -265,6 +265,8 @@ bool lightPath(u32 path) {
         paletteWord(0x768520,0xE92D4010) && paletteWord(0x768524,0xEB00011D) &&
         paletteWord(0x1E75BC,0xEB10B790) && paletteWord(0x615404,0xE59F0004) &&
         paletteWord(0x615408,0xE5900004) && paletteWord(0x61540C,0xE12FFF1E);
+    lampClock=lampPalette && paletteWord(0x2FB41C,0xE59F0000) &&
+        paletteWord(0x2FB420,0xE12FFF1E) && paletteWord(0x2FB424,0x00AD56B0);
     return existing || ownLight;
 }
 u32 lightUpdate(u32 light) {
@@ -318,7 +320,14 @@ u32 lightUpdate(u32 light) {
             }
         }
     } else *end=0;
-    if (lamp.found) lamp.apply(reinterpret_cast<float*>(light+0xA8));
+    if (lamp.found) {
+        float ceiling=1.f;
+        if (lampClock) {
+            const auto clock=reinterpret_cast<const u8*>(0xAD56B0);
+            ceiling=outdoor::lampCeiling(clock[7],clock[8]);
+        }
+        lamp.apply(reinterpret_cast<float*>(light+0xA8),ceiling);
+    }
     *on=lamp.found;
     if (lamp.found) {
         auto xyz=reinterpret_cast<float*>(light+0xD8);

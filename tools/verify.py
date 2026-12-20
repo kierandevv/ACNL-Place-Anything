@@ -8,6 +8,7 @@ SHA256 = 'b8093e0e6f13c6b37e7c42f6daf50b4d385e63e12e3c6ef1fb3a0de9684a59cc'
 
 
 # Optional on hardware. A mismatch keeps the original warm outdoor light.
+CLOCK_WORDS = {0x2FB41C: 0xE59F0000, 0x2FB420: 0xE12FFF1E, 0x2FB424: 0x00AD56B0}
 PALETTE_WORDS = {
     0x570164: 0xEB07E0ED, 0x768520: 0xE92D4010, 0x768524: 0xEB00011D,
     0x1E75BC: 0xEB10B790, 0x615404: 0xE59F0004, 0x615408: 0xE5900004,
@@ -544,6 +545,10 @@ def verify(code, original=False):
                for a, v in PALETTE_WORDS.items()]
     if all(words(a)[0] == v for a, v in palette):
         label += ' | native lamp palette'
+        if all(words(a)[0] == v for a, v in CLOCK_WORDS.items()):
+            label += ' | daylight ceiling'
+        elif not original:
+            raise ValueError('Unexpected date pointer')
     elif original:
         label += ' | fallback lamp colour'
     else:

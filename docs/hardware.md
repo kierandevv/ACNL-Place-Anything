@@ -6,7 +6,7 @@ The [32-slot capacity trial](density.md) is for an isolated Azahar profile. The 
 
 ### Lighting trial
 
-The 20 December Hardware32 test packages with [native lamp colours](streaming.md#native-furniture-colours) have plugin SHA-256 `E8A9D3B28D1DA5428813EA3C14BD606A2CF41C80ECC7915730FD6FECD4D5136E`. Physical startup and lighting on this build are unverified. Try an orange lamp beside a red sign after dark. Switch each separately, walk past both and check the colour after entering and leaving a building. Check the face in sunlight as well. If the optional colour checks fail the plugin retains warm lighting.
+The 20 December Hardware32 test packages with [native lamp colours](streaming.md#native-furniture-colours) and [daylight exposure](streaming.md#daylight-exposure) have plugin SHA-256 `813D7CA7DF04F0F14AEF08A9EC8359A7476B4DA8118597D195AC92CCC1C2D198`. Physical startup and lighting on this build are unverified. Try an orange lamp beside a red sign after dark. Switch each separately, walk past both and check the colour after entering and leaving a building. Check the face in sunlight as well. If the optional colour checks fail the plugin retains warm lighting.
 
 ### Optional wall placement
 
