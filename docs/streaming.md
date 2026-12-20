@@ -1410,6 +1410,25 @@ R3750 U lost the coordinates at 98 and registered the item at 100. R3712 C and R
 
 Run `python tools/check_table_fallback.py local --ffmpeg PATH_TO_FFMPEG` against the private traces and captures. The video checks sample the TV and lamp regions on A and the support and lamp on clear U and Y. These measurements cover EUR Welcome amiibo in Azahar. The 760 KiB primary and physical hardware still need separate tests.
 
+### When only 760 KiB fits beside the buildings
+
+R3052 and R3054 used 1,177,052 contiguous building bytes. After reserving the 760 KiB primary, 398,812 bytes remained. The stage opening of 367,776 or 363,680 bytes allowed a 208 or 204 KiB secondary with the TV allowance. Keep the 96,000-byte per-request check on each pool separately.
+
+R3760 and R3762 kept both snowballs away from the saved furniture and tried the 140 KiB switch with equal-distance matching. On A at update 163 the largest aligned openings were 84,696 and 93,360 bytes. Neither accepted the next model. The registry dropped to 22 before the primary opening reached 122,640 bytes at 181. Across the walks, A and C improved from 124 to 11 refusals each, but B and D went from 119 to 201 each. On each of those two routes the powered TV lacked a ready matrix for 686 updates. Reject this change alone.
+
+R3764–70 tried opening before the last primary allocation when the retained set exceeded 32. This worked on A, C, U and Y, opening at 88 and holding 31–32 through the initial approach, camera jump and walks. B, D, V and Z still opened at 93 and fell to 13. R3772 used a live tabletop attachment at 27 occupied slots in place of the retained count. B opened at 84 and A at 88. Both completed all ten stops at 32. Opening at 26 slots instead (R3776 and R3778) cost C and Y ten refusals and one full stop each.
+
+R3774 U and V each stopped after 1,580 pre-route samples. The first unmapped reads were at 0x00614A68 and 0x006F7A60 respectively. Both ended at PC zero with LR 0x00584E44. The driver had no outdoor sample and had not started the scripted walks or snowball moves. The same read sites occurred in R2561–64. Keep the launch failures separate from memory comparisons and investigate whether they recur without private driver inputs.
+
+R3784 and R3786 repeated the earlier production rule with both snowballs away from the furniture. The approach, camera jump and walking measurements matched R3052 and R3054 on each profile. R3788 and R3790 used the integrated rule. When a saved TV and attachments qualify for 760 KiB and a 216 KiB offer must shrink to allow for the programme, allow the secondary to open at 27 occupied slots with a live attachment and less than 176 KiB of primary model space. Apply the 140 KiB switch and equal-distance model matching to both resulting sizes. All reserves and the pending-actor checks remain in place.
+
+| Previous → integrated | Secondary | Walk minimum | Full stops | Nearby gaps | TV absent | Refusals |
+|---|---:|---:|---:|---:|---:|---:|
+| R3784 → R3788 | 208 KiB | 14 → 31 | 28 → 40 | 220 → 0 | 84 → 0 | 486 → 0 |
+| R3786 → R3790 | 204 KiB | 13 → 31 | 26 → 40 | 160 → 0 | 106 → 0 | 432 → 0 |
+
+Run `python tools/check_tight_tables.py local --ffmpeg PATH_TO_FFMPEG` on the private captures. Each integrated profile covers 6,720 outdoor updates. Check table and lamp crops at 5669 and 6512 on A, C, U and Y. The TV column counts missing ready matrices during walking. It does not measure sound or frame pacing. Both profiles that failed in R3774 started successfully under the previous and integrated rules. These comparisons cover clear routes in EUR Welcome amiibo on Azahar.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

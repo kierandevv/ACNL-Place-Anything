@@ -4107,10 +4107,12 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         stream.visitorCount==1 && !stream.singleBlockedTile();
     // A single southbound obstruction needs the last primary allocation.
     // Let needsExtra open the bank at its normal threshold in that case.
-    const bool early=(wideEntry ||
+    const bool narrowEntry=earlyNarrowBank(primary,bytes,occupied,models,stage) &&
+        (previews.upper & liveActors.occupied);
+    const bool early=narrowEntry || ((wideEntry ||
         (earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0) &&
          !(stream.view.dz>0 && stream.singleBlockedTile()))) &&
-        !stream.rebuild && stream.retained.exceeds(actorLimit);
+        !stream.rebuild && stream.retained.exceeds(actorLimit));
     if (!routing.extra && (pending || !bytes || (!early && !needsExtra(bytes,models,[&]{
         // In constrained pools, start the second bank before the last
         // five slots fill if a tabletop model is already live.

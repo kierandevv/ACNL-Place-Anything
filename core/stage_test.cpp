@@ -73,6 +73,17 @@ int main() {
     assert(earlyTableBank(middleTables,tightFallbackBytes,27,1,148*1024-1,tvRoomyOpening-1));
     assert(!earlyTableBank(middleTables,tightFallbackBytes,27,1,tableSwitch,tvRoomyOpening));
     constexpr auto fullTV=tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance;
+    constexpr auto narrowStart=tightFallbackBytes+secondaryReserve+poolAllowance;
+    assert(earlyNarrowBank(tablePoolBytes,tightFallbackBytes,27,176*1024-1,narrowStart));
+    assert(earlyNarrowBank(tablePoolBytes,tightFallbackBytes,27,130048,fullTV-1));
+    assert(!earlyNarrowBank(tablePoolBytes,tightFallbackBytes,26,130048,narrowStart));
+    assert(!earlyNarrowBank(tablePoolBytes,tightFallbackBytes,27,176*1024,narrowStart));
+    assert(!earlyNarrowBank(tablePoolBytes,tightFallbackBytes,27,130048,narrowStart-1));
+    assert(!earlyNarrowBank(tablePoolBytes,tightFallbackBytes,27,130048,fullTV));
+    assert(!earlyNarrowBank(middleTables,tightFallbackBytes,27,130048,narrowStart));
+    assert(!earlyNarrowBank(tablePoolBytes,smallFallbackBytes,27,130048,narrowStart));
+    assert(tableRouting(tablePoolBytes,tvRoomyBytes));
+    assert(tableRouting(tablePoolBytes,tvFallbackBytes));
     assert(earlyWideBank(middleTables,tightFallbackBytes,26,174808,tvRoomyOpening));
     assert(earlyWideBank(middleTables,tightFallbackBytes,26,176*1024-1,fullTV-1));
     assert(!earlyWideBank(middleTables,tightFallbackBytes,26,176*1024,fullTV-1));

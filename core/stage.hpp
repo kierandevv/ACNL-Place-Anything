@@ -177,8 +177,18 @@ inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,HasTV hasTV) {
     // Allow a native block header each for the model and programme heaps.
     return stage>=tvRoomyOpening ? tvRoomyBytes : tvFallbackBytes;
 }
+// The saved TV narrows a 216 KiB offer to 204 or 208 KiB. Move
+// the next model off the primary before it consumes the last large gap.
+constexpr bool earlyNarrowBank(uint32_t primary,uint32_t bytes,unsigned occupied,
+                               uint32_t models,uint32_t stage) {
+    return primary==tablePoolBytes && bytes==tightFallbackBytes &&
+           occupied>=27 && models<176*1024 &&
+           stage>=tightFallbackBytes+secondaryReserve+poolAllowance &&
+           stage<tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance;
+}
 constexpr bool tableRouting(uint32_t primary,uint32_t bytes) {
-    return (primary==tablePoolBytes && bytes==smallFallbackBytes) ||
+    return (primary==tablePoolBytes && (bytes==smallFallbackBytes ||
+             bytes==tvRoomyBytes || bytes==tvFallbackBytes)) ||
            (largeTablePool(primary) && (bytes==smallFallbackBytes ||
              bytes==tightFallbackBytes || bytes==tvRoomyBytes || bytes==tvFallbackBytes));
 }
