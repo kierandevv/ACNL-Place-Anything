@@ -8,6 +8,33 @@ Run `python tools/check_stereo_output.py <capture-root> --ffmpeg <ffmpeg-path>` 
 
 These captures include the surrounding mix. They verify the songs in the sampled windows only. The selector's short button and prompt sounds need separate checks. R5860 and R5867 found missing outdoor cues even when the requested song played correctly.
 
+## Selector sound effects
+
+R5860 and R5867 recorded the game's sound IDs in paired house and town sessions. Music was present outdoors but the selector was silent. A direct request for the ordinary close sound worked in town. Direct requests for 04F7 and 04FA only worked in the house.
+
+The selector uses sequence file 597, common bank 1457 and, for 04F7, 04F8 and 04FC, house bank 1458. Keep wave indices 15–18 at their original indices. Check the command and packed archive hashes before publishing the addresses. Clear the readiness flag at disposal and stage changes. Ordinary UI cues remain available independently. No samples or game commands are distributed.
+
+The added bank and waves cost 12,800 device bytes. Moving eight additional command files (775–782) into CPU memory frees 14,400 device bytes before registration overhead. Together with file 597 this adds 16,512 CPU buffer bytes per plugin, independent of furniture count. The stage and model reservations are unchanged. Verify physical headroom separately.
+
+| Action | Native IDs in hex |
+| --- | --- |
+| Open, press a row, select a song | 04F7, 04F9, 04FA |
+| Press a control, play, stop, shuffle | 04FD, 04FE, 04FF, 04FC |
+| Add, eject | 0500, 0501 |
+| Scroll up or down | 03A8, 03AA |
+| Touch a dialog button, close or cancel | 0398, 0392 |
+| Guide and warning prompts, advance and confirm | 03C0, 03C1, 038E, 038F |
+
+Compare input, onset groups and isolated stereo attacks with `python tools/check_selector_cues.py <capture-root> --ffmpeg <ffmpeg-path>`. The diagnostic volume filter leaves the menu cues audible in the recording and excludes music and environmental sounds. Short repeats may share a contiguous run of sound IDs. Count active-poll differences separately from onsets. Split recorded bursts at 60 ms of silence and compare the first 2,500 samples or the shorter available attack in each channel.
+
+R5888, R5895 and the R5909 repeat produced 70 paired bursts. They exposed a stereo bug. A matching waveform could still have the wrong left and right levels. The relative channel gains ranged from 0.3737 to 1.8131. The wrapper with only a sound ID left the game's floating-point pan argument unspecified. Keep the two channels separate when checking the fix.
+
+The verified EUR entry at 0058CEE4 takes the sound ID in r0 and normalized pan in s0. R5916 and R5923 supplied pan explicitly. Of 70 paired attacks, 67 matched channel gains to five decimal places. The remaining differences were the two scroll arrows and the Cancel press. R5930 changed the actual tap positions. The house kept the same mix, with arrow pan 127/160, Cancel press −60/160 and centered dismissal. Add and Eject use ±90/160. Row taps and Play stay centered. The outdoor selector now supplies those fixed values directly instead of using the stylus position.
+
+R5944 and R5951 repeated all eight pairs with fixed anchors. The 70 stereo attacks matched in both channels (minimum correlation and gain range all 1.0000 at four decimals). Controls included disabled taps, cancelled drags, first use, held navigation, repeated Shuffle, removal by touch and the registration picker handoff. The confirmation press used +60/160 and the release returned to centre. All sixteen private saves were restored. R5881 U and R5895 V did not reach the selector and are excluded.
+
+The trace still differed on 56 cue-active polls across the eight pairs. This measures when a sound ID was read. It does not prove identical decay, overlapping audio or speaker output. Recheck full mixes and physical hardware. Neither the isolated filter nor the pan trace is in the playable builds.
+
 ## Language and layout
 
 The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. B closes the list. Use the middle touch control for Play or Stop. Add remains available with empty pockets so the game can explain why there is no disc to register.

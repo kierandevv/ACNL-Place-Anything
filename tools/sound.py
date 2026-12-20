@@ -61,6 +61,17 @@ def verify(data, *, house_banks=None):
     # including banks with no standalone file offset in the archive.
     base = word(36) + 8
     common = group_files(0) | village | extension
+    if (597 not in house or 1458 not in house or 1457 not in common or
+            offset(597) != 0x68e0e0 or word(info(6, 597)+20) != 0x840):
+        raise ValueError('Unexpected selector sequence or banks')
+    for cue in range(0x4f7, 0x502):
+        sound = info(0, cue)
+        detail = sound + word(sound+16)
+        table = detail + word(detail+4)
+        banks = [word(info(2, word(table+4+4*j) & 0xffffff)) for j in range(word(table))]
+        expected = [1457, 1458] if cue in (0x4f7, 0x4f8, 0x4fc) else [1457]
+        if word(sound) != 597 or banks != expected:
+            raise ValueError(f'Unexpected selector cue {cue:04X}')
     required = set()
     cues = references = 0
     for index in range(word(base + word(base+4))):
@@ -87,7 +98,7 @@ def verify(data, *, house_banks=None):
     if (cues, references, len(required)) != (562, 575, 18):
         raise ValueError('Unexpected shared furniture bank coverage')
     if house_banks is not None:
-        house_banks.update(required)
+        house_banks.update(required | {1458})
     if word(info(2, 0x115)) not in extension:
         raise ValueError('Unexpected conga bank')
     return sum(word(info(6, seq) + 20) for seq in sequences)

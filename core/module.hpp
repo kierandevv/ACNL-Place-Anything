@@ -26,7 +26,7 @@ inline bool sharedEffect(uint32_t id) {
     for (auto sound:effects) if (sound==id) return true;
     return false;
 }
-// The three shared sequences contain CPU commands only. Keep samples
+// The shared sequences contain CPU commands only. Keep samples
 // and banks on the device heap. All offsets refer to the EUR archive.
 namespace effectsData {
 struct Sequence { uint32_t id,file,offset,size,hash; };
@@ -35,7 +35,8 @@ constexpr Sequence sequences[]={
     {effects[1],629,0x6420,0x3780,0x99DECE96},
     {effects[2],627,0x9BA0,0x14C0,0x85B2456D}
 };
-constexpr unsigned sequenceBytes=0xB060;
+constexpr Sequence selectorCommands={0x010004F7,597,0xB060,0x840,0x3BF4D124};
+constexpr unsigned sequenceBytes=selectorCommands.offset+selectorCommands.size;
 inline uint32_t hash(const uint8_t* data,unsigned size) {
     uint32_t h=2166136261u;
     for (unsigned i=0;i<size;++i) h=(h^data[i])*16777619u;
@@ -43,14 +44,14 @@ inline uint32_t hash(const uint8_t* data,unsigned size) {
 }
 
 // Keep the first sequence in place so the native group reader takes
-// the embedded path. Move files 673..774 to CPU memory. The 289 file
+// the embedded path. Move files 673..782 to CPU memory. The 289 file
 // IDs, remaining contents and group dependency list stay in order.
 constexpr unsigned extensionFile=2199,extensionBytes=0xFF060;
-constexpr unsigned prefix=0x20C0,trackBytes=0x25F80,trackCount=102;
+constexpr unsigned prefix=0x20C0,trackBytes=0x297C0,trackCount=110;
 constexpr unsigned packedBytes=extensionBytes-trackBytes;
 static_assert(prefix<=sequences[0].size,"Group header scratch exceeds first command buffer");
 inline bool extensionValid(const uint8_t* info,const uint8_t* tracks) {
-    return hash(info,prefix)==0x2201DCA7 && hash(tracks,trackBytes)==0xCCB215EC;
+    return hash(info,prefix)==0x2201DCA7 && hash(tracks,trackBytes)==0x98EEF2BF;
 }
 inline uint32_t* entry(uint32_t* group,unsigned index) {
     return group+0x954/4+index*4;
@@ -69,9 +70,9 @@ inline void compact(uint32_t* group) {
 
 
 // Compact group 5 without changing bank indices or transcoding audio.
-// Keep music box waves 0..14 and furniture waves 40..61 in their original slots.
+// Keep music box and selector waves 0..18 and furniture waves 40..61 in their original slots.
 constexpr uint32_t groupFile=2198,waveFile=2245;
-constexpr unsigned waveBytes=0x33360,bytes=waveBytes+0x1480;
+constexpr unsigned waveBytes=0x36380,bytes=waveBytes+0x1660;
 // Standalone CSEQ files inside group 5. Verify the entire run before
 // registering any addresses. Native playback parses the data directly.
 constexpr unsigned boxOffset=0xB3520,boxBytes=0x27E60,boxFile=504,boxCount=91;
@@ -88,8 +89,8 @@ inline bool boxDataValid(const uint32_t* data) {
 }
 struct Slice { unsigned offset,size; };
 constexpr Slice slices[]={
-    {0x16E0,0x440},{0x363E0,0x2BDC0},{0x1B20,0x7160},
-    {0xB25A0,0x5E0},{0xB1C60,0x3C0},{0xDB380,0x140},{0xB2B80,0x9A0}
+    {0x16E0,0x440},{0x363E0,0x2BDC0},{0x1B20,0xA180},
+    {0xB25A0,0x5E0},{0xB1C60,0x3C0},{0xDB380,0x140},{0xB2B80,0x9A0},{0x1500,0x1E0}
 };
 struct Bank { unsigned file,offset; };
 // Optional group 5 banks share one sound worker. Offsets are relative to
@@ -131,18 +132,18 @@ inline void bindInstrument(uint32_t* archive,unsigned i,uint32_t start) {
 }
 constexpr Bank banks[]={
     {1612,0},{1615,0xA0},{1611,0x1A0},{1536,0x240},{1628,0x2E0},
-    {1629,0x440},{1616,0x540},{1529,0x5E0},{1617,0x9A0},{1618,0xA40},{1456,0xAE0}
+    {1629,0x440},{1616,0x540},{1529,0x5E0},{1617,0x9A0},{1618,0xA40},{1456,0xAE0},{1458,0x1480}
 };
 static_assert(slices[0].size+slices[1].size+slices[2].size==waveBytes &&
-              waveBytes+slices[3].size+slices[4].size+slices[5].size+slices[6].size==bytes,"Sound archive layout mismatch");
+              waveBytes+slices[3].size+slices[4].size+slices[5].size+slices[6].size+slices[7].size==bytes,"Sound archive layout mismatch");
 inline bool pack(uint32_t* header) {
-    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0xA5839263) return false;
+    if (hash(reinterpret_cast<const uint8_t*>(header),bytes)!=0x55E3FEC5) return false;
     header[3]=waveBytes;
     header[10]=header[0x424/4]=waveBytes-0x420;
     header[0x48/4]=62;
     for (unsigned i=0;i<62;++i) {
         auto row=header+0x4C/4+i*3;
-        if (i<15) row[1]+=0x2BDC0;
+        if (i<19) row[1]+=0x2BDC0;
         else if (i<40) { row[1]=~0u; row[2]=0; }
         else row[1]-=0x348C0;
     }

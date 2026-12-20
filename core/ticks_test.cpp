@@ -20,10 +20,10 @@ int main(int argc,char** argv) {
         assert(seq.offset==size && seq.size%32==0);
         size+=seq.size;
     }
-    assert(size==sequenceBytes);
+    assert(size==selectorCommands.offset && size+selectorCommands.size==sequenceBytes);
     if (argc==1) return 0;
-    // tools/check.py supplies the house-only banks found in the three
-    // shared sequences. Each must have exactly one loading path.
+    // tools/check.py supplies the house-only banks found in shared
+    // and selector sequences. Each must have exactly one loading path.
     for (int arg=2;arg<argc;++arg) {
         const unsigned file=std::strtoul(argv[arg],nullptr,10);
         unsigned owners=0;
@@ -40,6 +40,11 @@ int main(int argc,char** argv) {
         assert(archive.read(reinterpret_cast<char*>(data),seq.size));
         assert(hash(data,seq.size)==seq.hash);
     }
+    assert(selectorCommands.offset==sequences[2].offset+sequences[2].size);
+    archive.seekg(0x68E0E0);
+    auto menu=sequence+selectorCommands.offset;
+    assert(archive.read(reinterpret_cast<char*>(menu),selectorCommands.size));
+    assert(hash(menu,selectorCommands.size)==selectorCommands.hash);
     auto dst=reinterpret_cast<char*>(storage);
     for (auto slice:slices) {
         archive.seekg(0x68D420+slice.offset);
@@ -54,11 +59,11 @@ int main(int argc,char** argv) {
     assert(storage[3]==waveBytes && storage[0x48/4]==62);
     for (unsigned i=0;i<62;++i) {
         const auto row=storage+0x4C/4+i*3;
-        if (i>=15 && i<40) { assert(row[1]==~0u && !row[2]); continue; }
+        if (i>=19 && i<40) { assert(row[1]==~0u && !row[2]); continue; }
         const unsigned start=0x428+row[1];
         assert(start%32==0 && start<waveBytes && row[2]<=waveBytes-start);
         std::vector<char> wave(row[2]);
-        archive.seekg(0x68D420+(i<15 ? 0x1B20+start-0x2C200 : 0x363E0+start-0x440));
+        archive.seekg(0x68D420+(i<19 ? 0x1B20+start-0x2C200 : 0x363E0+start-0x440));
         assert(archive.read(wave.data(),wave.size()));
         assert(!std::memcmp(wave.data(),reinterpret_cast<char*>(storage)+start,wave.size()));
         assert(storage[start/4]==0x56415743 && storage[start/4+3]==row[2]);

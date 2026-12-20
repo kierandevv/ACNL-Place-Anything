@@ -454,11 +454,13 @@ Hook soundHook, groupHook, effectHook, clearSoundHook;
 // exactly one stage-owned bank. A zero pointer leaves the loader untouched.
 std::atomic<u32> effectHeap{0};
 namespace effectsData=outdoor::effectsData;
+std::atomic<bool> selectorReady{false};
 alignas(32) uint8_t commands[effectsData::sequenceBytes]{};
 
 // A tiny token on the same heap gives each CPU buffer the same lifetime
 // as a native sequence. Let the audio driver invalidate its own table.
 void disposeCommands(u32,u32,const effectsData::Sequence* seq) {
+    if (seq==&effectsData::selectorCommands) selectorReady=false;
     reinterpret_cast<void(*)(void*,u32,u32)>(0x4D3F30)(commands+seq->offset,seq->size,0);
 }
 bool loadCommands(u32 loader,u32 heap,u32 chunk,const effectsData::Sequence& seq) {
@@ -534,6 +536,9 @@ void loadSamples(u32 loader,u32 heap,u32 chunk) {
     set(loader,effectsData::waveFile,block);
     for (auto bank:effectsData::banks)
         set(loader,bank.file,block+effectsData::waveBytes+bank.offset);
+    if (loadCommands(loader,heap,chunk,effectsData::selectorCommands) &&
+        effectHeap.load()==heap && get(loader,effectsData::selectorCommands.file))
+        selectorReady=true;
     loadBoxes(loader,heap,chunk);
     if (boxLoader.load()==loader) {
         instrumentHeap=heap;
@@ -664,6 +669,7 @@ u32 soundStage=0;
 unsigned soundQueue=0;
 bool soundSetup(u32 mask,u32 stage) {
     const bool original=reinterpret_cast<bool(*)(u32,u32)>(0x2F73C4)(mask,stage);
+    selectorReady=false;
     boxLoader=0;
     instrumentArchive=0;
     instrumentQueue=0;

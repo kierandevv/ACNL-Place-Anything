@@ -11,6 +11,14 @@ static_assert(sizeof(PadSample)==16,"EUR pad sample layout");
 enum class RecordButton : unsigned {
     none, back, play, stop, add, random, up, down, close, eject, cancel, confirm, outside, earlier, later, track, firstRow
 };
+// Normalized pan at the house menu's sound anchors on a 320-pixel screen.
+constexpr float recordPan(RecordButton button) {
+    return button==RecordButton::eject ? -90.f/160 :
+           button==RecordButton::add ? 90.f/160 :
+           button==RecordButton::earlier || button==RecordButton::later ? 127.f/160 :
+           button==RecordButton::cancel ? -60.f/160 :
+           button==RecordButton::confirm ? 60.f/160 : 0.f;
+}
 // The selector slides before it accepts input and leaves before the
 // standing action ends. Values are Y offsets in bottom-screen pixels.
 constexpr unsigned recordHidden=240;

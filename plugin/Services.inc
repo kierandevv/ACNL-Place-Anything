@@ -706,6 +706,7 @@ bool musicExit() {
     recordTail=0;
     tailHeightChanged=false;
     instrumentQueue=0;
+    selectorReady=false;
     boxLoader=0;
     effectHeap=0;
     soundQueue=0;

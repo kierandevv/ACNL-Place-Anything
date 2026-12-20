@@ -3,6 +3,12 @@
 using Button=outdoor::RecordButton;
 using Prompt=outdoor::RecordPrompt;
 Hook recordHook;
+// The UI player takes pan in s0. Button centres stay fixed even on edge taps.
+void recordCue(u16 cue,Button button=Button::none) {
+    if (cue>=0x4F7 && !selectorReady.load()) return;
+    using Play=void (__attribute__((pcs("aapcs-vfp"))) *)(u32,float);
+    reinterpret_cast<Play>(0x58CEE4)(0x1000000u+cue,outdoor::recordPan(button));
+}
 // Use the same regional message manager as Item::GetName. Keep the
 // work buffer local to the game thread and publish only owned text.
 std::string recordText(u16 id,const char* fallback,const std::string* song=nullptr,
@@ -128,6 +134,7 @@ struct MusicPanel {
     unsigned skip=outdoor::noSong;
     Prompt prompt=Prompt::none;
     std::atomic<Prompt> shown{Prompt::none};
+    u16 scrollCue=0;
     unsigned opening=0,promptWait=0,confirmWait=0,autoplay=outdoor::noSong,fadeLeft=0;
     u32 player=0,actor=0;
     unsigned slot=0,timeout=0;
@@ -171,6 +178,7 @@ struct MusicPanel {
         skip=outdoor::noSong;
         prompt=Prompt::none;
         shown=Prompt::none;
+        scrollCue=0;
         opening=promptWait=confirmWait=fadeLeft=0;
         autoplay=outdoor::noSong;
         contact=Button::none;
@@ -452,14 +460,18 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
     bool released=false;
     if ((panel.prompt==Prompt::removal || outdoor::recordWarning(panel.prompt)) && !panel.confirmWait) {
         const auto previous=panel.transition.highlight();
+        const bool wasHeld=panel.transition.touch!=Button::none;
         input=panel.transition.onRelease(input,panel.contact.load(),
             input==Button::confirm || input==Button::cancel,released);
+        if (!wasHeld && panel.transition.touch!=Button::none)
+            recordCue(0x398,panel.prompt==Prompt::removal ? panel.transition.touch : Button::none);
         if (previous!=panel.transition.highlight())
             panel.pressed=unsigned(panel.transition.highlight());
     }
     // Once Remove is released the room finishes the transfer even
     // if B is pressed during the countdown. Revalidate at transfer.
     if (input==Button::cancel && !panel.confirmWait) {
+        recordCue(panel.prompt==Prompt::removal ? 0x392 : panel.prompt==Prompt::library ? 0x38F : 0x38E);
         if (outdoor::guidePage(panel.prompt)) {
             panel.prompt=panel.prompt==Prompt::guide ? Prompt::library : Prompt::none;
             panel.promptWait=panel.prompt==Prompt::library ? 38 : 28;
@@ -506,6 +518,7 @@ void updateRecordPrompt(outdoor::Storage inv,Button input) {
     } else {
         if (panel.prompt==Prompt::removal && input==Button::confirm) {
             panel.pressed=unsigned(Button::confirm);
+            recordCue(0x38F);
             panel.confirmWait=23;
         }
         return;
@@ -601,8 +614,13 @@ void updateRecords() {
             playFromPanel(panel.autoplay,false);
             panel.autoplay=outdoor::noSong;
         }
+        if (panel.scrollCue) {
+            recordCue(panel.scrollCue,Button::earlier);
+            panel.scrollCue=0;
+        }
         if (panel.opening) {
             if (--panel.opening) {
+                if (panel.opening==18) recordCue(0x4F7);
                 // Prepare the returning player's list while input is still
                 // drained. Leave first-use prompts and their flag untouched.
                 const auto offset=outdoor::recordEntry(panel.opening);
@@ -623,7 +641,14 @@ void updateRecords() {
         if (panel.refresh) publishRecords(inv);
         if (panel.entering && panel.visible) panel.entering=false;
         auto input=Button(panel.request.exchange(0));
-        if (panel.promptWait && --panel.promptWait) return;
+        if (panel.promptWait && --panel.promptWait) {
+            if ((panel.prompt==Prompt::guide && panel.promptWait==9) ||
+                (panel.prompt==Prompt::library && panel.promptWait==14) ||
+                (panel.prompt==Prompt::removal && panel.promptWait==9))
+                recordCue(0x3C0);
+            if (outdoor::recordWarning(panel.prompt) && panel.promptWait==9) recordCue(0x3C1);
+            return;
+        }
         if (panel.prompt!=Prompt::none) {
             updateRecordPrompt(inv,input);
             return;
@@ -638,6 +663,10 @@ void updateRecords() {
             const bool browsing=panel.navigation.browsing;
             const bool commit=panel.navigation.update(list,panel.direction.load(),panel.touchY.load(),
                                                        panel.transition.selected);
+            if (panel.navigation.browsing && (cursor!=list.cursor || (!browsing && !panel.transition.selected)))
+                recordCue(0x4FA);
+            else if (before!=list.start() && !panel.navigation.dragging)
+                panel.scrollCue=before<list.start() ? 0x3AA : 0x3A8;
             if (before!=list.start() || cursor!=list.cursor || browsing!=panel.navigation.browsing)
                 panel.refresh=true;
             if (commit && list.cursor<list.count) {
@@ -667,7 +696,24 @@ void updateRecords() {
             input=Button::none;
         const auto previous=panel.transition.highlight();
         const bool touchShuffle=panel.transition.pending==Button::random;
-        const auto key=panel.transition.poll(input,musicSource!=0,panel.contact.load());
+        const auto held=panel.transition.touch;
+        const auto contact=panel.contact.load();
+        const bool lift=held!=Button::none && panel.transition.inside && contact==Button::none;
+        const auto key=panel.transition.poll(input,musicSource!=0,contact);
+        // Match press and lift separately. A cancelled drag has no release sound.
+        const auto pressed=panel.transition.touch;
+        if (held==Button::none && pressed!=Button::none &&
+            (pressed!=Button::eject || panel.transition.selected))
+            recordCue(pressed>=Button::firstRow ? 0x4F9 : pressed==Button::close ? 0x398 : 0x4FD,pressed);
+        if (panel.transition.pending==Button::back && previous!=Button::back)
+            recordCue(0x392);
+        else if (lift) {
+            if (held>=Button::firstRow) recordCue(0x4FA);
+            else if (held==Button::stop) recordCue(musicSource ? 0x4FF : 0x4FE);
+            else if (held==Button::random) recordCue(0x4FC);
+            else if (held==Button::add) recordCue(0x500,held);
+            else if (held==Button::eject && panel.transition.selected) recordCue(0x501,held);
+        }
         // The room prepares a selected row or replay one poll before
         // loading. Touch Shuffle already has a separate one-poll bind.
         if (panel.transition.remaining==1 && !musicSource) {

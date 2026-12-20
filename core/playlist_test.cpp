@@ -14,6 +14,10 @@ int main() {
     sample.pad.consume();
     assert(!sample.pad.held && !sample.pad.pressed && !sample.pad.released && !sample.pad.stick);
     assert(sample.reader==0x12345678);
+    assert(recordPan(B::eject)==-.5625f && recordPan(B::add)==.5625f);
+    assert(recordPan(B::cancel)==-.375f && recordPan(B::confirm)==.375f);
+    assert(recordPan(B::later)==.79375f && recordPan(B::earlier)==recordPan(B::later));
+    assert(recordPan(recordTouch(103,45))==0 && recordPan(B::stop)==0);
     Playlist panel;
     for (unsigned mask=0;mask<4096;++mask) {
         const auto key=mask&2 ? B::back : mask&64 ? B::up : mask&128 ? B::down : B::none;
