@@ -528,6 +528,39 @@ int main() {
     }
     fade.move(xyz,{});
     assert(!fade.nearest && groups.split(fade.nearest,0)==eastSlot);
+    LampTransition shared;
+    NearestLamp near, both;
+    const float next[]={128,112,16};
+    near.offer(west,player,24,orange,westSlot);
+    both.offer(west,otherSide,24,orange,westSlot);
+    both.offer(next,otherSide,24,orange,eastSlot);
+    shared.moveTrial(xyz,near,false);
+    for (int i=1;i<=8;++i) {
+        shared.moveTrial(xyz,both,true);
+        assert(xyz[0]==96+4*i);
+    }
+    shared.moveTrial(xyz,near,true);
+    assert(xyz[0]==124);
+    shared.moveTrial(xyz,both,true);
+    assert(xyz[0]==124.5f);
+    shared.moveTrial(xyz,{},true);
+    shared.moveTrial(xyz,near,true);
+    assert(xyz[0]>120 && xyz[0]<121);
+    shared.moveTrial(xyz,desk,true);
+    assert(xyz[0]==160 && !shared.remaining);
+    shared.moveTrial(xyz,{},false);
+    shared.moveTrial(xyz,both,false);
+    assert(xyz[0]==128 && !shared.remaining);
+    shared.moveTrial(xyz,right,true);
+    assert(xyz[0]==144 && xyz[1]==148 && !shared.remaining);
+    float prior[]={.32f, .32f, 0.f};
+    for (unsigned i=1;i<=8;++i) {
+        float nextColor[]={.64f,.32f,0.f,1.f,.16f,.08f,0.f,1.f};
+        shared.blendTrial(nextColor,prior,8-i);
+        assert(std::abs(1.f/nextColor[0]-((8-i)/.32f+i/.64f)/8.f)<.00001f);
+        assert(nextColor[4]==nextColor[0]*.25f && nextColor[1]==.32f && nextColor[2]==0);
+        prior[0]=nextColor[0];
+    }
     LampGroups moving{};
     for (int i=-128;i<=128;++i) {
         moving.count=0;

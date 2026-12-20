@@ -39,7 +39,7 @@ def active_points(row):
 def check(root, run, bits, ffmpeg):
     lab, seed = 'ABCD'[bits], 'UVYZ'[bits]
     distant = run in (2863, 2864)
-    trio = distant or run in (2861, 2862)
+    trio = distant or run in (2861, 2862, 2873, 2875)
     folder = 'trio2861' if trio else 'double2858'
     if distant:
         folder = 'far2863'
@@ -104,6 +104,23 @@ def check(root, run, bits, ffmpeg):
                 if run not in (2861, 2863) or active != 1 or t >= 1524:
                     raise ValueError(f'{trace} {active}/{wanted} active at {t}')
                 missing += 1
+            if run in (2873, 2875):
+                # Yellow follows the back corner even when the two front
+                # lights share a point. The desk lamp is on the right.
+                x, y, z = point(r, 33)
+                if (not r[32] or point(r, 38)[2] or y != 160
+                        or abs(x-(tx-16*cos(yaw)-16*sin(yaw))) > .02
+                        or abs(z-(tz-16*cos(yaw)+16*sin(yaw))) > .02):
+                    raise ValueError(f'{trace} back corner at {t}')
+                if bits in (1, 3) and t >= 1365:
+                    if bits == 1 and t < 1524:
+                        target = 1296+4*min(t-1364, 8)
+                    else:
+                        start = 1524 if bits == 1 else 1365
+                        target = 1328-4*min(t-start+1, 8)
+                    if point(r, 57) != (target, 160, 944) or not r[51]:
+                        raise ValueError(f'{trace} front point at {t}')
+                    continue
             # The third pivot is inferred from the support. With all three
             # lit the grouped point can interpolate between nearest lamps.
             if run == 2861 or len(expected) == 2:
@@ -167,7 +184,7 @@ def main():
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
     reference = {}
-    for run in (2858, 2859, 2861, 2862, 2863, 2864):
+    for run in (2858, 2859, 2861, 2862, 2863, 2864, 2873, 2875):
         for bits in range(4):
             turn, route = check(args.root, run, bits, args.ffmpeg)
             if reference.setdefault(turn, route) != route:

@@ -28,15 +28,26 @@ def check_tint(rows, run, bits):
 
 def screen(root, run, lab, ffmpeg):
     ticks = range(410, 510)
-    notices, snow = [], []
+    import numpy as np
+
+    notices, snow, changes = [], [], []
+    last = None
     for t, frame in marked_frames(root/f'azdense{lab}/turn{run}.mkv', ffmpeg, ticks):
         notices.append(int((frame[90:230, 286:394].min(axis=2) > 220).sum()))
         snow.append(frame[118:128, 114:147, 1].mean())
-    if (run == 2869 and min(notices) < 1000) or (run == 2871 and max(notices) > 5):
+        # Sample both sides of the resident, excluding arms and the HUD.
+        sides = np.concatenate((frame[100:144, 85:160], frame[100:144, 216:285]), axis=1)
+        if last is not None:
+            changes.append(np.abs(sides-last).mean())
+        last = sides.astype(float)
+    if (run == 2869 and min(notices) < 1000) or (run >= 2871 and max(notices) > 5):
         raise ValueError(f'{run} {lab} switch notification crop')
     if run == 2871 and (min(snow) < 140 or max(snow) > 146):
         raise ValueError(f'{run} {lab} unexpected snow brightness')
-    print(run, lab, 'HUD', min(notices), max(notices), 'green range', round(min(snow), 2), round(max(snow), 2))
+    jump = max(abs(a-b) for a, b in zip(snow, snow[1:]))
+    if run == 2876 and (jump > 2.1 or max(changes) > 4.2):
+        raise ValueError(f'{run} {lab} rendered handoff')
+    print(run, lab, 'green step', round(jump, 3), 'peak mean RGB step', round(max(changes), 3))
 
 
 def check(root, run, bits):
@@ -101,6 +112,14 @@ def check(root, run, bits):
         expected_changes = expected_changes[4:]
     if trio:
         check_tint(rows, run, bits)
+        if run >= 2872:
+            for t in range(201, 1500):
+                for pos, end in ((33, 36), (57, 52)):
+                    prev, cur = rows[t-1], rows[t]
+                    if point(prev, end)[0] and point(cur, end)[0]:
+                        step = sum((a-b)**2 for a, b in zip(point(prev, pos), point(cur, pos)))
+                        if step > 4.001**2:
+                            raise ValueError(f'{trace} shared point jump at {t}')
     if changes != expected_changes:
         raise ValueError(f'{trace} unexpected power changes {changes}')
     if duplicate != ([271] if run == 2865 and bits == 2 else []):
@@ -126,7 +145,7 @@ def main():
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
     args = parser.parse_args()
-    for run in (2865, 2866, 2867, 2868, 2869, 2871):
+    for run in (2865, 2866, 2867, 2868, 2869, 2871, 2872, 2874, 2876):
         for bits in ((1,) if run == 2867 else range(4)):
             check(args.root, run, bits)
             if run >= 2869 and bits in (1, 3):

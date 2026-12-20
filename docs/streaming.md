@@ -1100,9 +1100,26 @@ The same checker compares R2869 and R2871 using a powered yellow exotic lamp in 
 
 With three powered lamps, grouping by the previous nearest slots sometimes combined yellow and white at the nearer white lamp. Across updates 200–1499 the yellow contribution moved from its pivot for 8, 198, 8 and 63 updates respectively. The trial now checks for two distinct native colours when neither spatial split works. It groups identical colours and preserves the secondary assignment where possible. No extra light process or persistent buffer is needed. Missing tints and three or more colours retain the previous fallback.
 
-R2871 kept the yellow contribution at (1296,160,912) with range 100 throughout all four tests. In profiles B and D the lantern starts on. Across 100 frames per profile at updates 410–509, the mean green channel in a snow patch (columns 114–146, rows 118–127) ranged from 144.68–160.16 and 141.24–144.69 before the fix. Afterward the ranges were 141.28–144.69 and 141.20–144.68. The two white lamps still share one point when all three are lit. Its position can change sharply as switches alternate. Compare those transitions against indoor footage before claiming a visual match.
+R2871 kept the yellow contribution at (1296,160,912) with range 100 throughout all four tests. In profiles B and D the lantern starts on. Across 100 frames per profile at updates 410–509, the mean green channel in a snow patch (columns 114–146, rows 118–127) ranged from 144.68–160.16 and 141.24–144.69 before the fix. Afterward the ranges were 141.28–144.69 and 141.20–144.68. The two white lamps still share one point when all three are lit. The [handoff tests](#smoothing-a-shared-light) address abrupt movement between those lamps. Compare those transitions against indoor footage before claiming a visual match.
 
 Successful switches used to queue a stack of notices over the right of the top screen. In those same frames, the notification crop (columns 286–393, rows 90–229) had 1,164–1,198 pixels per frame with all channels above 220. R2871 had zero. All builds now keep successful switches in the diagnostic log and suppress their HUD notices. Failure feedback is unchanged. Only the emulator trial uses two light processes.
+
+### Smoothing a shared light
+
+Use `python tools/check_lamp_reversals.py local --ffmpeg PATH` on the same three-lamp recordings. When switching changed the nearest white lamp, the point could jump 32 units. In the two-point trial a change of group membership can now move a point over eight updates if the new pivot is at the same height and within 32 units. A reversal starts from the current position. Larger gaps and changes of height still snap. The existing twelve-update transition between nearest lamps in a stable group is separate.
+
+Measure the first marked frame of each update 410–509 in B and D. The green step is the largest change in mean green across the snow patch above. The RGB step is the largest mean absolute channel change across two wider strips beside the player (rows 100–143, columns 85–159 and 216–284). Both use 0–255 channel levels.
+
+| Trial | Largest position step in four routes | Green step B / D | RGB step B / D |
+|---|---:|---:|---:|
+| R2871 original | 32 | 3.35 / 3.48 | 17.20 / 17.20 |
+| R2872 position only | 4 | 26.65 / 26.77 | 11.84 / 11.47 |
+| R2874 fade moving point | 4 | 3.33 / 3.55 | 3.73 / 3.85 |
+| R2876 fade both | 4 | 1.97 / 1.70 | 4.10 / 3.70 |
+
+Moving the point without adjusting intensity made the nearby snow flash. R2874 interpolated reciprocal intensity for positive channels during motion. R2876 also eased the stationary lamp's contribution when both points were already active and the groups changed. This adds one shared counter. R2876 had the smallest peak in the snow patch and a slightly higher B peak in the wider strips than R2874. All 320 R2876 switches passed. The screen measurements cover two profiles and a specific night scene. They cannot establish an indoor match or console frame cost.
+
+Run `python tools/check_table_lights.py local --ffmpeg PATH` to replay the R2873 position-only and R2875 final table checks. In both sets of four recordings the table followed the original route and the yellow point followed the back corner within 0.02 units per horizontal axis. In B, the front point moved four units per update toward the desk light after switching on and back toward the lantern after pickup. In D it returned to the lantern after switching the desk light off. The eight routes retained the expected active counts and recovered their initial saves.
 
 ## Independent lamp and sign states
 

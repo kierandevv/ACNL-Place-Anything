@@ -600,7 +600,7 @@ inline float overlapScale(const NearestLamp& a,const NearestLamp& b,float ceilin
     return peak<=limit ? 1.f : 1.f-(1.f-limit/peak)*(1.f-d*.0001f);
 }
 
-// Only interpolate a change of nearest emitter within an unchanged group.
+// The standard build interpolates nearest changes within an unchanged group.
 // Read the last applied point directly so a reversal starts where it left off.
 struct LampTransition {
     uint32_t sources=0, nearest=0;
@@ -615,10 +615,35 @@ struct LampTransition {
         }
         return listener;
     }
+    // Interpolate reciprocal intensity as the shared light crosses
+    // between adjacent lamps. Keep the engine's diffuse/specular ratio.
+    void blendTrial(float* color,const float* prior,unsigned shared) const {
+        const unsigned steps=remaining>shared ? remaining : shared;
+        if (!steps) return;
+        for (unsigned i=0;i<3;++i) {
+            const float a=prior[i], b=color[i];
+            if (a>0 && b>0 && a!=b) {
+                color[i]=a*b*(steps+1)/(steps*b+a);
+                color[i+4]=.25f*color[i];
+            }
+        }
+    }
     void moveTrial(float* xyz,const NearestLamp& lamp,bool fading) {
         // Keep only the slot for routing until native attenuation ends.
         // A rapid restart must reuse the fading point at this pivot.
         const uint32_t previous=nearest;
+        // Shared points can change owner as a neighbour switches. Blend
+        // only across adjacent pivots at the same height, never across a
+        // dark gap. A moving lamp that retains its slot follows its model.
+        if (lamp.found && previous && sources!=lamp.sources &&
+            (previous!=lamp.nearest || remaining) && xyz[1]==lamp.y) {
+            const float dx=lamp.x-xyz[0], dz=lamp.z-xyz[2];
+            if (dx*dx+dz*dz<=32.f*32.f) {
+                if (previous!=lamp.nearest) remaining=8;
+                nearest=lamp.nearest;
+                sources=lamp.sources;
+            }
+        }
         move(xyz,lamp);
         if (!lamp.found && fading) nearest=previous;
     }

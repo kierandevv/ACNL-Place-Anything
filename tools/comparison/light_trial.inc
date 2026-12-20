@@ -7,6 +7,7 @@ struct LightPair {
     outdoor::NearestLamp pending;
     outdoor::LampGroups groups;
     float exposure=1.f;
+    unsigned exposureSteps=0;
 
     bool owns(u32 light) const {
         return light && (light==first || light==second) && matches(pointInstance,second);

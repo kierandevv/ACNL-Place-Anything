@@ -378,6 +378,21 @@ u32 lightUpdate(u32 light) {
         }
 #endif
     } else *end=0;
+#ifdef OUTDOOR_LIGHT_TRIAL
+    auto& motion=secondary ? lightPair.transition : lampTransition;
+    if (!secondary) {
+        // Both intensities depend on overlap. Ease the stationary point
+        // too when a switch changes the other group during a handoff.
+        auto& steps=lightPair.exposureSteps;
+        const auto& other=lightPair.transition;
+        if (!primary.found || !lightPair.pending.found || !motion.sources || !other.sources)
+            steps=0;
+        else if (motion.sources!=primary.sources || other.sources!=lightPair.pending.sources)
+            steps=7;
+        else if (steps) --steps;
+    }
+    motion.moveTrial(reinterpret_cast<float*>(light+0xD8),lamp,*end>0.f);
+#endif
     if (lamp.found) {
         float ceiling=1.f;
         if (lampClock) {
@@ -388,6 +403,9 @@ u32 lightUpdate(u32 light) {
         // furniture lighting and retain the same mask during fade-out.
         if (terrainLight) *reinterpret_cast<u8*>(light+0xA6)|=2;
         auto color=reinterpret_cast<float*>(light+0xA8);
+#ifdef OUTDOOR_LIGHT_TRIAL
+        const float prior[]={color[0],color[1],color[2]};
+#endif
         lamp.apply(color,ceiling);
 #ifdef OUTDOOR_LIGHT_TRIAL
         if (!secondary && lightPair.pending.found)
@@ -396,13 +414,11 @@ u32 lightUpdate(u32 light) {
             color[i]*=lightPair.exposure;
             color[i+4]*=lightPair.exposure;
         }
+        motion.blendTrial(color,prior,lightPair.exposureSteps);
 #endif
     }
     *on=lamp.found;
-#ifdef OUTDOOR_LIGHT_TRIAL
-    auto& motion=secondary ? lightPair.transition : lampTransition;
-    motion.moveTrial(reinterpret_cast<float*>(light+0xD8),lamp,*end>0.f);
-#else
+#ifndef OUTDOOR_LIGHT_TRIAL
     auto& motion=lampTransition;
     motion.move(reinterpret_cast<float*>(light+0xD8),lamp);
 #endif
