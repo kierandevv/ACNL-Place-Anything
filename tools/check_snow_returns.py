@@ -91,6 +91,8 @@ EXPECTED = {
            (3877, 0, [], 26, 9)),
     5310: ((4262, 2, [], 28, 0),
            (3877, 0, [], 26, 9)),
+    5502: ((4262, 2, [], 28, 0),
+           (3877, 0, [], 26, 9)),
     5374: ((4262, 2, [], 28, 0),
            (3877, 0, [], 26, 9)),
 }
@@ -147,6 +149,20 @@ def audit(root, run):
             if any(a[k] != b[k] for k in fields):
                 raise ValueError(f'R{run} {label} differs from R{original} at {tick}')
         first, gaps, losses, minimum, refusals = result
+        if run == 5502:
+            advert, news = ((985, 2780), (680, 2475))[bits]
+            verify_tv_source(rows, source_changes=(advert, news))
+            for r in rows[567:]:
+                tick = r[3]
+                if tick < advert:
+                    shown, frame = 14, tick-567
+                elif tick < news:
+                    # The last commercial call already has a reset frame.
+                    shown, frame = 20, 0 if tick == news-1 else (tick-advert) % 451
+                else:
+                    shown, frame = 2, (tick-news) % 601
+                if (r[62] >> 24, r[9]) != (shown, frame):
+                    raise ValueError(f'R5502 {label} TV timeline at {tick}')
         if run == 5374:
             verify_tv_source(rows, programme=(255,))
         if run == 5310:

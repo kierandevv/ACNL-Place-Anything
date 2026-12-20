@@ -52,7 +52,7 @@ def compare_masked_input(root, rows, label, earlier, bits):
             raise ValueError(f'R{earlier} {label} masked input comparison at {tick}')
 
 
-def verify_tv_source(rows, losses=(), *, handoff=None, programme=None):
+def verify_tv_source(rows, losses=(), *, handoff=None, programme=None, source_changes=()):
     """One native TV audio call per poll after the switch, except known losses."""
     # Word 62 packs the call count and the audio channel. From R5374
     # (except R5384/86) the high byte also records the shown programme.
@@ -60,6 +60,7 @@ def verify_tv_source(rows, losses=(), *, handoff=None, programme=None):
     missing = {t for start, _, length in losses
                for t in range(start+1, start+length+2)}
     resumed = {start+length+2 for start, _, length in losses}
+    resumed.update(source_changes)
     if handoff is not None:
         resumed.add(handoff)
     source = None
@@ -175,7 +176,8 @@ def verify_openings(path, rows, expected):
 HEAP_TRACES = {
     4872, 4876, 4880, 4908, 4916, 4920, 4940, 4944, 4948, 4972, 4976, 4984,
     4988, 5000, 5004, 5012, 5016, 5032, 5036, 5040, 5048, 5064, 5080, 5084, 5096,
-    5112, 5116, 5120, 5124, 5132, 5144, 5148, 5152, 5216, 5224, 5228, 5272, 5288, 5304, 5336, 5344, 5368, 5384, 5392, 5400,
+    5112, 5116, 5120, 5124, 5132, 5144, 5148, 5152, 5216, 5224, 5228, 5272, 5288,
+    5304, 5336, 5344, 5368, 5384, 5392, 5400, 5408, 5416, 5432, 5448, 5464, 5480,
 }
 BANK_TRACES = HEAP_TRACES | {4840, 4844, 4852}
 EXTRA_PAGE = BANK_TRACES | {4568, 4600, 4640, 4656, 4712, 4744, 4776, 4792, 4808, 4812, 4820}
@@ -228,8 +230,10 @@ def measure(root, run, bits):
     secondary, pressure = (204, 180) if run % 4 else (208, 176)
     base = run - run % 4
     extra = 5 if base == 4816 else 4 if base in EXTRA_PAGE else 0
-    if base == 5344 and bits == 2:
+    if base in (5344, 5416) and bits == 2:
         label = 'U' if run % 4 else 'A'  # Separate profiles replayed the Y seed.
+    if base == 5448 and bits == 3:
+        label = 'V' if run % 4 else 'B'  # Same Z seed, staggered clearance.
     interrupted = base == 5224 and label in 'CDVY'
     rows, links, _, seen = read_tables(root, run, bits, label, 760+extra, secondary, pressure,
                                       missed_stops=(6690,) if interrupted else ())
@@ -263,6 +267,8 @@ def measure(root, run, bits):
                    (5150, 'V'): [(5688, 46, 30)]}
     if (run, label) in snow_losses and tv_losses(rows) != snow_losses[run, label]:
         raise ValueError(f'R{run} {label} changed TV interruption with snowball')
+    if base in (5464, 5480):
+        verify_tv_source(rows, programme=(14,))
     if base == 5400:
         verify_tv_source(rows, handoff={'C': 2806, 'Y': 2679}[label], programme=(255, 14))
     if base == 5392:
@@ -625,3 +631,5 @@ if __name__ == '__main__':
     audit(args.root, 5384, [(22, 0, 64, 0), (24, 6, 35, 0), (21, 0, 25, 0)])
     audit(args.root, 5392, [(28, 0, 0, 0), (25, 6, 13, 0), (21, 0, 25, 0)])
     audit(args.root, 5400, [(28, 0, 0, 0), (20, 6, 40, 0)])
+    audit(args.root, 5464, [(22, 0, 64, 0), (20, 6, 52, 0)])
+    audit(args.root, 5480, [(22, 0, 64, 0), (24, 6, 35, 0), (21, 0, 25, 0)])

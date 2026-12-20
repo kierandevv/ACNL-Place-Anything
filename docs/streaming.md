@@ -1861,6 +1861,29 @@ The original TV probe recorded the audio channel passed to the update function. 
 
 R5374, R5392–94 and R5400–02 added the low byte of the shown programme to bits 24–31 in word 62. The diagnostic checked the live TV manager against the furniture manager at offset 0x4A0, and its current sound handle at 0x274 against the handle receiving the update, before sampling 0x2C. R5374 and R5392–94 reported weather (255) with a 601-update cycle. For R5400–02 the private clock target moved 25 seconds later. C changed from weather to exercise (14) at update 2806 and Y at 2679. Both source pointers changed at that exact update. The exercise animation wrapped after 2,861 updates. The audio channel stayed at 12. No call, TV matrix or readiness loss occurred. This verifies game-side continuity on these routes. Audible mix comparisons are still needed.
 
+#### Short reloads while crossing the rows
+
+Use `python tools/check_north_return.py local` with the private traces. Count admissions over the ten legs, starting from the live set at 2519. A short reload means the same record became live fewer than 60 updates after retirement. Count it even if the model occupied a different bank on return. R5368–70 had 14 such returns and R5384–86 had 13. Two patterns account for most of the cost.
+
+**Distant row behind the camera.** On D and Z, records 32–35 left at 3566–3569 and loaded again at 3577–3585. All four left again by 3629. None came within nine tiles in Z during those short lifetimes. Waiting tables left slots open. The camera kept the distant row eligible even after the player was ten tiles away. R5432–34 and R5448–50 tried suppressing the selected incoming record when its support or floor anchor was at least ten tiles south while travelling straight north. Each walk went from 152 to 148 loads and four short reloads to zero. Counts fell to 28 instead of 32 during the crossing around 3590 but agreed at every end stop. No nearby gap appeared. B and V were the alternate profiles for the staggered Z seed.
+
+**Equal-distance retirement.** On Y, records 16 and 17 were released just before lamp 19. The needed secondary opening appeared after 19 left. R5408–10 gave a tabletop attachment priority over a floor item at the same distance while moving straight south with the previous opening below 96,000 bytes and no visitor outstanding. R5416–18 repeated with staggered clearance on A and U using the Y seed. All ordinary safety checks still applied.
+
+The first changed Y retirement at 5257 selected 19 instead of 17. The secondary opening reached 122,032 bytes at 5258, one update earlier. Record 17 stayed drawn. Record 19 drew again at 5263. The two short reloads shifted to 16 and 19, so that count stayed at two. Total loads fell from 151 to 150, post-clearance model refusals fell from 29 to 19 and the stop at 5430 regained the 32nd piece. The other three walks matched the original requests. All eight targeted walks kept the exercise programme updating with a 2,861-update cycle.
+
+**Combined trial.** R5464–66 limited the ten-tile exclusion to northbound walks with a queued obstruction, and excluded the distant anchor during candidate selection so the next eligible record could still load. R5480–82 integrated this with the southbound attachment preference. Both rules are confined to the 764 KiB SpareTrial. The actual camera, active cap and model quality are unchanged.
+
+| Eight walks per schedule | Simultaneous | Staggered |
+|---|---:|---:|
+| Admissions before → after | 1,207 → 1,198 | 1,205 → 1,197 |
+| Short reloads before → after | 14 → 6 | 13 → 5 |
+| Model refusals after the last clearance | 62 → 52 | 25 → 25 |
+| Missing nearby updates | 6 → 6 | 6 → 6 |
+
+No stop lost active pieces. Visitors still delayed the two returning tables by three updates each. The optional FFmpeg check compares eight D captures at updates 3575–3632 with R5368. Over the lower 60 rows of the top screen, the largest mean absolute channel difference was 8.47 on a 0–255 scale, and no channel differed by more than 70. These samples cover only one crossing. Check immediate reversals and other camera angles before hardware adoption.
+
+R5502 U and V kept their earlier snowball recovery times and model refusal counts. Both screens stayed ready and drawn across the measured return walks. Programme 14 changed to 20 at 985 and 680, then to 2 at 2780 and 2475 respectively. The audio source changed on both transitions with no missing call. Both traces recorded a frame reset on the final commercial update one poll before the news appeared. The checker preserves this detail for later indoor comparison.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

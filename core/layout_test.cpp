@@ -926,6 +926,30 @@ int main() {
             rear.dx=0;
             rear.dz=1;
             assert(!rear.trimRear(true,false));
+            Stream leaving{};
+            leaving.view=north.view;
+            leaving.visitorCount=1;
+            Layout rows{};
+            rows.pieces[0].item=rows.pieces[1].item=0x2D42;
+            rows.pieces[0].x=rows.pieces[1].x=41;
+            rows.pieces[0].z=45;
+            rows.pieces[1].z=25;
+            leaving.nearby.set(0);
+            leaving.nearby.set(1);
+            auto choose=[&](bool narrow) {
+                return leaving.next(rows,empty,false,false,nullptr,Stream::Tie::Plain,narrow);
+            };
+            assert(choose(false)==0 && choose(true)==1);
+            leaving.nearby.clear(1);
+            assert(choose(true)==layoutSlots && leaving.nearby.has(0));
+            rows.pieces[0].z=44;
+            assert(choose(true)==0);
+            rows.pieces[0].z=45;
+            leaving.view.dz=1;
+            assert(choose(true)==0);
+            leaving.view.dz=-1;
+            leaving.visitorCount=0;
+            assert(choose(true)==0);
 #endif
             // The two northern candidates must keep their real order.
             corridor.pieces[0].x=44;

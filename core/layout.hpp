@@ -691,7 +691,16 @@ struct Stream {
 #endif
     enum class Tie { Ordinary, Plain, PlainFloor, PlainTop, East, SouthGroup };
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false,
-                  const View* rear=nullptr,Tie tie=Tie::Ordinary) {
+                  const View* rear=nullptr,Tie tie=Tie::Ordinary
+#ifdef OUTDOOR_SPARE_TRIAL
+                  ,bool narrow=false
+#endif
+                  ) {
+#ifdef OUTDOOR_SPARE_TRIAL
+        // Vacancies from a blocked footprint can bring a just-retired
+        // row back into the trailing camera's range on the way out.
+        const bool limitRear=narrow && visitorCount && view.dz<0 && !view.dx;
+#endif
 #ifdef OUTDOOR_HARDWARE32
         unsigned count=0;
         bool beyond=false;
@@ -709,6 +718,9 @@ struct Stream {
                 const auto& p=layout.pieces[n];
                 if (!p.item || (p.support && !active.records.has(p.support-1))) continue;
                 const auto& base=anchor(layout,p);
+#ifdef OUTDOOR_SPARE_TRIAL
+                if (limitRear && int(base.z)-view.z>=int(loadRadius)) continue;
+#endif
 #ifdef OUTDOOR_HARDWARE32
                 // Keep small end rows on the ordinary schedule when the
                 // player reverses at the edge of a dense group.

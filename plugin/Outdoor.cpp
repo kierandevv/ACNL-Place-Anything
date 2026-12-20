@@ -4618,7 +4618,7 @@ void restoreVillage(u32 player,bool entering) {
 #endif
     const unsigned candidate=stream.next(layout,liveActors,group,checkAhead,
 #ifdef OUTDOOR_SPARE_TRIAL
-        trimmed || order.z!=stream.view.z ? &order : nullptr,tie);
+        trimmed || order.z!=stream.view.z ? &order : nullptr,tie,routing.allowOverflow);
 #else
         view.z!=stream.view.z ? &view : nullptr,tie);
 #endif
@@ -4644,6 +4644,10 @@ void restoreVillage(u32 player,bool entering) {
 #else
     constexpr bool advance=false, extendedRow=false, endRow=false;
 #endif
+#ifdef OUTDOOR_SPARE_TRIAL
+    const bool preferTop=routing.allowOverflow && !stream.visitorCount &&
+                         view.dz>0 && !view.dx && modelRoom.load()<outdoor::modelBytes;
+#endif
     unsigned farthest=0, victim=previewSlots;
     u32 parents=0;
     for (auto bits=liveActors.occupied & previews.upper;bits;) {
@@ -4663,10 +4667,22 @@ void restoreVillage(u32 player,bool entering) {
         // For equally distant candidates prefer freeing the same model
         // and customization. Keep the first match and all eligibility checks.
         if (d<farthest) continue;
+#ifdef OUTDOOR_SPARE_TRIAL
+        if (d==farthest) {
+            if (!incoming || victim==previewSlots) continue;
+            const auto& prior=layout.pieces[recordIndex[victim]];
+            const bool match=routing.preferMatchingModels() &&
+                             p.item==layout.pieces[candidate].item && prior.item!=p.item;
+            // A tabletop model can release the secondary opening before
+            // another floor model has to be unloaded from the primary.
+            if (!match && !(preferTop && p.support && !prior.support)) continue;
+        }
+#else
         if (d==farthest && (!incoming || victim==previewSlots ||
             !routing.preferMatchingModels() ||
             p.item!=layout.pieces[candidate].item ||
             layout.pieces[recordIndex[victim]].item==p.item)) continue;
+#endif
 #else
         if (d<=farthest) continue;
 #endif
