@@ -11,7 +11,7 @@ from compare_pcm import RATE
 from compare_receiver_audio import match
 
 
-def verify(root, run, lab):
+def capture(root, run, lab, side=0):
     on = lab in 'AU'
     town = lab in 'UV'
     seed = fixture(root, int(on), (0x2f28, 0x2ba3))
@@ -23,19 +23,30 @@ def verify(root, run, lab):
             r[:2] != ('ABCDUVYZ'.index(lab), t) for t, r in enumerate(rows)):
         raise ValueError(f'Incomplete R{run} {lab}')
     actor = (1360, 112, 912) if town else (272, 0, 304)
-    gain = .135 if town and run == 5600 else .45
     for t in range(200, 5100):
         r = play[t]
         if (r[2:5] != (0 if town else 3, t, 0) or r[31:33] != (6, 1)
                 or point(r, 33) != actor or r[36:38] != (int(on), 2)
-                or point(r, 5) != (*actor[:2], actor[2]+31)):
+                or point(r, 5) != (actor[0]+side, actor[1], actor[2]+31)):
             raise ValueError(f'Unexpected test position or TV state {lab} {t}')
         if not on:
-            if any(r[9:31]):
+            if any(r[9:31]+r[38:43]):
                 raise ValueError(f'Active TV in off control {lab} {t}')
             continue
-        if (r[9] != 1 or r[11] != 0x60c or not r[12] or r[29:31] != (3, int(town))
-                or point(r, 13) != actor or r[10] != (play[t-1][10]+1) % 781
+        if (r[9] != 1 or not r[12] or r[29:31] != (3, int(town))
+                or point(r, 13) != actor):
+            raise ValueError(f'Inactive or misplaced source {lab} {t}')
+    return play
+
+
+def verify(root, run, lab):
+    play = capture(root, run, lab)
+    if lab in 'BV':
+        return
+    gain = .135 if lab == 'U' and run == 5600 else .45
+    for t in range(200, 5100):
+        r = play[t]
+        if (r[11] != 0x60c or r[10] != (play[t-1][10]+1) % 781
                 or not np.allclose(point(r, 19), (.45, 1, gain), atol=1e-6, rtol=0)):
             raise ValueError(f'TV update or volume {lab} {t}')
     return [r[16:21]+r[22:24]+r[25:26] for r in play[200:5100]]
@@ -48,17 +59,17 @@ def audio(root, run, lab, ffmpeg):
     return np.frombuffer(raw, '<i2').reshape(-1, 2)
 
 
-def compare(room, town):
+def compare(room, town, seconds=range(100, 224), lead=3, radius=.65):
     # Allow startup variation, then count only repeated sample-exact offsets.
-    if min(len(room), len(town)) < 224*RATE:
+    if min(len(room), len(town)) < seconds.stop*RATE:
         raise ValueError('Short recording')
     hits = []
-    for second in range(100, 224):
+    for second in seconds:
         start = second*RATE
         x = room[start:start+RATE//2].astype(float)
         if not np.ptp(x, axis=0).all():
             continue  # A quiet house with its TV off can be digitally silent.
-        score, stamp = match(x, town, second-3, .65)
+        score, stamp = match(x, town, second-lead, radius)
         offset = round(stamp*RATE)
         y = town[offset:offset+len(x)]
         hits.append((offset-start, score, (x*y).sum(axis=0)/(x*x).sum(axis=0)))

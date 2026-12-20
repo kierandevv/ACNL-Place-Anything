@@ -87,6 +87,21 @@ Run `python tools/check_saved_tv.py local --ffmpeg PATH_TO_FFMPEG` on the privat
 
 The recording check takes the first half second of each second from 100 through 223. It searches around a three-second lead in town, requiring correlation above 0.1 in both channels at the most frequent exact lag. Silent reference clips cannot match. FFmpeg warns about unfinished capture tails after emulator shutdown. All eight decoded recordings extend past the required interval. The projected level includes ambient sound and depends on which clips matched. It supports the audible improvement but cannot establish identical final mixes. Recheck other elevations, programme changes and physical playback separately.
 
+## Scheduled changes on a saved desktop TV
+
+Use the saved TV setup above and run `python tools/check_tv_schedule.py local --ffmpeg PATH_TO_FFMPEG`. Start the emulator on 20 December 2026 UTC. The town clock in this fixture shows Tuesday 19 January. Verify the actual programmes in the trace. Both trials use the corrected height flag.
+
+| Run and start | Town schedule | Aligned updates in order | Matching half-second clips after each change |
+|---|---|---|---|
+| R5603, 07:16:20 | Travel → laundry at 09:18 → shopping at 09:19 | 1,879 / 1,795 / 1,059 | 20 of 41 / 20 of 27 |
+| R5605, 04:57:20 | Exercise → shopping at 06:59 → news at 07:00 | 1,734 / 1,795 / 1,205 | 20 of 41 / 13 of 27 |
+
+Compare updates 200–5099 per profile, aligning the first broadcast by programme frame and later ones by the native reset. The manager replaced the source once per change. Laundry started with three silent updates, shopping and news with one each, indoors and outdoors. A silent source can still hold a different distance or pan before the first cue. Volume matched through that interval and all audible distance and pan readings agreed. Power stayed on and neither off control started a TV source. The post-run save, inventory and recovery checks passed. No new in-game save was requested during the broadcasts.
+
+R5603 used the centre position. R5604 attempted a 24-unit lateral offset but the indoor player settled at 31 beside the paper tiger. Exclude that run from matched comparisons. In R5605 both players stood 40 units to the right and 31 in front. Settled distance gain was 0.96865, source volume 0.43589 and pan −0.09524. The screen check compares the next and copied frame indices, a 32-bit FNV-1a hash of the 2,048-byte TV texture, and the active sound group. The outgoing texture remains for the first update of a change. The new texture appears on the next update. During exercise frames 2091–2092 the town had already queued shopping while the house had not. The displayed textures and audio still matched. These hashes cover the source texture before rendering.
+
+For audio use seconds 155–195 and 215–241 inclusive. Estimate the lead from the first trace tick of the new broadcast at 30 updates per second, searching within one second. Both off-control comparisons gave zero matches in all four windows. As above, FFmpeg reported incomplete tails outside the checked interval. The recordings establish programme sound in the mix. They do not measure every voice or guarantee identical speaker output. Weather, other models and physical hardware still need separate checks.
+
 ## The programme and the switch have separate sound sources
 
 R1289–90 used all 20 class-41 floor televisions. Use the order in receivers.csv, alternating A/C and B/D. Record ten 900-update trials per profile. Insert a TV at index 12, use X at 15, touch the item at 65 and choose Display at 120. Tap A at 310 and 680, then Y at 760. The two emulator start times were 1797590880 and 1797617100. The town clock can differ from the emulated system clock. Use the live programme number to identify the broadcast.

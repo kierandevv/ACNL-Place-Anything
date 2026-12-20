@@ -49,6 +49,7 @@ The [clean build and installer checks](hardware.md#reproducing-the-installer-tes
 - [x] Compare [54 different floor models](receivers.md) after Display, two taps and pickup. Restore the missing clock and metronome banks. Check repeated teardown with 32 placements.
 - [x] [Compare recorded ticks, simulated and natural hour changes and TV programmes](receivers.md#recorded-ticks-chimes-and-television-programmes). Check all 28 clock hand models against game time.
 - [x] Compare simultaneous clock ticks and TV playback in two schedules.
+- [x] Verify [four scheduled TV changes](receivers.md#scheduled-changes-on-a-saved-desktop-tv) through a saved power state, including an off-centre screen and sound comparison.
 - [x] Correct [saved TV volume in town](receivers.md#saved-tv-volume-in-town) on level ground and verify travel programme playback against two off controls.
 - [x] Match [TV source distance, gain, pan and volume](receivers.md#the-programme-and-the-switch-have-separate-sound-sources) through the idle camera transition on 20 TVs across two schedules.
 - [x] Compare [walking past all 20 TVs](receivers.md#walking-past-a-tv) on programmes 7 and 9, including a depth pass on 7.
