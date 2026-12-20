@@ -401,10 +401,11 @@ u32 lightUpdate(u32 light) {
     *on=lamp.found;
 #ifdef OUTDOOR_LIGHT_TRIAL
     auto& motion=secondary ? lightPair.transition : lampTransition;
+    motion.moveTrial(reinterpret_cast<float*>(light+0xD8),lamp,*end>0.f);
 #else
     auto& motion=lampTransition;
-#endif
     motion.move(reinterpret_cast<float*>(light+0xD8),lamp);
+#endif
     return regular;
 }
 bool lightDraw(u32 mgr,u32 fragment) {

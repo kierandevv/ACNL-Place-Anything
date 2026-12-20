@@ -517,6 +517,17 @@ int main() {
     assert(groups.split(eastSlot,westSlot)==westSlot);
     assert(groups.split(eastSlot,0)==westSlot);
     assert(groups.split(0,westSlot)==westSlot);
+    LampTransition fade;
+    NearestLamp desk;
+    desk.offer(east,player,24,orange,eastSlot);
+    fade.move(xyz,desk);
+    for (unsigned frame=1;frame<10;++frame) {
+        fade.moveTrial(xyz,{},true);
+        assert(!fade.sources && !fade.remaining && fade.nearest==eastSlot);
+        assert(groups.split(fade.nearest,0)==westSlot);
+    }
+    fade.move(xyz,{});
+    assert(!fade.nearest && groups.split(fade.nearest,0)==eastSlot);
     LampGroups moving{};
     for (int i=-128;i<=128;++i) {
         moving.count=0;

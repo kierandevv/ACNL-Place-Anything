@@ -1016,7 +1016,7 @@ Run `python tools/check_moving_lights.py local --ffmpeg PATH` against private EU
 - R2845 and R2846 passed 32 one-tile moves and eight pickups. Each active light matched its model pivot during movement. Check the actual resident position for the four-tile intensity falloff. At 159 units a full channel measured 0.26208, returning to 0.32 inside the inner radius. This led to the [slide lighting correction](#following-the-visible-slide).
 - The player used clips 159, 162/163, 160/161 and 37. The selected remake appeared in pocket three at 1041 and its dresser reservation cleared. The actor disappeared at 1048. When lit, its attenuation end fell from 100 to zero in ten steps by 1050. The other lamp kept its original switch state and source. These are in-session transfers followed by recovery checks against the initial save. No save was requested after pickup.
 
-Check rapid switch changes and transfers from three or more lights to two separately. See [the lantern and table test](#carrying-a-lit-lantern-on-a-table) for moving supports.
+See [rapid switching](#rapid-lamp-switching) and [three lamps on a moving table](#three-lamps-on-a-moving-table) for additional checks. See [the lantern and table test](#carrying-a-lit-lantern-on-a-table) for moving supports.
 
 ### Following the visible slide
 
@@ -1083,6 +1083,16 @@ Add a switched-off green floor lamp (2A28) at (45,29) to each R2862 layout. Run 
 R2864 rejects a split with no lit piece on one side. It can still choose the other axis, then use the compact assignment if neither works. The trial now skips both axis scans entirely when at most two candidates are powered. The host tests cover dark pieces to either side, a valid alternate axis and both traversal orders in a 32-lamp aisle.
 
 All four R2864 routes retained the expected active count. For every update from 200 through 1649, check the distant actor remained present and off. Compare the unordered active point positions, RGB values and ranges against R2862 without that actor. All 5,800 comparisons matched exactly, including the desk switch and pickup. The recovered layouts retained all five records. This measures active light parameters. The rendered contribution during fade and physical GPU time remain unverified.
+
+### Rapid lamp switching
+
+Run `python tools/check_lamp_reversals.py local` against the 13 private EUR WA Azahar recordings. Use the R2859 table, lantern and desk light with all four initial power combinations. Start at update 260. Send ten two-update A presses per block at intervals of 8, 9, 10 and 11 updates, allowing 150 updates per block. First target the desk light. Repeat the four blocks alternating between the desk light and lantern. The harness sets the resident position before each press to isolate switching from walking time. Finish with Y on the lantern.
+
+R2865 C lost the desk light's assignment as soon as it switched off. At update 271 the original point still had range 10 while a second point began at range 10 at the same position. R2865 D moved a fading point between lamps at 879. Active flags alone missed both problems. Compare all positive ranges, including those on inactive points, with independent ten-unit steps per lamp.
+
+The trial retains the nearest slot bit until the native fade ends. It clears movement and listener history immediately and keeps no actor pointer. R2866 B encountered Wisp at 255 and missed the first four switches. Record that separately and repeat B in R2867. R2868 isolated the change from the single-point build. All four final routes passed 80 switches each, including 20 mid-fade restarts across C and D. No positive range jumped between lamps or appeared twice at the same pivot. Clip 159 started one update before each power change and clip 12 returned five updates after. Pickup used clip 166 at 1522, occupied pocket three at 1524 and removed the lantern actor at 1531. Recovery matched the initial files without saving the pickup.
+
+These checks measure point position, range and timing. Check visible brightness during fades and reassignment with more than two lit pieces separately.
 
 ## Independent lamp and sign states
 

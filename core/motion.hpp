@@ -586,6 +586,13 @@ struct LampTransition {
         }
         return listener;
     }
+    void moveTrial(float* xyz,const NearestLamp& lamp,bool fading) {
+        // Keep only the slot for routing until native attenuation ends.
+        // A rapid restart must reuse the fading point at this pivot.
+        const uint32_t previous=nearest;
+        move(xyz,lamp);
+        if (!lamp.found && fading) nearest=previous;
+    }
     void move(float* xyz,const NearestLamp& lamp) {
         if (!lamp.found) {
             *this={};
