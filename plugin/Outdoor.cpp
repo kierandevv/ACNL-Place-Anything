@@ -4103,14 +4103,16 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
     const bool balanceLast=primary==reducedModels && bytes==smallFallbackBytes;
-    if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[&]{
+    const bool early=earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage) &&
+        !stream.rebuild && stream.retained.exceeds(actorLimit);
+    if (!routing.extra && (pending || !bytes || (!early && !needsExtra(bytes,models,[&]{
         // In constrained pools, start the second bank before the last
         // five slots fill if a tabletop model is already live.
         if ((balanceLast || bytes==balancedBytes || (primary==reducedWithPage && bytes==smallFallbackBytes)) &&
             occupied>=27 &&
             (previews.upper & liveActors.occupied)) return true;
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
-    },lateTV && occupied==31,primary))) return true;
+    },lateTV && occupied==31,primary)))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
     if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
         !matches(modelTable+8,poolMethod)) return false;
@@ -4158,6 +4160,8 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.bytes=bytes;
         routing.lateTV=lateTV;
         routing.balanceLast=balanceLast;
+        routing.tableRecovery=primary==middleTables &&
+            (bytes==smallFallbackBytes || bytes==tvFallbackBytes);
         if (tableRouting(primary,bytes)) routing.switchKiB=tableSwitch/1024;
         else if (carriedTV || (lateTV && earlySwitch(occupied,models))) routing.switchKiB=128;
         modelPoolBytes+=bytes;
@@ -4165,7 +4169,8 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     if (!matches(routing.extra,expHeapType) || !matches(routing.extra+32,bytes) ||
         !matches(routing.extra+36,arena.parent)) return false;
     const auto available=largestBlock(routing.extra);
-    routing.secondary=routing.select(occupied,pending,models,available,bits,bank,differentItem);
+    routing.secondary=(early && available>=modelBytes) ||
+        routing.select(occupied,pending,models,available,bits,bank,differentItem,stream.visitorCount!=0);
     if (routing.secondary) models=available;
     return routing.route(arena.heap,nativeSlots,*reinterpret_cast<const u16*>(mgr+0x1C),bits,bank);
 }

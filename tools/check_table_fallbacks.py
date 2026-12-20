@@ -74,7 +74,7 @@ def check(root, run, bits, ffmpeg=None):
 
     blocked = OBSTRUCTIONS.get((run, lab))
     if run == 3136 and lab in ('B', 'D'):
-        # Missing support and child. B has a visible ball. D is unexplained.
+        # Missing support and child. B and D match the controlled snowball replay.
         parent = 34 if lab == 'B' else 10
         if seen != 46 or any(mask(r, 10) & (3 << parent) for r in rows):
             raise ValueError(f'R3136 {lab} expected missing pair at {parent}')

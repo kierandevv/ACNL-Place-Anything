@@ -1184,9 +1184,36 @@ The comparison held the stage loads from R3052 and R3054 fixed while changing th
 
 In R3134 V a snowball occupied record 20 beside the TV at updates 173 and 445. Record 20 never appeared. Avoiding overlap is correct. Other nearby pieces also disappeared during that walk, with 219 model space refusals. A different loading order can change fragmentation. Reproduce with a controlled obstruction before attributing the other losses to the ball alone. Keep the original capture and check it independently of the repeat.
 
-R3136 B lacked records 34 and 35. At update 117 a snowball was visible in the support footprint. R3136 D lacked records 10 and 11. The surface looked empty at 220. No cause has been established for D. Neither capture showed an orphan lamp or changed save. The missing matrix counts include the absent supports and their children. Capture the actual clearance result for each support cell in a repeat.
+R3136 B lacked records 34 and 35. At update 117 a snowball was visible in the support footprint. R3136 D lacked records 10 and 11. The surface looked empty at 220. The [return view and controlled replay](#restoring-around-tables-blocked-by-snowballs) identified a snowball. Neither capture showed an orphan lamp or changed save. The missing matrix counts include the absent supports and their children. Capture the actual clearance result for each support cell in a repeat.
 
 Run `python tools/check_table_fallbacks.py local --ffmpeg PATH` with the private captures. Check both camera turns at 5669 and 6512 in the southbound copies, all attachment links and heights, power, snapshots and memory floors. The walks do not measure console frame time.
+
+### Restoring around tables blocked by snowballs
+
+**R3136 D identified.** On the northbound approach the snowman lamp hid a snowball. The southbound view at update 3040 shows it directly behind the lamp. At the same support in R3152 D a controlled snowball reproduced the entire sequence through update 4199, including the player coordinates, registered actor and record masks, ready and drawn masks, both model openings and the admission decision each update. R3136 B and R3134 V also matched their controlled counterparts. The separate stage opening can vary. No ground clearance failures appeared in the controlled runs.
+
+In private copies of EUR Welcome amiibo on Azahar, place the first native ball at X 1392 and Z 1200 or 816 to obstruct support 34 or 10. The desk light belongs to the following record. The second test places the ball at X 1264 and Z 1008 on record 20 beside the TV. Move the ball to X 1808 and Z 1040 at update 4200. Keep the second ball outside the lane. Only the diagnostic driver changes the balls. Normal play reads their positions.
+
+Use `python tools/check_obstacle_recovery.py local --ffmpeg PATH`. Four power patterns per case use the 784 KiB primary and 240 KiB secondary for tables or 204 KiB for the TV route. Count rejected restore attempts separately from periodic occupancy checks. The first four walks cover updates 2520–4199, excluding the obstructed records from the nearby count. The next six cover 4200–6719 and include all records. A gap counts one missing matrix within three rows for one update. TV misses count updates without a ready matrix for record 21.
+
+| Walk phase across eight profiles | Minimum active | Nearby gaps | Model refusals | TV misses |
+|---|---:|---:|---:|---:|
+| R3152 / R3154 blocked | 20 | 0 | 300 | 24 |
+| R3184 / R3186 blocked | 18 | 18 | 89 | 0 |
+| R3152 / R3154 after clearance | 10 | 379 | 284 | 486 |
+| R3184 / R3186 after clearance | 21 | 3 | 37 | 0 |
+
+A tile crossing used to reset all visitor checks. Keep nearby entries until they clear, leave range or the layout changes. Continue checking at most one footprint every three updates, with a faster follow-up after a release. The queue holds four entries and no actor addresses. This cut rejected restore attempts from 792 to 24. All eight routes kept the ball clear and restored all 48 records over the walks. The table and child never separated into an orphan lamp. In B the pair became ready at 4205, one update later than the control. D first returned to the pair at 4389. The three post-clearance gaps came from waiting for support 10 on C immediately after the ball moved.
+
+**Replacement policy.** R3156 / R3158 retained the queue alone. R3160 / R3162 chose the larger opening if both were below 124,672 bytes. R3164 / R3166 did this when either opening fell below that threshold. R3172 / R3174 also opened the tight secondary earlier. Continuing to override the choice unconditionally in R3180 D dropped to 19 and recorded 23 gaps after clearance. R3184 / R3186 repeat the R3172 / R3174 behavior with production guards.
+
+The 784 KiB primary can open the 204 KiB TV fallback below 148 KiB of primary space when at least 27 slots are occupied, a visitor footprint is queued and the retained records exceed capacity. The ordinary admission checks, stage allowance and TV reservation still apply. At the final replacement, with a 204 or 240 KiB secondary and a queued footprint, prefer the larger of two valid openings if either falls below 124,672 bytes. Leave pending actors on their current bank. No live model moves between heaps.
+
+This improves recovery but leaves two issues. The blocked walks had nine short missing-matrix samples each in V and Z where the baseline had none. Table A still dipped to 21 and recorded 36 refusals after release. Check both before expanding this policy. No hardware performance conclusion follows from these private tests.
+
+**Adjacent budgets and clear controls.** With both balls out of the lane, R3188 and R3190 reached 32 actors at all 80 stops. They held 31–32 on the walks with no refusals, nearby gaps or TV misses. The orange support and dark lamp passed the two sampled frame checks on each southbound profile. With no artificial stage pressure, R3192 used 376 KiB. The blocked table walks held at least 30. On release C temporarily dropped to 26 and had six nearby gaps. Neither phase saw a model refusal.
+
+For a 208 KiB secondary the early opening rule alone increased post-clearance gaps from 60 in R3198 to 132 in R3194. Applying both early opening and the new replacement rule in R3200 produced 172. Keep the original choice of heap for 208 KiB and limit early opening to stage space below 364,576 bytes. This is the existing cutoff for 208 KiB plus 128 KiB reserve, 20 KiB for the programme and two block headers. The queue change still applies. The 208 KiB control dipped to 17 after release and remains open. In the final repeat, R3206 matched the R3198 phases at 208 KiB and R3210 matched R3186 at 204 KiB. All 88 captures passed the recorded expectations, including the known failures.
 
 ### Turning between lantern rows
 

@@ -139,6 +139,16 @@ constexpr bool lateTVBudget(uint32_t primary,uint32_t bytes,uint32_t stage) {
     return primary==singlePoolLimit && bytes==tightFallbackBytes &&
            stage<bytes+secondaryReserve+poolAllowance+nextTVBytes;
 }
+// Leave room for a native block header on each of the model and
+// programme allocations. Use the same cutoff before and after admission.
+constexpr uint32_t tvRoomyOpening=tvRoomyBytes+secondaryReserve+nextTVBytes+32;
+// An obstructed floor piece changes the order of model loads. Start
+// the tight TV fallback one request earlier in a crowded table layout.
+constexpr bool earlyTableBank(uint32_t primary,uint32_t bytes,unsigned occupied,
+                              unsigned waiting,uint32_t models,uint32_t stage) {
+    return primary==middleTables && bytes==tightFallbackBytes && waiting &&
+           occupied>=27 && models<148*1024 && stage<tvRoomyOpening;
+}
 constexpr uint32_t replacementRoom=modelBytes+28*1024;
 constexpr bool earlySwitch(unsigned occupied,uint32_t models) {
     return models<128*1024 && (occupied==31 || models<replacementRoom);
@@ -152,7 +162,7 @@ inline uint32_t reserveTV(uint32_t bytes,uint32_t stage,HasTV hasTV) {
         return bytes;
     // The measured stage opening already accounts for page alignment.
     // Allow a native block header each for the model and programme heaps.
-    return stage>=tvRoomyBytes+target+32 ? tvRoomyBytes : tvFallbackBytes;
+    return stage>=tvRoomyOpening ? tvRoomyBytes : tvFallbackBytes;
 }
 constexpr bool tableRouting(uint32_t primary,uint32_t bytes) {
     return (primary==tablePoolBytes && bytes==smallFallbackBytes) ||
@@ -226,6 +236,7 @@ struct ModelRouting {
     }
     uint8_t previous[(nativeSlots+7)/8]{};
     bool balanceLast=false;
+    bool tableRecovery=false;
 
     // Compare the last admission snapshot with the current bitmap.
     // A freed bank still has its old heap pointer until route() runs.
@@ -256,15 +267,18 @@ struct ModelRouting {
     // choice. Never switch heaps while an actor is pending.
     template<class HeapAt>
     bool select(unsigned occupied,unsigned pending,uint32_t mainBytes,uint32_t extraBytes,
-                const uint8_t* bits,HeapAt heapAt,bool differentItem=false) const {
+                const uint8_t* bits,HeapAt heapAt,bool differentItem=false,bool waiting=false) const {
         if (pending) return secondary;
         // At the last replacement both heaps may fit one admission but
         // lack space for a typical replacement plus another admission.
         // Take the larger opening to limit fragmentation in this band.
-        if (balanceLast && occupied==31 &&
-            mainBytes>=modelBytes && mainBytes<replacementRoom &&
-            extraBytes>=modelBytes && extraBytes<replacementRoom)
-            return extraBytes>mainBytes;
+        if (occupied==31 && mainBytes>=modelBytes && extraBytes>=modelBytes) {
+            const bool mainTight=mainBytes<replacementRoom;
+            const bool extraTight=extraBytes<replacementRoom;
+            if ((balanceLast && mainTight && extraTight) ||
+                (tableRecovery && waiting && (mainTight || extraTight)))
+                return extraBytes>mainBytes;
+        }
         if (differentItem && lateTV && !recovering && occupied==31 &&
             mainBytes>=replacementRoom && extraBytes>=modelBytes &&
             extraBytes<replacementRoom) return false;

@@ -390,6 +390,34 @@ int main() {
         assert(!stream.visitorCount && stream.nearby.has(0) && calls==7);
     }
     {
+        // Keep polling nearby obstacles as the player crosses tiles.
+        // Do not wake a faraway record or lose the remaining queue entry.
+        Layout town{key,1,{}};
+        town.pieces[0]={0x2A28,31,29,0,0,0,112,0,0,0};
+        town.pieces[32]={0x2A28,41,29,0,0,1,112,0,0,0};
+        Stream stream{};
+        stream.refresh(town,40,29,40,29);
+        stream.waitForVisitor(0,{1,31,29,1,1,0});
+        stream.waitForVisitor(32,{1,41,29,1,1,0});
+        unsigned calls=0;
+        auto visit=[&](const acnl_outdoor::Placement& area) {
+            ++calls;
+            return area.x==41;
+        };
+        for (unsigned i=0;i<3;++i) assert(!stream.visitorMoved(visit));
+        assert(calls==1 && stream.visitorIndex==1);
+        stream.refresh(town,41,29,41,29);
+        assert(stream.visitorCount==2 && !stream.nearby.has(0) && !stream.nearby.has(32));
+        assert(!stream.visitorMoved(visit));
+        stream.refresh(town,44,29,44,29);
+        assert(stream.visitorCount==1 && !stream.visitorIndex);
+        assert(!stream.visitorMoved(visit));
+        assert(stream.visitorMoved(visit) && calls==2);
+        assert(!stream.nearby.has(0) && stream.nearby.has(32));
+        stream.refresh(town,40,29,40,29);
+        assert(stream.nearby.has(0));
+    }
+    {
         // Four floor records at a shared corner. Moving 15 units east
         // releases only the west pair, even without crossing a tile.
         Layout town{key,1,{}};

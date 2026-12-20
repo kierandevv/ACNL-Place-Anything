@@ -540,9 +540,9 @@ struct Stream {
     void invalidate() { rebuild=true; lastFit=layoutSlots; repeatFit=false; }
     void refresh(const Layout& layout,int x,int z,int cx,int cz,bool singlePool32=false) {
         if (!view.update(x,z,cx,cz) && !rebuild) return;
+        if (rebuild) visitorCount=visitorIndex=visitorDelay=0;
         rebuild=false;
         edgeCount=0;
-        visitorCount=visitorIndex=visitorDelay=0;
         deferred={};
         nearby={};
         retained={};
@@ -573,6 +573,15 @@ struct Stream {
         // half the group are already near.
         if (total==32 && local>=16 && lastTop<layoutSlots && !distantTop) nearby=retained;
         else lastTop=layoutSlots;
+        // A tile crossing does not clear a stationary obstacle. Keep the
+        // existing bounded visitor poll until the footprint leaves range.
+        for (unsigned j=visitorCount;j;) {
+            const unsigned n=visitors[--j].record;
+            if (nearby.has(n)) nearby.clear(n);
+            else visitors[j]=visitors[--visitorCount];
+        }
+        if (visitorIndex>=visitorCount) visitorIndex=0;
+        if (!visitorCount) visitorDelay=0;
         repeatFit=lastFit<layoutSlots;
         if (repeatFit) {
             for (unsigned w=0;w<(layoutSlots+31)/32;++w)
