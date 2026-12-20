@@ -237,6 +237,9 @@ bool ownLight=false, lampPalette=false, lampClock=false, terrainLight=false;
 struct LampClass { u32 item; u8 index,slot; };
 static_assert(sizeof(LampClass)==8);
 outdoor::LampTransition lampTransition;
+#ifndef OUTDOOR_LIGHT_TRIAL
+outdoor::LampSwitchFade lampFade;
+#endif
 LampClass lampClasses[previewSlots]{};
 const float* lampTint(unsigned n,u32 actor,const float*& palette) {
     if (!lampPalette) return nullptr;
@@ -270,6 +273,9 @@ bool lightPath(u32 path) {
     // Preserve existing maps and custom light files. Only this one check
     // requests the optional light. Its initializer keeps the game defaults.
     lampTransition={};
+#ifndef OUTDOOR_LIGHT_TRIAL
+    lampFade={};
+#endif
     ownLight=!existing && !reinterpret_cast<u32(*)()>(0x2F73AC)() &&
              Game::GetGameMode()==Game::OFFLINE && matches(pointInstance,0);
     // Colour lookup is optional on revisions with different code.
@@ -421,9 +427,12 @@ u32 lightUpdate(u32 light) {
         motion.blendTrial(color,prior,lightPair.exposureSteps);
 #endif
     }
+#ifdef OUTDOOR_LIGHT_TRIAL
     *on=lamp.found;
-#ifndef OUTDOOR_LIGHT_TRIAL
+#else
     auto& motion=lampTransition;
+    if (!lampFade.apply(motion.sources,lamp.sources,reinterpret_cast<float*>(light+0xA8),*end,*on))
+        *on=lamp.found;
     motion.move(reinterpret_cast<float*>(light+0xD8),lamp);
 #endif
     return regular;

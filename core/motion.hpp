@@ -541,6 +541,43 @@ struct LampGroups {
     }
 };
 
+// The room holds the old intensity on contact, then fades over five
+// updates. The village point normally sweeps its radius over ten instead.
+// Intercept only a manual transition between darkness and a single source.
+struct LampSwitchFade {
+    uint32_t tap=0, source=0;
+    unsigned step=0;
+    float prior[6]{};
+
+    bool apply(uint32_t before,uint32_t after,float* color,float& end,uint8_t& on) {
+        if (tap) {
+            source=((!before && after==tap) || (!after && before==tap)) ? tap : 0;
+            tap=0;
+            step=0;
+            if (source && !after) for (unsigned i=0;i<3;++i) {
+                prior[i]=color[i];
+                prior[i+3]=color[i+4];
+            }
+        } else if (before!=after) source=0;
+        if (!source) return false;
+
+        const unsigned level=after ? step : 5-step;
+        if (step==5) source=0;
+        else ++step;
+        if (level && level<5) {
+            const float gain=.2f*level;
+            for (unsigned i=0;i<3;++i) {
+                color[i]=gain*(after ? color[i] : prior[i]);
+                color[i+4]=gain*(after ? color[i+4] : prior[i+3]);
+            }
+        }
+        // The native update adds ten to the radius after this callback.
+        on=level!=0;
+        end=level ? 90.f : 0.f;
+        return true;
+    }
+};
+
 struct NearestLamp {
     float x=0,y=0,z=0;
     float distance=256.f*256.f;

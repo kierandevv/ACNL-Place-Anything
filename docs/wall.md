@@ -183,6 +183,23 @@ The first outdoor activation coincided with a camera tilt towards the aurora in 
 
 All three measured cycles agreed at every highlight threshold. The full region still fades through half strength one update earlier outside. Delaying the whole effect would put the highlight and material timing out of step. Keep the current timing and investigate the surrounding glow with matched camera scale and exposure. The captures cannot separate camera projection, compression and light spill or establish identical particle output.
 
+### Manual switch lighting on the ground
+
+The light cast on the ground has a separate timing problem from the flame itself. Subtracting the unlit control from the indoor floor shows the old brightness on contact and five equal steps to the new brightness. The outdoor point instead grew or shrank by ten units per update over a radius of 100. Distant ground brightened later than nearby ground.
+
+The shared single-point path now keeps the full radius while fading diffuse and specular colour over five updates. The native update adds ten to the requested radius of 90. A successful manual tap arms the change only between darkness and one source. A different source set cancels it. Loading, pickup, transitions between multiple lamps and the experimental two-point build retain their existing paths. The state costs 36 bytes on ARM and allocates no heap memory.
+
+Run `python tools/check_flame_video.py local --ffmpeg PATH --spill` with the private EUR WA 1.5 recordings. Compare the indoor floor at (115,165), 36×25, with outdoor ground at (245,97), 24×20. Subtract each camera's own control before normalising the change. Use R2802 D and R2808 C with their zero-palette controls, then R6110 Z and R6111 Y with R6112 Z and R6113 Y. The latter two disable only the shared outdoor point. R6114–15 started changing brightness on contact, one update early. R6116–17 retain the initial brightness through contact. All six new private profiles restored their original saves after testing.
+
+| Ground patch | Mean absolute error before | After |
+|---|---:|---:|
+| Birthday candles | 16.1–16.6% | 2.5–3.1% |
+| Rococo candlestick | 16.8–17.2% | 1.3–1.6% |
+
+Each value covers contact through +10 for both switch directions, expressed as a fraction of the local brightness change. All six revised cycles crossed half strength at +3 in both directions, matching indoors. Absolute brightness and distant surfaces remain separate questions.
+
+The full flame patches retained the earlier one-update switch-off differences. R6116 Z cycle 4 also has one bright pixel at (245,72) at update 947. Its red value reaches 248 at +2 versus 230 on the first two measured repeats. Thresholds 240–248 therefore register early, while 249–250 cross at +3. The checker reports this open difference separately. Repeat with lossless capture to distinguish rendering variation from compression. Verify additional lamp types, mixed layouts and hardware before generalising the measurements.
+
 ## Indoor interaction baseline
 
 R1188–89 opened a dresser directly below the back wall. Discard these runs. For R1192–93 remove the dresser with Y at update 16 from X 240 Z 239 facing north, then place the wall item in the house. Use 900 updates per item, repeating the first model at the end. Display from pocket index 12 at 260 with confirmation at 380. Face the item at 520, hold A from 560 through 563, press Y at 675. For outdoor pairs place the panel first and pick it up at 795.

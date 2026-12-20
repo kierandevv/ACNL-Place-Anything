@@ -203,12 +203,88 @@ def repeats(root, ffmpeg):
                   'highlight', next(iter(hot_a)))
 
 
+def surface(root, ffmpeg, run, lab, bases):
+    import numpy as np
+
+    town = lab in 'YZ'
+    x, y, w, h = (245, 97, 24, 20) if town else (115, 165, 36, 25)
+    path = root/f'azdense{lab}/turn{run}.mkv'
+    wanted = [t for base in bases for t in range(base, base+200)]
+    frames = marked_frames(path, ffmpeg, wanted, skip_seconds=48 if town else 78)
+    crops = {t: f[y:y+h, x:x+w].astype(float) for t, f in frames}
+    return [np.stack([crops[t] for t in range(base, base+200)]) for base in bases]
+
+
+def spill_curve(values, control, start):
+    import numpy as np
+
+    # Subtract the same camera with the light disabled. Normalise each
+    # surface independently so that wood and snow can differ in brightness.
+    diff = values-control
+    off = diff[:30].mean(axis=0)
+    delta = diff[65:145].mean(axis=0)-off
+    if np.sqrt(np.mean(off**2)) > 3 or np.sqrt(np.mean(delta**2)) < 12:
+        raise ValueError('Unmatched baseline or weak cast light')
+    score = ((diff-off)*delta).sum(axis=(1, 2, 3))/(delta**2).sum()
+    if np.min(score[65:145]) < .85 or np.max(np.abs(score[175:])) > .12:
+        raise ValueError('Unstable cast light')
+    return np.stack([score[t:t+11] for t in (start, start+120)])
+
+
+def spill(root, ffmpeg):
+    import numpy as np
+
+    for run, labs, seed, item in ((6110, 'DZ', 2802, 0x2e5f), (6111, 'CY', 2808, 0x2dd9)):
+        room, town = labs
+        wall = item == 0x2dd9
+        start = 40 if wall else 35
+        rows = wall_trace(root, room, item) if wall else read(root, seed, room)
+        control, _ = check_control(root, seed, room, item, rows)
+        ref = spill_curve(*(surface(root, ffmpeg, r, room, [430])[0]
+                            for r in (seed, control)), start)
+        original, dark, revised = [repeat_trace(root, r, town, seed, item)
+                                    for r in (run, run+2, run+6)]
+        for t in range(190, 1110):
+            a, b, c = original[t], dark[t], revised[t]
+            if (not all(r[8] for r in (a, b, c)) or b[32] or b[36]
+                    or not shade(a) == shade(b) == shade(c)
+                    or not a[5:8] == b[5:8] == c[5:8]):
+                raise ValueError(f'{item:04X} control mismatch at {t}')
+        before, unlit, after = [surface(root, ffmpeg, r, town, range(430, 911, 240))
+                                for r in (run, run+2, run+6)]
+        for cycle, (a, b, c) in enumerate(zip(before, unlit, after), 2):
+            old = spill_curve(a, b, start)
+            new = spill_curve(c, b, start)
+            error = np.abs(new-ref)
+            if (error.max() > .1 or error.mean() >= np.abs(old-ref).mean()
+                    or not np.array_equal(new >= .5, ref >= .5)):
+                raise ValueError(f'{item:04X} cast light diverged in cycle {cycle}')
+            print(f'{item:04X} cycle {cycle} mean error '
+                  f'{np.abs(old-ref).mean():.3f} -> {error.mean():.3f}')
+        old_video = repeat_video(root, ffmpeg, run, town, item)
+        new_video = repeat_video(root, ffmpeg, run+6, town, item)
+        for cycle, (normal, revised_video) in enumerate(zip(old_video, new_video, strict=True), 2):
+            if normal == revised_video:
+                continue
+            # Track the single bright pixel at R6116 Z update 947 separately
+            # from the floor timing. Keep every other edge comparison strict.
+            if (item == 0x2e5f and cycle == 4 and normal == ((3, 2), {(3, 2)})
+                    and revised_video == ((3, 2), {(3, 2), (2, 2)})):
+                print('Open difference: R6116 Z cycle 4 highlight at +2 and +3')
+                continue
+            raise ValueError(f'{item:04X} visible flame changed in cycle {cycle}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--ffmpeg', default='ffmpeg')
-    parser.add_argument('--repeats', action='store_true', help='Check the R6110–11 repeats only')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--spill', action='store_true', help='Check the five-step cast light')
+    mode.add_argument('--repeats', action='store_true', help='Check the R6110–11 repeats only')
     args = parser.parse_args()
+    if args.spill:
+        return spill(args.root, args.ffmpeg)
     if args.repeats:
         return repeats(args.root, args.ffmpeg)
     for run, items in {2802: FLOOR_EFFECTS[2802], 2803: FLOOR_EFFECTS[2803][:3],

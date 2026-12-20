@@ -380,6 +380,42 @@ int main() {
     assert(!shadeReady(1,0x1411,1));
     const float a[]={96,112,16}, b[]={144,112,16}, c[]={500,112,16};
     const float player[]={16,112,16},bad[]={NAN,0,16};
+    {
+        LampSwitchFade fade;
+        float color[]={1,.5f,0,9,.25f,.125f,0};
+        uint8_t active=0;
+        float end=0;
+        constexpr uint32_t bit=1u<<31;
+        for (bool lit : {true,false}) {
+            fade.tap=bit;
+            const auto mask=lit ? bit : 0u;
+            for (unsigned t=0;t<=5;++t) {
+                if (lit) {
+                    color[0]=1; color[1]=.5f;
+                    color[4]=.25f; color[5]=.125f;
+                }
+                assert(fade.apply(t ? mask : (mask^bit),mask,color,end,active));
+                const auto level=lit ? t : 5-t;
+                assert(active==(level!=0) && end==(level ? 90.f : 0.f));
+                if (level) {
+                    assert(std::fabs(color[0]-.2f*level)<.00001f);
+                    assert(color[1]==color[0]*.5f && color[4]==color[0]*.25f);
+                    assert(color[5]==color[4]*.5f && !color[2] && !color[6]);
+                }
+                assert(color[3]==9);
+            }
+            assert(!fade.apply(mask,mask,color,end,active));
+        }
+        // Restores, pickups and other light sources keep the native path.
+        assert(!fade.apply(0,1,color,end,active));
+        assert(!fade.apply(1,0,color,end,active));
+        fade.tap=bit;
+        assert(!fade.apply(1,bit|1,color,end,active));
+        fade.tap=bit;
+        assert(fade.apply(0,bit,color,end,active));
+        assert(!fade.apply(bit,bit|1,color,end,active));
+        assert(!fade.apply(bit|1,bit,color,end,active));
+    }
     NearestLamp lamp;
     lamp.offer(c,player);
     lamp.offer(bad,player);

@@ -645,7 +645,8 @@ The R6 TV appeared instantly, stayed in pockets and could not be picked up or tu
 - [x] Compare all 16 wall lights and all 13 [light-emitting class 61 effects](wall.md#light-emitting-effects). Correct the missing first material step on a manual switch.
 - [x] Compare [visible flame timing](wall.md#visible-flame-timing) across 13 models and 39 recordings including a room-light control.
 - [x] [Repeat 2E5F and 2DD9 after terrain lighting changes](wall.md#repeated-candle-fades-after-terrain-lighting-changes). Highlight timing matched across three stable cycles per pair. The full crop still faded one update sooner outdoors.
-- [ ] Isolate the surrounding glow with matched camera scale and exposure. Test lamp switching on hardware.
+- [x] Match [the five-step ground light fade](wall.md#manual-switch-lighting-on-the-ground) on manual single-source switches. Verify both directions in six outdoor cycles.
+- [ ] Check R6116 Z update 947 with lossless video. Isolate surrounding glow with matched camera scale and exposure. Check fluorescent lamps, multi-source switches and physical hardware.
 - [x] Compare [point height and range](streaming.md#point-light-height-and-range) while holding furniture switches steady. Neither produced useful snow spill in R2813.
 - [x] Identify the missing terrain light set and [verify snow illumination](streaming.md#terrain-lighting) with an orange lamp and red sign by day and night on EUR WA Azahar.
 - [x] Smooth [nearby light transitions](streaming.md#walking-between-lights) and measure both crossings against an unlit walk on Azahar.

@@ -2094,6 +2094,9 @@ void switchPiece(unsigned i,u32 actor,u8 desired=0,u8 remaining=0) {
         // missing first step. Restores and automatic changes keep their
         // normal fade and never replay a fluorescent start.
         if (outdoor::emitsLight(visuals[i])) {
+#ifndef OUTDOOR_LIGHT_TRIAL
+            if (ownLight) lampFade.tap=1u<<i;
+#endif
             const auto power=*reinterpret_cast<const u8*>(actor+0x7A3);
             const auto material=*reinterpret_cast<const u32*>(actor+0x784);
             const auto shade=actor+0x768;
