@@ -1071,13 +1071,51 @@ Run `python tools/check_mixed_tables.py local --ffmpeg PATH` on the private EUR 
 | 2950 | Conditional 760 / 240 | 31 | 31 | 31 | 0 |
 | 2952 | Conditional 760 / 376, no artificial pressure | 31 | 31 | 31 | 0 |
 
-**Hardware32 only.** At 32 slots with verified optional pool routing, more than 32 saved pieces, at least one attachment and a saved TV, allow a 760 KiB primary when the structure heap has at least 1,175,552 contiguous bytes. Keep the 4 KiB allowance and check the actual 384 KiB reserve after allocation. Decide once before loading any models. For this primary paired with a 240 KiB secondary, use 140 KiB for the crowded-view creation trigger and bank switch. Keep the 96,000-byte model admission floor and the 96 KiB stage check. All other pool sizes keep their prior switching thresholds.
+**Hardware32 through R2955.** At 32 slots with verified optional pool routing, more than 32 saved pieces, at least one attachment and a saved TV, allow a 760 KiB primary when the structure heap has at least 1,175,552 contiguous bytes. Keep the 4 KiB allowance and check the actual 384 KiB reserve after allocation. Decide once before loading any models. For this primary paired with a 240 KiB secondary, use 140 KiB for the crowded-view creation trigger and bank switch. Keep the 96,000-byte model admission floor and the 96 KiB stage check. All other pool sizes keep their prior switching thresholds.
 
 The extra 16 KiB over R2926 avoids repeatedly retiring models while waiting for a contiguous opening. In R2944 V at 6101 the largest blocks were 92,872 and 93,360 bytes, both too small. In R2950 all four profiles held 31–32 during movement and the jump, without any ModelFull decision. R2948 used another page with no improvement on this route. The daytime TV allocation can still reduce the stage opening to 130,208 bytes. Test smaller secondary pools, more varied table heights, multiple attachments, occupied seats and physical frame delivery separately.
 
 **Save and Quit.** R2954 retained all 48 placements and inventory words in four saves. In D, update 179 shows a snowball on the tile for lamp 16 at (39,29). The approach minimum was 30. The lamp stayed out of the live set, with no ModelFull event during the checked approach and save. The trace did not record the specific collision refusal. The saved lamp word remained intact. R2955 D shows the lamp back on that tile at 179 after restarting. Use the two frames to distinguish this observation from a model heap failure.
 
 All four R2955 cold starts kept TV power with no switch input. The 16,800 walk updates matched R2950 for player positions, live records, readiness, matrix masks, power, shade, support links, attachment heights and admission decisions. The checker verified 105,558 ready desk light samples on cold restart. The ten walks reached 32 at all 40 stops with no nearby matrix gaps. These captures cover one repeated layout. Other furniture combinations still need verification.
+
+### Restoring around a snowball
+
+A TV blocked by a snowball could hold up other pieces. The next tile change could put that TV back at the front of the search before the next poll. Once an occupied footprint leaves the nearby set, check for another candidate on the next update, including when the registry is full. Keep the usual wait when the candidate is still in the set. This preserves the one-transition limit per update.
+
+Run `python tools/check_blocked_stream.py local` with the private captures. Four EUR Welcome amiibo Azahar profiles followed identical player coordinates across three trials with the 760 / 240 KiB pools. A native snowball covered TV 37 or 13 until update 285. Count each missing nearby model matrix once per record per update from 110 through 284, excluding the blocked TV.
+
+| Run | Poll change | Missing nearby matrices | TV first drawn after clearing |
+|---|---|---:|---|
+| 2992 | Original | 1,106 | 287 |
+| 2994 | Full registry only | 10 | 287 or 289 |
+| 3004 | Full and open slots | 0 | 287 |
+
+No TV overlapped the ball during the measured obstruction. The test positions the ball directly. Check normal rolling and villager movement separately on hardware.
+
+### Memory limits with tables and TVs
+
+Run `python tools/check_table_fallbacks.py local` on the private captures. Use the same 48 records and four routes as the mixed table comparison. The optional 32-slot pool checks the largest contiguous openings before allocation and retains the building reserve. A stage load in the table means a test allocation held for the walk, in KiB. A full stop has 32 live actors. The minimum and gaps cover only the ten walks per profile. A missing matrix near the player is a warning. It does not measure delivered frames or prove a visible hole.
+
+| Run | Stage load | Primary / secondary KiB | Minimum active | Full stops / 40 | Nearby gaps |
+|---|---:|---|---:|---:|---:|
+| 2958 | 180 | 760 / 204 | 13 | 26 | 160 |
+| 3014 | 180 | 792 / 204 | 31 | 40 | 0 |
+| 3012 | 176 | 792 / 208 | 31 | 40 | 0 |
+| 3020 | 148 | 792 / 208 | 31 | 40 | 0 |
+| 3022 | 0 | 792 / 376 | 31 | 40 | 0 |
+| 2962 | 148 | 736 / 0 | 9 | 0 | 6,162 |
+| 3016 | 148 | 736 / 240 | 10 | 34 | 392 |
+| 3018 | 148 | 740 / 240 | 19 | 38 | 2 |
+| 3026 | 148 | 740 / 240, earlier activation | 31 | 40 | 0 |
+
+**Hardware32 with verified routing.** For the saved TV and table combination above, a contiguous building opening of 1,208,320 bytes permits a 792 KiB primary. Otherwise retain the 760 KiB choice where it fits. At 792 KiB use the 140 KiB switch and equal-distance matching with the small secondary pools. Reduce a 240 KiB secondary to 208 KiB to offset the extra 32 KiB. With 204, 208 or 376 KiB already selected, the extra 32 KiB comes from the building heap. The measured building opening after allocation was 443,868 bytes. No change to model detail, actor cap or admission checks.
+
+With only 1,156,572 bytes available, the old 8 KiB rounding discarded one usable page. R2962 and R3026 use this same opening. At 32 slots allow 740 KiB there, leaving 398,812 bytes. For 736 or 740 KiB use a 240 KiB secondary when the stage opening is at least 376 but below 532 KiB. Keep 396 KiB when it fits. R3016 starts with only 1,152,476 bytes. Its drops remain unresolved. At 740 / 240 only, a live tabletop item and 27 occupied slots can trigger secondary allocation within the crowded threshold. Applying this early trigger at 736 KiB reduced full stops from 34 to 32 in R3008.
+
+R3026 still dropped to 22 on the initial approach with 34 model admission refusals across the four profiles. The subsequent jump and ten walks held 31–32. All four 792 KiB trials held 31–32 across all three phases.
+
+The controls also include naturally obstructed records 47 in R2956 A, 13 in R2976 D and 41 in R2980 D. Exclude these from direct memory comparisons. The walks check lamp links, heights, power, TV switching and unchanged save data. Repeat on physical hardware, especially the 736 KiB case and 760 KiB with a small secondary.
 
 ### Turning between lantern rows
 

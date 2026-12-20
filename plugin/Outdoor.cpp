@@ -4062,8 +4062,8 @@ void expandModelPool(u32 mgr) {
     const bool tv=canGrow && savedTV();
     // As with the single-pool path, never resize after admitting a model.
     const bool tables=tv && tablePoolFits(actorLimit,space) && layout.streamedTops();
-    const u32 expandedModels=tables ? tablePoolBytes :
-        expandedModelBytes(actorLimit,space,!poolMethod || (canGrow && !tv),fullCluster);
+    const u32 expandedModels=tables ? tableBudget(space) :
+        expandedModelBytes(actorLimit,space,!poolMethod || (canGrow && !tv),fullCluster,poolMethod!=0);
     if (!expandedModels) return;
 
     // Use the same native factory, lock and bank name. A temporary
@@ -4102,9 +4102,13 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     const u32 primary=routing.extra ? 0 : modelPoolBytes.load();
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
-    if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[]{
+    if (!routing.extra && (pending || !bytes || !needsExtra(bytes,models,[&]{
+        // With the extra page, start the second bank before the last
+        // five slots fill if a tabletop model is already live.
+        if (primary==reducedWithPage && bytes==smallFallbackBytes && occupied>=27 &&
+            (previews.upper & liveActors.occupied)) return true;
         return !stream.rebuild && stream.retained.exceeds(actorLimit);
-    },lateTV && occupied==31,primary==tablePoolBytes))) return true;
+    },lateTV && occupied==31,primary))) return true;
     // BankTable<FtrModelBank,50> has a seven-byte bitmap after the banks.
     if (!matches(mgr+0x14,modelTable) || !matches(mgr+0x18,nativeSlots) ||
         !matches(modelTable+8,poolMethod)) return false;
@@ -4133,6 +4137,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
             return false;
         });
         if (carriedTV) bytes=tvFallbackBytes;
+        if (primary==extendedTables && bytes==smallFallbackBytes) bytes=tvRoomyBytes;
         u32 temp[2]={*reinterpret_cast<const u32*>(mgr+firstAllocator),0};
         const auto create=reinterpret_cast<bool(*)(u32,u32,u32,u32,u32,u32)>(0x31765C);
         if (!create(u32(temp),bytes,arena.parent,arena.heap+0x10,1,1) || !temp[1])
@@ -4150,7 +4155,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.extra=next;
         routing.bytes=bytes;
         routing.lateTV=lateTV;
-        if (primary==tablePoolBytes && bytes==smallFallbackBytes) routing.switchKiB=tableSwitch/1024;
+        if (tableRouting(primary,bytes)) routing.switchKiB=tableSwitch/1024;
         else if (carriedTV || (lateTV && earlySwitch(occupied,models))) routing.switchKiB=128;
         modelPoolBytes+=bytes;
     }
@@ -4528,7 +4533,7 @@ void restoreVillage(u32 player,bool entering) {
         // and customization. Keep the first match and all eligibility checks.
         if (d<farthest) continue;
         if (d==farthest && (!incoming || victim==previewSlots ||
-            routing.bytes!=outdoor::smallFallbackBytes ||
+            !routing.preferMatchingModels() ||
             p.item!=layout.pieces[candidate].item ||
             layout.pieces[recordIndex[victim]].item==p.item)) continue;
 #else
@@ -4585,6 +4590,9 @@ void restoreVillage(u32 player,bool entering) {
                 return;
             }
             stream.deferred.set(candidate);
+            // The player or visitor queue took this footprint out of the
+            // search. Check the next candidate before a tile change resets it.
+            if (eligibleNow==Waiting && !stream.nearby.has(candidate)) untilPoll=1;
         }
         if (entering && status==WaitForActor) { untilPoll=1; return; }
         if (loading && pressure) event=status;
@@ -4598,7 +4606,7 @@ void restoreVillage(u32 player,bool entering) {
 #endif
     if (result==Waiting) {
         stream.deferred.set(candidate);
-        untilPoll=entering ? 1 : streamPoll;
+        untilPoll=(entering || !stream.nearby.has(candidate)) ? 1 : streamPoll;
         if (!entering) loading=false;
         return;
     }

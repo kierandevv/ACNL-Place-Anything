@@ -59,13 +59,25 @@ int main() {
     assert(!tablePoolFits(31,tableSpace));
     assert(!tablePoolFits(32,tableSpace-1));
     assert(tablePoolFits(32,tableSpace));
+    constexpr auto high=extendedTables+structureReserve+4096;
+    assert(tableBudget(high-1)==tablePoolBytes);
+    assert(tableBudget(high)==extendedTables);
+    assert(extraBudget(32,extendedTables,small)==smallFallbackBytes);
+    assert(!extraBudget(31,extendedTables,small));
+    assert(!tableRouting(maxModels,smallFallbackBytes));
+    assert(!tableRouting(tablePoolBytes,tightFallbackBytes));
+    for (auto bytes : {tightFallbackBytes,smallFallbackBytes,tvFallbackBytes,tvRoomyBytes})
+        assert(tableRouting(extendedTables,bytes));
+    assert(!tableRouting(extendedTables,compactBytes));
+    assert(needsExtra(tightFallbackBytes,tableSwitch-1,[]{return true;},false,extendedTables));
+    assert(!needsExtra(tightFallbackBytes,tableSwitch,[]{return true;},false,extendedTables));
     assert(extraBudget(32,tablePoolBytes,small)==smallFallbackBytes);
     assert(!extraBudget(31,tablePoolBytes,small));
     assert(!lateTVBudget(tablePoolBytes,tightFallbackBytes,tight));
-    assert(needsExtra(smallFallbackBytes,tableSwitch-1,[]{return true;},false,true));
-    assert(!needsExtra(smallFallbackBytes,tableSwitch,[]{return true;},false,true));
-    assert(!needsExtra(smallFallbackBytes,tableSwitch-1,[]{return false;},false,true));
-    assert(!needsExtra(tightFallbackBytes,128*1024,[]{return true;},false,true));
+    assert(needsExtra(smallFallbackBytes,tableSwitch-1,[]{return true;},false,tablePoolBytes));
+    assert(!needsExtra(smallFallbackBytes,tableSwitch,[]{return true;},false,tablePoolBytes));
+    assert(!needsExtra(smallFallbackBytes,tableSwitch-1,[]{return false;},false,tablePoolBytes));
+    assert(!needsExtra(tightFallbackBytes,128*1024,[]{return true;},false,tablePoolBytes));
     assert(extraBudget(32,singlePoolLimit,tight)==tightFallbackBytes);
     assert(!extraBudget(31,singlePoolLimit,tight));
     assert(!lateTVBudget(maxModels,tightFallbackBytes,tight));
@@ -89,7 +101,13 @@ int main() {
     assert(reserveTV(tightFallbackBytes,tvEdge-1,powered)==tvFallbackBytes);
     assert(reserveTV(tightFallbackBytes,tvEdge,powered)==tvRoomyBytes);
     assert(!extraBudget(32,maxModels,tight-1));
-    assert(!extraBudget(32,maxModels-8192,tight));
+    assert(!extraBudget(32,reducedModels,tight));
+    assert(!extraBudget(32,reducedModels,small-1));
+    assert(extraBudget(32,reducedModels,small)==smallFallbackBytes);
+    assert(!extraBudget(31,reducedModels,small));
+    assert(!extraBudget(32,reducedModels-8192,small));
+    assert(extraBudget(32,reducedModels,reserve-1)==smallFallbackBytes);
+    assert(extraBudget(32,reducedModels,reserve)==secondaryBytes);
     assert(extraBudget(32,maxModels,tight)==tightFallbackBytes);
     assert(extraBudget(32,maxModels,small-1)==tightFallbackBytes);
     assert(extraBudget(32,maxModels,small)==smallFallbackBytes);
@@ -111,7 +129,8 @@ int main() {
         assert(!needsExtra(bytes,modelBytes,[]{return false;}));
     }
     assert(!extraBudget(31,maxModels,reserve-delta-1));
-    assert(!extraBudget(32,maxModels-8192,reserve-delta-1));
+    assert(!extraBudget(32,reducedModels-8192,reserve-delta-1));
+    assert(extraBudget(32,reducedModels,reserve-delta-1)==smallFallbackBytes);
     assert(extraBudget(32,maxModels,fallback)==fallbackBytes);
     assert(extraBudget(32,maxModels,reserve-delta-1)==fallbackBytes);
     for (auto bytes : {compactBytes,secondaryBytes}) {
@@ -144,7 +163,11 @@ int main() {
         assert(!route.choose(31,0,replacementRoom,replacementRoom,false));
         assert(!route.choose(31,0,replacementRoom-1,replacementRoom-1,false));
         assert(!route.choose(31,1,121544,130224,false));
+        assert(route.preferMatchingModels());
+        route.bytes=tvRoomyBytes;
+        assert(!route.preferMatchingModels());
         route.switchKiB=tableSwitch/1024;
+        assert(route.preferMatchingModels());
         assert(route.choose(31,0,tableSwitch-1,tableSwitch,false));
         assert(!route.choose(31,0,tableSwitch,tableSwitch,false));
         assert(!route.choose(31,1,tableSwitch-1,tableSwitch,false));
@@ -271,6 +294,16 @@ int main() {
     assert(expandedModelBytes(32,opening+8191)==minModels);
     assert(expandedModelBytes(32,opening+8192)==minModels+8192);
     assert(expandedModelBytes(32,1164764)==maxModels);
+    constexpr auto halfStep=reducedWithPage+structureReserve+4096;
+    assert(expandedModelBytes(32,halfStep-1,false,false,true)==reducedModels);
+    assert(expandedModelBytes(32,halfStep,false,false,true)==reducedWithPage);
+    assert(expandedModelBytes(32,halfStep+4095,false,false,true)==reducedWithPage);
+    assert(expandedModelBytes(32,halfStep+4096,false,false,true)==maxModels);
+    assert(expandedModelBytes(32,halfStep,false,false,false)==reducedModels);
+    assert(expandedModelBytes(31,halfStep,false,false,true)==reducedModels);
+    assert(extraBudget(32,reducedWithPage,small)==smallFallbackBytes);
+    assert(!extraBudget(32,reducedWithPage,small-1));
+    assert(extraBudget(32,reducedWithPage,reserve)==secondaryBytes);
     constexpr auto threshold=singlePoolLimit+structureReserve+4096;
     assert(expandedModelBytes(32,threshold-1,true)==maxModels);
     assert(expandedModelBytes(32,threshold,true)==singlePoolLimit);

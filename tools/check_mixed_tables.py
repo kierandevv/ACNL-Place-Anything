@@ -47,14 +47,7 @@ def visibility(root, run, lab, ffmpeg):
             raise ValueError(f'{movie} table or desk light missing at {t}')
 
 
-def check(root, run, bits, ffmpeg):
-    lab = ('UVYZ' if run in (2928, 2932, 2933, 2936, 2940, 2944, 2948, 2952) else 'ABCD')[bits]
-    save = run in (2932, 2954)
-    cold = run in (2933, 2955)
-    primary = {2934: 748, 2936: 748, 2938: 748, 2940: 744, 2942: 752,
-               2944: 756, 2948: 764}.get(run, 760)
-    secondary = {2936: 236, 2952: 376}.get(run, 240)
-    pressure = 0 if run == 2952 else 148
+def read_tables(root, run, bits, lab, primary, secondary, pressure, *, save=False, cold=False, secondary_at=100, short=False):
     seed = root/('tables2926'+'UVYZ'[bits])
     data, files = tables(root, bits)
     if (save or cold):
@@ -71,7 +64,7 @@ def check(root, run, bits, ffmpeg):
     route = [room for room, _ in groupby(raw, key=lambda r: r[2])]
     if route != ([94, 99, 0, 96, 94] if save else [94, 99, 0]):
         raise ValueError(f'{path} wrong save route {route}')
-    end = 3101 if save else 6720
+    end = 420 if short else 3101 if save else 6720
     rows = [r for r in raw if r[3] < end]
     if ([r[3] for r in rows] != list(range(end))
             or b'unmapped' in (root/f'wall{run}{lab}.log').read_bytes().lower()):
@@ -82,9 +75,10 @@ def check(root, run, bits, ffmpeg):
     seen, links, gaps, tv_absent = 0, 0, 0, 0
     for t in range(100, end):
         r = rows[t]
+        pool = secondary if t >= secondary_at else 0
         live, actors, drawn, on, shade, ready = [mask(r, k) for k in (10, 17, 19, 21, 23, 25)]
         if (r[15] or r[29] or live != actors or live.bit_count() != r[12].bit_count()
-                or (ready | drawn) & ~live or live >> 48 or r[27:29] != (pressure*1024, secondary*1024)):
+                or (ready | drawn) & ~live or live >> 48 or r[27:29] != (pressure*1024, pool*1024)):
             raise ValueError(f'{path} actor, full item word or memory mismatch at {t}')
         if run >= 2934 and r[53] != primary*1024:
             raise ValueError(f'{path} wrong primary size at {t}')
@@ -123,6 +117,25 @@ def check(root, run, bits, ffmpeg):
             row = 21+2*(k//4)+(k%8 == 3)
             if abs(int(z//32)-row) <= 3 and not drawn & (1 << k):
                 gaps += 1
+    if save or short:
+        return rows, links, None, 0
+    walk = rows[2520:]
+    counts = [r[12].bit_count() for r in walk]
+    metrics = (min(counts), counts[390::420].count(32), gaps, tv_absent,
+               sum((r[56] & 255) == 53 for r in walk))
+    return rows, links, metrics, seen.bit_count()
+
+
+def check(root, run, bits, ffmpeg):
+    lab = ('UVYZ' if run in (2928, 2932, 2933, 2936, 2940, 2944, 2948, 2952) else 'ABCD')[bits]
+    save = run in (2932, 2954)
+    cold = run in (2933, 2955)
+    primary = {2934: 748, 2936: 748, 2938: 748, 2940: 744, 2942: 752,
+               2944: 756, 2948: 764}.get(run, 760)
+    secondary = {2936: 236, 2952: 376}.get(run, 240)
+    pressure = 0 if run == 2952 else 148
+    rows, links, metrics, seen_count = read_tables(
+        root, run, bits, lab, primary, secondary, pressure, save=save, cold=cold)
     if run >= 2934:
         phases = [min(r[12].bit_count() for r in rows[i:j])
                   for i, j in ((110, 420), (420, 710), (710, 2520))]
@@ -153,9 +166,6 @@ def check(root, run, bits, ffmpeg):
             if (a[3] != b[3] or a[5:8] != b[5:8] or a[10:12] != b[10:12]
                     or a[17:27] != b[17:27] or a[32:44] != b[32:44] or a[56] != b[56]):
                 raise ValueError(f'{path} changed walk after restart at {b[3]}')
-    counts = [r[12].bit_count() for r in walk]
-    metrics = (min(counts), counts[390::420].count(32), gaps, tv_absent,
-               sum((r[56] & 255) == 53 for r in walk))
     # The rejected policies are negative controls, including their observed gaps.
     if run >= 2934:
         expected_walk = (31, 10, 0, 0, 0)
@@ -177,7 +187,7 @@ def check(root, run, bits, ffmpeg):
     else:
         expected_walk = (30, 10, 0, 0, 1) if bits%2 else (31, 10, 0, 0, 0)
     print(run, lab, links, metrics, min(r[12].bit_count() for r in rows[420:710]))
-    if seen.bit_count() != 48 or metrics != expected_walk:
+    if seen_count != 48 or metrics != expected_walk:
         raise ValueError(f'{path} unexpected walk results')
     if ffmpeg and run in (2926, 2928, 2950, 2955) and bits%2 == 0:
         visibility(root, run, lab, ffmpeg)
