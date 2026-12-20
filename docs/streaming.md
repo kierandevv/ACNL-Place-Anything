@@ -1884,6 +1884,31 @@ No stop lost active pieces. Visitors still delayed the two returning tables by t
 
 R5502 U and V kept their earlier snowball recovery times and model refusal counts. Both screens stayed ready and drawn across the measured return walks. Programme 14 changed to 20 at 985 and 680, then to 2 at 2780 and 2475 respectively. The audio source changed on both transitions with no missing call. Both traces recorded a frame reset on the final commercial update one poll before the news appeared. The checker preserves this detail for later indoor comparison.
 
+#### Reversing toward the skipped row
+
+R5528–42 paired the same Z fixture with the ten-tile exclusion disabled and enabled in isolated EUR Welcome amiibo 1.5 Azahar profiles. Both loaders kept the southbound attachment preference. Two visitors blocked tables 10 and 18 through update 4199. Record 21 was on and showed the news. The test changed stick input without teleporting the player during the walk.
+
+| Path | 208 KiB control / trial | 204 KiB control / trial | Admissions per walk | Short reloads | Refused updates |
+|---|---|---|---:|---:|---:|
+| Return through the row | R5528 D / R5532 B | R5530 Z / R5534 V | 177 → 176 | 7 → 6 | 13 → 13 |
+| Six turns | R5536 C / R5540 A | R5538 Y / R5542 U | 160 → 160 | 4 → 4 | 8 → 8 |
+
+At 3582 turn south on both paths. On the longer return keep going until 3684 and turn north. For the shorter turns change direction again at 3636, 3660, 3684, 3708 and 3730. At the usual stop sample 3750 the player is deliberately moving north. Check the return to Z ≤ 730 at 3850 instead. All other endpoint checks still apply.
+
+The control had two pieces of row 32–35 live at the first reversal and all four ready and drawn by 3587. The trial had none live at the reversal, admitted them at 3599, 3602, 3605 and 3607 and had all four ready and drawn by 3608. Player Z was 935.51, about 7.8 tiles north of the row anchor. On the longer return the player crossed Z 1184 by 3684. All pairs matched in X, Z and stick input over 6,720 updates. No unblocked record within three rows was missing in the measured legs. This checks the central aisle. Contact at the sides of the row still needs its own comparison.
+
+Run `python tools/check_row_reversals.py local --ffmpeg <executable>`. The checker verifies saved data, model banks, lamp links, visitor exclusion, TV updates and motion. The optional video check compares the bottom 60 rows of the upper screen at every marked update from 3582 through 3800. Across 876 paired crops the highest mean absolute channel difference was 1.36 on a 0–255 scale and the largest individual channel difference was 47. These measurements cover the incoming edge on this route only.
+
+#### Side contact after a reversal
+
+R5560–66 used the longer path and held right for updates 3684–3701 before turning north. The previous and revised loaders had matching player X/Z positions throughout both 204 and 208 KiB walks. The player started the push at X 1327, reached 1329 by 3686 and stayed there through 3701. The west edge of table 34 is X 1344. The linked tabletop lamp remained present.
+
+R5596 A and R5598 U used the same seed and input but supplied an extra obstruction to the loader at (1360, 1200) from 3569 through 3799. This kept table 34 and its lamp out after their initial retirement. The diagnostic adds no physical object. The player reached X 1388.01 by 3701 in both trials. The driver reset the position at 3720 to rejoin the route. Only the approach and contact before that reset count toward the comparison. These two controls are excluded from ordinary walk totals.
+
+The R5560 D recording has a loose snowball that is absent in R5564 B. The checker flags differences above 60 channel levels on updates 3651–3665 and 3734–3749 and verifies that they stay within X 242–283 on the lower edge. Neither interval overlaps the rightward command. Keep this pair separate from clean video comparisons.
+
+R5592 D and R5596 B repeated the 208 KiB test. The same positions, refusal count and admission counts returned. All 219 matched crops passed the ordinary comparison without the snowball exception. R5596 B and R5596 A are separate private profiles. Use the same reversal checker to validate all seven pairs and both held-out controls.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

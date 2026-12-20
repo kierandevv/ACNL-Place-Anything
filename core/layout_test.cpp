@@ -950,6 +950,32 @@ int main() {
             leaving.view.dz=-1;
             leaving.visitorCount=0;
             assert(choose(true)==0);
+
+            // A trailing camera can move before the player changes tiles.
+            // Keep the table eligible for the turn without spawning its
+            // lamp first. A diagonal step also ends the straight cutoff.
+            leaving.visitorCount=1;
+            leaving.view=north.view;
+            rows.pieces[1].item=0x2C7E;
+            rows.pieces[1].z=46;
+            rows.pieces[1].support=1;
+            leaving.nearby.set(1);
+            assert(leaving.view.update(41,35,41,37));
+            assert(choose(true)==layoutSlots);
+            assert(leaving.view.update(41,36,41,35));
+            assert(choose(true)==0);
+            ActiveSet tableOnly{};
+            tableOnly.add(0,0,true);
+            auto top=[&]() {
+                return leaving.next(rows,tableOnly,false,false,nullptr,Stream::Tie::Plain,true);
+            };
+            assert(top()==1);
+            assert(leaving.view.update(41,35,41,36));
+            assert(top()==layoutSlots);
+            assert(leaving.view.update(42,34,41,35));
+            assert(top()==1);
+            assert(leaving.view.update(42,35,41,34));
+            assert(choose(true)==0 && top()==1);
 #endif
             // The two northern candidates must keep their real order.
             corridor.pieces[0].x=44;

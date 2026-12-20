@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 from check_obstacle_recovery import NEARBY
 from check_north_return import turnover
+from check_row_reversals import return_tick, reversed_input
 from check_dual_tables import (changed_requests, native_opening, near_gaps, read_openings,
                                verify_bank_route, verify_tv_source, visitor_checks)
 
@@ -53,6 +54,19 @@ class ReplacementTests(unittest.TestCase):
             verify_tv_source(rows, [(569, 45, 1)])
         rows[6][31] = 2
         verify_tv_source(rows, [(569, 45, 1)])
+
+    def test_reversing_towards_distant_table(self):
+        self.assertEqual(reversed_input(3636, True, 1034), 0x40000000)
+        self.assertEqual(reversed_input(3636, False, 1034), 0x80000000)
+        self.assertEqual(reversed_input(3849, False, 721), 0)
+        rows = [None]*3582 + [sample(i, 0, {}) for i in range(3582, 3585)]
+        rows[3582][20] = 15
+        rows[3582][26] = 7  # Lamp not ready.
+        rows[3583][20] = 13
+        rows[3583][26] = 15  # Incomplete drawing even though ready.
+        self.assertIsNone(return_tick(rows))
+        rows[3584][20] = rows[3584][26] = 15
+        self.assertEqual(return_tick(rows), 3584)
 
     def test_same_record_reload_window(self):
         # Count a short reload across each mask word. A separate first
