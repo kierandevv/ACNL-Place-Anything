@@ -1520,7 +1520,17 @@ The integrated R3868–70 trial only starts early for a 760 KiB primary with a t
 
 R3872–74 repeated the clear controls with the integrated trial. All 80 stops reached 32 active pieces. The minimum while walking was 31 with no missing nearby matrices, TV readiness losses or model refusals. The TV bezel check also passed on the obstructed R3868 B at 5664, 5670 and 5682.
 
-On the blocked routes C and Y each had three nearby matrix gaps at clearance. The pair was ready at 4363, 4205, 4204 and 4389 on A–D and U, V, Y, Z respectively. Check house entry and exit, both save paths, cold reload, forced fallback, single-tile and simultaneous obstructions before considering hardware. The reserve check covers the largest opening at allocation. It does not guarantee future capacity for every stage request.
+On the blocked routes C and Y each had three nearby matrix gaps at clearance. The pair was ready at 4363, 4205, 4204 and 4389 on A–D and U, V, Y, Z respectively. Check single-tile and simultaneous obstructions and resolve the return failures below before considering hardware. The reserve check covers the largest opening at allocation. It does not guarantee future capacity for every stage request.
+
+#### SpareTrial after saving
+
+The [trace checker](../tools/check_spare_saves.py) reads 57 private EUR WA Azahar launches with 48 saved records, six table lamps, a switched TV and 318 building overrides. The 760 KiB primary ran beside a 208 or 204 KiB secondary and a 100 KiB spare under forced pressure. All eight cases use the same game revision.
+
+- R3876–83 and R3896–98 produced eight Save and Quit and sixteen Save and Continue snapshots. All retained the previous layout, the exact generation 43 update with TV power, matching checksums, pockets and dresser contents. Sixteen cold starts preserved both layout files. On R3883 Y a snowball blocked table 34 and lamp 35 stayed absent with it. R3899 Y reopened that same save with the footprint clear and restored all six pairs.
+- R3884–86 made two house round trips per case. All 24 outdoor visits kept at least 31 active pieces without a model refusal from updates 110 through 809. Across 16 house entries and 24 save exits the finalizer saw all three owners each time. Stage allocation count fell by seven and structure count by one. These counts alone cannot exclude leaks.
+- R3888–90 deliberately allocated the spare from the opposite end. All eight rejected it once, restored the largest stage opening to 367,776 or 363,680 bytes and later loaded the normal secondary. All six lamps attached.
+
+**Open failure after Save and Continue.** R3880–82 repositioned the player after returning. Seven cases dropped to 18 or 20 active pieces. R3896–98 removed the forced moves after return and walked four legs from the saved position. A, C, U and Y held at least 31 pieces without refusals. B, D, V and Z each fell to 13 on leg three with 26 model refusals across the walk. TV record 21 lost its ready matrix on updates 1090–1104 while power remained 2. All eight ended at 32. The checker records this failure for comparison. It does not establish screen visibility at that distance. Separate direction from starting lamp states in the next experiment.
 
 ### Turning between lantern rows
 

@@ -1,0 +1,191 @@
+"""Audit the EUR WA spare model heap across actual room and save transitions."""
+import argparse
+from itertools import groupby
+from pathlib import Path
+import struct
+
+from check_fallback_saves import check_files, fingerprint, inventories
+from check_mixed_registry import PREFIX, ROW, mask, point, verify_recovery
+from check_mixed_tables import tables
+
+
+def check_save(root, run, label, bits):
+    data, files = tables(root, bits)
+    layout = bytearray(files[f'{PREFIX}-0.bin'])
+    struct.pack_into('<I', layout, 8, 43)
+    layout[18+10*21] = 8
+    struct.pack_into('<I', layout, 1812, fingerprint(layout[:1812]))
+    files[f'{PREFIX}-1.bin'] = bytes(layout)
+    post = root/f'mount{run}{label}/post'
+    check_files(post, files, inventories(data))
+
+
+def check_field(rows, bits, pressure, secondary, restored, *, spare=True):
+    if len(rows) < 810:
+        raise ValueError('Incomplete field visit')
+    expected = bits * 0x555555555555
+    seen = 0
+    for t, r in enumerate(rows[:810]):
+        if r[3] & 65535 != t or r[2] or r[15] or r[29]:
+            raise ValueError(f'Actor or timeline mismatch at {t}')
+        if t < 110:
+            continue
+        live, actors, drawn, on, shade, ready = [mask(r, k) for k in (10, 17, 19, 21, 23, 25)]
+        if (live != actors or live.bit_count() != r[12].bit_count()
+                or (ready | drawn) & ~live or live >> 48):
+            raise ValueError(f'Actor mismatch at {t}')
+        if (r[27:29] != (pressure*1024, secondary*1024) or r[53] != 760*1024
+                or r[50] < 128*1024 or r[54] < 384*1024 or bool(r[59]) != spare
+                or bool(r[60] & 1) != spare):
+            raise ValueError(f'Heap state at {t}')
+        lamps = ready & 0x595959595959
+        if lamps & ((on ^ expected) | (shade ^ expected)):
+            raise ValueError(f'Incorrect lighting at {t}')
+        for i in range(6):
+            child = 1 << (8*i+3)
+            if live & child and not live & (child >> 1):
+                raise ValueError(f'Orphaned lamp at {t}')
+            if ready & child:
+                parent, slot = divmod(r[32+i], 65536)
+                if not 1 <= parent <= 38 or slot != parent-1 or point(r, 38+i)[0] != 136:
+                    raise ValueError(f'Attachment mismatch at {t}')
+                seen |= 1 << i
+        if r[48] != (2 if restored or t >= 565 else 0):
+            raise ValueError(f'Incorrect saved TV power at {t}')
+        if 710 <= t < 810 and not ready & on & drawn & (1 << 21):
+            raise ValueError(f'Unpowered TV at {t}')
+    return seen
+
+
+def check_walk(visit, bits):
+    # Preserve the failing measurements as a baseline for a future fix.
+    route = visit[:1680]
+    if len(route) != 1680 or point(route[0], 5) != (1328, 112, 1040):
+        raise ValueError('Incomplete walk from the saved position')
+    for leg, r in enumerate(route[390::420]):
+        if abs(point(r, 5)[2] - (720 if (bits+leg) % 2 else 1376)) > 4:
+            raise ValueError('Missed endpoint')
+    if any(r[3] != 65536+t or r[48] != 2 or r[15] or r[29] or r[61]
+           for t, r in enumerate(route)):
+        raise ValueError('Interrupted walk or lost TV power')
+    missing = [t for t, r in enumerate(route) if not mask(r, 19) & mask(r, 25) & (1 << 21)]
+    result = (min(r[12].bit_count() for r in route), sum((r[56] & 255) == 53 for r in route), missing)
+    expected = (13, 26, list(range(1090, 1105))) if bits % 2 else (31, 0, [])
+    if result != expected or route[-1][12].bit_count() != 32:
+        raise ValueError(f'Changed streaming baseline {result}')
+
+
+def check(root, run, label, bits):
+    mode = (run-3876) % 16
+    house = 8 <= mode < 12
+    cold = bool(run & 1)
+    continuing = not cold and 4 <= mode < 8
+    path = root/f'azdense{label}/user/sdmc/Vapecord/Pa{run}.bin'
+    trace = list(ROW.iter_unpack(path.read_bytes()))
+    rooms = [room for room, _ in groupby(trace, key=lambda r: r[2])]
+    expected_rooms = [94, 99, 0]
+    if house:
+        expected_rooms += [3, 0, 3, 0]
+    elif not cold:
+        expected_rooms += [96, 0 if continuing else 94]
+    samples = 3000 if cold else 7400 if house else 5600 if continuing else 4800
+    if (rooms != expected_rooms or len(trace) != samples
+            or any(r[:2] != (bits+4, t) for t, r in enumerate(trace))):
+        raise ValueError(f'{path} interrupted route {rooms}')
+    log = (root/f'wall{run}{label}.log').read_bytes().lower()
+    if b'unmapped' in log or b'exception type:' in log:
+        raise ValueError(f'{path} game error')
+    if house:
+        seed = root/('tables2926'+'UVYZ'[bits])
+        verify_recovery(root, run, label, seed, *tables(root, bits))
+    else:
+        check_save(root, run, label, bits)
+    if cold:
+        source = 3882 if run == 3899 else run-1
+        saved = root/f'mount{source}{label}/post'
+        reopened = root/f'mount{run}{label}/post'
+        check_save(root, source, label, bits)
+        for slot in (0, 1):
+            name = f'{PREFIX}-{slot}.bin'
+            if (saved/name).read_bytes() != (reopened/name).read_bytes():
+                raise ValueError(f'{path} changed {name} on restart')
+        # Startup after quitting refreshes the first player checksum.
+        # check_save authenticates each journal against its own town.
+        before, after = [(folder/'garden_plus.dat').read_bytes() for folder in (saved, reopened)]
+        changed = [(i, before[i], after[i]) for i in range(0xa4, 0x6c28)
+                   if before[i] != after[i]]
+        if changed != ([(0x57aa, 0xe4, 0xe6)] if mode < 4 else []):
+            raise ValueError(f'{path} unexpected player change on restart')
+    visits = [list(group) for _, group in groupby(
+        (r for r in trace if r[3] != 0xffffffff), key=lambda r: r[3] >> 16)]
+    if len(visits) != 1 + 2*house + continuing:
+        raise ValueError(f'{path} missing field visits')
+    for index, visit in enumerate(visits):
+        if visit[0][3] != index << 16:
+            raise ValueError(f'{path} wrong field visit number')
+        pressure, secondary = (180, 204) if run % 4 >= 2 else (176, 208)
+        seen = check_field(visit, bits, pressure, secondary, cold or index > 0)
+        if (run, label) == (3883, 'Y'):
+            if (seen != 47 or visit[149][61] != 291
+                    or any(mask(r, 10) & (3 << 34) for r in visit)):
+                raise ValueError('Expected snowball on table 34')
+        elif seen != 63:
+            raise ValueError(f'{path} missed a table lamp on visit {index}')
+        taps = [r[3] & 65535 for r in visit[:810] if r[4] & 1]
+        if taps != ([] if cold or index else list(range(560, 564))):
+            raise ValueError(f'{path} wrong TV switch sequence')
+    if run in (3896, 3898):
+        check_walk(visits[1], bits)
+    exits = 2 if house else 0 if cold else 1
+    if trace[-1][45] != exits:
+        raise ValueError(f'{path} missed teardown')
+    for i in range(1, exits+1):
+        r = next(r for r in trace if r[45] == i)
+        if (r[46], r[47], r[49], r[55]) != (0x010101, 7, 1, 102400):
+            raise ValueError(f'{path} owner or allocation count mismatch')
+    if house and any(r[12].bit_count() < 31 or r[56] & 255 == 53
+                     for visit in visits for r in visit[110:810]):
+        raise ValueError(f'{path} regression on house return')
+    print(run, label, rooms, len(visits), exits)
+
+
+def rollback(root, run, label, bits):
+    seed = root/('tables2926'+'UVYZ'[bits])
+    verify_recovery(root, run, label, seed, *tables(root, bits))
+    path = root/f'azdense{label}/user/sdmc/Vapecord/Pa{run}.bin'
+    trace = list(ROW.iter_unpack(path.read_bytes()))
+    log = (root/f'wall{run}{label}.log').read_bytes().lower()
+    if (len(trace) != 3000 or b'unmapped' in log or b'exception type:' in log
+            or [room for room, _ in groupby(trace, key=lambda r: r[2])] != [94, 99, 0]
+            or any(r[:2] != (bits+4, t) for t, r in enumerate(trace))):
+        raise ValueError(f'{path} interrupted rollback')
+    field = [r for r in trace if r[3] != 0xffffffff]
+    pressure, secondary = (180, 204) if run % 4 else (176, 208)
+    if check_field(field, bits, pressure, secondary, False, spare=False) != 63:
+        raise ValueError(f'{path} missing lamp after rollback')
+    declined = next(r[3] for r in field if r[14])
+    normal = next(r[3] for r in field if r[28])
+    start = 363680 if run % 4 else 367776
+    expected = (189748, 154784) if label == 'C' else (154784, 103732)
+    if ((declined, normal) != ((31, 84) if bits % 2 else (19, 88))
+            or field[declined-1][50] != start or field[declined][50] != start
+            or any(r[45] != 1 or r[46:48] != expected or r[49] != start or r[14] != 1
+                   or r[59] or r[60] for r in field[declined:])):
+        raise ValueError(f'{path} incomplete or repeated rollback')
+    print(run, label, declined, normal, start)
+
+
+def main(root):
+    check(root, 3899, 'Y', 2)
+    for run in (3888, 3890):
+        for bits, label in enumerate('UVYZ' if run % 4 else 'ABCD'):
+            rollback(root, run, label, bits)
+    for run in (3876, 3878, 3877, 3879, 3880, 3882, 3881, 3883, 3884, 3886, 3896, 3898):
+        for bits, label in enumerate('UVYZ' if run % 4 >= 2 else 'ABCD'):
+            check(root, run, label, bits)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    main(parser.parse_args().root)
