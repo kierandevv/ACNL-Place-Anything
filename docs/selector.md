@@ -2,6 +2,12 @@
 
 Tested with isolated, muted Azahar profiles on EUR Welcome amiibo 1.5. A and B used 2C46, C and D used 2CFE. B used Old 3DS emulation. Only the isolated Q and R copies saved during the second registration cycle, guide checks and shuffle pickup tests.
 
+## Audible track changes
+
+Run `python tools/check_stereo_output.py <capture-root> --ffmpeg <ffmpeg-path>` with NumPy and the private rapid-switch recordings. Each of the twelve paired input schedules passed the navigation check and three song comparisons (0 → 2 → 0). The search aligns the first half-second starting 170 ms into each indoor excerpt, then checks the next half-second at the same offset. The weakest second-half channel correlation across 36 excerpts was 0.9122. Estimated channel gains ranged from 0.9861 to 1.0143 relative to indoors.
+
+These captures include the surrounding mix. They verify the songs in the sampled windows only. The selector's short button and prompt sounds need separate checks. R5860 and R5867 found missing outdoor cues even when the requested song played correctly.
+
 ## Language and layout
 
 The game chooses the selector language, independently of the VapeCord menu. The guide, notices, Shuffle, Close, the removal question and its buttons use the running game’s message table. The left action ejects, the middle plays or stops and the right adds music. B closes the list. Use the middle touch control for Play or Stop. Add remains available with empty pockets so the game can explain why there is no disc to register.
