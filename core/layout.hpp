@@ -493,6 +493,10 @@ struct Stream {
     Edge visitors[4]{};
     uint8_t visitorCount=0, visitorIndex=0, visitorDelay=0;
 
+    bool singleBlockedTile() const {
+        return visitorCount==1 && visitors[0].width==1 && visitors[0].height==1;
+    }
+
     void waitForVisitor(unsigned n,const acnl_outdoor::Placement& area) {
         if (visitorCount==4 || n>=layoutSlots || !nearby.has(n)) return;
         visitors[visitorCount++]={uint8_t(n),uint8_t(area.x),uint8_t(area.y),
@@ -654,12 +658,13 @@ struct Stream {
     bool moreAhead=false;
 #endif
     unsigned next(const Layout& layout,const ActiveSet& active,bool group=false,bool checkAhead=false,
-                  const View* rear=nullptr) {
+                  const View* rear=nullptr,bool preferPlain=false) {
 #ifdef OUTDOOR_HARDWARE32
         unsigned count=0;
         bool beyond=false;
 #else
         (void)checkAhead;
+        (void)preferPlain;
 #endif
         unsigned best=layoutSlots, score=~0u;
         const unsigned tail=group && repeatFit ? lastFit : lastTop;
@@ -685,6 +690,12 @@ struct Stream {
                     count=1;
                 } else if (cost==score) {
                     ++count;
+                    // With an obstructed row, reserve the larger opening
+                    // for a distant variant by loading an equal-ranked plain
+                    // item first. Never defer the last eligible record.
+                    if (preferPlain && !group && !(p.item>>16) && best<layoutSlots &&
+                        (layout.pieces[best].item>>16) && view.range(base)>=6)
+                        best=n;
                     // Reverse only the final sibling tie on a late table.
                     // An outstanding remembered tail keeps its priority.
                     if (group && p.support && best<layoutSlots &&

@@ -4494,10 +4494,13 @@ void restoreVillage(u32 player,bool entering) {
 #ifdef OUTDOOR_HARDWARE32
     const bool fullView=lookAhead && liveActors.occupied==0xffffffffu;
     const bool checkAhead=fullView && (routing.lateTV || routing.bytes==outdoor::compactBytes);
+    const bool preferPlain=routing.tableRecovery && routing.bytes==outdoor::tvRoomyBytes &&
+        stream.singleBlockedTile() && view.dz;
 #else
-    constexpr bool checkAhead=false;
+    constexpr bool checkAhead=false, preferPlain=false;
 #endif
-    const unsigned candidate=stream.next(layout,liveActors,group,checkAhead,view.z!=stream.view.z ? &view : nullptr);
+    const unsigned candidate=stream.next(layout,liveActors,group,checkAhead,
+        view.z!=stream.view.z ? &view : nullptr,preferPlain);
     const auto incoming=candidate==layoutSlots ? nullptr :
         &outdoor::anchor(layout,layout.pieces[candidate]);
 

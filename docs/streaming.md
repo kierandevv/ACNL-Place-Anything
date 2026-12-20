@@ -1256,6 +1256,42 @@ The two earlier allocation trials used an opening of 150,232 bytes instead of 10
 
 The same `python tools/check_lamp_return.py local --ffmpeg PATH` command validates the TV and the return lamp together. Compare player coordinates, model counts, saved TV power, matrices, secondary timing and outdoor save snapshots. Inspect the northbound desk lamp at 3560 and the two southbound samples at 5696 and 5705. R3264 matched the previous 204 KiB approach. R3268 and R3270 held 31–32 and filled all 80 clear stops. These tests measure the scripted approaches only. Repeat with other cameras, arbitrary obstacles and hardware.
 
+### Southbound allocation controls
+
+Look at the first southbound route in R3266 U. The secondary opened with 28 slots occupied. After actor 32 loaded, the largest secondary opening was 93,360 bytes. At 3148 the primary fell from 105,176 to 80,600. Neither could then cover another 96,000-byte request. The first failure followed at 3160. The grouping of allocations matters even if the town initially displays all 32 models.
+
+Use the 784 / 208 KiB configuration with record 20 blocked until 4200. Each screening run pairs a southbound starting direction with a northbound one. The minimum column covers all updates during each set of walks. A refusal means a request failed the model space check. A gap counts a missing nearby matrix for one update. Exclude the obstructed piece until release. The northbound controls held 31–32 in R3272–86. Numbers below are for the southbound starting direction.
+
+| Run | Southbound change | Minimum blocked / cleared | Refusals blocked / cleared | Gaps blocked / cleared |
+|---|---|---:|---:|---:|
+| 3266 | Previous route | 20 / 31 | 26 / 0 | 0 / 0 |
+| 3272 | Activate at 26 occupied | 16 / 17 | 61 / 56 | 46 / 27 |
+| 3274 | Activate at 27 occupied | 24 / 14 | 40 / 71 | 0 / 132 |
+| 3276 | Activate at 29 occupied | 21 / 31 | 36 / 0 | 0 / 0 |
+| 3278 | Prefer primary at 30 occupied | 14 / 12 | 45 / 62 | 25 / 93 |
+| 3280 | Activate at 27, prefer primary at 29 | 18 / 14 | 49 / 89 | 12 / 102 |
+| 3282 | Prefer primary at 29 | 17 / 15 | 39 / 56 | 28 / 72 |
+| 3284 | Activate at 27, prefer primary at 30 | 25 / 16 | 12 / 54 | 3 / 70 |
+| 3286 | Prefer primary at 31 | 24 / 19 | 14 / 76 | 0 / 27 |
+
+All eight changes were rejected. R3276 avoided nearby gaps but failed five admissions during the initial approach and increased refusals during the blocked walks. Keep the initial approach and post-clearance checks alongside the minimum actor count.
+
+### Equal priorities during blocked walks
+
+In R3266 U, at 3147 the next incoming piece was a customised lamp with a different model from the outgoing piece. It used the remaining large opening. Deferring distant variants reduced refusals on that route, but R3294 Z dropped to ten actors when the delay also applied to plain items. R3302 failed 25 admissions at the camera jump. Neither delay is enabled.
+
+Instead, when walking north or south in the tested 784 / 208 KiB configuration with exactly one queued single-tile footprint and the larger-opening preference active, break exact ties at six tiles or farther in favour of an item with no high-word flags. Compare the original ranks before the tie. A nearer piece keeps its priority. A lone custom piece stays eligible, even if there is no matching replacement. The check runs in the existing search. It does not scan the layout again or change the model, customisation, pose or location. It leaves grouped town entry, the pending queue and the actor limit unchanged.
+
+R3304 and R3306 tested northward motion only. The first missed five admissions in the opposite control. The second interrupted TV readiness on D. R3308 used both directions but started at eight tiles. That case failed 25 requests at the camera jump. R3310 used both directions from six tiles. Both profiles held 31–32 across the approach, jump and walks. In R3322 the result repeated across all four power patterns. R3320 retained the earlier 204 KiB behavior, including nine gaps each in B and D while blocked.
+
+**Multi-tile exception.** R3330 applied the preference when a snowball covered a table. One profile improved, but the row with support 10 on Y recorded 68 gaps after clearance, up from 12 in R3328 C. The table and its child occupy two actor slots and have a different load order. Disable this preference if a queued footprint spans multiple tiles or there is more than one waiting record. This does not fix the drops on the original multi-tile route. R3328 A reached 12 after clearance. D had 349 TV misses while blocked and 367 after release. Keep the blocked support, its attachment and the surrounding pieces in the next comparison.
+
+R3334 repeated the single-tile test with the footprint check enabled. Both southbound runs improved from a minimum of 20 active pieces and 26 model refusals each to a minimum of 31 and zero refusals. All four power patterns kept 31–32 active pieces through four blocked and six clear walks each. No nearby model matrices were missing except for the deliberately obstructed item. TV readiness held and the lamp passed the marked frame checks. Those samples cannot establish continuous visibility or audible playback.
+
+R3338 matched R3328 on the wide tables, including the existing failures. The supports returned at updates 4359, 4205, 4204 and 4397. The unobstructed controls R3344 and R3346 completed 80 walks across the two budgets with at least 31 active pieces. All eight isolated save copies were restored unchanged.
+
+Run `python tools/check_southbound.py local --ffmpeg PATH` on the private Azahar captures to repeat the 80 recording comparisons, including rejected trials. Run `python tools/check_lamp_return.py local --ffmpeg PATH` for the previous TV and lamp controls. These results apply to EUR Welcome amiibo in Azahar. Test the same routes on hardware before raising limits.
+
 ### Turning between lantern rows
 
 R2822 used the [32-lantern layout](#customised-lamps-and-32-lanterns) at night with the terrain and transition changes. The player walked the centre line 18 times per cold start. With every lantern powered the shared point crossed the aisle 18 times. The player's X shifted from 1328 to 1329 or 1327 when turning. That was enough to change the winning column between X 1296 and 1360.

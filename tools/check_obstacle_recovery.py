@@ -19,9 +19,11 @@ def phase(rows, excluded=0):
     return min(r[12].bit_count() for r in rows), gaps, refusals, missing_tv
 
 
-def check(root, run, bits, ffmpeg):
-    table = run % 4 == 0 and run < 3200
-    lab = ('ABCD' if run % 4 == 0 or run in (3210, 3254) else 'UVYZ')[bits]
+def check(root, run, bits, ffmpeg, *, labels=None, budget=None):
+    table = (run % 4 == 0 and run < 3200) or run in (3328, 3330, 3338)
+    if labels is None:
+        labels = 'ABCD' if run % 4 == 0 or run in (3210, 3254) else 'UVYZ'
+    lab = labels[bits]
     target = (34 if bits < 2 else 10) if table else 20
     excluded = (3 if table else 1) << target
     pos = (1392, 1200 if bits < 2 else 816) if table else (1264, 1008)
@@ -30,8 +32,10 @@ def check(root, run, bits, ffmpeg):
     if run == 3192:
         secondary, pressure = 376, 0
     elif run in (3194, 3198, 3200, 3206, 3222, 3226, 3230, 3238, 3242,
-                 3246, 3250, 3254, 3262, 3266, 3270):
+                 3246, 3250, 3254, 3262, 3266, 3270, 3346):
         secondary, pressure = 208, 176
+    if budget is not None:
+        secondary, pressure = budget
     rows, links, walk, seen = read_tables(root, run, bits, lab, 784, secondary, pressure,
                                           secondary_at=activation)
     historical = {(3152, 'B'): 3136, (3152, 'D'): 3136, (3154, 'V'): 3134}
@@ -45,7 +49,7 @@ def check(root, run, bits, ffmpeg):
             return r[3], r[5:8], r[10:13], r[17:21], r[25:27], r[51:53], r[56]
         if list(map(signature, before)) != list(map(signature, rows[:4200])):
             raise ValueError(f'R{run} {lab} does not reproduce R{previous}')
-    if run in (3188, 3190, 3240, 3242, 3268, 3270):
+    if run in (3188, 3190, 3240, 3242, 3268, 3270, 3324, 3326, 3344, 3346):
         if (walk != (31, 10, 0, 0, 0) or seen != 48 or not links
                 or any(point(r, 57)[:2] != (1808, 1040) or r[61] or r[62] for r in rows)):
             raise ValueError(f'R{run} {lab} clear route changed')

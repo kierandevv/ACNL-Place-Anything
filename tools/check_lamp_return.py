@@ -18,6 +18,17 @@ def pixels(root, run, lab, ffmpeg, expected):
         print(run, lab, t, dark)
 
 
+def check_lamp(root, run, bits, ffmpeg):
+    lab = 'UVYZ'[bits]
+    if bits % 2:
+        movie = root/f'azdense{lab}/turn{run}.mkv'
+        for t, frame in marked_frames(movie, ffmpeg, (3560,)):
+            if (frame[:29, 266:294].max(axis=2) < 120).sum() < 160:
+                raise ValueError(f'R{run} {lab} northbound lamp absent at {t}')
+    else:
+        pixels(root, run, lab, ffmpeg, True)
+
+
 def blocked_tv(root, bits, ffmpeg):
     previous, _, _, baseline = check(root, 3238, bits, None)
     for run in (3246, 3250, 3254, 3262, 3266):
@@ -34,14 +45,7 @@ def blocked_tv(root, bits, ffmpeg):
             if any(not (r[17] & r[19] & r[21] & r[25] & (1 << 21)) for r in rows[2520:]):
                 raise ValueError(f'R{run} {bits} TV lost power, registration or matrix')
             if ffmpeg and run == 3266:
-                lab = 'UVYZ'[bits]
-                if bits % 2:
-                    movie = root/f'azdense{lab}/turn{run}.mkv'
-                    for t, frame in marked_frames(movie, ffmpeg, (3560,)):
-                        if (frame[:29, 266:294].max(axis=2) < 120).sum() < 160:
-                            raise ValueError(f'R{run} {lab} northbound lamp absent at {t}')
-                else:
-                    pixels(root, run, lab, ffmpeg, True)
+                check_lamp(root, run, bits, ffmpeg)
         elif bits % 2:
             misses = [r[3] for r in rows[2520:] if not (r[19] & r[25] & (1 << 21))]
             start, count = (3164, 4) if run == 3246 else (3177, 3)

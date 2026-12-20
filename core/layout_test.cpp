@@ -397,8 +397,11 @@ int main() {
         town.pieces[32]={0x2A28,41,29,0,0,1,112,0,0,0};
         Stream stream{};
         stream.refresh(town,40,29,40,29);
+        assert(!stream.singleBlockedTile());
         stream.waitForVisitor(0,{1,31,29,1,1,0});
+        assert(stream.singleBlockedTile());
         stream.waitForVisitor(32,{1,41,29,1,1,0});
+        assert(!stream.singleBlockedTile());
         unsigned calls=0;
         auto visit=[&](const acnl_outdoor::Placement& area) {
             ++calls;
@@ -410,10 +413,13 @@ int main() {
         assert(stream.visitorCount==2 && !stream.nearby.has(0) && !stream.nearby.has(32));
         assert(!stream.visitorMoved(visit));
         stream.refresh(town,44,29,44,29);
-        assert(stream.visitorCount==1 && !stream.visitorIndex);
+        assert(stream.singleBlockedTile() && !stream.visitorIndex);
         assert(!stream.visitorMoved(visit));
         assert(stream.visitorMoved(visit) && calls==2);
         assert(!stream.nearby.has(0) && stream.nearby.has(32));
+        assert(!stream.singleBlockedTile());
+        stream.waitForVisitor(32,{1,41,29,2,2,0});
+        assert(!stream.singleBlockedTile());
         stream.refresh(town,40,29,40,29);
         assert(stream.nearby.has(0));
     }
@@ -708,6 +714,34 @@ int main() {
             assert(!lag.rowAhead(front,true));
         }
 #ifdef OUTDOOR_HARDWARE32
+        {
+            Stream rows{};
+            Layout line{};
+            ActiveSet vacant{};
+            rows.view.update(41,27,41,27);
+            for (unsigned i=0;i<3;++i) {
+                line.pieces[i].item=i ? 0x2D42 : 0x04012A28;
+                line.pieces[i].x=39+i;
+                line.pieces[i].z=21;
+                rows.nearby.set(i);
+            }
+            auto pick=[&](){ return rows.next(line,vacant,false,false,nullptr,true); };
+            assert(rows.next(line,vacant)==0);
+            assert(pick()==1 && rows.tied==3);
+            rows.deferred.set(1);
+            assert(pick()==2);
+            rows.dormant.set(2);
+            assert(pick()==0);
+            rows.deferred.clear(1);
+            rows.view.update(41,26,41,26);
+            assert(pick()==0); // Inside six tiles the first record wins.
+            rows.view.update(41,28,41,28);
+            line.pieces[0].z=22;
+            assert(pick()==0); // Never overtake a closer variant.
+            line.pieces[0].z=21;
+            line.pieces[1].item=0x08022A28;
+            assert(pick()==0);
+        }
         {
             Stream rows{};
             Layout line{};
