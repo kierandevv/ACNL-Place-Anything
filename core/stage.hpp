@@ -152,6 +152,14 @@ constexpr bool earlyTableBank(uint32_t primary,uint32_t bytes,unsigned occupied,
            (stage<tvRoomyOpening ||
             (north && stage<tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance));
 }
+// A missing table and its child change two slots in the initial load.
+// Keep the original TV reserve boundaries and open before the next large model.
+constexpr bool earlyWideBank(uint32_t primary,uint32_t bytes,unsigned occupied,
+                             uint32_t models,uint32_t stage) {
+    return primary==middleTables && bytes==tightFallbackBytes && occupied>=26 &&
+           models<176*1024 && stage>=tvRoomyOpening &&
+           stage<tightFallbackBytes+secondaryReserve+nextTVBytes+poolAllowance;
+}
 constexpr uint32_t replacementRoom=modelBytes+28*1024;
 constexpr bool earlySwitch(unsigned occupied,uint32_t models) {
     return models<128*1024 && (occupied==31 || models<replacementRoom);
@@ -240,7 +248,7 @@ struct ModelRouting {
     uint8_t previous[(nativeSlots+7)/8]{};
     bool balanceLast=false;
     bool tableRecovery=false;
-    bool watchWide=false;
+    bool watchWide=false, southEntry=false;
     int8_t approachZ=0;
     uint8_t wideRecord=0;
 
@@ -254,6 +262,12 @@ struct ModelRouting {
         wideRecord=record;
         approachZ=dz;
     }
+    void entryWide(uint8_t record,int dz) {
+        if (tableRecovery && bytes==tvRoomyBytes && dz>0) {
+            southEntry=true;
+            wideRecord=record;
+        }
+    }
     bool preferReturn(uint8_t record,int dz) const {
         return approachZ && record==wideRecord && dz==-approachZ;
     }
@@ -262,6 +276,7 @@ struct ModelRouting {
     // obstacle changes the packing of the 208 KiB TV pool for its lifetime.
     void configureRecovery(uint32_t primary,uint32_t opening,bool waiting) {
         approachZ=0;
+        southEntry=false;
         watchWide=primary==middleTables && bytes==tvRoomyBytes && !waiting &&
                   opening>=replacementRoom;
         tableRecovery=primary==middleTables &&

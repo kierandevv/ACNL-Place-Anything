@@ -1319,9 +1319,28 @@ In R3376 D the minimum was 30 with the support and its child blocked and 31 afte
 
 The integrated R3380 D route matched R3376. Against R3328 D the minimum rose from 18 to 30 while blocked and from 16 to 31 after clearance. TV misses fell from 716 to zero over the ten walks. A still had 11 model refusals while blocked but none after clearance. The R3382 single-tile control uses the same build. These tests use isolated EUR Welcome amiibo 1.5 Azahar profiles with the 32-piece override. They do not establish capacity on a physical 3DS.
 
-**Remaining visible gaps.** On B the desk lamp on record 11 appeared between 3560 and 3576. On C the lamp on record 3 appeared between 6540 and 6549. Both tables were already in view. These cases found the obstacle during entry and need separate work. The comparison script checks those failures against R3360 and compares the integrated motion, live sets, matrices and heap openings with the earlier runs.
+**Visible gaps in R3380.** On B the desk lamp on record 11 appeared between 3560 and 3576. On C the lamp on record 3 appeared between 6540 and 6549. Both tables were already in view. See the [entry fix](#tables-blocked-during-town-entry). The comparison script checks those failures against R3360 and compares the integrated motion, live sets, matrices and heap openings with the earlier runs.
 
 Run `python tools/check_wide_recovery.py local --ffmpeg PATH` with the private captures. Check activation, first queued update, identical player coordinates, obstruction retries, saved inventory, support links and TV state. A missing matrix does not by itself prove a visible gap.
+
+### Tables blocked during town entry
+
+In R3380, B and C both found a blocked table at update 7. On B, the table at 10 loaded at 3552. By 3553 neither opening (94,992 and 89,264 bytes) met the 96,000-byte minimum for the lamp at 11. It only loaded at 3571. On C, the incoming row starting at 0 had to wait for an opening of 132,264 bytes at 6542. Its desk lamp loaded at 6545. Reproduce with the same two snowballs, 318 building overrides, 48 mixed records, 784 / 208 KiB pools and ten walks. Clear the occupied tile at 4200.
+
+R3384 allowed the second pool from 26 active pieces below 160 KiB. B still opened at 96. C opened at 96 instead of 99. C lost ten admissions during the initial approach, even though its six clear walks had no model refusals. R3386 waited for less than 128 KiB. B opened at 99, C at 102. Their minimum counts after clearance fell to 14 and 11, with 375 and 18 TV misses respectively. Neither threshold was adopted. A and D kept their original opening times in both tests.
+
+**Decision.** R3388–96 tried changing the order of equally ranked pieces while keeping the old pool timing. R3390 B fell to eight actors and departed from the reference path at 5995, so exclude its later results from matched comparisons. R3398–3402 allowed the second pool below 176 KiB from 26 occupied slots. Both directions opened at 93 with 174,808 bytes still free in the primary pool. On a northbound entry keep the original tie order (R3398). On a southbound entry prefer an unflagged item in a distant tie while that record is the sole obstruction (R3400). Applying the preference to both directions caused 15 nearby gaps on B. The integrated change is limited to the crowded 784 KiB primary and the stage range for the 208 KiB TV pool. It keeps the primary and secondary capacities, model admission minimum, stage reserve and model detail unchanged.
+
+| EUR WA 1.5 Azahar | Minimum blocked / clear | Model refusals | Nearby gaps | Pair ready |
+|---|---:|---:|---:|---:|
+| B before | 19 / 20 | 61 | 47 | 4205 |
+| B R3412 | 30 / 30 | 0 | 0 | 4205 |
+| C before | 26 / 20 | 40 | 12 | 4204 |
+| C R3412 | 30 / 30 | 0 | 3 | 4204 |
+
+Across the 20 walks the TV stayed ready. The three remaining samples were the cleared support itself on C at 4200–4202. Both routes held at least 31 actors from 4203. On B the desk lamp was visible at 3560, 5244 and 6090. On C it was already visible at 6540, before its former appearance at 6549. R3412 A and D matched R3380 throughout, including A's 11 model refusals. R3414 matched all four R3382 single-tile runs.
+
+Run `python tools/check_entry_tables.py local --ffmpeg PATH` for 40 private captures including the rejected trials. It checks opening times, inventory, links, player paths, TV state, matrix gaps, model refusals and the marked lamp frames. The physical 3DS, multiple moving obstructions and other pool sizes still need separate tests.
 
 ### Turning between lantern rows
 

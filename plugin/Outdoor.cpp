@@ -4103,7 +4103,10 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
     auto bytes=routing.extra ? routing.bytes : extraBudget(actorLimit,primary,stage);
     const bool lateTV=lateTVBudget(primary,bytes,stage);
     const bool balanceLast=primary==reducedModels && bytes==smallFallbackBytes;
-    const bool early=earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0) &&
+    const bool wideEntry=earlyWideBank(primary,bytes,occupied,models,stage) &&
+        stream.visitorCount==1 && !stream.singleBlockedTile();
+    const bool early=(wideEntry ||
+        earlyTableBank(primary,bytes,occupied,stream.visitorCount,models,stage,stream.view.dz<0)) &&
         !stream.rebuild && stream.retained.exceeds(actorLimit);
     if (!routing.extra && (pending || !bytes || (!early && !needsExtra(bytes,models,[&]{
         // In constrained pools, start the second bank before the last
@@ -4161,6 +4164,7 @@ bool routeModels(u32 mgr,unsigned occupied,unsigned pending,u32& models,u32& sta
         routing.lateTV=lateTV;
         routing.balanceLast=balanceLast;
         routing.configureRecovery(primary,models,stream.visitorCount!=0);
+        if (early && wideEntry) routing.entryWide(stream.visitors[0].record,stream.view.dz);
         if (tableRouting(primary,bytes)) routing.switchKiB=tableSwitch/1024;
         else if (carriedTV || (lateTV && earlySwitch(occupied,models))) routing.switchKiB=128;
         modelPoolBytes+=bytes;
@@ -4501,7 +4505,8 @@ void restoreVillage(u32 player,bool entering) {
     using Tie=outdoor::Stream::Tie;
     auto tie=Tie::Ordinary;
     if (routing.tableRecovery && routing.bytes==outdoor::tvRoomyBytes && stream.visitorCount==1 && view.dz) {
-        if (stream.singleBlockedTile()) tie=Tie::Plain;
+        if (stream.singleBlockedTile() ||
+            (routing.southEntry && routing.wideRecord==stream.visitors[0].record)) tie=Tie::Plain;
         else if (routing.preferReturn(stream.visitors[0].record,view.dz))
             tie=view.dz>0 ? Tie::PlainFloor : Tie::Plain;
     }

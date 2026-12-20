@@ -19,7 +19,7 @@ def phase(rows, excluded=0):
     return min(r[12].bit_count() for r in rows), gaps, refusals, missing_tv
 
 
-def check(root, run, bits, ffmpeg, *, labels=None, budget=None, table=None):
+def check(root, run, bits, ffmpeg, *, labels=None, budget=None, table=None, activation=None):
     if table is None:
         table = (run % 4 == 0 and run < 3200) or run in (3328, 3330, 3338)
     if labels is None:
@@ -28,7 +28,8 @@ def check(root, run, bits, ffmpeg, *, labels=None, budget=None, table=None):
     target = (34 if bits < 2 else 10) if table else 20
     excluded = (3 if table else 1) << target
     pos = (1392, 1200 if bits < 2 else 816) if table else (1264, 1008)
-    activation = {3152: (91, 95, 105, 93), 3154: (101, 97, 101, 97)}.get(run, (100,)*4)[bits]
+    if activation is None:
+        activation = {3152: (91, 95, 105, 93), 3154: (101, 97, 101, 97)}.get(run, (100,)*4)[bits]
     secondary, pressure = (240, 148) if table else (204, 180)
     if run == 3192:
         secondary, pressure = 376, 0
