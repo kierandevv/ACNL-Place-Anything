@@ -314,6 +314,10 @@ u32 lightUpdate(u32 light) {
 #else
         const u32 player=reinterpret_cast<u32(*)(u32,u32)>(0x5C2EE4)(4,0);
 #endif
+        // The collision origin advances only on the final slide update.
+        // Reuse the root position already sampled for sound during a floor step.
+        const auto playerPos=listenerReady && player && grip.player==player &&
+            !grip.upper && grip.drag.moving() ? listener : reinterpret_cast<const float*>(player+0x14);
         const u32 tv=tvTable.load();
         if (player && outdoor::linkedTable(tv)) for (auto bits=liveActors.visual;bits;) {
             const unsigned n=outdoor::ActiveSet::take(bits);
@@ -339,7 +343,6 @@ u32 lightUpdate(u32 light) {
 #ifndef OUTDOOR_LIGHT_TRIAL
             if (!lit) continue;
 #endif
-            const auto playerPos=reinterpret_cast<const float*>(player+0x14);
             auto pos=reinterpret_cast<const float*>(actor+0x14);
             float top[3], lift=24.f;
             if (requests[n].layer) {
@@ -361,7 +364,6 @@ u32 lightUpdate(u32 light) {
         }
 #ifdef OUTDOOR_LIGHT_TRIAL
         if (player && lightPair.groups.count) {
-            const auto pos=reinterpret_cast<const float*>(player+0x14);
             const u32 mask=lightPair.second ?
                 lightPair.groups.split(lampTransition.nearest,lightPair.transition.nearest) : 0;
             for (unsigned i=0;i<lightPair.groups.count;++i) {
@@ -370,8 +372,8 @@ u32 lightUpdate(u32 light) {
                 const u32 bit=1u<<e.slot;
                 auto& target=(mask&bit) ? lightPair.pending : primary;
                 auto& transition=(mask&bit) ? lightPair.transition : lampTransition;
-                if (!target.listener) target.listener=transition.listen(pos);
-                target.offer(e.pos,pos,e.lift,e.coloured ? e.tint : nullptr,bit);
+                if (!target.listener) target.listener=transition.listen(playerPos);
+                target.offer(e.pos,playerPos,e.lift,e.coloured ? e.tint : nullptr,bit);
             }
         }
 #endif

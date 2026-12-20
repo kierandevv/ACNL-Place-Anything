@@ -1013,10 +1013,27 @@ In the Azahar trial, a pair now keeps one point per emitter even when the pieces
 Run `python tools/check_moving_lights.py local --ffmpeg PATH` against private EUR WA captures. Load green and magenta 2A28 remakes at X 1264 and 1392, both at Z 944, in all four switch combinations. Hold A from update 270, push twice towards the other lamp, pull twice, release at 950 and press Y at 1040. R2844 and R2845 move the right lamp. R2846 moves the left lamp.
 
 - R2844 lost the second point for 200 updates (490–689) when the right lamp was powered. At two tiles of separation the previous grouping combined both colours at the moving lamp. In the both-on capture at update 580, green below the stationary lamp measured 79.29 and below the moving lamp 109.71. R2845 measured 112.60 and 75.73 respectively in the same patches.
-- R2845 and R2846 passed 32 one-tile moves and eight pickups. Each active light matched its model pivot during movement. Check the actual resident position for the four-tile intensity falloff. At 159 units a full channel measured 0.26208, returning to 0.32 inside the inner radius. This intensity can change in one update when the player's world position advances at the end of a slide.
+- R2845 and R2846 passed 32 one-tile moves and eight pickups. Each active light matched its model pivot during movement. Check the actual resident position for the four-tile intensity falloff. At 159 units a full channel measured 0.26208, returning to 0.32 inside the inner radius. This led to the [slide lighting correction](#following-the-visible-slide).
 - The player used clips 159, 162/163, 160/161 and 37. The selected remake appeared in pocket three at 1041 and its dresser reservation cleared. The actor disappeared at 1048. When lit, its attenuation end fell from 100 to zero in ten steps by 1050. The other lamp kept its original switch state and source. These are in-session transfers followed by recovery checks against the initial save. No save was requested after pickup.
 
 Check rapid switch changes, transfers from three or more lights to two and movement with a loaded support separately.
+
+### Following the visible slide
+
+R2845 and R2846 exposed a one-update change in the stationary lamp's contribution when a floor slide ended. The player animation moved through the tile while the collision origin stayed at the start. At handoff, the measured distance fell from 159 to 127 world units on the first push and rose from 127 to 159 on the last pull. The light therefore crossed the four-tile falloff boundary in one update.
+
+During a moving floor grip, use the animation root already sampled for furniture audio. Require the same player and a ready listener. Return to the world position on handoff. An independent tabletop slide still uses the stationary player. No extra skeleton query, hook or per-item storage is needed.
+
+Use `python tools/check_moving_lights.py local --ffmpeg PATH` for the original captures and the new mirrored pair routes R2847 and R2848 and single-point route R2849. Check the sampled X against the animation listener during the step and the world coordinate otherwise. Compare source position and colour with each lamp's contribution, including the combined tint in the single-point build. The largest absolute change per update in the stationary lamp's channel during each 26-update window is below.
+
+| Light reference | First push | Last pull |
+|---|---:|---:|
+| Collision origin | 0.057923 | 0.057923 |
+| Animation root | 0.003991 | 0.004777 |
+
+The end levels remain 0.26208 and 0.32. These measurements describe the game's light parameters. The stationary lamp can be off camera during the slide. They do not measure the same percentage change in screen brightness.
+
+R2849 C rejected both eastward pushes. The cause is unknown. The remaining scripted pulls left the lamp two tiles away from its expected position. Treat this run separately. Check both cancelled windups for stationary light, unchanged lamp position and intact reservation. Use the completed R2850 C repeat for motion and pickup. Across the corrected lighting runs the test covers 12 completed routes, 48 one-tile moves and 12 pickups. These checks use private copies with the normal single-point or trial two-point path instrumented for input and recording. Physical timing and movement on other axes remain open.
 
 ## Independent lamp and sign states
 
