@@ -1135,7 +1135,7 @@ For updates 410–509 of R2877 and R2878, sample the lantern glass in columns 13
 
 ### Unlit lantern glass
 
-Run `python tools/check_lantern_glass.py local --ffmpeg PATH` on the 24 private EUR WA Azahar recordings. Use the same table as the reach test, start with the lantern off and vary the exotic lamp behind it and the desk light to its right. A–D are in the main room with the ceiling off. U, V, Y and Z use the outdoor two-point trial. R2882 kept the low outdoor camera. R2883 and R2884 pressed A twice on the desk light to reset the camera and restore its initial power before measurement.
+Run `python tools/check_lantern_glass.py local --ffmpeg PATH` on the 36 private EUR WA Azahar recordings, including the follow-up below. Use the same table as the reach test, start with the lantern off and vary the exotic lamp behind it and the desk light to its right. A–D are in the main room with the ceiling off. U, V, Y and Z use the outdoor two-point trial. R2882 kept the low outdoor camera. R2883 and R2884 pressed A twice on the desk light to reset the camera and restore its initial power before measurement.
 
 Mean of all three channels on a 0–255 scale, first marked frame per update from 410 through 509. Each crop is 9 by 6 pixels. The top left is (137,106) indoors, (134,128) outdoors in R2882 and (129,37) outdoors in R2883–84. Compare changes within a row. The scenes have different light sources, materials and camera angles.
 
@@ -1149,7 +1149,22 @@ Mean of all three channels on a 0–255 scale, first marked frame per update fro
 
 With both neighbours off at night, the play camera and house differed by 7.83 levels. With both on they differed by 94.48. The rear lamp alone raised the indoor reading by 73.40 and changed the outdoor reading by less than one level in either camera. The house mixes illumination across the room. A local outdoor point produces a different response on this surface. The experiment does not separate surface orientation, shadow, weather and ambient colour.
 
-In all 12 pairs the lantern's target, current and submitted material values were zero in the measurement window. Switch it on at 653 and off at 853. Each five-update fade, the material counters and the player clip matched between scenes over 590 updates per pair. All 24 recovery checks passed. The morning town reading is already near saturation with no powered furniture. A fixed brightness increase would leave no useful daylight headroom. Test the same glass in shade and reverse the position of the rear lamp before adjusting the lighting model.
+In all 12 pairs the lantern's target, current and submitted material values were zero in the measurement window. Switch it on at 653 and off at 853. Each five-update fade, the material counters and the player clip matched between scenes over 590 updates per pair. All 24 recovery checks passed. The morning town reading is already near saturation with no powered furniture. A fixed brightness increase would leave no useful daylight headroom. The [position and cedar controls](#exchanging-the-lamps-and-testing-cedars) isolate the position effect.
+
+### Exchanging the lamps and testing cedars
+
+R2885 repeated R2883 at night with the desk light behind the lantern and the exotic lamp on the right. Compare the same 100 frames and crops. Keep the power settings attached to positions when exchanging the two models. Check the player clip and lantern material sequence again after measuring the glass.
+
+| Scene | Both off | Rear only | Right only | Both on |
+|---|---:|---:|---:|---:|
+| House, exotic behind | 151.11 | 224.51 | 235.82 | 247.32 |
+| House, desk behind | 150.96 | 235.80 | 224.43 | 247.27 |
+| Town, exotic behind | 143.28 | 142.73 | 152.85 | 152.84 |
+| Town, desk behind | 142.87 | 142.84 | 152.35 | 152.64 |
+
+Indoors the response followed the lamp model. Outdoors the right-hand source raised the reading by 9.48–9.57 levels. The rear source changed it by less than one level in either arrangement. This is consistent with a directional response on the visible face of the glass. It does not identify a particular material parameter or prove that the rear source fails to illuminate other surfaces.
+
+R2886 started from R2884 U with all three lamps off. On disposable copies place a single cedar (79 hex) at (40,27), (39,29), (42,29) or (39,28). All sites were empty. Check the tree and exposed glass in frame 418. Mean glass readings were 252.28, 252.25, 252.25 and 252.28 against 252.29 without a cedar. The trees were visible but none produced measurable shade on the glass. The four material sequences matched the control. A shaded daylight comparison remains open. Verify that a test location actually darkens the model before using it to tune exposure.
 
 ## Independent lamp and sign states
 
