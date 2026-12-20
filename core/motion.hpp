@@ -612,10 +612,10 @@ inline float overlapScale(const NearestLamp& a,const NearestLamp& b,float ceilin
     return peak<=limit ? 1.f : 1.f-(1.f-limit/peak)*(1.f-d*.0001f);
 }
 
-// The standard build interpolates nearest changes within an unchanged group.
+// A distant actor entering or leaving must not interrupt a local handoff.
 // Read the last applied point directly so a reversal starts where it left off.
 struct LampTransition {
-    uint32_t sources=0, nearest=0;
+    uint32_t sources=0, nearest=0, origin=0;
     unsigned remaining=0;
     float listener[2]{};
     // The native turn shifts the resident sideways by one world unit.
@@ -651,7 +651,7 @@ struct LampTransition {
             (previous!=lamp.nearest || remaining) && xyz[1]==lamp.y) {
             const float dx=lamp.x-xyz[0], dz=lamp.z-xyz[2];
             if (dx*dx+dz*dz<=32.f*32.f) {
-                if (previous!=lamp.nearest) remaining=8;
+                if (previous!=lamp.nearest) { origin=previous; remaining=8; }
                 nearest=lamp.nearest;
                 sources=lamp.sources;
             }
@@ -664,8 +664,13 @@ struct LampTransition {
             *this={};
             return;
         }
-        if (lamp.sources!=sources) remaining=0;
-        else if (nearest!=lamp.nearest) remaining=12;
+        if (nearest!=lamp.nearest) {
+            origin=nearest;
+            // Both endpoints must have been powered in both updates.
+            remaining=(lamp.sources & origin) && (sources & lamp.nearest) ? 12 : 0;
+        } else if (remaining && lamp.sources!=sources && !(lamp.sources & origin)) {
+            remaining=0;
+        }
         nearest=lamp.nearest;
         sources=lamp.sources;
         if (remaining>1) {

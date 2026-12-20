@@ -128,7 +128,7 @@ int main() {
         assert(route.choose(31,0,modelBytes-1,fallbackBytes,false));
         assert(!route.choose(31,0,modelBytes,modelBytes-1,true));
         route.switchAt128=true;
-        for (auto bytes : {tvFallbackBytes,tvRoomyBytes}) {
+        for (auto bytes : {smallFallbackBytes,tvFallbackBytes,tvRoomyBytes}) {
             route.bytes=bytes;
             assert(route.choose(31,0,128*1024-1,128*1024,false));
             assert(!route.choose(31,0,128*1024,bytes,false));

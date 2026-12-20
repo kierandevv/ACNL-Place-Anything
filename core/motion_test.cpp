@@ -479,6 +479,22 @@ int main() {
     blend.move(xyz,distant);
     assert(xyz[0]==208 && !blend.remaining);
 
+    // Newly streamed lights outside the handoff must not snap its pivot.
+    LampTransition streamBlend;
+    streamBlend.move(xyz,left);
+    for (unsigned i=1;i<=12;++i) {
+        auto incoming=right;
+        if (i%2) incoming.sources|=4;
+        streamBlend.move(xyz,incoming);
+        assert(xyz[0]==96+4*i && xyz[1]==136+i);
+    }
+    streamBlend.move(xyz,left);
+    assert(xyz[0]==140);
+    streamBlend.move(xyz,alone);
+    assert(xyz[0]==96 && !streamBlend.remaining);
+    streamBlend.move(xyz,right);
+    assert(xyz[0]==144 && !streamBlend.remaining);
+
     // Reversing in a two-tile aisle moves X from centre to +1 and -1.
     // Motion along Z must not force a new X measurement.
     LampTransition aisle;

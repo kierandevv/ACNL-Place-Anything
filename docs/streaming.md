@@ -455,7 +455,7 @@ Hardware32 only, with [extra model memory enabled](hardware.md#optional-extra-mo
 | 512 to under 552 KiB | 376 KiB |
 | At least 552 KiB | 396 KiB |
 
-For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the existing full-pool routing policy for free banks except during [216 KiB recovery](#reuse-during-recovery). Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
+For the three smaller fallbacks, wait for a settled request with less than 96,000 aligned model bytes available. When more than 32 records are in the retention area, start earlier at less than 128 KiB. Count retained records only between those thresholds and only before allocation. An invalidated view cannot trigger early allocation. All sizes require 128 KiB of reserve and 8 KiB for overhead before allocation. Check the actual remaining opening before accepting it. Remember the size until teardown. Use the [128 KiB switching threshold for 240 KiB pools](#mixed-furniture-under-stage-pressure) and the existing full-pool routing policy for other free banks except during [216 KiB recovery](#reuse-during-recovery). Never redirect a live bank. The 376 and 396 KiB policies retain their original thresholds.
 
 ### Tight stage at 32 active pieces
 
@@ -932,7 +932,7 @@ Both patches gained more than five levels in all 30 powered test intervals. Orig
 
 ### Walking between lights
 
-R2820 exposed a 32-unit jump on the snow when the resident passed the midpoint between 2A28 and 2FAA. R2821 moves the existing point to its new source over 12 updates when the same powered slots remain active. On reversal the transition starts from the current position. A change of powered slots cancels the transition. One moving lamp still tracks its model. The scene path resets the three stored words. There is no second scan or extra light. Distances over 96 units snap to avoid sweeping light through a dark gap.
+R2820 exposed a 32-unit jump on the snow when the resident passed the midpoint between 2A28 and 2FAA. R2821 moves the existing point to its new source over 12 updates when the same powered slots remain active. On reversal the transition starts from the current position. R2821 cancelled transitions on any change of powered slots. The [mixed furniture correction](#mixed-furniture-under-stage-pressure) keeps them running across unrelated changes. One moving lamp still tracks its model. The scene path resets the transition state. There is no second scan or extra light. Distances over 96 units snap to avoid sweeping light through a dark gap.
 
 Run `python tools/check_light_transition.py local --ffmpeg PATH` on the private EUR WA Azahar captures. Both runs used A through D with the four outdoor switch combinations. The position, yaw, action and clip matched in all eight walks from updates 50 to 799. Check both reservations, inventory, mask, colour and point position. In each direction compare the mean red level on the ground below the sign against the unpowered walk, then measure the largest change between consecutive marked updates. Use x 220–279 and 20 rows starting at y 189 outbound and 174 returning to keep the sign feet out of the measurement.
 
@@ -973,6 +973,26 @@ Records 26 and 47 correspond to town items 00CC at (42,33) and 007D at (43,43). 
 Across 80 crossings and 1,260 removals, all 1,037,208 lookups agreed. The hinted path made 1,039,126 comparisons against 17,008,644 for the full search. Each pass fetched the palette once when lit or zero times when dark. Ready actors matched the expected power and shade masks. The light stayed within two tiles per axis and retained its expected range and colour. The three sampled free-block minima were 548,000, 67,768 and 191,176 bytes. All three readings repeated at the same phase on each return to either endpoint. Inventory and layout recovery passed in all eight copies.
 
 The full search in the diagnostic build adds work. Do not use these runs as a frame-time benchmark. Repeat with mixed models, allocation pressure and physical hardware before drawing conclusions about console performance.
+
+### Mixed furniture under stage pressure
+
+Run `python tools/check_mixed_registry.py local` on the private EUR WA Azahar recordings. Use the clear R2890 route with six repetitions of eight items in registry order. Each group has a lantern, desk light, cushion, green lamp, exotic lamp, desktop TV, snowman lamp and paper tiger. The four profiles exercise all lights off, two alternating layouts and all lights on. Each profile walks ten lengths. The driver moves villagers away and uses the single-point path. The pressure builds hold a separate 148 KiB stage allocation. No live heap is moved.
+
+| Run | Secondary heap | Change | Stops with 32 actors / 40 | Minimum at a stop | Minimum in motion |
+|---|---:|---|---:|---:|---:|
+| 2891 | 376 KiB | Original | 40 | 32 | 24 |
+| 2892 | 240 KiB | Original under pressure | 32 | 28 | 21 |
+| 2893 | 376 KiB | Local lighting fix | 40 | 32 | 24 |
+| 2894 | 240 KiB | Local lighting fix under pressure | 32 | 28 | 21 |
+| 2895 | 248 KiB | Larger allocation | 40 | 32 | 21 |
+| 2896 | 240 KiB | Switch banks at 128 KiB | 40 | 32 | 21 |
+| 2897 | 240 KiB | Create earlier at 144 KiB | 38 | 27 | 22 |
+
+**Lighting.** A distant lamp entering or leaving the active set could cancel interpolation between nearby emitters. Keep the original slot bit during a transition and require both endpoints to remain available. The normal and pressure controls each had 98 point movements over eight units on the fully powered route. R2893 and R2894 had zero, with a maximum of 7.543 units. The paired input paths, actors, power, shade, light colour, range and sampled free blocks matched. Gaps over 96 units still snap intentionally. The alternating routes had peak jumps of 115.378 and 128 units and need separate visual checks.
+
+**Memory.** Use R2896. After creating a 240 KiB pool, the primary remains eligible down to 128 KiB instead of switching at 144 KiB. This preserves the allocation size, free-bank validation and admission margins. The minimum sampled stage opening was 150,688 bytes compared with 142,496 for R2895. R2896 recovered all 32 at every stop but still reached 21 live actors in motion. No eligible record within three rows lacked a matrix during the checked windows. The probes do not prove continuous visibility. Repeat with real TV programme changes and saves before extrapolating to other layouts.
+
+Across 280 crossings all 48 records appeared on every route. The reference search agreed on 2,288,380 lookups through 4,628 removals. Recovery checks covered all 28 copies. R2895 and R2897 are diagnostic alternatives only.
 
 ### Turning between lantern rows
 
